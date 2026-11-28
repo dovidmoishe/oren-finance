@@ -12,6 +12,7 @@ const groups = [
   { title: "Product", links: [
     { label: "Overview", href: "/#product" },
     { label: "How it works", href: "/#how-it-works" },
+    { label: "Autonomous (soon)", href: "/autonomous" },
   ] },
   { title: "Terminal", links: [
     { label: "Markets", href: "/app/markets" },
@@ -63,6 +64,9 @@ export function LandingFooter() {
           <a href="#top" className="inline-flex items-center justify-center gap-[9px] min-h-[36px] text-[#7d7263] at-most-700:min-h-[40px]">Back to top <ArrowUpIcon size={14} strokeWidth={1.5} color="currentColor" aria-hidden="true" focusable="false" className="inline-block shrink-0 align-middle" /></a>
         </div>
       </div>
+    </div>
+    <div aria-hidden="true" className="pointer-events-none mx-auto h-[clamp(64px,15.5vw,214px)] max-w-[1280px] select-none overflow-hidden px-[48px] at-most-1023:px-[32px] at-most-700:px-[20px]">
+      <p className="bg-[linear-gradient(to_bottom,#ddd5ea_0%,#e9e3ee_38%,rgb(249_249_247/0)_78%)] bg-clip-text text-center text-[clamp(84px,21.5vw,296px)] font-semibold leading-[.86] tracking-[.14em] text-transparent [text-indent:.14em]">OREN</p>
     </div>
   </footer>;
 }

@@ -244,10 +244,20 @@ export function OrenLogo({
       releaseGesture();
     };
 
+    // Lets a parent point the gaze at a screen point: dispatch `oren-look` with { x, y } client
+    // coordinates, or null to look ahead again. The pointer still takes over when it moves.
+    const handleLook = (event: Event) => {
+      const point = (event as CustomEvent<{ x: number; y: number } | null>).detail;
+      pendingPointer = undefined;
+      if (point) setTargetFromPoint(point.x, point.y);
+      else releaseGesture();
+    };
+
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('pointerout', handlePointerOut);
     window.addEventListener('blur', releaseGesture);
     logo.addEventListener('pointerdown', handleTouchReaction, { passive: true });
+    logo.addEventListener('oren-look', handleLook);
     attentionTarget?.addEventListener('focus', focusAttentionTarget);
     attentionTarget?.addEventListener('blur', clearAttentionTarget);
     attentionTarget?.addEventListener('pointerenter', focusAttentionTarget);
@@ -257,6 +267,7 @@ export function OrenLogo({
       window.removeEventListener('pointerout', handlePointerOut);
       window.removeEventListener('blur', releaseGesture);
       logo.removeEventListener('pointerdown', handleTouchReaction);
+      logo.removeEventListener('oren-look', handleLook);
       attentionTarget?.removeEventListener('focus', focusAttentionTarget);
       attentionTarget?.removeEventListener('blur', clearAttentionTarget);
       attentionTarget?.removeEventListener('pointerenter', focusAttentionTarget);

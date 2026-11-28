@@ -10,7 +10,7 @@ export const SOCIAL_PROFILES = ["https://x.com/orenfinance_", "https://t.me/oren
 
 export const HOME_TITLE = "Oren — Trade tokenized stocks on Solana with an AI agent";
 export const DEFAULT_DESCRIPTION =
-  "Trade tokenized stocks like Tesla, NVIDIA and Apple with an AI agent. Research markets, build a portfolio, and review every trade on Solana.";
+  "Trade tokenized stocks like Tesla, NVIDIA and Apple with an AI agent. Review orders in your Solana wallet or let your connected agent trade within limits you set.";
 
 export type SocialImage = { url: string; alt: string; width?: number; height?: number };
 
@@ -117,7 +117,7 @@ export function stockSeo(stock: SeoStock) {
   };
 }
 
-const STATIC_ROUTES = ["/", "/agents", "/token", "/roadmap", "/changelog", "/app/markets"];
+const STATIC_ROUTES = ["/", "/agents", "/autonomous", "/token", "/roadmap", "/changelog", "/app/markets"];
 
 export function sitemapEntries({
   changelog,
