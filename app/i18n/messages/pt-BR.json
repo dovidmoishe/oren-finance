@@ -188,6 +188,22 @@
     "restoreSlowTitle": "O acesso está demorando mais que o normal",
     "reload": "Recarregar"
   },
+  "login": {
+    "title": "Entre ou cadastre-se",
+    "protectedBy": "Protegido por",
+    "headline": "Negocie ações tokenizadas.",
+    "headlineMuted": "Com um agente de IA.",
+    "body": "Pesquise mercados, monte um portfólio e revise cada operação na Solana.",
+    "explore": "Explore a Oren",
+    "markets": "Mercados",
+    "marketsBody": "Gráficos, sinais e notícias das ações que você acompanha.",
+    "agents": "Agentes",
+    "agentsBody": "Pesquise e negocie pelo Claude, Cursor, Codex ou Grok Bot, dentro dos limites que você define.",
+    "changelog": "Novidades",
+    "changelogBody": "Os lançamentos, melhorias e vídeos mais recentes da Oren.",
+    "roadmap": "Roadmap",
+    "roadmapBody": "O que vem a seguir na Oren, de SDKs para desenvolvedores à assinatura $OREN."
+  },
   "markets": {
     "explore": "Explorar",
     "title": "Mercado",

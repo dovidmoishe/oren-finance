@@ -121,15 +121,18 @@ const unconfiguredModal: WalletModalContextState = {
   setVisible() {},
 };
 
-export function AppProviders({ children }: { children: React.ReactNode }) {
+type ProviderProps = { children?: React.ReactNode; onSignedIn?: (openDeposit: boolean) => void };
+
+export function AppProviders({ children, onSignedIn }: ProviderProps) {
+  const t = useT();
   return (
-    <div className="oren-app min-h-screen bg-background text-foreground" data-oren-product="">
+    <div className={onSignedIn ? "w-full" : "oren-app min-h-screen bg-background text-foreground"} data-oren-product={onSignedIn ? undefined : ""}>
       {appId ? (
-        <DeferredPrivy appId={appId}>{children}</DeferredPrivy>
+        <DeferredPrivy appId={appId} onSignedIn={onSignedIn}>{children}</DeferredPrivy>
       ) : (
         <WalletContext.Provider value={unconfiguredWallet}>
           <WalletModalContext.Provider value={unconfiguredModal}>
-            {children}
+            {onSignedIn ? <p role="status">{t("connections.signInUnavailable")}</p> : children}
           </WalletModalContext.Provider>
         </WalletContext.Provider>
       )}
@@ -241,10 +244,8 @@ function createLoadingSession(start: (request: AuthRequest) => void) {
 function DeferredPrivy({
   appId,
   children,
-}: {
-  appId: string;
-  children: React.ReactNode;
-}) {
+  onSignedIn,
+}: ProviderProps & { appId: string }) {
   const t = useT();
   const pathname = usePathname();
   const [session, setSession] = useState<PublishedSession>();
@@ -264,7 +265,7 @@ function DeferredPrivy({
   // A saved session restores at once (its download already started); otherwise
   // Privy loads when the visitor asks to sign in or add money. Both stay true,
   // so Privy stays mounted once it starts.
-  const startPrivy = requested || savedSession === true;
+  const startPrivy = Boolean(onSignedIn) || requested || savedSession === true;
   // Nothing to restore: this browser is signed out until Privy says otherwise.
   const signedOut = savedSession === false;
 
@@ -374,8 +375,9 @@ function DeferredPrivy({
           </div>
         </div>
       ) : null}
+      {onSignedIn && !session && !failed && !timedOut && !stillLoading ? <p role="status" className="py-8 text-center text-sm text-muted">{t("auth.waiting")}</p> : null}
       {/* Rendered beside the app so Privy loading in never remounts the page. */}
-      {startPrivy ? <PrivyAuth appId={appId} onSession={setSession} /> : null}
+      {startPrivy ? <PrivyAuth appId={appId} onSession={setSession} onSignedIn={onSignedIn} /> : null}
     </>
   );
 }

@@ -72,6 +72,7 @@ test("the email step renders catalog copy and never the raw SDK string", () => {
       if (id === "./sign-in-error") return errors;
       if (id === "react") return require("react");
       if (id === "react/jsx-runtime") return require("react/jsx-runtime");
+      if (id === "lucide-react") return require("lucide-react");
       throw new Error(id);
     },
   });
@@ -82,6 +83,11 @@ test("the email step renders catalog copy and never the raw SDK string", () => {
   assert.match(html, /you@example.com/);
   assert.match(html, /Continue/);
   assert.doesNotMatch(html, /Unable to send a code/);
+  // The /login page leads with its own heading and keeps the label for screen readers only.
+  const page = renderToStaticMarkup(createElement(exports.EmailLogin, { standalone: true, sendCode() {}, loginWithCode() {} }));
+  assert.match(page, /<h1[^>]*>Log in or sign up<\/h1>/);
+  assert.match(page, /<span class="sr-only">Email address<\/span>/);
+  assert.doesNotMatch(page, /Sign in to Oren/);
 });
 
 test("compact USD liquidity follows the active locale", () => {

@@ -188,6 +188,22 @@
     "restoreSlowTitle": "Die Anmeldung dauert länger als gewöhnlich",
     "reload": "Neu laden"
   },
+  "login": {
+    "title": "Anmelden oder registrieren",
+    "protectedBy": "Geschützt durch",
+    "headline": "Handle tokenisierte Aktien.",
+    "headlineMuted": "Mit einem KI-Agenten.",
+    "body": "Recherchiere Märkte, baue ein Portfolio auf und prüfe jeden Trade auf Solana.",
+    "explore": "Oren entdecken",
+    "markets": "Märkte",
+    "marketsBody": "Charts, Signale und News zu den Aktien, denen du folgst.",
+    "agents": "Agenten",
+    "agentsBody": "Recherchiere und handle aus Claude, Cursor, Codex oder Grok Bot, innerhalb deiner Limits.",
+    "changelog": "Changelog",
+    "changelogBody": "Die neuesten Releases, Verbesserungen und Filme von Oren.",
+    "roadmap": "Roadmap",
+    "roadmapBody": "Was als Nächstes für Oren kommt, von Entwickler-SDKs bis zur $OREN-Mitgliedschaft."
+  },
   "markets": {
     "explore": "Entdecken",
     "title": "Markt",

@@ -188,6 +188,22 @@
     "restoreSlowTitle": "登入花費的時間比平常更久",
     "reload": "重新載入"
   },
+  "login": {
+    "title": "登入或註冊",
+    "protectedBy": "安全保護由以下服務提供",
+    "headline": "交易代幣化股票。",
+    "headlineMuted": "與 AI 代理一起。",
+    "body": "研究市場、建立投資組合，並在 Solana 上審核每一筆交易。",
+    "explore": "探索 Oren",
+    "markets": "市場",
+    "marketsBody": "你關注的股票的圖表、訊號和新聞。",
+    "agents": "代理",
+    "agentsBody": "在你設定的限額內，透過 Claude、Cursor、Codex 或 Grok Bot 研究和交易。",
+    "changelog": "更新日誌",
+    "changelogBody": "Oren 最新的版本、改進和影片。",
+    "roadmap": "路線圖",
+    "roadmapBody": "Oren 接下來的計畫，從開發者 SDK 到 $OREN 會員。"
+  },
   "markets": {
     "explore": "探索",
     "title": "市場",

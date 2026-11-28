@@ -188,6 +188,22 @@
     "restoreSlowTitle": "Sign-in is taking longer than usual",
     "reload": "Reload"
   },
+  "login": {
+    "title": "Log in or sign up",
+    "protectedBy": "Protected by",
+    "headline": "Trade tokenized stocks.",
+    "headlineMuted": "With an AI agent.",
+    "body": "Research markets, build a portfolio, and review every trade on Solana.",
+    "explore": "Explore Oren",
+    "markets": "Markets",
+    "marketsBody": "Charts, signals, and news for the stocks you follow.",
+    "agents": "Agents",
+    "agentsBody": "Research and trade from Claude, Cursor, Codex or Grok Bot, inside limits you set.",
+    "changelog": "Changelog",
+    "changelogBody": "The latest releases, improvements, and films from Oren.",
+    "roadmap": "Roadmap",
+    "roadmapBody": "What comes next for Oren, from developer SDKs to $OREN membership."
+  },
   "markets": {
     "explore": "Explore",
     "title": "Market",

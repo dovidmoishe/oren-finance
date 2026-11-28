@@ -43,6 +43,7 @@ import {
   invalidateWalletSession,
   walletSessionIsCurrent,
 } from "@/services/wallet-session";
+import { Wallet } from "lucide-react";
 import { useT } from "@/i18n/i18n";
 import { getApprovalAuthorizationRequest } from "@/services/approval-service";
 import { createPrivySigner } from "@/services/privy-signer";
@@ -87,7 +88,7 @@ function clearWalletData() {
   void useAgentStore.getState().initialize();
 }
 
-export function PrivySession({ children }: { children: React.ReactNode }) {
+export function PrivySession({ children, onSignedIn }: { children: React.ReactNode; onSignedIn?: (openDeposit: boolean) => void }) {
   const t = useT();
   const { ready, authenticated, user, logout, getAccessToken, connectWallet } = usePrivy();
   useEffect(() => {
@@ -99,7 +100,7 @@ export function PrivySession({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [depositOpen, setDepositOpen] = useState(false);
   const [onboardingUserId, setOnboardingUserId] = useState<string>();
-  const inApp = pathname === "/app" || pathname.startsWith("/app/");
+  const inApp = Boolean(onSignedIn) || pathname === "/app" || pathname.startsWith("/app/");
   const onboardingEnabled =
     process.env.NEXT_PUBLIC_DEPLOYMENT_ENV === "preview" ||
     process.env.NODE_ENV === "development";
@@ -122,7 +123,11 @@ export function PrivySession({ children }: { children: React.ReactNode }) {
   const [signingOut, setSigningOut] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const lastPersonalizedSignup = useRef<string>(undefined);
+  // On /login, hold the redirect from the moment a code is submitted until Privy reports
+  // the login, so a new user's onboarding is set before the page leaves.
+  const [loggingIn, setLoggingIn] = useState(false);
   const onLoginComplete: NonNullable<PrivyEvents['login']['onComplete']> = ({ user: signedInUser, isNewUser, wasAlreadyAuthenticated, loginMethod, loginAccount }) => {
+      setLoggingIn(false);
       dialog.current?.close();
       setVisible(false);
       if (loginAccount?.type === 'wallet' && loginAccount.chainType === 'solana') {
@@ -138,7 +143,16 @@ export function PrivySession({ children }: { children: React.ReactNode }) {
       }
       if (loginMethod === 'email') setDepositOpen(true);
   };
-  const { sendCode, loginWithCode } = useLoginWithEmail({ onComplete: onLoginComplete });
+  const { sendCode, loginWithCode: privyLoginWithCode } = useLoginWithEmail({ onComplete: onLoginComplete });
+  const loginWithCode = useCallback<typeof privyLoginWithCode>(async (input) => {
+    if (onSignedIn) setLoggingIn(true);
+    try {
+      return await privyLoginWithCode(input);
+    } finally {
+      // onComplete normally clears this first; never leave the page stuck if it does not.
+      if (onSignedIn) setTimeout(() => setLoggingIn(false), 1500);
+    }
+  }, [privyLoginWithCode, onSignedIn]);
   const { login } = useLogin({ onComplete: onLoginComplete });
   const { linkEmail, linkWallet } = useLinkAccount({
     onError: () => setError(t('walletAuth.linkError')),
@@ -223,8 +237,12 @@ export function PrivySession({ children }: { children: React.ReactNode }) {
   }, [ready, authenticated, user, signingOut, hasLinkedWallet, createWallet]);
 
   useEffect(() => {
-    if (user && !setupAttempted.current.has(user.id)) void setupWallet();
-  }, [user, setupWallet]);
+    if (!onSignedIn && user && !setupAttempted.current.has(user.id)) void setupWallet();
+  }, [user, setupWallet, onSignedIn]);
+
+  useEffect(() => {
+    if (ready && authenticated && !onboardingUserId && !loggingIn) onSignedIn?.(depositOpen);
+  }, [ready, authenticated, onboardingUserId, onSignedIn, depositOpen, loggingIn]);
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -490,6 +508,23 @@ export function PrivySession({ children }: { children: React.ReactNode }) {
           }}
         >
           {children}
+          {onSignedIn && !authenticated && (
+            <>
+              <EmailLogin standalone ready={ready} sendCode={sendCode} loginWithCode={loginWithCode} />
+              <p className="my-5 flex items-center gap-3 text-xs text-muted before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+                {t("walletAuth.or")}
+              </p>
+              <button
+                type="button"
+                disabled={!ready}
+                onClick={() => login({ loginMethods: ["wallet"] })}
+                className="flex w-full items-center justify-center gap-2 rounded-full border border-border-strong bg-white px-4 py-3.5 text-sm font-medium text-valley-ink transition-colors hover:bg-valley-ground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+              >
+                <Wallet aria-hidden className="size-4" strokeWidth={1.75} />
+                {t("walletAuth.continueWallet")}
+              </button>
+            </>
+          )}
           <dialog
             ref={dialog}
             aria-label={t("auth.title")}

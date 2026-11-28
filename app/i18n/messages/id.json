@@ -188,6 +188,22 @@
     "restoreSlowTitle": "Proses masuk memakan waktu lebih lama dari biasanya",
     "reload": "Muat ulang"
   },
+  "login": {
+    "title": "Masuk atau daftar",
+    "protectedBy": "Dilindungi oleh",
+    "headline": "Perdagangkan saham tertokenisasi.",
+    "headlineMuted": "Dengan agen AI.",
+    "body": "Riset pasar, bangun portofolio, dan tinjau setiap transaksi di Solana.",
+    "explore": "Jelajahi Oren",
+    "markets": "Pasar",
+    "marketsBody": "Grafik, sinyal, dan berita untuk saham yang Anda ikuti.",
+    "agents": "Agen",
+    "agentsBody": "Riset dan bertransaksi dari Claude, Cursor, Codex, atau Grok Bot, dalam batas yang Anda tetapkan.",
+    "changelog": "Catatan rilis",
+    "changelogBody": "Rilis, peningkatan, dan film terbaru dari Oren.",
+    "roadmap": "Peta jalan",
+    "roadmapBody": "Apa yang berikutnya untuk Oren, dari SDK pengembang hingga keanggotaan $OREN."
+  },
   "markets": {
     "explore": "Jelajahi",
     "title": "Pasar",

@@ -20,10 +20,10 @@ function deferred() {
   return { promise, resolve, reject };
 }
 // Execute the real session component with a minimal hook scheduler and controllable SDK.
-function session(createWallet, { deployment = "production", pathname = "/app" } = {}) {
+function session(createWallet, { deployment = "production", pathname = "/app", onSignedIn } = {}) {
   const slots = [], effects = [];
   let cursor = 0, otpResult, emailLogin, modal, walletContext, onboarding;
-  let walletLoginComplete;
+  let walletLoginComplete, otpGate;
   let authorizationRequest = { version: 1 };
   let transactionSigner = async () => { throw new Error('unexpected signing'); };
   const sdk = { ready: true, authenticated: true, user: { id: 'alice', email: { address: 'alice@example.test' }, linkedAccounts: [] }, logout: async () => {}, linkWallet() {}, getAccessToken: async () => 'token' };
@@ -77,7 +77,7 @@ function session(createWallet, { deployment = "production", pathname = "/app" } 
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   }).outputText;
   vm.runInNewContext(code, {
-    exports, URL, TextEncoder, btoa, process: { env: { NEXT_PUBLIC_DEPLOYMENT_ENV: deployment } }, window: { location: { href: 'https://oren.finance/app' }, localStorage: { getItem: () => null, setItem() {} } },
+    exports, URL, TextEncoder, btoa, setTimeout, process: { env: { NEXT_PUBLIC_DEPLOYMENT_ENV: deployment } }, window: { location: { href: 'https://oren.finance/app' }, localStorage: { getItem: () => null, setItem() {} } },
     require(id) {
       if (id === 'react') return react;
       if (id === '@/services/external-approval') return externalExports;
@@ -90,6 +90,7 @@ function session(createWallet, { deployment = "production", pathname = "/app" } 
         useLoginWithEmail: ({ onComplete }) => ({
           sendCode: async () => {},
           loginWithCode: async () => {
+            if (otpGate) await otpGate;
             if (!otpResult) throw new Error('Invalid code');
             onComplete(otpResult);
           },
@@ -113,12 +114,15 @@ function session(createWallet, { deployment = "production", pathname = "/app" } 
   });
   function render() {
     cursor = 0;
-    const tree = exports.PrivySession({ children: null });
+    const tree = exports.PrivySession({ children: null, onSignedIn });
     walletContext = tree.props.children.props.value;
     modal = tree.props.children.props.children.props.value;
     const children = tree.props.children.props.children.props.children;
     onboarding = children.find(child => child?.type === 'onboarding');
-    emailLogin = children.find(child => child?.type === 'dialog').props.children.find(child => child?.type === 'email-login');
+    const formChildren = onSignedIn
+      ? children.find(child => child?.type === Symbol.for('react.fragment'))?.props.children
+      : children.find(child => child?.type === 'dialog').props.children;
+    emailLogin = formChildren?.find(child => child?.type === 'email-login');
     while (effects.length) effects.shift()();
     return tree.props.value;
   }
@@ -126,7 +130,7 @@ function session(createWallet, { deployment = "production", pathname = "/app" } 
     otpResult = result;
     return emailLogin.props.loginWithCode({ code: '123456' });
   }
-  return { sdk, walletSdk, standardSdk, setAuthorizationRequest: request => { authorizationRequest = request; }, setTransactionSigner: signer => { transactionSigner = signer; }, completeWalletLogin: result => walletLoginComplete(result), setMessageSigner: signer => { messageSigner = signer; }, embeddedSigner: signer => new PrivyStandardWallet(signer), render, wallet: () => walletContext, resetCount: () => resets, requestConnection: () => modal.setVisible(true), isLoginOpen: () => modal.visible, submitOtp, onboarding: () => onboarding };
+  return { sdk, walletSdk, standardSdk, setAuthorizationRequest: request => { authorizationRequest = request; }, setTransactionSigner: signer => { transactionSigner = signer; }, completeWalletLogin: result => walletLoginComplete(result), setMessageSigner: signer => { messageSigner = signer; }, embeddedSigner: signer => new PrivyStandardWallet(signer), render, wallet: () => walletContext, resetCount: () => resets, requestConnection: () => modal.setVisible(true), isLoginOpen: () => modal.visible, submitOtp, holdOtp: gate => { otpGate = gate; }, onboarding: () => onboarding };
 }
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
@@ -136,6 +140,56 @@ const verifiedSignup = {
   wasAlreadyAuthenticated: false,
   loginMethod: 'email',
 };
+
+test('the login page verifies inline and carries the first deposit into the app after personalization', async () => {
+  const redirects = [];
+  let creations = 0;
+  const app = session(async () => { creations++; }, {
+    deployment: 'preview', pathname: '/login', onSignedIn: deposit => redirects.push(deposit),
+  });
+  app.sdk.authenticated = false;
+  app.render();
+  assert.equal(app.isLoginOpen(), false);
+  await app.submitOtp(verifiedSignup);
+  app.sdk.authenticated = true;
+  app.render();
+  assert.deepEqual(redirects, []);
+  app.onboarding().props.onFinish();
+  app.render();
+  assert.deepEqual(redirects, [true]);
+  assert.equal(creations, 0);
+});
+
+test('the login page waits for login completion even when Privy reports the session first', async () => {
+  const redirects = [];
+  const app = session(async () => {}, {
+    deployment: 'preview', pathname: '/login', onSignedIn: deposit => redirects.push(deposit),
+  });
+  app.sdk.authenticated = false;
+  app.render();
+  const gate = deferred();
+  app.holdOtp(gate.promise);
+  const submitted = app.submitOtp(verifiedSignup);
+  app.render();
+  app.sdk.authenticated = true;
+  app.render();
+  assert.deepEqual(redirects, []);
+  gate.resolve();
+  await submitted;
+  app.render();
+  assert.deepEqual(redirects, []);
+  assert.ok(app.onboarding());
+  app.onboarding().props.onFinish();
+  app.render();
+  assert.deepEqual(redirects, [true]);
+});
+
+test('the login page takes an existing session straight to the app', () => {
+  const redirects = [];
+  const app = session(async () => {}, { pathname: '/login', onSignedIn: deposit => redirects.push(deposit) });
+  app.render();
+  assert.deepEqual(redirects, [false]);
+});
 
 test('fresh preview OTP opens personalization before deposit even while the wallet is preparing', async () => {
   const wallet = deferred();
