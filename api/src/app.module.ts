@@ -24,6 +24,7 @@ import { SenviokModule } from './senviok/senviok.module';
 import { SocialModule } from './social/social.module';
 import { TokensModule } from './tokens/tokens.module';
 import { VaultModule } from './vault/vault.module';
+import { WaitlistModule } from './waitlist/waitlist.module';
 
 @Module({
   providers: [
@@ -53,6 +54,7 @@ import { VaultModule } from './vault/vault.module';
     VaultModule,
     FeedbackModule,
     AdminModule,
+    WaitlistModule,
   ],
 })
 export class AppModule {}
