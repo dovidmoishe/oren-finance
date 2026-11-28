@@ -16,10 +16,24 @@ import { LANDING_FAQ } from "@/components/landing/landing-faq-data";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { JsonLd } from "@/components/seo/json-ld";
 import { DEFAULT_DESCRIPTION, HOME_TITLE, faqJsonLd, pageMetadata, siteJsonLd } from "@/lib/seo";
+import { getCommunityCount } from "@/lib/community";
 
 export const metadata = pageMetadata({ title: { absolute: HOME_TITLE }, description: DEFAULT_DESCRIPTION, path: "/" });
 
-export default function Home() {
+/** Abstract avatars in the painting's colors. Real people's faces are never shown here. */
+const COMMUNITY_TONES = ["from-valley-sky to-valley-bloom", "from-valley-lavender to-brand-soft", "from-valley-sun to-valley-sky", "from-valley-meadow/70 to-valley-sun"];
+
+function CommunityLine({ count }: { count: number }) {
+  return <p className="mt-[18px] flex items-center gap-[10px] text-[13px] text-valley-muted" data-community-count={count}>
+    <span aria-hidden className="flex">
+      {COMMUNITY_TONES.map((tone, index) => <span className={`-ml-[7px] size-[22px] rounded-full bg-linear-135 ring-2 ring-[#f9f9f7] first:ml-0 ${tone}`} key={index} />)}
+    </span>
+    <span>Join <strong className="font-medium text-valley-ink">{count.toLocaleString("en-US")}+</strong> traders</span>
+  </p>;
+}
+
+export default async function Home() {
+  const community = await getCommunityCount();
   return (
     <div id="top" className="relative min-h-screen overflow-x-clip bg-[#f9f9f7] text-[#111110]">
       <JsonLd data={siteJsonLd()} />
@@ -68,6 +82,7 @@ export default function Home() {
                 </ButtonLink>
                 <Link className="landing-market-link" href="/app/markets">Explore markets <span aria-hidden><ArrowUpRightIcon size={16} strokeWidth={1.5} color="currentColor" aria-hidden="true" focusable="false" className="inline-block shrink-0 align-middle" /></span></Link>
               </div>
+              {community ? <CommunityLine count={community} /> : null}
             </div>
           </div>
           <RidgelineHero />
