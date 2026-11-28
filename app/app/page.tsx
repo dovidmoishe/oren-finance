@@ -24,9 +24,9 @@ export const metadata = pageMetadata({ title: { absolute: HOME_TITLE }, descript
 const COMMUNITY_TONES = ["from-valley-sky to-valley-bloom", "from-valley-lavender to-brand-soft", "from-valley-sun to-valley-sky", "from-valley-meadow/70 to-valley-sun"];
 
 function CommunityLine({ count }: { count: number }) {
-  return <p className="mt-[18px] flex items-center gap-[10px] text-[13px] text-valley-muted" data-community-count={count}>
+  return <p className="mx-auto mt-[28px] flex w-fit items-center gap-[12px] rounded-full bg-white py-[6px] pl-[6px] pr-[16px] text-[14px] text-valley-muted shadow-[0_0_0_1px_rgb(40_30_60/.07),0_10px_26px_-16px_rgb(70_50_90/.45)] at-most-767:mt-[20px] at-most-767:text-[13px]" data-community-count={count}>
     <span aria-hidden className="flex">
-      {COMMUNITY_TONES.map((tone, index) => <span className={`-ml-[7px] size-[22px] rounded-full bg-linear-135 ring-2 ring-[#f9f9f7] first:ml-0 ${tone}`} key={index} />)}
+      {COMMUNITY_TONES.map((tone, index) => <span className={`-ml-[8px] size-[26px] rounded-full bg-linear-135 ring-2 ring-white first:ml-0 ${tone}`} key={index} />)}
     </span>
     <span>Join <strong className="font-medium text-valley-ink">{count.toLocaleString("en-US")}+</strong> traders</span>
   </p>;
@@ -82,10 +82,10 @@ export default async function Home() {
                 </ButtonLink>
                 <Link className="landing-market-link" href="/app/markets">Explore markets <span aria-hidden><ArrowUpRightIcon size={16} strokeWidth={1.5} color="currentColor" aria-hidden="true" focusable="false" className="inline-block shrink-0 align-middle" /></span></Link>
               </div>
-              {community ? <CommunityLine count={community} /> : null}
             </div>
           </div>
           <RidgelineHero />
+          {community ? <CommunityLine count={community} /> : null}
         </section>
         <AgentChatDemo />
         <ProductFoundations />
