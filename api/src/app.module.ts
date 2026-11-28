@@ -25,6 +25,7 @@ import { SocialModule } from './social/social.module';
 import { TokensModule } from './tokens/tokens.module';
 import { VaultModule } from './vault/vault.module';
 import { WaitlistModule } from './waitlist/waitlist.module';
+import { CommunityModule } from './community/community.module';
 
 @Module({
   providers: [
@@ -55,6 +56,7 @@ import { WaitlistModule } from './waitlist/waitlist.module';
     FeedbackModule,
     AdminModule,
     WaitlistModule,
+    CommunityModule,
   ],
 })
 export class AppModule {}
