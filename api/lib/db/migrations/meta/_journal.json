@@ -201,8 +201,29 @@
     {
       "idx": 28,
       "version": "7",
-      "when": 1795478400003,
-      "tag": "0028_waitlist",
+      "when": 1795651200000,
+      "tag": "0028_market_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1795737600000,
+      "tag": "0029_release_reminders",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1795824000000,
+      "tag": "0030_market_release_identity",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1795910400000,
+      "tag": "0031_waitlist",
       "breakpoints": true
     }
   ]
