@@ -913,12 +913,8 @@ export const growthAccessGrants = pgTable(
   'growth_access_grants',
   {
     id: uuid('id').defaultRandom().primaryKey(),
-    permission: text('permission')
-      .$type<'marketing.bot.read'>()
-      .notNull(),
-    principalKind: text('principal_kind')
-      .$type<'marketing_bot'>()
-      .notNull(),
+    permission: text('permission').$type<'marketing.bot.read'>().notNull(),
+    principalKind: text('principal_kind').$type<'marketing_bot'>().notNull(),
     tokenHash: text('token_hash').notNull(),
     label: text('label').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true })
@@ -927,9 +923,7 @@ export const growthAccessGrants = pgTable(
     expiresAt: timestamp('expires_at', { withTimezone: true }),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
   },
-  (table) => [
-    uniqueIndex('growth_access_token_hash_idx').on(table.tokenHash),
-  ],
+  (table) => [uniqueIndex('growth_access_token_hash_idx').on(table.tokenHash)],
 );
 
 /** Short-lived page requests. Reports do not read this table's identifiers. */
@@ -977,7 +971,9 @@ export const growthDailyMetrics = pgTable(
     sessions: integer('sessions').notNull(),
     dailyUniques: integer('daily_uniques').notNull(),
     frozen: boolean('frozen').notNull().default(false),
-    rolledAt: timestamp('rolled_at', { withTimezone: true }).notNull().defaultNow(),
+    rolledAt: timestamp('rolled_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
   (table) => [
     uniqueIndex('growth_daily_metrics_pk').on(
@@ -1136,9 +1132,7 @@ export const adminAccounts = pgTable(
     email: text('email').notNull(),
     passwordHash: text('password_hash').notNull(),
     isMaster: boolean('is_master').notNull().default(false),
-    status: text('status')
-      .$type<'invited' | 'active' | 'revoked'>()
-      .notNull(),
+    status: text('status').$type<'invited' | 'active' | 'revoked'>().notNull(),
     mustChangePassword: boolean('must_change_password').notNull().default(true),
     tempPasswordExpiresAt: timestamp('temp_password_expires_at', {
       withTimezone: true,
@@ -1175,7 +1169,9 @@ export const adminSessions = pgTable('admin_sessions', {
     .notNull()
     .references(() => adminAccounts.id, { onDelete: 'cascade' }),
   csrfHash: text('csrf_hash').notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   revokedAt: timestamp('revoked_at', { withTimezone: true }),
 });
@@ -1203,8 +1199,13 @@ export const adminAuditEvents = pgTable('admin_audit_events', {
   actorId: uuid('actor_id'),
   action: text('action').notNull(),
   targetId: uuid('target_id'),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  metadata: jsonb('metadata').$type<Record<string, string>>().notNull().default({}),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  metadata: jsonb('metadata')
+    .$type<Record<string, string>>()
+    .notNull()
+    .default({}),
 });
 
 /**
@@ -1274,3 +1275,35 @@ export const agentMessagesRelations = relations(agentMessages, ({ one }) => ({
     references: [agentThreads.id],
   }),
 }));
+
+/**
+ * Email waitlist for upcoming features. A sign-up counts only once the email is confirmed;
+ * early access goes out in batches by `createdAt`.
+ */
+export const waitlistSignups = pgTable(
+  'waitlist_signups',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    list: text('list').notNull().default('autonomous'),
+    email: text('email').notNull(),
+    source: text('source').notNull().default('web'),
+    consentVersion: text('consent_version').notNull(),
+    status: text('status').notNull().default('pending'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    confirmationSentAt: timestamp('confirmation_sent_at', {
+      withTimezone: true,
+    }),
+    confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+    unsubscribedAt: timestamp('unsubscribed_at', { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex('waitlist_signups_list_email_idx').on(table.list, table.email),
+    index('waitlist_signups_list_status_created_idx').on(
+      table.list,
+      table.status,
+      table.createdAt,
+    ),
+  ],
+);

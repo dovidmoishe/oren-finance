@@ -38,7 +38,7 @@ function SessionPublisher({ onSession }: { onSession: (session: PublishedSession
  * so loading it never remounts the page; the session is published upward instead.
  * Memoized so `AppProviders` re-rendering with a new session cannot loop back here.
  */
-export const PrivyAuth = memo(function PrivyAuth({ appId, onSession }: { appId: string; onSession: (session: PublishedSession) => void }) {
+export const PrivyAuth = memo(function PrivyAuth({ appId, onSession, onSignedIn }: { appId: string; onSession: (session: PublishedSession) => void; onSignedIn?: (openDeposit: boolean) => void }) {
   const theme = useResolvedTheme();
   const accentColor = useThemePrimaryColor();
   return (
@@ -48,7 +48,7 @@ export const PrivyAuth = memo(function PrivyAuth({ appId, onSession }: { appId: 
       externalWallets: { solana: { connectors: solanaConnectors }, walletConnect: { enabled: false } },
       embeddedWallets: { solana: { createOnLogin: "off" }, showWalletUIs: true },
     }}>
-      <PrivySession>
+      <PrivySession onSignedIn={onSignedIn}>
         <SessionPublisher onSession={onSession} />
       </PrivySession>
     </PrivyProvider>

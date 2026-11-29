@@ -17,7 +17,7 @@ export function LandingHeader({ children }: { children: ReactNode }) {
   }, []);
 
   return <>
-    <span ref={top} aria-hidden className="absolute top-0 left-0 w-[1px] h-[8px] pointer-events-none" />
+    <span ref={top} aria-hidden className="absolute top-0 left-0 w-[1px] h-[16px] pointer-events-none" />
     <header ref={header} className="landing-navigation" data-scrolled="false">{children}</header>
   </>;
 }

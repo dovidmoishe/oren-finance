@@ -188,6 +188,22 @@
     "restoreSlowTitle": "Đăng nhập đang mất nhiều thời gian hơn bình thường",
     "reload": "Tải lại"
   },
+  "login": {
+    "title": "Đăng nhập hoặc đăng ký",
+    "protectedBy": "Được bảo vệ bởi",
+    "headline": "Giao dịch cổ phiếu token hóa.",
+    "headlineMuted": "Cùng một tác tử AI.",
+    "body": "Nghiên cứu thị trường, xây dựng danh mục và xem lại mọi giao dịch trên Solana.",
+    "explore": "Khám phá Oren",
+    "markets": "Thị trường",
+    "marketsBody": "Biểu đồ, tín hiệu và tin tức cho các cổ phiếu bạn theo dõi.",
+    "agents": "Tác tử",
+    "agentsBody": "Nghiên cứu và giao dịch từ Claude, Cursor, Codex hoặc Grok Bot, trong giới hạn bạn đặt.",
+    "changelog": "Nhật ký thay đổi",
+    "changelogBody": "Các bản phát hành, cải tiến và video mới nhất từ Oren.",
+    "roadmap": "Lộ trình",
+    "roadmapBody": "Những gì sắp tới cho Oren, từ giao dịch tự động đến ứng dụng di động."
+  },
   "markets": {
     "explore": "Khám phá",
     "title": "Thị trường",

@@ -13,9 +13,12 @@ const MAX_PAGES = 40;
  * Previews and CI build with a relative /api that only the browser can resolve,
  * so they skip these reads and fall back to generic metadata.
  */
-function serverApiBase() {
+export function serverApiBase() {
   const configured = process.env.NEXT_PUBLIC_OREN_API_URL?.replace(/\/+$/, "");
-  return configured && /^https?:\/\//.test(configured) ? configured : undefined;
+  if (configured && /^https?:\/\//.test(configured)) return configured;
+  // Local dev uses a relative /api that Next rewrites to this proxy; server fetches need it absolute.
+  const devProxy = process.env.NODE_ENV === "development" ? process.env.OREN_DEV_API_PROXY_URL?.replace(/\/+$/, "") : undefined;
+  return devProxy && /^https?:\/\//.test(devProxy) ? devProxy : undefined;
 }
 
 function toSeoStock(value: unknown): SeoStock | undefined {

@@ -107,6 +107,12 @@ export function defaultRateRules(): RateRule[] {
       limiter: new SlidingWindowLimiter(PROVIDER_REQUESTS_PER_MINUTE, MINUTE),
     },
     {
+      // Each sign-up can send an email, so keep it well below the default.
+      name: 'waitlist',
+      matches: post(['/api/waitlist', '/api/waitlist/confirm']),
+      limiter: new SlidingWindowLimiter(5, 10 * MINUTE),
+    },
+    {
       name: 'default',
       matches: (_method, path) => path.startsWith('/api/'),
       limiter: new SlidingWindowLimiter(600, MINUTE),

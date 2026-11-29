@@ -34,6 +34,12 @@
     "note": "Official header wordmark including Stripe company attribution"
   },
   {
+    "name": "Privy",
+    "file": "privy-wordmark.svg",
+    "source": "https://privy.io",
+    "note": "The privy.svg wordmark paths only, without the Stripe attribution, for the sign-in panel's Protected by line"
+  },
+  {
     "name": "Alchemy",
     "file": "alchemy.svg",
     "source": "https://media.alchemy.com/1699253173-alchemy-logo.svg"

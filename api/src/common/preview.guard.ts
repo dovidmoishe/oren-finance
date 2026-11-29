@@ -20,10 +20,25 @@ export class PreviewGuard implements CanActivate {
     }
     if (request.method === 'OPTIONS') return true;
     if (request.method === 'PUT' && path === '/api/me/preferences') return true;
-    if (request.method === 'DELETE' && /^\/api\/me\/price-alerts\/[\da-f-]+$/i.test(path)) return true;
-    if (request.method === 'POST' && (
-      path === '/api/me/price-alerts' || /^\/api\/notifications\/unsubscribe\/[\w.-]+$/.test(path)
-    )) return true;
+    if (
+      request.method === 'DELETE' &&
+      /^\/api\/me\/price-alerts\/[\da-f-]+$/i.test(path)
+    )
+      return true;
+    if (
+      request.method === 'POST' &&
+      (path === '/api/me/price-alerts' ||
+        /^\/api\/notifications\/unsubscribe\/[\w.-]+$/.test(path))
+    )
+      return true;
+    // The waitlist only stores an email; it never moves money.
+    if (
+      request.method === 'POST' &&
+      (path === '/api/waitlist' ||
+        path === '/api/waitlist/confirm' ||
+        /^\/api\/waitlist\/unsubscribe\/[\w.-]+$/.test(path))
+    )
+      return true;
     if (request.method === 'POST' && path.startsWith('/api/admin/auth/')) {
       return true;
     }

@@ -188,6 +188,22 @@
     "restoreSlowTitle": "La connexion prend plus de temps que d’habitude",
     "reload": "Recharger"
   },
+  "login": {
+    "title": "Connexion ou inscription",
+    "protectedBy": "Protégé par",
+    "headline": "Tradez des actions tokenisées.",
+    "headlineMuted": "Avec un agent IA.",
+    "body": "Étudiez les marchés, construisez un portefeuille et vérifiez chaque trade sur Solana.",
+    "explore": "Découvrir Oren",
+    "markets": "Marchés",
+    "marketsBody": "Graphiques, signaux et actualités pour les actions que vous suivez.",
+    "agents": "Agents",
+    "agentsBody": "Recherchez et tradez depuis Claude, Cursor, Codex ou Grok Bot, dans les limites que vous fixez.",
+    "changelog": "Nouveautés",
+    "changelogBody": "Les dernières versions, améliorations et vidéos d’Oren.",
+    "roadmap": "Feuille de route",
+    "roadmapBody": "La suite pour Oren, du trading autonome à l’application mobile."
+  },
   "markets": {
     "explore": "Explorer",
     "title": "Marché",
