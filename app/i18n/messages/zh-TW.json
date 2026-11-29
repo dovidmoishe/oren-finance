@@ -1287,7 +1287,8 @@
     "amountTooHigh": "超出了您的可用餘額。",
     "prepareFailed": "無法準備此操作。請重試。",
     "mismatch": "這次檢視與您的請求不符。請重新開始。",
-    "signIn": "登入後使用私密餘額"
+    "signIn": "登入後使用私密餘額",
+    "poweredBy": "技術支援"
   },
   "chart": {
     "time": "時間",

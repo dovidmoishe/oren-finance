@@ -1287,7 +1287,8 @@
     "amountTooHigh": "Số tiền này nhiều hơn số bạn đang có.",
     "prepareFailed": "Không thể chuẩn bị giao dịch. Hãy thử lại.",
     "mismatch": "Lượt xem lại này không khớp với yêu cầu của bạn. Hãy bắt đầu lại.",
-    "signIn": "Đăng nhập để dùng số dư riêng tư"
+    "signIn": "Đăng nhập để dùng số dư riêng tư",
+    "poweredBy": "Được hỗ trợ bởi"
   },
   "chart": {
     "time": "Thời gian",

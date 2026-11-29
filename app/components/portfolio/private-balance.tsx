@@ -80,6 +80,12 @@ export function PrivateBalanceCard({ hidden }: { hidden: boolean }) {
       note={t(open ? "privateBalance.note" : "privateBalance.unlockHint")}
       value={open && !hidden && usdc !== undefined ? formatCurrency(Number(atomicToUsdc(usdc)), locale) : masked}
     >
+      <p className="text-[11px] leading-4 text-muted">
+        {t("privateBalance.poweredBy")}{" "}
+        <a className="underline-offset-2 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-focus" href="https://gloam.trade" rel="noopener noreferrer" target="_blank">gloam.trade</a>
+        {" · "}
+        <a className="underline-offset-2 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-focus" href="https://www.helius.dev" rel="noopener noreferrer" target="_blank">Helius</a>
+      </p>
       {error ? (
         <p className="text-sm leading-6 text-error" role="alert">
           {t(error === "mismatch" ? "privateBalance.errorMismatch" : "privateBalance.errorFailed")}

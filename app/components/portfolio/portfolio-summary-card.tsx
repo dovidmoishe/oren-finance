@@ -145,8 +145,8 @@ export function BalanceColumn({ label, icon, value, note, action, children }: {
         <p className="mt-1 text-2xl font-medium font-money tabular-nums">{value}</p>
         {note ? <p className="mt-1 hidden text-xs leading-5 text-muted @2xl:block">{note}</p> : null}
       </div>
-      {action ? <div className="mt-auto flex flex-wrap items-center gap-2">{action}</div> : null}
       {children}
+      {action ? <div className="mt-auto flex flex-wrap items-center gap-2">{action}</div> : null}
     </div>
   );
 }
