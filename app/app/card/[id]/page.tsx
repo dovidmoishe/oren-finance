@@ -7,7 +7,7 @@ import { TradingCard } from "@/components/card/trading-card";
 import { XLogo } from "@/components/card/x-logo";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { pageMetadata, PRIVATE_ROBOTS } from "@/lib/seo";
-import { cardImagePath, cardNumber, cardPath, cardRarity, displayName, withArticle } from "@/lib/x-card";
+import { cardImagePath, cardNumber, cardPath, cardRarity, displayName, makeYoursPath, withArticle } from "@/lib/x-card";
 import { fetchCard } from "@/lib/x-card-server";
 
 type Props = { params: Promise<{ id: string }> };
@@ -46,11 +46,11 @@ export default async function SharedCardPage({ params }: Props) {
                 @{card.username}&apos;s timeline,<span className="block text-valley-muted">in stocks.</span>
               </h1>
               <p className="mt-[16px] max-w-[420px] text-pretty text-[16px] leading-[1.6] text-[#474139]">
-                Card {cardNumber(card.number)}, {withArticle(cardRarity(card.id))} pull. Oren read their recent posts and found the stocks they point to. What does yours point to?
+                Card {cardNumber(card.number)}, {withArticle(cardRarity(card.id))} pull. {card.source === "interests" ? "They picked three interests and Oren found the stocks behind them." : "Oren read their recent posts and found the stocks they point to."} What does yours point to?
               </p>
               <Link
                 className="mt-[26px] inline-flex min-h-[48px] items-center justify-center gap-[9px] rounded-full bg-valley-ink px-[24px] text-[15px] font-medium text-white shadow-[0_12px_26px_-12px_rgb(18_15_11/.55)] transition-[transform,background-color] duration-150 hover:bg-[#2b2620] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[.97] motion-reduce:transition-none"
-                href="/card"
+                href={makeYoursPath(card.id)}
               >
                 <XLogo className="size-[15px]" /> Make your card
               </Link>

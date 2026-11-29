@@ -98,7 +98,7 @@ function StatRow({ pick, logo, u }: { pick: XCardPick; logo?: string; u: (n: num
           <div style={{ display: "flex", fontSize: u(11), color: SOFT, marginTop: u(1) }}>{pick.theme.length > 40 ? `${pick.theme.slice(0, 39)}…` : pick.theme}</div>
         ) : null}
       </div>
-      <div style={{ display: "flex", fontSize: u(18), fontWeight: 600, color: "#ffffff" }}>{pick.posts}</div>
+      {pick.posts > 0 ? <div style={{ display: "flex", fontSize: u(18), fontWeight: 600, color: "#ffffff" }}>{pick.posts}</div> : null}
     </div>
   );
 }
@@ -154,8 +154,8 @@ function CardArt({ card, rarity, avatar, logos, mark, meadow, scale }: Art & { s
 
         <div style={{ display: "flex", flexDirection: "column", marginTop: u(10), padding: `${u(8)}px ${u(10)}px`, borderRadius: u(16), background: PANEL, flex: 1 }}>
           <div style={{ display: "flex", justifyContent: "space-between", padding: `0 ${u(2)}px`, fontSize: u(9.5), fontWeight: 500, letterSpacing: u(1.3), color: "#8f877b" }}>
-            <span>TIMELINE IN STOCKS</span>
-            <span>POSTS</span>
+            <span>{card.source === "interests" ? "INTERESTS IN STOCKS" : "TIMELINE IN STOCKS"}</span>
+            {card.source === "interests" ? null : <span>POSTS</span>}
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: u(5), marginTop: u(6) }}>
             {card.picks.map((pick, index) => (

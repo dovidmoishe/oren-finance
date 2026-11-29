@@ -160,7 +160,12 @@ export class PrivyWalletAuth {
    */
   async requireXAccount(authorization: string | undefined): Promise<{
     userId: string;
-    x?: { subject: string; username?: string; name?: string };
+    x?: {
+      subject: string;
+      username?: string;
+      name?: string;
+      pictureUrl?: string;
+    };
   }> {
     const { userId, user } = await this.verifiedUser(authorization);
     const account = user.linked_accounts.find(
@@ -174,6 +179,7 @@ export class PrivyWalletAuth {
         subject: account.subject,
         username: account.username ?? undefined,
         name: account.name ?? undefined,
+        pictureUrl: account.profile_picture_url ?? undefined,
       },
     };
   }

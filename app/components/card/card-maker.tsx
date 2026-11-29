@@ -1,30 +1,33 @@
 "use client";
 
-import { ArrowUpRight, Check, Copy, Download, LoaderCircle, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowUpRight, Check, Copy, Download, LoaderCircle, RotateCcw, Share2, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useOrenAuth } from "@/components/auth/auth-context";
 import { browserHasPrivySession } from "@/components/auth/privy-session-hint";
-import { absoluteUrl } from "@/lib/seo";
-import { cardImagePath, cardPath, cardRarity, shareIntentUrl, withArticle } from "@/lib/x-card";
-import { createXCard, deleteXCard, getMyXCard } from "@/services/x-card-service";
-import type { XCard } from "@/types/x-card";
+import { isCardId, cardImagePath, cardRarity, cardShareUrl, shareIntentUrl, shareText, withArticle } from "@/lib/x-card";
+import { createInterestsCard, createXCard, deleteXCard, getMyXCard, recordCardAction } from "@/services/x-card-service";
+import { X_CARD_INTERESTS, type XCard, type XCardInterest } from "@/types/x-card";
 import { TradingCard, TradingCardBack, type TradingCardData } from "./trading-card";
 import { XLogo } from "./x-logo";
 
-type Problem = "busy" | "no_posts" | "no_match" | "unavailable" | "error";
+/** Why the interests picker is showing instead of a card read from posts. */
+type FallbackReason = "busy" | "no_posts" | "no_match" | "unavailable";
 type Phase =
   | { kind: "intro" }
   | { kind: "checking" }
   | { kind: "link" }
   | { kind: "make" }
-  | { kind: "making" }
+  | { kind: "making"; from: "posts" | "interests" }
+  | { kind: "interests"; reason: FallbackReason }
   | { kind: "done"; card: XCard }
-  | { kind: "problem"; problem: Problem };
+  | { kind: "error" };
 
 /** What the visitor already asked for, kept across sign-in and the trip to X. */
 const INTENT_KEY = "oren.card.intent";
 const INTENT_MS = 15 * 60_000;
 type Intent = "link" | "make";
+/** The card whose link brought this visitor here, so it gets the referral. */
+const REF_KEY = "oren.card.ref";
 
 function readIntent(): Intent | undefined {
   try {
@@ -45,7 +48,29 @@ function writeIntent(step: Intent | undefined) {
   }
 }
 
+function readRef(): string | undefined {
+  try {
+    const ref = window.sessionStorage.getItem(REF_KEY) ?? undefined;
+    return ref && isCardId(ref) ? ref : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 const noop = () => () => {};
+
+/** Touch screens whose share sheet takes files: there it opens the X app with the image. */
+function canShareFiles() {
+  try {
+    return (
+      window.matchMedia("(pointer: coarse)").matches &&
+      typeof navigator.canShare === "function" &&
+      navigator.canShare({ files: [new File([""], "card.png", { type: "image/png" })] })
+    );
+  } catch {
+    return false;
+  }
+}
 
 export const EXAMPLE_CARD: TradingCardData = {
   id: "example-card",
@@ -60,15 +85,17 @@ export const EXAMPLE_CARD: TradingCardData = {
   ],
 };
 
-const PROBLEMS: Record<Problem, { title: string; body: string; retry: boolean }> = {
-  busy: { title: "Lots of cards today.", body: "Oren makes a limited number each day. Try again tomorrow.", retry: true },
-  no_posts: { title: "We couldn't read your posts.", body: "Oren reads public, original posts. Protected and brand-new accounts don't work yet.", retry: true },
-  no_match: { title: "Nothing matched yet.", body: "Your recent posts didn't point to any stock Oren lists. Post a bit more and try again later.", retry: false },
-  unavailable: { title: "Cards are paused.", body: "Making new cards is off for now. Try again later.", retry: true },
-  error: { title: "Something went wrong.", body: "Your card wasn't made. Try again.", retry: true },
+const FALLBACK_COPY: Record<FallbackReason, { title: string; body: string }> = {
+  busy: { title: "Reading X is paused for a moment.", body: "Pick three things you're into and get your card now." },
+  no_posts: { title: "We couldn't read your posts.", body: "Protected and brand-new accounts can't be read. Pick three things you're into instead." },
+  no_match: { title: "Your posts didn't point to any stock yet.", body: "Pick three things you're into and Oren finds the stocks behind them." },
+  unavailable: { title: "Reading X is off for now.", body: "Pick three things you're into and get your card now." },
 };
 
-const MAKING_STEPS = ["Reading your recent posts", "Matching them to stocks", "Drawing your card"];
+const MAKING_STEPS = {
+  posts: ["Reading your recent posts", "Matching them to stocks", "Drawing your card"],
+  interests: ["Matching your interests", "Drawing your card"],
+};
 
 export function CardMaker() {
   const auth = useOrenAuth();
@@ -79,22 +106,52 @@ export function CardMaker() {
   const { getAccessToken, linkX } = auth;
   const xUsername = auth.x?.username;
 
+  // A visitor from someone's card arrives on /card?ref=<id>; keep it through sign-in and X.
+  useEffect(() => {
+    const ref = new URLSearchParams(window.location.search).get("ref");
+    if (!ref || !isCardId(ref)) return;
+    try {
+      window.sessionStorage.setItem(REF_KEY, ref);
+    } catch {
+      /* Optional storage. */
+    }
+  }, []);
+
+  const finish = useCallback((result: Awaited<ReturnType<typeof createXCard>>) => {
+    if (result.status === "ready") setPhase({ kind: "done", card: result.card });
+    else if (result.status === "link_x") setPhase({ kind: "link" });
+    else setPhase({ kind: "interests", reason: result.status });
+  }, []);
+
   const make = useCallback(async () => {
     if (making.current) return;
     making.current = true;
     writeIntent(undefined);
-    setPhase({ kind: "making" });
+    setPhase({ kind: "making", from: "posts" });
     try {
-      const result = await createXCard(getAccessToken);
-      if (result.status === "ready") setPhase({ kind: "done", card: result.card });
-      else if (result.status === "link_x") setPhase({ kind: "link" });
-      else setPhase({ kind: "problem", problem: result.status });
+      finish(await createXCard(getAccessToken, readRef()));
     } catch {
-      setPhase({ kind: "problem", problem: "error" });
+      setPhase({ kind: "error" });
     } finally {
       making.current = false;
     }
-  }, [getAccessToken]);
+  }, [finish, getAccessToken]);
+
+  const makeFromInterests = useCallback(
+    async (interests: XCardInterest[]) => {
+      if (making.current) return;
+      making.current = true;
+      setPhase({ kind: "making", from: "interests" });
+      try {
+        finish(await createInterestsCard(getAccessToken, interests, readRef()));
+      } catch {
+        setPhase({ kind: "error" });
+      } finally {
+        making.current = false;
+      }
+    },
+    [finish, getAccessToken],
+  );
 
   // Once signed in, ask the API for this account's card. Linking X changes the answer.
   useEffect(() => {
@@ -125,7 +182,7 @@ export function CardMaker() {
         }
       })
       .catch(() => {
-        if (active && !controller.signal.aborted) setPhase({ kind: "problem", problem: "error" });
+        if (active && !controller.signal.aborted) setPhase({ kind: "error" });
       });
     return () => {
       active = false;
@@ -135,12 +192,12 @@ export function CardMaker() {
 
   useEffect(() => {
     if (phase.kind !== "making") return;
-    const timers = [setTimeout(() => setStep(1), 3_500), setTimeout(() => setStep(2), 10_000)];
+    const timers = phase.from === "posts" ? [setTimeout(() => setStep(1), 3_500), setTimeout(() => setStep(2), 9_000)] : [setTimeout(() => setStep(1), 700)];
     return () => {
       timers.forEach(clearTimeout);
       setStep(0);
     };
-  }, [phase.kind]);
+  }, [phase]);
 
   const signedOut = !auth.authenticated;
   const restoring = signedOut && sessionHint && !auth.ready && !auth.restoreTimedOut && !auth.restoreError;
@@ -174,7 +231,7 @@ export function CardMaker() {
         </h1>
         <p className="mt-[18px] max-w-[440px] text-pretty text-[16px] leading-[1.6] text-[#474139] at-most-767:text-[15px]">
           {card
-            ? "Post it with the prefilled text, or download the image and attach it yourself."
+            ? "Post it to X with the prefilled text and link, or download the image and attach it yourself."
             : "Connect X and Oren turns your recent posts into a collectible card: the three stocks they point to, your rarity and your number."}
         </p>
 
@@ -194,12 +251,13 @@ export function CardMaker() {
               Make my card{xUsername ? ` as @${xUsername}` : ""}
             </PrimaryButton>
           ) : null}
-          {view.kind === "making" ? <MakingSteps step={step} /> : null}
-          {view.kind === "problem" ? <ProblemNote onRetry={() => void make()} problem={view.problem} /> : null}
+          {view.kind === "making" ? <MakingSteps labels={MAKING_STEPS[view.from]} step={step} /> : null}
+          {view.kind === "interests" ? <InterestPicker onPick={(interests) => void makeFromInterests(interests)} reason={view.reason} /> : null}
+          {view.kind === "error" ? <ErrorNote onRetry={() => void make()} /> : null}
           {card ? <ShareActions card={card} /> : null}
         </div>
 
-        {card ? null : (
+        {card || view.kind === "interests" ? null : (
           <p className="mt-[18px] max-w-[440px] text-pretty text-[12.5px] leading-[1.6] text-[#8a8378]">
             Read-only. Oren reads up to 30 recent public posts once and keeps only the card. For fun, not a recommendation.
           </p>
@@ -225,12 +283,7 @@ export function CardMaker() {
         )}
       </div>
 
-      {card ? (
-        <CardFooter
-          card={card}
-          onDeleted={() => setPhase({ kind: "make" })}
-        />
-      ) : null}
+      {card ? <CardFooter card={card} onDeleted={() => setPhase({ kind: "make" })} onReadPosts={() => void make()} /> : null}
     </div>
   );
 }
@@ -239,7 +292,7 @@ function PrimaryButton({ children, busy = false, disabled = false, onClick }: { 
   return (
     <button
       aria-busy={busy || undefined}
-      className="inline-flex min-h-[48px] items-center justify-center gap-[9px] rounded-full bg-valley-ink px-[24px] text-[15px]! font-medium! text-white shadow-[0_12px_26px_-12px_rgb(18_15_11/.55)] transition-[transform,background-color] duration-150 hover:bg-[#2b2620] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[.97] disabled:cursor-default disabled:opacity-70 disabled:active:scale-100 motion-reduce:transition-none"
+      className="inline-flex min-h-[48px] items-center justify-center gap-[9px] rounded-full bg-valley-ink px-[24px] text-[15px]! font-medium! text-white shadow-[0_12px_26px_-12px_rgb(18_15_11/.55)] transition-[transform,background-color] duration-150 hover:bg-[#2b2620] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[.97] disabled:cursor-default disabled:opacity-60 disabled:active:scale-100 motion-reduce:transition-none"
       disabled={disabled || busy}
       onClick={onClick}
       type="button"
@@ -250,10 +303,10 @@ function PrimaryButton({ children, busy = false, disabled = false, onClick }: { 
   );
 }
 
-function MakingSteps({ step }: { step: number }) {
+function MakingSteps({ labels, step }: { labels: string[]; step: number }) {
   return (
     <ol aria-label="Making your card" className="grid w-full max-w-[340px] gap-[8px] text-left">
-      {MAKING_STEPS.map((label, index) => {
+      {labels.map((label, index) => {
         const state = index < step ? "done" : index === step ? "active" : "next";
         return (
           <li
@@ -279,52 +332,136 @@ function MakingSteps({ step }: { step: number }) {
   );
 }
 
-function ProblemNote({ problem, onRetry }: { problem: Problem; onRetry: () => void }) {
-  const copy = PROBLEMS[problem];
+/** The free card: when X can't be read, people pick three interests and still get a card. */
+function InterestPicker({ reason, onPick }: { reason: FallbackReason; onPick: (interests: XCardInterest[]) => void }) {
+  const [picked, setPicked] = useState<XCardInterest[]>([]);
+  const copy = FALLBACK_COPY[reason];
+  const toggle = (id: XCardInterest) =>
+    setPicked((current) => (current.includes(id) ? current.filter((item) => item !== id) : current.length < 3 ? [...current, id] : current));
   return (
-    <div className="w-full max-w-[440px] rounded-[18px] bg-white/85 px-[18px] py-[16px] text-left shadow-[0_0_0_1px_rgb(40_30_60/.07)]" role="status">
-      <p className="text-[15px] font-medium tracking-[-.02em] text-valley-ink">{copy.title}</p>
+    <div className="w-full max-w-[480px] text-left">
+      <p className="text-[16px] font-medium tracking-[-.02em] text-valley-ink">{copy.title}</p>
       <p className="mt-[4px] text-pretty text-[14px] leading-[1.6] text-valley-muted">{copy.body}</p>
-      {copy.retry ? (
-        <button className="mt-[12px] inline-flex min-h-[36px] items-center gap-[6px] text-[13.5px]! font-medium! text-brand-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" onClick={onRetry} type="button">
-          <RotateCcw aria-hidden className="size-[14px]" /> Try again
-        </button>
-      ) : null}
+      <div aria-label="Interests" className="mt-[16px] flex flex-wrap gap-[8px]" role="group">
+        {X_CARD_INTERESTS.map((interest) => {
+          const on = picked.includes(interest.id);
+          const full = !on && picked.length === 3;
+          return (
+            <button
+              aria-pressed={on}
+              className="inline-flex min-h-[38px] items-center gap-[6px] rounded-full bg-white/85 px-[14px] text-[13.5px]! font-medium! text-valley-ink shadow-[0_0_0_1px_rgb(40_30_60/.1)] transition-[box-shadow,background-color,transform] duration-150 hover:shadow-[0_0_0_1px_rgb(40_30_60/.22)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[.97] disabled:opacity-45 disabled:active:scale-100 aria-pressed:bg-valley-ink aria-pressed:text-white aria-pressed:shadow-none motion-reduce:transition-none"
+              disabled={full}
+              key={interest.id}
+              onClick={() => toggle(interest.id)}
+              type="button"
+            >
+              {on ? <Check aria-hidden className="size-[13px]" strokeWidth={2.6} /> : null}
+              {interest.label}
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-[18px] flex flex-wrap items-center gap-[14px]">
+        <PrimaryButton disabled={picked.length !== 3} onClick={() => onPick(picked)}>
+          Make my card
+        </PrimaryButton>
+        <span className="text-[13px] tabular-nums text-valley-muted">{picked.length} of 3 picked</span>
+      </div>
     </div>
   );
 }
 
+function ErrorNote({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="w-full max-w-[440px] rounded-[18px] bg-white/85 px-[18px] py-[16px] text-left shadow-[0_0_0_1px_rgb(40_30_60/.07)]" role="status">
+      <p className="text-[15px] font-medium tracking-[-.02em] text-valley-ink">Something went wrong.</p>
+      <p className="mt-[4px] text-pretty text-[14px] leading-[1.6] text-valley-muted">Your card wasn&apos;t made. Try again.</p>
+      <button className="mt-[12px] inline-flex min-h-[36px] items-center gap-[6px] text-[13.5px]! font-medium! text-brand-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" onClick={onRetry} type="button">
+        <RotateCcw aria-hidden className="size-[14px]" /> Try again
+      </button>
+    </div>
+  );
+}
+
+const primaryAction =
+  "inline-flex min-h-[48px] items-center justify-center gap-[9px] rounded-full bg-valley-ink px-[24px] text-[15px]! font-medium! text-white shadow-[0_12px_26px_-12px_rgb(18_15_11/.55)] transition-[transform,background-color] duration-150 hover:bg-[#2b2620] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[.97] disabled:opacity-60 motion-reduce:transition-none";
+const secondaryAction =
+  "inline-flex min-h-[48px] items-center justify-center gap-[8px] rounded-full bg-white px-[20px] text-[14.5px]! font-medium! text-valley-ink shadow-[0_0_0_1px_rgb(40_30_60/.1),0_8px_20px_-14px_rgb(70_50_90/.45)] transition-[transform,box-shadow] duration-150 hover:shadow-[0_0_0_1px_rgb(40_30_60/.18),0_8px_20px_-14px_rgb(70_50_90/.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[.97] motion-reduce:transition-none";
+
+/**
+ * Phones (and Safari) can hand the card image straight to the X app with the text, so
+ * the post lands as a native image. Elsewhere, Post on X opens X with the text and link.
+ */
 function ShareActions({ card }: { card: XCard }) {
+  const nativeShare = useSyncExternalStore(noop, canShareFiles, () => false);
   const [copied, setCopied] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const image = useRef<Promise<File | null> | null>(null);
+
+  // Fetch the image ahead of the tap: share sheets need the file while the tap still counts.
+  useEffect(() => {
+    if (!nativeShare) return;
+    image.current = fetch(cardImagePath(card.id, true))
+      .then((response) => (response.ok ? response.blob() : null))
+      .then((blob) => (blob ? new File([blob], `oren-card-${card.username}.png`, { type: "image/png" }) : null))
+      .catch(() => null);
+  }, [card.id, card.username, nativeShare]);
+
   useEffect(() => {
     if (!copied) return;
     const timer = setTimeout(() => setCopied(false), 1_800);
     return () => clearTimeout(timer);
   }, [copied]);
+
+  const share = async () => {
+    setSharing(true);
+    try {
+      const file = await image.current;
+      if (!file) throw new Error("No image");
+      await navigator.share({ files: [file], text: `${shareText(card)}\n${cardShareUrl(card.id)}` });
+      recordCardAction(card.id, "share");
+    } catch (error) {
+      // Cancelling the share sheet is fine; anything else falls back to the X post page.
+      if (!(error instanceof DOMException && error.name === "AbortError")) {
+        recordCardAction(card.id, "post");
+        window.open(shareIntentUrl(card), "_blank", "noopener,noreferrer");
+      }
+    } finally {
+      setSharing(false);
+    }
+  };
+
   const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(absoluteUrl(cardPath(card.id)));
+      await navigator.clipboard.writeText(cardShareUrl(card.id));
+      recordCardAction(card.id, "copy");
       setCopied(true);
     } catch {
       /* Clipboard can be blocked; the link is still on the page. */
     }
   };
-  const secondary =
-    "inline-flex min-h-[48px] items-center justify-center gap-[8px] rounded-full bg-white px-[20px] text-[14.5px] font-medium text-valley-ink shadow-[0_0_0_1px_rgb(40_30_60/.1),0_8px_20px_-14px_rgb(70_50_90/.45)] transition-[transform,box-shadow] duration-150 hover:shadow-[0_0_0_1px_rgb(40_30_60/.18),0_8px_20px_-14px_rgb(70_50_90/.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[.97] motion-reduce:transition-none";
+
   return (
     <div className="flex flex-wrap items-center justify-center gap-[10px] lg:justify-start">
+      {nativeShare ? (
+        <button className={primaryAction} disabled={sharing} onClick={() => void share()} type="button">
+          {sharing ? <LoaderCircle aria-hidden className="size-[16px] animate-spin motion-reduce:animate-none" /> : <Share2 aria-hidden className="size-[16px]" />}
+          Share to X
+        </button>
+      ) : null}
       <a
-        className="inline-flex min-h-[48px] items-center justify-center gap-[9px] rounded-full bg-valley-ink px-[24px] text-[15px] font-medium text-white shadow-[0_12px_26px_-12px_rgb(18_15_11/.55)] transition-[transform,background-color] duration-150 hover:bg-[#2b2620] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[.97] motion-reduce:transition-none"
+        className={nativeShare ? secondaryAction : primaryAction}
         href={shareIntentUrl(card)}
+        onClick={() => recordCardAction(card.id, "post")}
         rel="noopener noreferrer"
         target="_blank"
       >
         <XLogo className="size-[15px]" /> Post on X
       </a>
-      <a className={secondary} download href={cardImagePath(card.id, true)}>
+      <a className={secondaryAction} download href={cardImagePath(card.id, true)} onClick={() => recordCardAction(card.id, "download")}>
         <Download aria-hidden className="size-[16px]" /> Download image
       </a>
-      <button aria-label={copied ? "Link copied" : "Copy link"} className={`${secondary} w-[48px] px-0`} onClick={() => void copyLink()} title="Copy link" type="button">
+      <button aria-label={copied ? "Link copied" : "Copy link"} className={`${secondaryAction} w-[48px] px-0`} onClick={() => void copyLink()} title="Copy link" type="button">
         {copied ? <Check aria-hidden className="shrink-0 text-brand-text" size={16} strokeWidth={2.6} /> : <Copy aria-hidden className="shrink-0" size={16} />}
       </button>
       <span aria-live="polite" className="sr-only">{copied ? "Link copied" : ""}</span>
@@ -332,7 +469,7 @@ function ShareActions({ card }: { card: XCard }) {
   );
 }
 
-function CardFooter({ card, onDeleted }: { card: XCard; onDeleted: () => void }) {
+function CardFooter({ card, onDeleted, onReadPosts }: { card: XCard; onDeleted: () => void; onReadPosts: () => void }) {
   const { getAccessToken } = useOrenAuth();
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -354,6 +491,8 @@ function CardFooter({ card, onDeleted }: { card: XCard; onDeleted: () => void })
       setConfirming(false);
     }
   };
+  const quiet =
+    "inline-flex min-h-[36px] items-center gap-[6px] rounded-full px-[10px] text-[13px]! text-valley-muted transition-colors hover:text-valley-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60";
   return (
     <div className="flex flex-col gap-[14px] border-t border-valley-line/80 pt-[22px] lg:col-span-2 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex flex-wrap items-center justify-center gap-[8px] lg:justify-start">
@@ -369,15 +508,14 @@ function CardFooter({ card, onDeleted }: { card: XCard; onDeleted: () => void })
           </a>
         ))}
       </div>
-      <div className="flex items-center justify-center gap-[10px]" role="status">
+      <div className="flex flex-wrap items-center justify-center gap-[6px]" role="status">
         {failed ? <span className="text-[13px] text-valley-muted">Couldn&apos;t delete it. Try again.</span> : null}
-        <button
-          className="inline-flex min-h-[36px] items-center gap-[6px] rounded-full px-[10px] text-[13px]! text-valley-muted transition-colors hover:text-valley-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
-          disabled={deleting}
-          onBlur={() => setConfirming(false)}
-          onClick={() => void remove()}
-          type="button"
-        >
+        {card.source === "interests" ? (
+          <button className={quiet} onClick={onReadPosts} type="button">
+            <RotateCcw aria-hidden className="size-[14px]" /> Read my posts instead
+          </button>
+        ) : null}
+        <button className={quiet} disabled={deleting} onBlur={() => setConfirming(false)} onClick={() => void remove()} type="button">
           {deleting ? <LoaderCircle aria-hidden className="size-[14px] animate-spin motion-reduce:animate-none" /> : <Trash2 aria-hidden className="size-[14px]" />}
           {confirming ? "Delete it for good?" : "Delete my card"}
         </button>

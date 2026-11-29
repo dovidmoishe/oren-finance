@@ -4,6 +4,8 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import postgres from 'postgres';
 import type { Database } from '../database/database.provider';
+import type { AppEnv } from '../config/env.schema';
+import { XCreditMonitor } from './x-card.credits';
 import { XCardRepository, type NewXCardRow } from './x-card.repository';
 
 const url = process.env.MCP_TEST_POSTGRES_URL;
@@ -99,5 +101,68 @@ databaseSuite('X cards in Postgres', () => {
     await expect(
       cards.replace(newCard({ id: 'not-twelve' })),
     ).rejects.toThrow();
+  });
+
+  it('counts share clicks and reports referrals without account ids', async () => {
+    const since = new Date(Date.now() - 1000);
+    const source = await cards.replace(newCard({ xUsername: 'source' }));
+    await cards.replace(
+      newCard({ referredBy: source.id, source: 'interests', postsRead: 0 }),
+    );
+    await cards.replace(newCard({ referredBy: source.id }));
+    expect(await cards.recordAction(source.id, 'post')).toBe(true);
+    expect(await cards.recordAction(source.id, 'post')).toBe(true);
+    expect(await cards.recordAction(source.id, 'download')).toBe(true);
+    expect(await cards.recordAction('nonexistent1', 'post')).toBe(false);
+
+    const report = await cards.report(since);
+    expect(report).toMatchObject({
+      referred: 2,
+      fromInterests: 1,
+      postClicks: 2,
+      downloads: 1,
+      sharedCards: 1,
+    });
+    expect(report.topReferrers[0]).toEqual({
+      id: source.id,
+      username: 'source',
+      cards: 2,
+    });
+    expect(JSON.stringify(report)).not.toContain('did:privy');
+  });
+
+  it('estimates X spend and sends each credit alert once', async () => {
+    await client`DELETE FROM x_api_reads`;
+    await client`DELETE FROM x_card_alerts`;
+    const sent: string[] = [];
+    const monitor = new XCreditMonitor(
+      db,
+      {
+        sendEmail: (email: { subject: string }) => {
+          sent.push(email.subject);
+          return Promise.resolve({});
+        },
+      },
+      {
+        X_CARD_CREDITS_USD: 1,
+        X_CARD_ALERT_EMAIL: 'ops@example.test',
+      } as AppEnv,
+    );
+    await monitor.record(1, 30); // $0.16
+    expect(sent).toEqual([]);
+    await monitor.record(1, 70); // $0.36 more: $0.52 in all
+    expect(sent).toEqual(['Oren X cards: 50% of X credits used']);
+    await monitor.record(1, 60); // $0.31 more: $0.83
+    await monitor.record(0, 2);
+    expect(sent).toEqual([
+      'Oren X cards: 50% of X credits used',
+      'Oren X cards: 80% of X credits used',
+    ]);
+    expect(await monitor.spent()).toBeCloseTo(0.84, 2);
+    await monitor.exhausted();
+    await monitor.exhausted();
+    expect(
+      sent.filter((subject) => subject.includes('out of credits')),
+    ).toHaveLength(1);
   });
 });

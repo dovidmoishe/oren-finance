@@ -1337,12 +1337,23 @@ export const xCards = pgTable(
     label: text('label'),
     picks: jsonb('picks').$type<XCardPickRow[]>().notNull(),
     postsRead: integer('posts_read').notNull(),
+    /** "posts" when read from X, "interests" when the person picked three interests instead. */
+    source: text('source').$type<'posts' | 'interests'>().notNull().default('posts'),
+    /** The card whose link this person came from, for referral counts. */
+    referredBy: text('referred_by'),
+    postClicks: integer('post_clicks').notNull().default(0),
+    shareClicks: integer('share_clicks').notNull().default(0),
+    downloads: integer('downloads').notNull().default(0),
+    linkCopies: integer('link_copies').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true })
       .defaultNow()
       .notNull(),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
   },
   (table) => [
+    index('x_cards_referred_by_idx')
+      .on(table.referredBy)
+      .where(sql`${table.referredBy} IS NOT NULL`),
     uniqueIndex('x_cards_active_x_user_idx')
       .on(table.xUserId)
       .where(sql`${table.deletedAt} IS NULL`),
@@ -1350,3 +1361,24 @@ export const xCards = pgTable(
     index('x_cards_created_idx').on(table.createdAt),
   ],
 );
+
+/** Estimated X API spend per read, to warn before the prepaid credits run out. */
+export const xApiReads = pgTable(
+  'x_api_reads',
+  {
+    id: integer('id').generatedAlwaysAsIdentity().primaryKey(),
+    profiles: integer('profiles').notNull(),
+    posts: integer('posts').notNull(),
+    usd: numeric('usd', { precision: 10, scale: 4 }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index('x_api_reads_created_idx').on(table.createdAt)],
+);
+
+/** Operator alerts already sent, so each one goes out once. */
+export const xCardAlerts = pgTable('x_card_alerts', {
+  key: text('key').primaryKey(),
+  sentAt: timestamp('sent_at', { withTimezone: true }).defaultNow().notNull(),
+});

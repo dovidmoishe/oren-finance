@@ -25,7 +25,7 @@ test("the prefilled post lists cashtags and links the card", () => {
   assert.equal(lib.shareText(card), `My X timeline in stocks: $NVDA $SBUX $TSLA\n\nPulled ${lib.withArticle(rarity)} card. What's yours?`);
   const intent = new URL(lib.shareIntentUrl(card));
   assert.equal(intent.origin + intent.pathname, "https://x.com/intent/post");
-  assert.equal(intent.searchParams.get("url"), "https://oren.finance/card/abcdefghijkl");
+  assert.equal(intent.searchParams.get("url"), "https://oren.finance/card/abcdefghijkl?utm_source=x&utm_medium=social&utm_campaign=x_card");
   assert.match(intent.searchParams.get("text"), /\$NVDA \$SBUX \$TSLA/);
 });
 
@@ -52,4 +52,10 @@ test("rarity is a fixed draw from the card id, roughly at the stated odds", () =
   assert.equal(lib.withArticle("Uncommon"), "an Uncommon");
   assert.equal(lib.withArticle("Rare"), "a Rare");
   assert.equal(lib.cardNumber(42), "#0042");
+});
+
+test("interests cards say so, and make-yours links carry the referring card", () => {
+  const lib = loadCard();
+  assert.match(lib.shareText({ ...card, source: "interests" }), /^My Oren card: \$NVDA \$SBUX \$TSLA/);
+  assert.equal(lib.makeYoursPath("abcdefghijkl"), "/card?ref=abcdefghijkl");
 });

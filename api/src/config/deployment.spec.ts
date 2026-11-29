@@ -73,6 +73,12 @@ describe('preview capabilities', () => {
     ])
       expect(guard.canActivate(context('POST', path))).toBe(true);
     expect(guard.canActivate(context('POST', '/api/x-card'))).toBe(true);
+    expect(guard.canActivate(context('POST', '/api/x-card/interests'))).toBe(
+      true,
+    );
+    expect(
+      guard.canActivate(context('POST', '/api/x-card/abcdefghijkl/action')),
+    ).toBe(true);
     expect(
       guard.canActivate(context('DELETE', '/api/x-card/abcdefghijkl')),
     ).toBe(true);

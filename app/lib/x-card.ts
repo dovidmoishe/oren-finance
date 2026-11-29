@@ -52,17 +52,34 @@ export function cardNumber(number: number) {
   return `#${String(number).padStart(4, "0")}`;
 }
 
+type ShareCard = Pick<XCard, "id" | "picks"> & { source?: XCard["source"] };
+
 /** The prefilled post. Cashtags are tappable on X; the link shows the card as a preview. */
-export function shareText(card: Pick<XCard, "id" | "picks">) {
+export function shareText(card: ShareCard) {
   const tags = card.picks.map((pick) => `$${pick.ticker}`).join(" ");
-  return `My X timeline in stocks: ${tags}\n\nPulled ${withArticle(cardRarity(card.id))} card. What's yours?`;
+  const lead = card.source === "interests" ? "My Oren card" : "My X timeline in stocks";
+  return `${lead}: ${tags}\n\nPulled ${withArticle(cardRarity(card.id))} card. What's yours?`;
 }
 
-export function shareIntentUrl(card: Pick<XCard, "id" | "picks">) {
+/** The card link people share. Its tags let the site's visit reports credit the campaign. */
+export function cardShareUrl(id: string) {
+  const url = new URL(absoluteUrl(cardPath(id)));
+  url.searchParams.set("utm_source", "x");
+  url.searchParams.set("utm_medium", "social");
+  url.searchParams.set("utm_campaign", "x_card");
+  return url.href;
+}
+
+export function shareIntentUrl(card: ShareCard) {
   const url = new URL("https://x.com/intent/post");
   url.searchParams.set("text", shareText(card));
-  url.searchParams.set("url", absoluteUrl(cardPath(card.id)));
+  url.searchParams.set("url", cardShareUrl(card.id));
   return url.href;
+}
+
+/** Where a visitor goes to make their own card, crediting the card they came from. */
+export function makeYoursPath(fromCardId: string) {
+  return `/card?ref=${encodeURIComponent(fromCardId)}`;
 }
 
 export function displayName(card: Pick<XCard, "name" | "username">) {

@@ -1,5 +1,17 @@
-/** X's error for a spent budget or rate limit: the card flow offers "try later". */
-export class XApiBusyError extends Error {}
+/** X's answer for spent credits (402), a rate limit (429) or trouble on its side. */
+export class XApiBusyError extends Error {
+  constructor(
+    message: string,
+    readonly status?: number,
+  ) {
+    super(message);
+  }
+
+  /** X refused for lack of prepaid credits. */
+  get outOfCredits() {
+    return this.status === 402;
+  }
+}
 /** Bad credentials or a suspended app: cards are unavailable until fixed. */
 export class XApiUnavailableError extends Error {}
 /** The account no longer exists or is suspended. */
@@ -94,7 +106,7 @@ export class XApiClient {
       response.status === 429 ||
       response.status >= 500
     )
-      throw new XApiBusyError(`X answered ${response.status}`);
+      throw new XApiBusyError(`X answered ${response.status}`, response.status);
     if (response.status === 404)
       throw new XApiNotFoundError('X account not found');
     if (!response.ok)

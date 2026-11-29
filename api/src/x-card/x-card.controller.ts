@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Delete,
   Get,
@@ -24,8 +25,30 @@ export class XCardController {
   @Post()
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
-  create(@Headers('authorization') authorization?: string) {
-    return this.cards.create(authorization);
+  create(
+    @Body() body: unknown,
+    @Headers('authorization') authorization?: string,
+  ) {
+    return this.cards.create(authorization, body);
+  }
+
+  /** The free card from three picked interests, when X can't be read. */
+  @Post('interests')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  createFromInterests(
+    @Body() body: unknown,
+    @Headers('authorization') authorization?: string,
+  ) {
+    return this.cards.createFromInterests(authorization, body);
+  }
+
+  /** Counts a Post, Share, Download or Copy link click on the card. */
+  @Post(':id/action')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  recordAction(@Param('id') id: string, @Body() body: unknown) {
+    return this.cards.recordAction(id, body);
   }
 
   /** Public, for the share page and its image. */

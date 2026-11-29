@@ -8,7 +8,7 @@ import { cardNumber, cardRarity, displayName, RARITY_FOIL, type Rarity } from "@
 import type { XCard, XCardPick } from "@/types/x-card";
 import { XLogo } from "./x-logo";
 
-export type TradingCardData = Pick<XCard, "id" | "number" | "username" | "name" | "avatarUrl" | "label" | "picks">;
+export type TradingCardData = Pick<XCard, "id" | "number" | "username" | "name" | "avatarUrl" | "label" | "picks"> & { source?: XCard["source"] };
 
 const INK = "#15110d";
 
@@ -111,8 +111,8 @@ export function TradingCard({ card, className, rarity: forcedRarity }: { card: T
 
         <div className="mt-[10px] rounded-[16px] bg-[#221c16] px-[10px] pb-[8px] pt-[8px]">
           <p className="flex justify-between px-[2px] text-[9.5px] font-medium uppercase tracking-[.14em] text-[#8f877b]">
-            <span>Timeline in stocks</span>
-            <span>Posts</span>
+            <span>{card.source === "interests" ? "Interests in stocks" : "Timeline in stocks"}</span>
+            {card.source === "interests" ? null : <span>Posts</span>}
           </p>
           <ol className="mt-[6px] grid gap-[5px]">
             {card.picks.map((pick) => (
@@ -144,7 +144,7 @@ function StatRow({ pick }: { pick: XCardPick }) {
         </span>
         {pick.theme ? <span className="block truncate text-[11px] leading-[1.3] text-[#a59d91]">{pick.theme}</span> : null}
       </span>
-      <span className="font-money text-[18px] font-semibold tabular-nums leading-none">{pick.posts}</span>
+      {pick.posts > 0 ? <span className="font-money text-[18px] font-semibold tabular-nums leading-none">{pick.posts}</span> : null}
     </li>
   );
 }
