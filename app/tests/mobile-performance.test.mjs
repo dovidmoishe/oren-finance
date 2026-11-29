@@ -270,6 +270,7 @@ test("Vault Refresh bypasses fresh portfolio data and older pending reads while 
     },
     "@/components/auth/auth-context": { useOrenAuth: () => ({ ready: true, authenticated: true }) },
     "@/components/auth/restore-actions": { restoreBlocked: () => false },
+    "@/components/brand/valley-panel": { ValleyPanel: () => null },
     "@/components/ui": { Button, cn: () => "", formatCurrency: String, formatNumber: String },
     "@/store": {
       usePortfolioStore: (select) => select(store.getState()),

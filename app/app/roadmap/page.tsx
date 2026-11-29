@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { AgentClientLinks } from "../agents/agent-clients";
 import { OrenLogo } from "@/components/brand/oren-logo";
-import { ButtonLink } from "@/components/ui";
 import { LandingFooter } from "@/components/landing/landing-footer";
-import { LandingHeader } from "@/components/landing/landing-header";
-import { LaunchArrow } from "@/components/landing/launch-arrow";
 import { pageMetadata } from "@/lib/seo";
 import { LEVELS, ROADMAP_UPDATED } from "./roadmap-data";
 import { RoadmapMap } from "./roadmap-map";
+import { SiteNav } from "@/components/landing/site-nav";
 
 export const metadata: Metadata = pageMetadata({
   title: "Roadmap",
@@ -22,25 +19,7 @@ const shipped = LEVELS.filter((level) => level.stage === "shipped").length;
 
 export default function RoadmapPage() {
   return <div className="relative min-h-screen overflow-x-clip bg-[#f9f9f7] text-valley-ink" id="top">
-    <LandingHeader>
-      <nav aria-label="Main navigation" className="agents-nav">
-        <Link aria-label="Oren home" className="flex items-center gap-2.5" href="/">
-          <OrenLogo className="h-7 w-7" size={28} />
-          <span className="text-[15px] font-semibold tracking-[0.16em]">OREN</span>
-        </Link>
-        <div className="agents-nav-links">
-          <Link className="transition-colors hover:text-valley-ink" href="/app/markets">Markets</Link>
-          <Link className="transition-colors hover:text-valley-ink" href="/agents">Agents</Link>
-          <Link className="transition-colors hover:text-valley-ink" href="/token">Token</Link>
-          <Link aria-current="page" className="transition-colors hover:text-valley-ink" href="/roadmap">Roadmap</Link>
-          <Link className="transition-colors hover:text-valley-ink" href="/changelog">Changelog</Link>
-        </div>
-        <div className="agents-nav-right">
-          <AgentClientLinks />
-          <ButtonLink className="h-10 rounded-full px-4 text-sm font-medium" href="/login" variant="primary">Sign in <LaunchArrow /></ButtonLink>
-        </div>
-      </nav>
-    </LandingHeader>
+    <SiteNav current="/roadmap" />
 
     <main className="mx-auto max-w-[1280px] px-[48px] at-most-1023:px-[32px] at-most-767:px-[16px]">
       <section aria-labelledby="roadmap-heading" className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-[48px] gap-y-[22px] pb-[34px] pt-[30px] at-most-767:grid-cols-1 at-most-767:px-[4px] at-most-767:pb-[26px] at-most-767:pt-[22px]">

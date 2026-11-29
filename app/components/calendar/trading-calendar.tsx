@@ -29,6 +29,7 @@ import {
 import { usePortfolioStore, useWalletStore } from "@/store";
 import type { TradingCalendarDaySummary, TradingCalendarEvent } from "@/types";
 import { useI18n } from "@/i18n/i18n";
+import { ValleyPanel } from "@/components/brand/valley-panel";
 
 function currentMonth() {
   return new Date().toISOString().slice(0, 7);
@@ -153,8 +154,10 @@ export function TradingCalendar() {
           <p className="text-sm text-muted">{t("calendar.eyebrow")}</p>
           <h1 className="font-display text-4xl font-semibold tracking-normal">{t("calendar.title")}</h1>
         </div>
-        <EmptyState
-          action={restoreBlocked(auth) ? <RestoreActions signInLabel={t("common.signIn")} /> : undefined}
+        <ValleyPanel
+          mascot={!auth.ready || auth.authenticated ? "processing" : "idle"}
+          painting="/landing/autonomous-meadow.webp"
+          action={restoreBlocked(auth) ? <RestoreActions signInLabel={t("common.signIn")} /> : !auth.authenticated && auth.ready ? <Button disabled={auth.configured === false} onClick={auth.open} variant="primary">{t("common.signIn")}</Button> : undefined}
           description={restoreBlocked(auth) ? t("auth.restoreSlow") : auth.authenticated ? auth.error || t("calendar.preparingDescription") : t("calendar.signInDescription")}
           title={restoreBlocked(auth) ? t("auth.restoreSlowTitle") : !auth.ready ? t("calendar.restoring") : auth.authenticated ? t("calendar.preparing") : t("calendar.signInTitle")}
         />

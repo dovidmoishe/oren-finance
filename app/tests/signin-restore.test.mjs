@@ -406,6 +406,7 @@ function dashboardRequire(auth) {
     if (id === "@/i18n/i18n") return require(id);
     if (id === "@/components/ui") return ui;
     if (id === "@/components/brand/oren-logo") return { OrenLogo: () => null };
+    if (id === "@/components/brand/valley-panel") return { ValleyPanel: ({ title, description, action }) => createElement("section", null, createElement("h2", null, title), description, action) };
     if (id === "@/hooks/use-anchored-popover") return loadModule("../hooks/use-anchored-popover.ts", sandboxRequire);
     if (id === "@/components/auth/auth-context" || id === "./auth-context") return { useOrenAuth: () => auth };
     if (id === "@/components/auth/restore-actions") {

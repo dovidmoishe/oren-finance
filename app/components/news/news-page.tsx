@@ -4,11 +4,11 @@ import { ArrowUpRight, Newspaper, RefreshCw, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useOrenAuth } from "@/components/auth/auth-context";
-import { OrenLogo } from "@/components/brand/oren-logo";
 import { Button, cn } from "@/components/ui";
 import { useI18n, useT } from "@/i18n/i18n";
 import { exploreFeedKey, useAgentStore, useExploreStore, type ExploreScope } from "@/store";
 import type { NewsStory } from "@/types/news-feed";
+import { ValleyPanel } from "@/components/brand/valley-panel";
 
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus";
 
@@ -39,15 +39,16 @@ export function ExplorePage() {
           </div>
         ) : <p className="py-10 text-sm text-muted" role="status">{t("portfolio.preparingDescription")}</p>
       ) : scope === "for-you" && !auth.authenticated ? (
-        <section className="mt-6 rounded-2xl border border-accent-lavender/40 bg-linear-to-br from-accent-lavender/25 via-panel to-panel p-6 sm:p-8">
-          <OrenLogo size={32} />
-          <h2 className="mt-5 text-xl font-medium tracking-tight">{t("news.signInTitle")}</h2>
-          <p className="mt-2 max-w-md text-sm leading-6 text-muted">{t("news.signInBody")}</p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Button disabled={auth.configured === false} onClick={auth.open} size="sm">{t("account.signIn")}</Button>
-            <Button onClick={() => setScope("trending")} size="sm" variant="ghost">{t("news.browseTrending")}<ArrowUpRight aria-hidden="true" size={14} /></Button>
-          </div>
-        </section>
+        <ValleyPanel
+          action={<>
+            <Button disabled={auth.configured === false} onClick={auth.open} variant="primary">{t("account.signIn")}</Button>
+            <Button onClick={() => setScope("trending")} variant="ghost">{t("news.browseTrending")}<ArrowUpRight aria-hidden="true" size={14} /></Button>
+          </>}
+          className="mt-6"
+          description={t("news.signInBody")}
+          painting="/oren-editorial-landscape-hero.webp"
+          title={t("news.signInTitle")}
+        />
       ) : (
         <NewsFeedSection getAccessToken={auth.getAccessToken} key={`${scope}:${scope === "for-you" ? `${auth.userId}:${auth.address}` : "public"}`} scope={scope} userId={scope === "for-you" ? auth.userId : undefined} wallet={scope === "for-you" ? auth.address : undefined} />
       )}

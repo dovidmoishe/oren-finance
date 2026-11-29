@@ -61,6 +61,7 @@ function fixture({ feed = baseFeed, auth = { ready: true, authenticated: true, a
     'next/link': { default: ({ children, href, ...props }) => createElement('a', { href, ...props }, children) },
     '@/components/auth/auth-context': { useOrenAuth: () => auth },
     '@/components/brand/oren-logo': { OrenLogo: () => null },
+    '@/components/brand/valley-panel': { ValleyPanel: ({ title, description, action, className }) => createElement('section', { className }, createElement('h2', null, title), description ? createElement('p', null, description) : null, action) },
     '@/components/ui': { cn: (...values) => values.filter(Boolean).join(' '), Button: ({ children, ...props }) => createElement('button', props, children) },
     '@/store': { exploreFeedKey, useExploreStore: (select) => select(explore), useAgentStore: (select) => select(store) },
   }, '\nexport { NewsFeedSection, StoryRow };');
