@@ -66,6 +66,7 @@ describe('admin dashboard HTTP authorization', () => {
     connections: jest.fn(() => ({ rows: [], hasNext: false, page: 1 })),
     trades: jest.fn(() => ({ rows: [], hasNext: false, page: 1 })),
     audit: jest.fn(() => ({ rows: [], hasNext: false, page: 1 })),
+    waitlist: jest.fn(() => ({ rows: [], hasNext: false, page: 1 })),
   };
 
   beforeAll(async () => {
@@ -301,6 +302,12 @@ describe('admin dashboard HTTP authorization', () => {
       .expect(401);
     expect(dashboard.connections).not.toHaveBeenCalled();
     expect(dashboard.users).not.toHaveBeenCalled();
+    await request(app.getHttpServer())
+      .get('/api/admin/dashboard/waitlist')
+      .set('Cookie', cookie)
+      .set('X-Oren-Admin', '1')
+      .expect(403);
+    expect(dashboard.waitlist).not.toHaveBeenCalled();
   });
   it('authorizes operational reads only with explicit dashboard access and never caches them', async () => {
     const result = await request(app.getHttpServer())
@@ -310,6 +317,13 @@ describe('admin dashboard HTTP authorization', () => {
       .expect(200);
     expect(dashboard.trades).toHaveBeenCalledWith(2);
     expect(result.headers['cache-control']).toBe('no-store');
+    const waitlist = await request(app.getHttpServer())
+      .get('/api/admin/dashboard/waitlist?page=3')
+      .set('Cookie', cookie)
+      .set('X-Oren-Admin', '1')
+      .expect(200);
+    expect(dashboard.waitlist).toHaveBeenCalledWith(3);
+    expect(waitlist.headers['cache-control']).toBe('no-store');
   });
   it('returns aggregate activity only to signed-in report readers', async () => {
     const path =

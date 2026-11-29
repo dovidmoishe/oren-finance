@@ -66,6 +66,16 @@ export class DashboardController {
     return this.repository.trades(pageNumber(page));
   }
 
+  @Get('waitlist')
+  async waitlist(
+    @Headers('cookie') cookie: string | undefined,
+    @Headers(ADMIN_HEADER) marker: string | undefined,
+    @Query('page') page?: string,
+  ) {
+    await this.requireDashboard(cookie, marker);
+    return this.repository.waitlist(pageNumber(page));
+  }
+
   @Get('audit')
   async audit(
     @Headers('cookie') cookie: string | undefined,
