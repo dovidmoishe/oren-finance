@@ -12,6 +12,7 @@ import { TokenAddress } from "./token-address";
 import { ButtonLink } from "@/components/ui";
 import { JsonLd } from "@/components/seo/json-ld";
 import { faqJsonLd, pageMetadata } from "@/lib/seo";
+import { NavAccountButton } from "@/components/landing/nav-account-button";
 
 const tokenBadgeClass = "text-[10px] text-[#85796a] [border:1px_solid_#e4e0d8] rounded-[999px] [padding:5px_10px] whitespace-nowrap";
 
@@ -40,7 +41,7 @@ export default function TokenPage() {
       <nav className="token-nav" aria-label="Main navigation">
         <Link className="flex items-center gap-[10px] text-[15px] font-semibold tracking-[.16em] at-most-600:text-[12px] at-most-600:gap-[7px]" href="/" aria-label="Oren home"><OrenLogo size={28} /><span>OREN</span></Link>
         <div className="token-nav-links"><Link href="/#product">Product</Link><Link href="/app/markets">Markets</Link><Link href="/token" aria-current="page">Token</Link><Link href="/roadmap">Roadmap</Link><Link href="/changelog">Changelog</Link></div>
-        <ButtonLink className="h-10 rounded-full px-4 text-sm font-medium" href="/app" variant="primary">Launch App <ArrowIcon /></ButtonLink>
+        <NavAccountButton />
       </nav>
     </LandingHeader>
     <main className="token-main">

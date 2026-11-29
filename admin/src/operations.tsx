@@ -20,6 +20,10 @@ import {
   CircleCheck,
   UserCheck,
   RefreshCw,
+  Mail,
+  MailCheck,
+  Clock,
+  UserMinus,
 } from "lucide-react";
 import { api } from "./api";
 import { missingValue, hasPermission, readable, shortId } from "./model";
@@ -31,6 +35,8 @@ import type {
   Page,
   TradeRow,
   UserRow,
+  WaitlistRow,
+  WaitlistSummary,
 } from "./types";
 import {
   Badge,
@@ -46,12 +52,13 @@ import {
   Status,
 } from "./ui";
 
-type View = "users" | "connections" | "trades" | "audit";
-type Row = UserRow | ConnectionRow | TradeRow | AuditRow;
+type View = "users" | "connections" | "trades" | "waitlist" | "audit";
+type Row = UserRow | ConnectionRow | TradeRow | WaitlistRow | AuditRow;
 const titles: Record<View, { title: string; icon: LucideIcon }> = {
   users: { title: "Accounts with MCP connections", icon: Users },
   connections: { title: "Recorded client connections", icon: Link2 },
   trades: { title: "Recent agent trade intents", icon: Activity },
+  waitlist: { title: "Autonomous trading waitlist", icon: Mail },
   audit: { title: "Admin audit history", icon: ScrollText },
 };
 const columns = {
@@ -72,6 +79,7 @@ const columns = {
     "Status",
     "Prepared",
   ],
+  waitlist: ["Email", "Status", "Source", "Joined", "Confirmed"],
   audit: ["Action", "Actor", "Target", "Recorded"],
 };
 
@@ -90,7 +98,10 @@ export function OperationsPage({ view }: { view: View }) {
   }, [view]);
   const query = useQuery({
     queryKey: ["operations", view, page],
-    queryFn: () => api<Page<Row>>(`dashboard/${view}?page=${page}`),
+    queryFn: () =>
+      api<Page<Row> & { summary?: WaitlistSummary }>(
+        `dashboard/${view}?page=${page}`,
+      ),
     enabled: !!allowed,
   });
   if (!allowed)
@@ -113,6 +124,12 @@ export function OperationsPage({ view }: { view: View }) {
       {view === "trades" &&
         session &&
         hasPermission(session, "reports.read") && <TradeSummary />}
+      {view === "waitlist" && (
+        <WaitlistOverview
+          summary={query.data?.summary}
+          loading={query.isPending}
+        />
+      )}
       <Panel
         title={titles[view].title}
         subtitle="Read-only · newest records first"
@@ -235,6 +252,12 @@ export function OperationsPage({ view }: { view: View }) {
                 Agent trade requests and their latest status.
               </p>
             )}
+            {view === "waitlist" && (
+              <p className={panelNote}>
+                Pending sign-ups have not confirmed their email yet. Invites go
+                out in batches, in the order people joined.
+              </p>
+            )}
           </>
         )}
       </Panel>
@@ -334,6 +357,27 @@ function cells(view: View, row: Row): ReactNode[] {
       <DateTime value={trade.createdAt} />,
     ];
   }
+  if (view === "waitlist") {
+    const signup = row as WaitlistRow;
+    return [
+      <span className="font-medium text-foreground">{signup.email}</span>,
+      <Badge
+        tone={
+          signup.status === "confirmed"
+            ? "green"
+            : signup.status === "unsubscribed"
+              ? "red"
+              : "amber"
+        }
+        dot
+      >
+        {signup.status === "unsubscribed" ? "Left" : readable(signup.status)}
+      </Badge>,
+      <Badge>{readable(signup.source)}</Badge>,
+      <DateTime value={signup.createdAt} />,
+      signup.confirmedAt ? <DateTime value={signup.confirmedAt} /> : missingValue,
+    ];
+  }
   const audit = row as AuditRow;
   return [
     <span className="font-medium capitalize">{readable(audit.action)}</span>,
@@ -403,6 +447,36 @@ function TradeSummary() {
         Date filters apply to the summary. The paginated intent list below shows
         all dates.
       </p>
+    </>
+  );
+}
+
+function WaitlistOverview({
+  summary,
+  loading,
+}: {
+  summary?: WaitlistSummary;
+  loading: boolean;
+}) {
+  const count = (value?: number) => value?.toLocaleString("en-US") ?? missingValue;
+  return (
+    <>
+      <div className={metricGrid}>
+        <Metric label="Signed up" icon={Mail} tone="violet" value={count(summary?.total)} note="Every email that joined" loading={loading} />
+        <Metric label="Confirmed" icon={MailCheck} tone="green" value={count(summary?.confirmed)} note="Opened the email and confirmed" loading={loading} />
+        <Metric label="Pending" icon={Clock} tone="orange" value={count(summary?.pending)} note="Waiting on the confirmation email" loading={loading} />
+        <Metric label="Left" icon={UserMinus} tone="blue" value={count(summary?.unsubscribed)} note="Used the leave link" loading={loading} />
+      </div>
+      {summary && summary.sources.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+          <span>Where people joined:</span>
+          {summary.sources.map(({ source, count: total }) => (
+            <Badge key={source}>
+              {readable(source)} · {total.toLocaleString("en-US")}
+            </Badge>
+          ))}
+        </div>
+      )}
     </>
   );
 }

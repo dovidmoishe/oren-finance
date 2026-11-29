@@ -4,13 +4,13 @@ import Link from "next/link";
 import { Check, PauseCircle, ShieldCheck } from "lucide-react";
 import { AgentClientLinks } from "../agents/agent-clients";
 import { OrenLogo } from "@/components/brand/oren-logo";
-import { ButtonLink } from "@/components/ui";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { LandingHeader } from "@/components/landing/landing-header";
 import { LaunchArrow } from "@/components/landing/launch-arrow";
 import { WaitlistForm } from "@/components/landing/waitlist-form";
 import { stockLogos } from "@/components/landing/stock-logos";
 import { pageMetadata } from "@/lib/seo";
+import { NavAccountButton } from "@/components/landing/nav-account-button";
 
 export const metadata: Metadata = {
   ...pageMetadata({
@@ -91,7 +91,7 @@ export default async function AutonomousPage({ searchParams }: { searchParams: P
         </div>
         <div className="agents-nav-right">
           <AgentClientLinks />
-          <ButtonLink className="h-10 rounded-full px-4 text-sm font-medium" href="/login" variant="primary">Sign in <LaunchArrow /></ButtonLink>
+          <NavAccountButton />
         </div>
       </nav>
     </LandingHeader>

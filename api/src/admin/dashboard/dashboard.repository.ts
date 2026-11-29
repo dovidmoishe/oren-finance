@@ -8,6 +8,7 @@ import {
   tradeFills,
   mcpConnections,
   mcpTradeIntents,
+  waitlistSignups,
 } from '../../database/schema';
 
 const PAGE_SIZE = 25;
@@ -117,6 +118,58 @@ export class DashboardRepository {
       page,
       'Agent trade intents only. Status is application memory; Solana remains the financial ledger. No signing or retry actions are available here.',
     );
+  }
+
+  /** Autonomous trading waitlist: totals by status and source, then the newest sign-ups. */
+  async waitlist(page: number) {
+    const [statuses, sources, rows] = await Promise.all([
+      this.db
+        .select({
+          status: waitlistSignups.status,
+          count: sql<number>`count(*)::int`,
+        })
+        .from(waitlistSignups)
+        .groupBy(waitlistSignups.status),
+      this.db
+        .select({
+          source: waitlistSignups.source,
+          count: sql<number>`count(*)::int`,
+        })
+        .from(waitlistSignups)
+        .groupBy(waitlistSignups.source)
+        .orderBy(desc(sql`count(*)`)),
+      this.db
+        .select({
+          id: waitlistSignups.id,
+          email: waitlistSignups.email,
+          status: waitlistSignups.status,
+          source: waitlistSignups.source,
+          createdAt: waitlistSignups.createdAt,
+          confirmedAt: waitlistSignups.confirmedAt,
+          unsubscribedAt: waitlistSignups.unsubscribedAt,
+        })
+        .from(waitlistSignups)
+        .orderBy(desc(waitlistSignups.createdAt), waitlistSignups.id)
+        .limit(PAGE_SIZE + 1)
+        .offset((page - 1) * PAGE_SIZE),
+    ]);
+    const byStatus = Object.fromEntries(
+      statuses.map(({ status, count }) => [status, count]),
+    );
+    return {
+      ...paged(
+        rows,
+        page,
+        'Autonomous trading waitlist. Pending sign-ups have not opened the confirmation email yet. Invites go out in batches, in the order people joined.',
+      ),
+      summary: {
+        total: statuses.reduce((sum, { count }) => sum + count, 0),
+        pending: byStatus.pending ?? 0,
+        confirmed: byStatus.confirmed ?? 0,
+        unsubscribed: byStatus.unsubscribed ?? 0,
+        sources,
+      },
+    };
   }
 
   async audit(page: number) {

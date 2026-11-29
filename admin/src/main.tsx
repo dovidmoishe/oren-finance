@@ -38,7 +38,7 @@ const reports = [
   "campaigns",
   "coverage",
 ] as const;
-const operations = ["users", "connections", "trades", "audit"] as const;
+const operations = ["users", "connections", "trades", "waitlist", "audit"] as const;
 const routeTree = root.addChildren([
   overview,
   ...reports.map((view) =>
