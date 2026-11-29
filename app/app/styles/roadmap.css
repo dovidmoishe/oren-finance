@@ -2,19 +2,19 @@
 
 .roadmap-veil {
   background:
-    linear-gradient(to bottom, rgb(249 249 247 / .15), rgb(249 249 247 / 0) 18%),
-    linear-gradient(to right, rgb(249 249 247 / 0) 22%, rgb(253 251 247 / .38) 50%, rgb(249 249 247 / 0) 78%);
+    linear-gradient(to bottom, rgb(249 249 247 / .2), rgb(249 249 247 / 0) 16%),
+    linear-gradient(to right, rgb(249 249 247 / .08) 10%, rgb(253 251 247 / .46) 50%, rgb(249 249 247 / .08) 90%);
 }
 
 .roadmap-map [data-pop] {
   opacity: 0;
-  scale: .7;
-  transition: opacity 360ms ease-out, scale 520ms cubic-bezier(.34, 1.56, .64, 1);
+  margin-top: 10px;
+  transition: opacity 500ms ease-out, margin-top 700ms cubic-bezier(.22, 1, .36, 1);
 }
 
 .roadmap-map [data-pop="in"] {
   opacity: 1;
-  scale: 1;
+  margin-top: 0;
 }
 
 .roadmap-trail-done {
@@ -29,14 +29,10 @@
 .roadmap-now::before {
   content: "";
   position: absolute;
-  inset: -7px;
+  inset: -6px;
   border-radius: 9999px;
-  border: 2px solid var(--brand-line);
-  animation: roadmap-ping 2400ms cubic-bezier(.22, 1, .36, 1) infinite;
-}
-
-.roadmap-bob {
-  animation: roadmap-bob 2200ms ease-in-out infinite;
+  border: 1.5px solid var(--brand);
+  animation: roadmap-ping 2800ms cubic-bezier(.22, 1, .36, 1) infinite;
 }
 
 .roadmap-mascot {
@@ -49,17 +45,12 @@
 
 @keyframes roadmap-ping {
   0% { opacity: .9; scale: 1; }
-  70%, 100% { opacity: 0; scale: 1.35; }
-}
-
-@keyframes roadmap-bob {
-  0%, 100% { translate: -50% 0; }
-  50% { translate: -50% -5px; }
+  70%, 100% { opacity: 0; scale: 1.28; }
 }
 
 @keyframes roadmap-float {
   0%, 100% { margin-top: 0; }
-  50% { margin-top: -6px; }
+  50% { margin-top: -4px; }
 }
 
 @keyframes roadmap-card-in {
@@ -68,7 +59,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .roadmap-map [data-pop] { opacity: 1; scale: 1; transition: none; }
+  .roadmap-map [data-pop] { opacity: 1; margin-top: 0; transition: none; }
   .roadmap-trail-done { opacity: 1; transition: none; }
-  .roadmap-now::before, .roadmap-bob, .roadmap-mascot, .roadmap-card { animation: none; }
+  .roadmap-now::before, .roadmap-mascot, .roadmap-card { animation: none; }
 }

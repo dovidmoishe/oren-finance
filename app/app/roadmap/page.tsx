@@ -52,7 +52,12 @@ export default function RoadmapPage() {
           <p className="text-[15px] leading-[1.65] tracking-[-.015em] text-pretty text-[#6c6962] at-most-767:text-[14px]">What we have shipped, what we are building now and what comes next. Tap a level to see what is in it.</p>
           <div className="mt-[18px]">
             <div className="flex items-center justify-between text-[12.5px] text-valley-muted"><span><strong className="font-medium text-valley-ink">{shipped}</strong> of {LEVELS.length} levels shipped</span><span className="font-mono text-[10.5px] tracking-[.06em]">{Math.round((shipped / LEVELS.length) * 100)}%</span></div>
-            <div aria-hidden className="mt-[8px] h-[8px] overflow-hidden rounded-full bg-[#ebe7df]"><div className="h-full rounded-full bg-brand" style={{ width: `${(shipped / LEVELS.length) * 100}%` }} /></div>
+            <div aria-hidden className="mt-[8px] h-[6px] overflow-hidden rounded-full bg-[#ebe7df]"><div className="h-full rounded-full bg-brand" style={{ width: `${(shipped / LEVELS.length) * 100}%` }} /></div>
+            <ul aria-label="Legend" className="mt-[14px] flex flex-wrap gap-x-[16px] gap-y-[6px] text-[12px] text-valley-muted">
+              <li className="flex items-center gap-[6px]"><span aria-hidden className="size-[7px] rounded-full bg-brand" />Shipped</li>
+              <li className="flex items-center gap-[6px]"><span aria-hidden className="size-[7px] rounded-full bg-valley-ink" />Building now</li>
+              <li className="flex items-center gap-[6px]"><span aria-hidden className="size-[7px] rounded-full bg-[#b9b1a5]" />Planned</li>
+            </ul>
           </div>
         </div>
       </section>
