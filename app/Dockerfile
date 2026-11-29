@@ -10,7 +10,7 @@ ENV pnpm_config_package_import_method=copy
 RUN corepack enable
 
 FROM base AS dependencies
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs ./
 # Mounts reuse the store and the full-metadata mirror on a warm builder.
 # The verification record is copied into the layer so a GitHub Actions
 # layer-cache hit still skips the registry (mounts are not in that cache).
