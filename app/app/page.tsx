@@ -11,6 +11,7 @@ import { TradePath } from "@/components/landing/trade-path";
 import { LandingFaqCta } from "@/components/landing/landing-faq-cta";
 import { LANDING_FAQ } from "@/components/landing/landing-faq-data";
 import { LandingFooter } from "@/components/landing/landing-footer";
+import { EdgeBlur } from "@/components/landing/edge-blur";
 import { JsonLd } from "@/components/seo/json-ld";
 import { DEFAULT_DESCRIPTION, HOME_TITLE, faqJsonLd, pageMetadata, siteJsonLd } from "@/lib/seo";
 import { getCommunityCount } from "@/lib/community";
@@ -33,14 +34,14 @@ function CommunityLine({ count }: { count: number }) {
 export default async function Home() {
   const community = await getCommunityCount();
   return (
-    <div id="top" className="relative min-h-screen overflow-x-clip bg-[#f9f9f7] text-[#111110]">
+    <div id="top" className="relative min-h-screen overflow-x-clip bg-paper-50 text-paper-900">
       <JsonLd data={siteJsonLd()} />
       <JsonLd data={faqJsonLd(LANDING_FAQ)} />
       <SiteNav />
 
       <main>
         <section aria-labelledby="hero-heading" className="mx-auto max-w-[1280px] px-[48px] pb-[72px] pt-[30px] at-most-1023:px-[32px] at-most-767:px-[20px] at-most-767:pb-[48px] at-most-767:pt-[22px]">
-          <Link className="group/soon mb-[22px] inline-flex items-center gap-[8px] rounded-full bg-white py-[4px] pl-[4px] pr-[12px] text-[13px] text-[#2b2722] shadow-[0_0_0_1px_rgb(40_30_60/.08),0_8px_20px_-14px_rgb(70_50_90/.45)] transition-shadow hover:shadow-[0_0_0_1px_var(--brand-line),0_10px_24px_-14px_rgb(70_50_90/.5)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--focus) at-most-767:mb-[16px] at-most-767:text-[12px]" href="/autonomous">
+          <Link className="group/soon mb-[22px] inline-flex items-center gap-[8px] rounded-full bg-white py-[4px] pl-[4px] pr-[12px] text-[13px] text-paper-800 shadow-[0_0_0_1px_rgb(40_30_60/.08),0_8px_20px_-14px_rgb(70_50_90/.45)] transition-shadow hover:shadow-[0_0_0_1px_var(--brand-line),0_10px_24px_-14px_rgb(70_50_90/.5)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--focus) at-most-767:mb-[16px] at-most-767:text-[12px]" href="/autonomous">
             <span className="rounded-full bg-brand-soft px-[8px] py-[2px] text-[11.5px] font-medium text-brand-text">Early access</span>
             Autonomous trading. Join the waitlist
             <ArrowUpRightIcon aria-hidden className="text-brand-text transition-transform group-hover/soon:-translate-y-px group-hover/soon:translate-x-px" size={14} strokeWidth={1.8} />
@@ -50,12 +51,12 @@ export default async function Home() {
               className="max-w-[820px] animate-[landing-text-focus_1600ms_cubic-bezier(.2,.65,.3,1)_80ms_backwards] text-[clamp(2.5rem,4.6vw,4.25rem)] font-medium leading-[.98] tracking-[-.06em] text-balance [--focus-blur:14px] motion-reduce:animate-none"
               id="hero-heading"
             >
-              Trade tokenized stocks.{" "}<span className="block text-[#69665f]">With an AI agent.</span>
+              Trade tokenized stocks.{" "}<span className="block text-paper-600">With an AI agent.</span>
             </h1>
             <div className="w-[330px] pb-[6px] at-most-767:w-auto at-most-767:pb-0">
-              <p className="text-[15px] leading-[1.65] tracking-[-.015em] text-pretty text-[#6c6962] at-most-767:text-[14px]">Research a stock, review a trade in your wallet, or let your agent trade within limits you set.</p>
+              <p className="text-[15px] leading-[1.65] tracking-[-.015em] text-pretty text-paper-600 at-most-767:text-[14px]">Research a stock, review a trade in your wallet, or let your agent trade within limits you set.</p>
               <div className="mt-[20px] flex flex-wrap items-center gap-[24px] at-most-767:gap-[20px]">
-                <ButtonLink className="h-12 rounded-full px-5 text-[14px] font-medium" href="/app" id="launch-oren-cta" variant="primary">
+                <ButtonLink className="h-11 px-[18px] text-[14px] font-medium" href="/app" id="launch-oren-cta" variant="primary">
                   Launch Oren <LaunchArrow />
                 </ButtonLink>
                 <Link className="landing-market-link" href="/app/markets">Explore markets <span aria-hidden><ArrowUpRightIcon size={16} strokeWidth={1.5} color="currentColor" aria-hidden="true" focusable="false" className="inline-block shrink-0 align-middle" /></span></Link>
@@ -71,6 +72,7 @@ export default async function Home() {
         <LandingFaqCta />
       </main>
       <LandingFooter />
+      <EdgeBlur />
     </div>
   );
 }

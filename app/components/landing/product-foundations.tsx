@@ -24,7 +24,7 @@ const integrations = [
 
 type Status = "loading" | "ready" | "error";
 
-const tileClass = "desk-tile reveal-rise relative isolate flex min-w-0 flex-col overflow-hidden rounded-[24px] bg-[#fdfcfa] at-most-700:rounded-[20px]";
+const tileClass = "desk-tile reveal-rise relative isolate flex min-w-0 flex-col overflow-hidden rounded-[24px] bg-paper-50 at-most-700:rounded-[20px]";
 const usd = (value: number) => `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 function TileText({ title, copy, href, label, className }: { title: string; copy: string; href: string; label: string; className?: string }) {
@@ -132,7 +132,7 @@ function MarketsTile({ closes, status, selected, onSelect }: { closes: LandingCl
       </span> : null}
       <div data-range-caption className="absolute inset-x-0 bottom-0 flex cursor-default flex-wrap items-end justify-between gap-x-[20px] gap-y-[10px] bg-[linear-gradient(to_top,#fefbf5_30%,rgb(254_251_245/.7)_70%,rgb(254_251_245/0))] px-[28px] pb-[22px] pt-[48px] at-most-700:px-[22px] at-most-700:pb-[18px]">
         <p className="min-h-[18px] text-[12px] leading-[1.5] text-valley-muted">
-          {entry ? <><span className="font-medium text-[#2b2722]">{stock.name}</span>, {ridgePeriod(entry.from, entry.to)}{" "}<span className={cn("font-money font-medium tabular-nums", change >= 0 ? "text-positive" : "text-negative")}>{change >= 0 ? "+" : "\u2212"}{Math.abs(change).toFixed(1)}%</span></> : status === "loading" ? "Drawing the range from daily closes…" : "Price history is unavailable right now."}
+          {entry ? <><span className="font-medium text-paper-800">{stock.name}</span>, {ridgePeriod(entry.from, entry.to)}{" "}<span className={cn("font-money font-medium tabular-nums", change >= 0 ? "text-positive" : "text-negative")}>{change >= 0 ? "+" : "\u2212"}{Math.abs(change).toFixed(1)}%</span></> : status === "loading" ? "Drawing the range from daily closes…" : "Price history is unavailable right now."}
         </p>
         {status === "ready" ? <div aria-label="Highlight a stock in the range" className="ridge-picker" role="group">
           {LANDING_STOCKS.map((item, index) => <button aria-pressed={index === selected} className="ridge-chip" disabled={!closes[item.id]} key={item.id} onClick={() => onSelect(index)} type="button">
@@ -169,12 +169,12 @@ function BudgetTile() {
           <p className="flex items-center gap-[7px] text-[12.5px] font-medium text-brand-text"><ShieldCheck aria-hidden size={15} strokeWidth={1.8} />Example agent grant</p>
           <button aria-checked={active} className="desk-switch group/switch flex items-center gap-[8px] rounded-full py-[2px] pl-[2px] text-[12px] text-valley-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--focus)" onClick={() => setActive((value) => !value)} role="switch" type="button">
             <span className="text-[12px]">{active ? "Active" : "Revoked"}</span>
-            <span aria-hidden className="relative h-[20px] w-[34px] rounded-full bg-[#d9d3c9] transition-colors duration-200 group-aria-checked/switch:bg-brand"><span className="absolute left-[2px] top-[2px] size-[16px] rounded-full bg-white shadow-[0_1px_3px_rgb(40_30_60/.3)] transition-transform duration-200 group-aria-checked/switch:translate-x-[14px]" /></span>
+            <span aria-hidden className="relative h-[20px] w-[34px] rounded-full bg-paper-300 transition-colors duration-200 group-aria-checked/switch:bg-brand"><span className="absolute left-[2px] top-[2px] size-[16px] rounded-full bg-white shadow-[0_1px_3px_rgb(40_30_60/.3)] transition-transform duration-200 group-aria-checked/switch:translate-x-[14px]" /></span>
           </button>
         </div>
 
         <div className="mt-[16px] flex items-baseline justify-between">
-          <label className="text-[13px] text-[#4d463d]" htmlFor={`${id}-limit`}>Per trade</label>
+          <label className="text-[13px] text-paper-700" htmlFor={`${id}-limit`}>Per trade</label>
           <output className="font-money text-[22px] font-medium tracking-[-.03em] tabular-nums text-valley-ink transition-opacity data-[active=false]:opacity-35" data-active={active} htmlFor={`${id}-limit`}>${limit}</output>
         </div>
         <div className="relative mt-[6px] h-[24px]">
@@ -182,9 +182,9 @@ function BudgetTile() {
           <input aria-valuetext={`$${limit} per trade`} className="desk-range" disabled={!active} id={`${id}-limit`} max={LIMIT.max} min={LIMIT.min} onChange={(event) => setLimit(Number(event.target.value))} step={1} type="range" value={limit} />
         </div>
 
-        <ul aria-live="polite" className="mt-[14px] grid gap-[2px] border-t border-[#efeae2] pt-[10px]">
+        <ul aria-live="polite" className="mt-[14px] grid gap-[2px] border-t border-paper-200 pt-[10px]">
           {ORDERS.map((order, index) => <li className="flex items-center justify-between gap-[10px] py-[6px]" key={order.ticker}>
-            <span className="flex min-w-0 items-center gap-[9px] text-[13.5px] text-[#2b2722]"><Image alt="" className="shrink-0 rounded-full" height={22} src={stockLogos[order.ticker]} width={22} /><span className="truncate">Buy ${order.amount} of {order.name}</span></span>
+            <span className="flex min-w-0 items-center gap-[9px] text-[13.5px] text-paper-800"><Image alt="" className="shrink-0 rounded-full" height={22} src={stockLogos[order.ticker]} width={22} /><span className="truncate">Buy ${order.amount} of {order.name}</span></span>
             <span className={cn("flex shrink-0 items-center gap-[5px] rounded-full border px-[9px] py-[4px] text-[11.5px] font-medium transition-colors duration-300", allowed[index] ? "border-brand-line bg-brand-soft text-brand-text" : "border-valley-line bg-valley-ground text-valley-muted")}>
               {allowed[index] ? <Check aria-hidden size={12} strokeWidth={2.4} /> : <PenLine aria-hidden size={12} strokeWidth={2} />}
               {allowed[index] ? "Agent can trade" : "You sign"}
@@ -192,12 +192,12 @@ function BudgetTile() {
           </li>)}
         </ul>
 
-        <div className="mt-[10px] border-t border-[#efeae2] pt-[13px]">
-          <div className="flex items-baseline justify-between text-[12.5px] text-valley-muted"><span>24-hour limit</span><span className="font-money tabular-nums text-[#2b2722]">${used} of ${LIMIT.daily}</span></div>
+        <div className="mt-[10px] border-t border-paper-200 pt-[13px]">
+          <div className="flex items-baseline justify-between text-[12.5px] text-valley-muted"><span>24-hour limit</span><span className="font-money tabular-nums text-paper-800">${used} of ${LIMIT.daily}</span></div>
           <span aria-hidden className="mt-[8px] block h-[6px] overflow-hidden rounded-full bg-black/[.07]"><span className="block h-full rounded-full bg-[#afa7ca] transition-[width] duration-500 ease-out" style={{ width: `${(used / LIMIT.daily) * 100}%` }} /></span>
         </div>
       </div>
-      <p className="mt-[12px] px-[8px] text-[12px] leading-[1.5] text-[#8a8378]">{active ? `${count} of 3 example orders fit this limit.` : "With no grant, every order waits for your signature."} You choose the real limits when you approve a grant.</p>
+      <p className="mt-[12px] px-[8px] text-[12px] leading-[1.5] text-paper-500">{active ? `${count} of 3 example orders fit this limit.` : "With no grant, every order waits for your signature."} You choose the real limits when you approve a grant.</p>
     </div>
   </article>;
 }
@@ -242,9 +242,9 @@ function LimitTile({ closes, status, selected }: { closes: LandingCloses; status
             <span aria-hidden className="absolute inset-x-0 border-t border-dashed border-valley-ink/55 transition-[top] duration-200 ease-out" style={{ top: top(chart.y(price)) }}>
               <span className="absolute left-0 top-0 -translate-y-1/2 rounded-full bg-valley-ink px-[9px] py-[3px] font-money text-[11.5px] font-medium tabular-nums text-white">Limit {usd(price)}</span>
             </span>
-          </> : <span aria-hidden className="absolute inset-x-0 top-1/2 border-t border-dashed border-[#d9d3c9]" />}
+          </> : <span aria-hidden className="absolute inset-x-0 top-1/2 border-t border-dashed border-paper-300" />}
         </div>
-        <div className="mt-[8px] flex items-center justify-between text-[12.5px] text-[#4d463d]">
+        <div className="mt-[8px] flex items-center justify-between text-[12.5px] text-paper-700">
           <label htmlFor={`${id}-below`}>Below last close</label>
           <output className="font-money font-medium tabular-nums text-valley-ink" htmlFor={`${id}-below`}>{below}%</output>
         </div>
@@ -278,8 +278,8 @@ function PortfolioTile() {
           </span>)}
         </div>
         <ul className="mt-[12px] grid">
-          {HOLDINGS.map((holding, index) => <li className="flex items-center justify-between gap-[10px] border-t border-[#efeae2] py-[9px] text-[13.5px] transition-opacity duration-300 first:border-t-0" key={holding.ticker} onPointerEnter={() => setFocus(index)} style={{ opacity: focus === null || focus === index ? 1 : .45 }}>
-            <span className="flex items-center gap-[9px] text-[#2b2722]"><span aria-hidden className="size-[9px] rounded-[3px]" style={{ background: holding.tone }} />{holding.name}</span>
+          {HOLDINGS.map((holding, index) => <li className="flex items-center justify-between gap-[10px] border-t border-paper-200 py-[9px] text-[13.5px] transition-opacity duration-300 first:border-t-0" key={holding.ticker} onPointerEnter={() => setFocus(index)} style={{ opacity: focus === null || focus === index ? 1 : .45 }}>
+            <span className="flex items-center gap-[9px] text-paper-800"><span aria-hidden className="size-[9px] rounded-[3px]" style={{ background: holding.tone }} />{holding.name}</span>
             <span className="font-money tabular-nums text-valley-ink">{holding.weight}%</span>
           </li>)}
         </ul>
@@ -301,7 +301,7 @@ function ClientsTile() {
         {CLIENT_SPOTS.map((spot, index) => <path className="desk-route foundations-animated" d={`M50 50C${50 + (spot.x - 50) * .2} ${spot.y} ${50 + (spot.x - 50) * .6} ${spot.y} ${spot.x} ${spot.y}`} key={index} stroke="#b7aad4" strokeDasharray="2 6" strokeLinecap="round" strokeWidth="1.4" style={{ "--index": index } as CSSProperties} vectorEffect="non-scaling-stroke" />)}
       </svg>
       {AGENT_CLIENTS.map((client, index) => <span className="absolute -translate-x-1/2 -translate-y-1/2" key={client.id} style={{ left: `${CLIENT_SPOTS[index].x}%`, top: `${CLIENT_SPOTS[index].y}%` }}>
-        <span className="desk-client foundations-animated flex items-center gap-[7px] rounded-full bg-white py-[7px] pl-[8px] pr-[12px] text-[12.5px] font-medium text-[#2b2722] shadow-[0_0_0_1px_rgb(40_30_60/.08),0_10px_24px_-14px_rgb(70_50_90/.5)]" style={{ "--index": index } as CSSProperties}>
+        <span className="desk-client foundations-animated flex items-center gap-[7px] rounded-full bg-white py-[7px] pl-[8px] pr-[12px] text-[12.5px] font-medium text-paper-800 shadow-[0_0_0_1px_rgb(40_30_60/.08),0_10px_24px_-14px_rgb(70_50_90/.5)]" style={{ "--index": index } as CSSProperties}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img alt="" className="size-[18px] object-contain" height={18} src={client.logo} width={18} />{client.label}
         </span>
@@ -346,7 +346,7 @@ export function ProductFoundations() {
 
   return <section className="foundations-section reveal-group" ref={root} data-animate="false" aria-labelledby="foundations-heading" id="features">
     <div className="foundations-integrations reveal-rise" data-reveal="ready" aria-label="Oren integrations">
-      <p className="mb-[25px] text-center text-[10px] uppercase tracking-[.16em] text-[#949087] at-most-640:mb-[18px] at-most-640:text-[9px]">Powered by</p>
+      <p className="mb-[25px] text-center text-[10px] uppercase tracking-[.16em] text-paper-500 at-most-640:mb-[18px] at-most-640:text-[9px]">Powered by</p>
       <div className="foundations-marquee">
         <div className="foundations-track foundations-animated">
           {[0, 1].map((copy) => <ul className="foundations-logo-group" key={copy} aria-hidden={copy === 1 ? true : undefined} inert={copy === 1 ? true : undefined}>

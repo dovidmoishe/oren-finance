@@ -229,7 +229,7 @@ export function RidgelineHero() {
       {status !== "error" ? (
         <div className="ridge-caption">
           <div className="min-w-0">
-            <p className="text-[15px] leading-[1.45] tracking-[-.01em] text-[#2b2722] at-most-767:text-[14px]">
+            <p className="text-[15px] leading-[1.45] tracking-[-.01em] text-paper-800 at-most-767:text-[14px]">
               {ready ? <>The ridge is <span className="font-medium text-valley-ink">{stock.name}</span>, {ridgePeriod(target.from, target.to)}.</> : "Drawing the ridge from real closes…"}
             </p>
             <p className="mt-[3px] text-[12px] text-valley-muted">Drawn from daily closes. Shape only, not a forecast.</p>

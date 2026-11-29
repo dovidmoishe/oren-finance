@@ -81,11 +81,23 @@
   --valley-lavender: #afa7ca;
   --valley-meadow: #8e8a3c;
   --valley-pine: #585d35;
-  /* Warm neutrals for marketing pages and graphics. */
-  --valley-ground: #f7f4ef;
-  --valley-line: #e5dfd6;
-  --valley-muted: #6f685e;
-  --valley-ink: #120f0b;
+  /* Paper: the one warm neutral ramp for marketing pages. Pick a step by its role, not by eye.
+     50 canvas · 100 surface · 200 line · 300 edge · 400 faint · 500 ink-3 · 600 ink-2 · 700–800 strong ink · 900 ink */
+  --paper-50: #fbfaf7;
+  --paper-100: #f4f1ec;
+  --paper-200: #e8e3da;
+  --paper-300: #d6cfc4;
+  --paper-400: #aaa295;
+  --paper-500: #8a8277;
+  --paper-600: #6c655b;
+  --paper-700: #4d463d;
+  --paper-800: #2b2722;
+  --paper-900: #120f0b;
+  /* Warm neutrals for marketing pages and graphics, by role. */
+  --valley-ground: var(--paper-100);
+  --valley-line: var(--paper-200);
+  --valley-muted: var(--paper-600);
+  --valley-ink: var(--paper-900);
 }
 
 /* Put the palette on the document for product routes so body-mounted overlays inherit it.
@@ -202,6 +214,16 @@
   --color-valley-lavender: var(--valley-lavender);
   --color-valley-meadow: var(--valley-meadow);
   --color-valley-pine: var(--valley-pine);
+  --color-paper-50: var(--paper-50);
+  --color-paper-100: var(--paper-100);
+  --color-paper-200: var(--paper-200);
+  --color-paper-300: var(--paper-300);
+  --color-paper-400: var(--paper-400);
+  --color-paper-500: var(--paper-500);
+  --color-paper-600: var(--paper-600);
+  --color-paper-700: var(--paper-700);
+  --color-paper-800: var(--paper-800);
+  --color-paper-900: var(--paper-900);
   --color-valley-ground: var(--valley-ground);
   --color-valley-line: var(--valley-line);
   --color-valley-muted: var(--valley-muted);

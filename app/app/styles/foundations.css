@@ -19,7 +19,7 @@
 }
 
 .foundations-logo {
-  @apply flex items-center justify-center gap-[9px] min-h-[34px] whitespace-nowrap text-[22px] font-medium tracking-[-.04em] text-[#4c4a46];
+  @apply flex items-center justify-center gap-[9px] min-h-[34px] whitespace-nowrap text-[22px] font-medium tracking-[-.04em] text-[var(--paper-700)];
 }
 
 .foundations-logo:focus-visible {
@@ -43,7 +43,7 @@
 }
 
 .foundations-statement > span {
-  @apply text-[#8a867e];
+  @apply text-[var(--paper-500)];
 }
 
 /* Feature tiles */
@@ -105,7 +105,7 @@
 }
 
 .desk-range:disabled::-webkit-slider-thumb {
-  @apply bg-[#f1ede6];
+  @apply bg-[var(--paper-100)];
 }
 
 .desk-holding {
