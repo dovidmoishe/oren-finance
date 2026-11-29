@@ -15,6 +15,7 @@ import type { PortfolioRange } from "@/types";
 import { PortfolioSkeleton } from "./portfolio-skeleton";
 import { PortfolioAllocation, PortfolioSummaryCard } from "./portfolio-summary-card";
 import { PortfolioTables } from "./portfolio-tables";
+import { PrivateBalanceCard } from "./private-balance";
 
 const MarketChart = dynamic(() => import("@/components/charts/market-chart").then((mod) => mod.MarketChart));
 const chartRangeToPortfolioRange: Record<MarketChartRange, PortfolioRange> = {
@@ -107,6 +108,7 @@ export function PortfolioDashboard() {
         onToggleHidden={() => setHidden(!hidden)}
         portfolio={current}
       />
+      <PrivateBalanceCard hidden={hidden} />
       <PortfolioTables
         activity={activity}
         allocation={<PortfolioAllocation hidden={hidden} portfolio={current} />}

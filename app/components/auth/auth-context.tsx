@@ -35,6 +35,12 @@ export interface OrenAuth {
   getAccessToken: () => Promise<string | null>;
   authorizeTrade: (id: string, token: string | null) => Promise<TradeAuthorization>;
   signTradePermission: (wallet: string, message: string) => Promise<string>;
+  /**
+   * Asks the wallet to sign the fixed text that opens its private balance.
+   * The 64-byte signature is that balance's key: pass it straight to the
+   * private balance worker and keep no copy.
+   */
+  signPrivateAccountMessage: (wallet: string) => Promise<Uint8Array>;
   addTradeSigner: (
     wallet: string,
     signerId: string,
@@ -71,6 +77,9 @@ export const AuthContext = createContext<OrenAuth>({
   },
   async signTradePermission() {
     throw new Error("Sign in before authorizing chat trading.");
+  },
+  async signPrivateAccountMessage() {
+    throw new Error("Sign in before opening your private balance.");
   },
   async removeTradeSigners() {
     throw new Error("Sign in before removing trade signers.");

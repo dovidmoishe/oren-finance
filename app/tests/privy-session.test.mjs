@@ -14,6 +14,10 @@ const externalExports = {};
 vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../services/external-approval.ts', import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText, { exports: externalExports, require, Uint8Array, atob, btoa, Date });
+const privateBalanceProtocol = {};
+vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../services/private-balance/protocol.ts', import.meta.url), 'utf8'), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText, { exports: privateBalanceProtocol, JSON });
 function deferred() {
   let resolve, reject;
   const promise = new Promise((yes, no) => { resolve = yes; reject = no; });
@@ -98,11 +102,12 @@ function session(createWallet, { deployment = "production", pathname = "/app", o
       };
       if (id === '@privy-io/react-auth/solana') return { useStandardWallets: () => standardSdk, useWallets: () => walletSdk, useCreateWallet: () => ({ createWallet }), useSignMessage: () => ({ signMessage: (...args) => messageSigner(...args) }), useSignTransaction: () => ({ signTransaction: input => transactionSigner(input) }) };
       if (id === 'next/navigation') return { usePathname: () => pathname };
-      if (id === '@/store') return Object.fromEntries(['useAgentStore','useExecutionStore','useExploreStore','usePortfolioStore','useSocialStore','useVaultStore','useWalletStore'].map(k => [k, store]));
+      if (id === '@/store') return Object.fromEntries(['useAgentStore','useExecutionStore','useExploreStore','usePortfolioStore','usePrivateBalanceStore','useSocialStore','useVaultStore','useWalletStore'].map(k => [k, store]));
       if (id === '@/services/wallet-session') return { invalidateWalletSession() {}, walletSessionIsCurrent: () => () => true };
       if (id === '@/services/approval-service') return { getApprovalAuthorizationRequest: async () => authorizationRequest };
       if (id === '@/services/agent-service') return { setAgentTokenProvider() {} };
       if (id === '@/services/privy-signer') return { createPrivySigner: () => ({}) };
+      if (id === '@/services/private-balance/protocol') return privateBalanceProtocol;
       if (id === '@/services/wallet-selection') return { resolveSolanaAccount, resolveSolanaWallet };
       if (id === './auth-context') return { AuthContext: { Provider: 'auth' } };
       if (id === './email-login') return { EmailLogin: 'email-login' };
@@ -311,6 +316,43 @@ test('permission signing refuses a different wallet or unrelated message before 
   const auth=app.render();
   await assert.rejects(auth.signTradePermission('other-wallet',permission),/active wallet/);
   await assert.rejects(auth.signTradePermission(permissionAddress,'other message'),/active wallet/);
+});
+test('opening a private balance signs only the fixed account message with the active wallet', async () => {
+  const app = permissionSession();
+  const signature = Uint8Array.from({ length: 64 }, (_, index) => index);
+  let calls = 0;
+  app.standardSdk.wallets = [app.embeddedSigner(async ({ address, message }) => {
+    calls++;
+    assert.equal(address, permissionAddress);
+    assert.equal(new TextDecoder().decode(message), privateBalanceProtocol.PRIVATE_ACCOUNT_MESSAGE);
+    return { signature };
+  })];
+  const auth = app.render();
+  assert.deepEqual(Array.from(await auth.signPrivateAccountMessage(permissionAddress)), Array.from(signature));
+  assert.equal(calls, 1);
+  // The method takes a wallet and nothing else: a caller cannot choose the text.
+  assert.equal(auth.signPrivateAccountMessage.length, 1);
+});
+test('opening a private balance refuses another wallet and a signature that is not 64 bytes', async () => {
+  const app = permissionSession();
+  let calls = 0;
+  app.standardSdk.wallets = [app.embeddedSigner(async () => { calls++; return { signature: new Uint8Array([1, 2, 3]) }; })];
+  const auth = app.render();
+  await assert.rejects(auth.signPrivateAccountMessage('other-wallet'), /active wallet/);
+  assert.equal(calls, 0);
+  await assert.rejects(auth.signPrivateAccountMessage(permissionAddress), /can't open a private balance/);
+});
+test('an account change while the private balance signature is pending discards it', async () => {
+  const app = permissionSession();
+  const pending = deferred();
+  app.standardSdk.wallets = [app.embeddedSigner(() => pending.promise)];
+  const result = app.render().signPrivateAccountMessage(permissionAddress);
+  app.sdk.user = { ...app.sdk.user, id: 'bob' };
+  app.render();
+  const signature = new Uint8Array(64).fill(7);
+  pending.resolve({ signature });
+  await assert.rejects(result, /wallet changed/i);
+  assert.ok(signature.every((byte) => byte === 0), 'the late signature is wiped');
 });
 test('permission signing reports restoration instead of opening an external wallet', async () => {
   const app=permissionSession();
