@@ -34,7 +34,7 @@ export function PortfolioAllocation({ portfolio, hidden }: { portfolio: Portfoli
   ];
 
   return (
-    <section aria-labelledby="portfolio-allocation-title" className="rounded-[20px] border border-border bg-panel p-5 @lg:p-6">
+    <section aria-labelledby="portfolio-allocation-title" className="flex flex-col rounded-[20px] border border-border bg-panel p-5 @lg:p-6">
       <h2 className="mb-4 text-sm font-medium text-muted" id="portfolio-allocation-title">{t("trader.allocation")}</h2>
       {allocations.length > 0 && (
         <>
@@ -57,7 +57,7 @@ export function PortfolioAllocation({ portfolio, hidden }: { portfolio: Portfoli
           </ul>
         </>
       )}
-      <dl className="grid grid-cols-3 gap-3 border-t border-border pt-4">
+      <dl className="mt-auto grid grid-cols-3 gap-3 border-t border-border pt-4">
         {metrics.map(({ label, value }) => (
           <div className="min-w-0" key={label}>
             <dt className="text-xs text-muted">{label}</dt>

@@ -109,15 +109,15 @@ export function PortfolioDashboard() {
         portfolio={current}
         privateBalance={<PrivateBalanceCard hidden={hidden} />}
       />
-      <div className="grid gap-5 @4xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] @4xl:items-start @lg:gap-7">
-        <section aria-labelledby="portfolio-history-title" className="min-w-0 rounded-[20px] border border-border bg-panel p-5 @lg:p-6">
+      <div className="grid gap-5 @4xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @lg:gap-7">
+        <section aria-labelledby="portfolio-history-title" className="flex min-w-0 flex-col rounded-[20px] border border-border bg-panel p-5 @lg:p-6">
           <h2 className="text-sm font-medium text-muted" id="portfolio-history-title">{t("portfolio.valueHistory")}</h2>
           {hidden ? (
             <p className="mt-4 grid h-[220px] place-items-center text-sm text-muted">••••••</p>
           ) : (
             <MarketChart
               activeRange={range}
-              className="rounded-none border-0 bg-transparent p-0 shadow-none"
+              className="flex-1 rounded-none border-0 bg-transparent p-0 shadow-none"
               compact
               error={history.length === 0 ? historyError : undefined}
               lineData={chartData}
