@@ -29,6 +29,7 @@ function render(platformFee, minimumOutputAmount) {
     },
     './market-session-notice': { MarketSessionNotice: () => null },
     './price-moved-review': { PriceMovedReview: () => null },
+    '@/components/brand/oren-logo': { OrenLogo: () => null },
   };
   vm.runInNewContext(ts.transpileModule(readFileSync(source, 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },

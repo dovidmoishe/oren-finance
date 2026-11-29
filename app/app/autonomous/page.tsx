@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Check, Clock, PauseCircle, ShieldCheck } from "lucide-react";
+import { Check, PauseCircle, ShieldCheck } from "lucide-react";
 import { AgentClientLinks } from "../agents/agent-clients";
 import { OrenLogo } from "@/components/brand/oren-logo";
 import { ButtonLink } from "@/components/ui";
@@ -103,8 +103,7 @@ export default async function AutonomousPage({ searchParams }: { searchParams: P
           <span aria-hidden className="autonomous-veil pointer-events-none absolute inset-0 -z-1" />
           <div className="mx-auto flex max-w-[620px] flex-col items-center">
             <OrenLogo className="size-[60px]!" interactive size={60} />
-            <span className="mt-[18px] inline-flex items-center gap-[6px] rounded-full border border-brand-line bg-brand-soft px-[11px] py-[4px] text-[12.5px] font-medium text-brand-text"><Clock aria-hidden size={13} strokeWidth={2} />Coming soon</span>
-            <h1 className="mt-[18px] text-[clamp(2.4rem,5vw,4rem)] font-medium leading-[1] tracking-[-.055em] text-balance" id="autonomous-heading">Set the rules.<span className="block text-valley-muted">Your agent trades.</span></h1>
+            <h1 className="mt-[22px] text-[clamp(2.4rem,5vw,4rem)] font-medium leading-[1] tracking-[-.055em] text-balance" id="autonomous-heading">Set the rules.<span className="block text-valley-muted">Your agent trades.</span></h1>
             <p className="mt-[20px] max-w-[470px] text-pretty text-[16px] leading-[1.6] text-[#474139] at-most-767:text-[15px]">Autonomous trading is coming to Oren. Tell your agent when to buy and how much. It watches the market and acts only when your rules match.</p>
             <WaitlistForm className="mt-[28px] max-w-[470px] text-left" confirmToken={confirmToken} source="autonomous-page" />
             <p className="mt-[16px] text-[12.5px] text-[#8a8378]">Invites go out in batches, in the order people join.</p>

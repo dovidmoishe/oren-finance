@@ -21,6 +21,7 @@ function render(state = {}) {
   vm.runInNewContext(source, { exports, require(id) {
     if (id === 'lucide-react') return new Proxy({}, { get: () => () => null });
     if (id === 'next/link') return { default: props => createElement('a', props) };
+    if (id === './stock-ridge') return { StockRidge: () => null };
     if (id === '@/store') return { useStockStore: selector => selector({ ...defaults, ...state }) };
     if (id === '@/i18n/i18n') return { useI18n: () => ({ locale: 'en', t }) };
     if (id === '@/components/ui') return {

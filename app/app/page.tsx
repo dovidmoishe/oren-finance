@@ -2,12 +2,9 @@
 import { ArrowUpRight as ArrowUpRightIcon } from "lucide-react";
 
 import Link from "next/link";
-import { AgentClientLinks } from "./agents/agent-clients";
 import { LaunchArrow } from "@/components/landing/launch-arrow";
-import { OrenLogo } from "@/components/brand/oren-logo";
 import { ButtonLink } from "@/components/ui";
 import { ProductFoundations } from "@/components/landing/product-foundations";
-import { LandingHeader } from "@/components/landing/landing-header";
 import { RidgelineHero } from "@/components/landing/ridgeline-hero";
 import { AgentChatDemo } from "@/components/landing/agent-chat-demo";
 import { TradePath } from "@/components/landing/trade-path";
@@ -17,6 +14,7 @@ import { LandingFooter } from "@/components/landing/landing-footer";
 import { JsonLd } from "@/components/seo/json-ld";
 import { DEFAULT_DESCRIPTION, HOME_TITLE, faqJsonLd, pageMetadata, siteJsonLd } from "@/lib/seo";
 import { getCommunityCount } from "@/lib/community";
+import { SiteNav } from "@/components/landing/site-nav";
 
 export const metadata = pageMetadata({ title: { absolute: HOME_TITLE }, description: DEFAULT_DESCRIPTION, path: "/" });
 
@@ -38,27 +36,7 @@ export default async function Home() {
     <div id="top" className="relative min-h-screen overflow-x-clip bg-[#f9f9f7] text-[#111110]">
       <JsonLd data={siteJsonLd()} />
       <JsonLd data={faqJsonLd(LANDING_FAQ)} />
-      <LandingHeader>
-        <nav aria-label="Main navigation" className="agents-nav">
-          <Link aria-label="Oren home" className="flex items-center gap-2.5" href="/">
-            <OrenLogo className="h-7 w-7" size={28} />
-            <span className="text-[15px] font-semibold tracking-[0.16em]">OREN</span>
-          </Link>
-          <div className="agents-nav-links">
-            <Link className="transition-colors hover:text-[#111110]" href="/app/markets">Markets</Link>
-            <Link className="transition-colors hover:text-[#111110]" href="/agents">Agents</Link>
-            <Link className="transition-colors hover:text-[#111110]" href="/token">Token</Link>
-            <Link className="transition-colors hover:text-[#111110]" href="/roadmap">Roadmap</Link>
-            <Link className="transition-colors hover:text-[#111110]" href="/changelog">Changelog</Link>
-          </div>
-          <div className="agents-nav-right">
-            <AgentClientLinks />
-            <ButtonLink className="h-10 rounded-full px-4 text-sm font-medium" href="/login" variant="primary">
-              Sign in <LaunchArrow />
-            </ButtonLink>
-          </div>
-        </nav>
-      </LandingHeader>
+      <SiteNav />
 
       <main>
         <section aria-labelledby="hero-heading" className="mx-auto max-w-[1280px] px-[48px] pb-[72px] pt-[30px] at-most-1023:px-[32px] at-most-767:px-[20px] at-most-767:pb-[48px] at-most-767:pt-[22px]">

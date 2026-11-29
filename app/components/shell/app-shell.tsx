@@ -143,6 +143,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  /** Autonomous trading is coming soon; this opens the waitlist page on the site. */
+  function autonomousLink(compact = false) {
+    return (
+      <NavigationLink
+        active={false}
+        badge={t("nav.soon")}
+        compact={compact}
+        href="/autonomous"
+        icon="autonomous"
+        label={t("nav.autonomous")}
+        onNavigate={() => mobileMenu.current?.hidePopover()}
+      />
+    );
+  }
+
   return (
     <LazyMotion features={loadMotionFeatures}>
     <div ref={shell} style={{ "--copilot-preferred-width": width + "px" } as CSSProperties} className={cn(
@@ -176,7 +191,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </button>
         <nav aria-label={t("nav.navigation")} className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-0.5">
           {navigation.map((item) => navigationLink(item, collapsed))}
-          <div className="mt-auto pt-4">{navigationLink(settings, collapsed)}</div>
+          <div className="mt-auto pt-4">
+            {autonomousLink(collapsed)}
+            {navigationLink(settings, collapsed)}
+          </div>
         </nav>
       </aside>
 
@@ -186,7 +204,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="fixed inset-x-2 top-[var(--app-header-bottom)] bottom-auto m-0 max-h-[calc(100dvh-var(--app-nav-height)-1rem)] overflow-y-auto rounded-xl border border-border bg-panel p-2 text-foreground shadow-xl lg:hidden" id={menuId} popover="auto" ref={mobileMenu}>
             <nav aria-label={t("nav.navigation")} className="grid gap-1">
               {navigation.map((item) => navigationLink(item))}
-              <div className="mt-1 border-t border-border pt-1">{navigationLink(settings)}</div>
+              <div className="mt-1 border-t border-border pt-1">{autonomousLink()}{navigationLink(settings)}</div>
             </nav>
           </div>
           {active === portfolio || pathname === markets.href

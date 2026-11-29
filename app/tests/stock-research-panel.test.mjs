@@ -18,6 +18,7 @@ test('signed-out research offers sign-in and waits for session restoration befor
     if (id === 'react') return { useState: () => [undefined, () => {}], useRef: () => ({ current: 0 }), useEffect() {}, useCallback: fn => fn };
     if (id === '@/components/auth/auth-context') return { useOrenAuth: () => auth };
     if (id === '@/services/research-service') return {};
+    if (id === '@/components/brand/oren-logo') return { OrenLogo: () => null };
     return require(id);
   } });
   function findButton(node) {
@@ -60,6 +61,7 @@ test('stock research renders distinct evidence, sources, saved thesis and change
     if (id === 'react') return react;
     if (id === '@/components/auth/auth-context') return { useOrenAuth: () => ({ address: 'owned', getAccessToken: async () => 'token' }) };
     if (id === '@/services/research-service') return {};
+    if (id === '@/components/brand/oren-logo') return { OrenLogo: () => null };
     return require(id);
   } });
   const html = renderToStaticMarkup(require('react').createElement(exports.StockResearchPanel, { assetId: 'nvda' }));
@@ -145,6 +147,7 @@ test('stock research renders cited company filings without treating them as the 
     if (id === 'react') return react;
     if (id === '@/components/auth/auth-context') return { useOrenAuth: () => ({ address: 'owned', getAccessToken: async () => 'token' }) };
     if (id === '@/services/research-service') return {};
+    if (id === '@/components/brand/oren-logo') return { OrenLogo: () => null };
     return require(id);
   } });
   const html = renderToStaticMarkup(require('react').createElement(exports.StockResearchPanel, { assetId: 'apple' }));
@@ -210,6 +213,7 @@ test('company filing fallback renders SEC markdown links and drops other urls', 
     if (id === 'react') return react;
     if (id === '@/components/auth/auth-context') return { useOrenAuth: () => ({ address: 'owned', getAccessToken: async () => 'token' }) };
     if (id === '@/services/research-service') return {};
+    if (id === '@/components/brand/oren-logo') return { OrenLogo: () => null };
     return require(id);
   } });
   const html = renderToStaticMarkup(require('react').createElement(exports.StockResearchPanel, { assetId: 'apple' }));
@@ -227,6 +231,7 @@ function companySummary(data) {
   const code = ts.transpileModule(readFileSync(new URL('../components/stock/stock-research.tsx', import.meta.url), 'utf8') + '\nexport { CompanyFilings };', { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
   vm.runInNewContext(code, { exports, require(id) {
     if (id === '@/components/auth/auth-context' || id === '@/services/research-service') return {};
+    if (id === '@/components/brand/oren-logo') return { OrenLogo: () => null };
     return require(id);
   } });
   const html = renderToStaticMarkup(require('react').createElement(exports.CompanyFilings, { company: { available: true, data: { briefing: [], filings: [], links: [], ...data } }, onOpenSource() {} }));

@@ -1,15 +1,16 @@
 "use client";
 
-import { CalendarDays, Compass, LockKeyhole, Settings, Trophy, type LucideIcon } from "lucide-react";
+import { Bot, CalendarDays, Compass, LockKeyhole, Settings, Trophy, type LucideIcon } from "lucide-react";
 import type { Variants } from "motion/react";
 import * as m from "motion/react-m";
 
-export type NavigationIconName = "portfolio" | "markets" | "explore" | "activity" | "vault" | "calendar" | "leaderboard" | "settings";
+export type NavigationIconName = "portfolio" | "markets" | "explore" | "activity" | "vault" | "calendar" | "leaderboard" | "settings" | "autonomous";
 
 const MotionSettings = m.create(Settings);
 const MotionCalendar = m.create(CalendarDays);
 const MotionTrophy = m.create(Trophy);
 const MotionExplore = m.create(Compass);
+const MotionBot = m.create(Bot);
 const settle = { type: "spring", stiffness: 220, damping: 20 } as const;
 const stroke: Variants = { rest: { pathLength: 1 }, hover: { pathLength: [0, 1], transition: { duration: 0.4, ease: "easeOut" } } };
 
@@ -30,6 +31,7 @@ export function AnimatedNavigationIcon({ name }: { name: NavigationIconName }) {
   if (name === "explore") return <MotionExplore {...props} transition={settle} variants={{ rest: { rotate: 0 }, hover: { rotate: 90 } }} />;
   if (name === "vault") return <AnimatedSidebarIcon icon={LockKeyhole} />;
   if (name === "calendar") return <MotionCalendar {...props} transition={settle} variants={{ rest: { rotate: 0 }, hover: { rotate: -8 } }} />;
+  if (name === "autonomous") return <MotionBot {...props} transition={settle} variants={{ rest: { y: 0, rotate: 0 }, hover: { y: -1.5, rotate: -6 } }} />;
   if (name === "leaderboard") return <MotionTrophy {...props} transition={settle} variants={{ rest: { y: 0, rotate: 0 }, hover: { y: -2, rotate: 8 } }} />;
 
   return (

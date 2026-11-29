@@ -12,13 +12,15 @@ import { AnimatedNavigationIcon, type NavigationIconName } from "./AnimatedIcons
 // loads the features; the same framer-motion copy backs `motion/react-m`.
 const MotionLink = m.create(Link);
 
-export function NavigationLink({ href, label, icon, active, compact, onNavigate }: {
+export function NavigationLink({ href, label, icon, active, compact, onNavigate, badge }: {
   href: string;
   label: string;
   icon: NavigationIconName;
   active: boolean;
   compact: boolean;
   onNavigate: () => void;
+  /** A short tag after the label, like "Soon". Hidden when the sidebar is collapsed. */
+  badge?: string;
 }) {
   const reducedMotion = useReducedMotion();
   return (
@@ -38,7 +40,8 @@ export function NavigationLink({ href, label, icon, active, compact, onNavigate 
       whileHover={reducedMotion ? undefined : "hover"}
     >
       <AnimatedNavigationIcon name={icon} />
-      <span className={cn(compact && "sr-only", active && "font-medium")}>{label}</span>
+      <span className={cn(compact && "sr-only", active && "font-medium")}>{label}{badge && compact ? `, ${badge}` : null}</span>
+      {badge && !compact ? <span className="ms-auto rounded-full bg-brand-soft px-1.5 py-px text-[10.5px] font-medium text-brand-text">{badge}</span> : null}
     </MotionLink>
   );
 }

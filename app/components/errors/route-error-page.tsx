@@ -21,8 +21,8 @@ export function RouteErrorPage({
 }: RouteErrorPageProps) {
   const Container = embedded ? "div" : "main";
   return (
-    <Container className="min-h-screen bg-[#faf9f5] p-3 text-foreground sm:p-5">
-      <section className="relative mx-auto grid min-h-[calc(100vh-24px)] max-w-[1540px] overflow-hidden rounded-[30px] border border-black/8 bg-[#f7f2e8] shadow-[0_24px_80px_rgba(54,43,28,0.08)] sm:min-h-[calc(100vh-40px)] lg:grid-cols-[minmax(420px,0.78fr)_minmax(520px,1.22fr)]">
+    <Container className="min-h-screen bg-valley-mist p-3 text-valley-ink sm:p-5">
+      <section className="relative mx-auto grid min-h-[calc(100vh-24px)] max-w-[1540px] overflow-hidden rounded-[30px] border border-valley-line bg-valley-ground shadow-[0_24px_80px_rgb(54_43_28/0.08)] sm:min-h-[calc(100vh-40px)] lg:grid-cols-[minmax(420px,0.78fr)_minmax(520px,1.22fr)]">
         <div className="relative z-10 flex flex-col p-7 sm:p-10 lg:p-14 xl:p-20">
           <Link className="inline-flex w-fit items-center gap-2" href="/">
             <OrenLogo className="h-9 w-9" size={36} />
@@ -30,11 +30,11 @@ export function RouteErrorPage({
           </Link>
 
           <div className="my-auto max-w-xl py-16">
-            <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[#8c725c]">Temporary detour</p>
+            <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-brand-text">Temporary detour</p>
             <h1 className="mt-5 text-pretty font-display text-[clamp(3rem,6vw,6.6rem)] font-semibold leading-[0.88] tracking-[-0.065em]">
               {title}
             </h1>
-            <p className="mt-7 max-w-lg text-base leading-7 text-[#6e665d] sm:text-lg">{description}</p>
+            <p className="mt-7 max-w-lg text-base leading-7 text-valley-muted sm:text-lg">{description}</p>
             <div className="mt-9 flex flex-wrap gap-3">
               {reset ? (
                 <Button className="h-12 rounded-full px-6" onClick={reset} variant="primary">
@@ -49,10 +49,10 @@ export function RouteErrorPage({
             </div>
           </div>
 
-          <p className="text-xs leading-5 text-[#8d857b]">Oren proposes. Your wallet approves. A page error does not tell us whether a transaction was submitted.</p>
+          <p className="text-xs leading-5 text-valley-muted/85">Oren proposes. Your wallet approves. A page error does not tell us whether a transaction was submitted.</p>
         </div>
 
-        <div className="relative min-h-[42vh] overflow-hidden border-t border-black/8 lg:min-h-0 lg:border-l lg:border-t-0">
+        <div className="relative min-h-[42vh] overflow-hidden border-t border-valley-line lg:min-h-0 lg:border-l lg:border-t-0">
           {/* This intentionally bypasses Next image optimization because the
               production VPS cannot load sharp's x64-v2 binary. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -61,7 +61,7 @@ export function RouteErrorPage({
             className="absolute inset-0 h-full w-full object-cover object-center lg:object-[58%_center]"
             src="/oren-error-landscape.png"
           />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#f7f2e8]/30 via-transparent to-[#f7f2e8]/15 lg:bg-gradient-to-r lg:from-[#f7f2e8]/55 lg:via-transparent lg:to-transparent" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-valley-ground/30 via-transparent to-valley-ground/15 lg:bg-gradient-to-r lg:from-valley-ground/55 lg:via-transparent lg:to-transparent" />
         </div>
       </section>
     </Container>

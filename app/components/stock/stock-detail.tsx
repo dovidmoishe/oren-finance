@@ -20,6 +20,7 @@ import {
 import { useStockStore } from "@/store";
 import type { ChartInterval, ChartRange } from "@/types";
 import { useI18n } from "@/i18n/i18n";
+import { StockRidge } from "./stock-ridge";
 
 const rangeMap: Record<MarketChartRange, ChartRange> = {
   "24H": "1D",
@@ -102,7 +103,8 @@ export function StockDetail({ assetId }: { assetId: string }) {
 
   return (
     <div className="mx-auto max-w-[1360px] space-y-4 pb-12">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="relative isolate flex flex-wrap items-center justify-between gap-3 overflow-hidden rounded-[16px] border border-border bg-panel px-4 py-3.5">
+        <StockRidge values={lineData.map((point) => point.value)} />
         <div className="flex min-w-0 items-center gap-3">
           <Link className="inline-flex shrink-0 items-center gap-1.5 text-xs text-muted hover:text-foreground" href="/app/markets">
             <ChevronLeftIcon color="currentColor" size={14} strokeWidth={1.8} />
