@@ -41,7 +41,7 @@ const STEPS = [
 ];
 
 const QUESTIONS = [
-  { question: "When does it launch?", answer: "Soon. People on the waitlist get invites first, in batches, in the order they joined." },
+  { question: "When does it launch?", answer: "When it is ready. We are still testing it, so there is no date yet. People on the waitlist get invites first, in batches, in the order they joined." },
   { question: "What will you email me?", answer: "A link to confirm your spot, your invite when it is ready, and occasional updates about autonomous trading. Every email has a link to leave the list." },
   { question: "Can the agent trade without limits?", answer: "No. It acts only when your rules match, within the per-trade and 24-hour limits you approve, and you can revoke access anytime." },
   { question: "Can I trade with an agent today?", answer: "Yes. Connect an agent and approve a trading grant, and it can place trades you ask for within your limits." },

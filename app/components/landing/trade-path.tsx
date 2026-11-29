@@ -185,7 +185,7 @@ export function TradePath() {
       </div>
       <div aria-label="Choose who signs the trade" className="ridge-picker w-fit flex-wrap at-most-700:mt-[20px]" role="group">
         {MODES.map((item) => <button aria-pressed={mode === item.id} className="ridge-chip px-[15px]! py-[8px]! text-[13px]!" key={item.id} onClick={() => choose(item.id)} type="button">{item.id === "grant" ? <ShieldCheck aria-hidden size={13} strokeWidth={2} /> : null}{item.label}</button>)}
-        <Link className="ridge-chip px-[13px]! py-[8px]! text-[13px]! text-[#8a8378]!" href="/autonomous"><Lock aria-hidden size={12} strokeWidth={2} />Autonomous<span className="rounded-full bg-brand-soft px-[6px] py-[1px] text-[10.5px] text-brand-text">Soon</span></Link>
+        <Link className="ridge-chip px-[13px]! py-[8px]! text-[13px]! text-[#8a8378]!" href="/autonomous"><Lock aria-hidden size={12} strokeWidth={2} />Autonomous<span className="rounded-full bg-brand-soft px-[6px] py-[1px] text-[10.5px] text-brand-text">Waitlist</span></Link>
       </div>
     </div>
 
