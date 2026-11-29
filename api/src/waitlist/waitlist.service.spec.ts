@@ -262,9 +262,24 @@ describe('WaitlistService confirm and leave', () => {
 
 describe('waitlistEmail', () => {
   it('stays plain: no dashes, no hype, a leave link', () => {
-    const { subject, text } = waitlistEmail('https://c', 'https://s');
+    const { subject, text } = waitlistEmail(
+      'https://c.example',
+      'https://s.example',
+    );
     expect(subject).toBe('Confirm your spot on the Oren waitlist');
     expect(text).not.toMatch(/—|revolutionary|guarantee|profit/i);
-    expect(text).toContain('Leave the waitlist: https://s');
+    expect(text).toContain('Leave the waitlist: https://s.example');
+  });
+
+  it('always sends an HTML body with an escaped confirm button and leave link', () => {
+    const confirm = 'https://oren.finance/autonomous?confirm=abc&x=1#join';
+    const { html } = waitlistEmail(confirm, 'https://api.oren.finance/stop');
+    expect(html).toContain(
+      'href="https://oren.finance/autonomous?confirm=abc&amp;x=1#join"',
+    );
+    expect(html).toContain('Confirm my spot');
+    expect(html).toContain('href="https://api.oren.finance/stop"');
+    expect(html).toContain('https://oren.finance/oren-email-mark.png');
+    expect(html).not.toMatch(/—|revolutionary|guarantee|profit/i);
   });
 });
