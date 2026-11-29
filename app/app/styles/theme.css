@@ -3,11 +3,11 @@
 
   --background: #ffffff;
   /* Brand accent: Lavender. Links, badges, focus rings, selected states and the agent's notes. Never main buttons or prices. */
-  --brand: #6e5c9c;
-  --brand-text: #5d4b89;
-  --brand-soft: #f4f1fd;
-  --brand-tint: #e9e4fb;
-  --brand-line: #d3cbef;
+  --brand: var(--lilac-600);
+  --brand-text: var(--lilac-700);
+  --brand-soft: var(--lilac-50);
+  --brand-tint: var(--lilac-100);
+  --brand-line: var(--lilac-200);
   --nav-active: #eaeaf0;
   --foreground: #171717;
   --panel: #ffffff;
@@ -81,18 +81,35 @@
   --valley-lavender: #afa7ca;
   --valley-meadow: #8e8a3c;
   --valley-pine: #585d35;
-  /* Paper: the one warm neutral ramp for marketing pages. Pick a step by its role, not by eye.
-     50 canvas · 100 surface · 200 line · 300 edge · 400 faint · 500 ink-3 · 600 ink-2 · 700–800 strong ink · 900 ink */
-  --paper-50: #fbfaf7;
-  --paper-100: #f4f1ec;
-  --paper-200: #e8e3da;
-  --paper-300: #d6cfc4;
-  --paper-400: #aaa295;
-  --paper-500: #8a8277;
-  --paper-600: #6c655b;
-  --paper-700: #4d463d;
-  --paper-800: #2b2722;
-  --paper-900: #120f0b;
+  /* Palette ramps, built on even OKLCH lightness steps (hue 75 for paper, 295 for lilac).
+     Pick a step by its role, not by eye. Text on paper-50 or white:
+       paper-900/800/700 body and headings · paper-600 secondary text (≥4.5:1, AA)
+       paper-500 large or bold text only (≥3:1) · paper-400 and lighter: lines, fills, never text.
+     Lilac is the one accent: lilac-600/700 for links and text (≥5:1), 50–200 for soft fills and lines. */
+  --paper-50: #fcfaf7;
+  --paper-100: #f5f2ed;
+  --paper-200: #eae5df;
+  --paper-300: #d9d3cb;
+  --paper-400: #bab3aa;
+  --paper-500: #958e84;
+  --paper-600: #746c62;
+  --paper-700: #534c43;
+  --paper-800: #322d26;
+  --paper-900: #13100c;
+  --lilac-50: #f7f5ff;
+  --lilac-100: #eee9ff;
+  --lilac-200: #ded6fb;
+  --lilac-300: #c8bdef;
+  --lilac-400: #ab9ddb;
+  --lilac-500: #8b79bf;
+  --lilac-600: #6e5ba1;
+  --lilac-700: #574683;
+  --lilac-800: #3e3062;
+  --lilac-900: #241b3b;
+  /* Shadows share one warm plum tint so every lifted surface sits in the same light. */
+  --elev-ring: 0 0 0 1px rgb(40 30 60 / .08);
+  --elev-soft: 0 0 0 1px rgb(40 30 60 / .07), 0 10px 26px -16px rgb(70 50 90 / .45);
+  --elev-lift: 0 0 0 1px rgb(40 30 60 / .08), 0 18px 40px -26px rgb(70 50 90 / .48);
   /* Warm neutrals for marketing pages and graphics, by role. */
   --valley-ground: var(--paper-100);
   --valley-line: var(--paper-200);
@@ -224,6 +241,19 @@
   --color-paper-700: var(--paper-700);
   --color-paper-800: var(--paper-800);
   --color-paper-900: var(--paper-900);
+  --shadow-ring: var(--elev-ring);
+  --shadow-soft: var(--elev-soft);
+  --shadow-lift: var(--elev-lift);
+  --color-lilac-50: var(--lilac-50);
+  --color-lilac-100: var(--lilac-100);
+  --color-lilac-200: var(--lilac-200);
+  --color-lilac-300: var(--lilac-300);
+  --color-lilac-400: var(--lilac-400);
+  --color-lilac-500: var(--lilac-500);
+  --color-lilac-600: var(--lilac-600);
+  --color-lilac-700: var(--lilac-700);
+  --color-lilac-800: var(--lilac-800);
+  --color-lilac-900: var(--lilac-900);
   --color-valley-ground: var(--valley-ground);
   --color-valley-line: var(--valley-line);
   --color-valley-muted: var(--valley-muted);

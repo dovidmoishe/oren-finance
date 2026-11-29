@@ -84,7 +84,7 @@
 }
 
 .landing-market-link:focus-visible {
-  @apply [outline:2px_solid_#a18bc5] outline-offset-[6px] rounded-[3px];
+  @apply [outline:2px_solid_var(--focus)] outline-offset-[6px] rounded-[3px];
 }
 
 @media (max-width: 767px) {
@@ -117,7 +117,7 @@
 
 .trade-path-dot {
   background: #fff;
-  box-shadow: 0 0 0 2px #cfc6dc;
+  box-shadow: 0 0 0 2px var(--lilac-200);
 }
 
 .trade-path [data-reached="true"] > .trade-path-dot {

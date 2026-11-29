@@ -37,12 +37,12 @@ export function RouteErrorPage({
             <p className="mt-7 max-w-lg text-base leading-7 text-valley-muted sm:text-lg">{description}</p>
             <div className="mt-9 flex flex-wrap gap-3">
               {reset ? (
-                <Button className="h-12 rounded-full px-6" onClick={reset} variant="primary">
+                <Button size="xl" onClick={reset} variant="primary">
                   <RefreshCwIcon color="currentColor" size={17} strokeWidth={1.8} />
                   Try again
                 </Button>
               ) : null}
-              <Button className="h-12 rounded-full px-6" href="/app" variant="secondary">
+              <Button size="xl" href="/app" variant="secondary">
                 <ChevronLeftIcon color="currentColor" size={17} strokeWidth={1.8} />
                 Back to dashboard
               </Button>

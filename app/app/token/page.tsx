@@ -74,7 +74,7 @@ export default function TokenPage() {
         <h2 id="faq-heading">A little more clarity.</h2>
         <div>{questions.map(([question, answer]) => <details key={question} className="token-question"><summary>{question}<PlusIcon size={16} strokeWidth={1.5} color="currentColor" aria-hidden="true" focusable="false" className="inline-block shrink-0 align-middle" /></summary><p>{answer}</p></details>)}</div><JsonLd data={faqJsonLd(questions.map(([question, answer]) => ({ question, answer })))} />
       </section>
-      <section className="token-closing" aria-labelledby="closing-heading"><h2 id="closing-heading">It starts with a useful product.</h2><ButtonLink className="h-11 px-[18px] text-[14px] font-medium" href="/app" variant="primary">Launch Oren <ArrowIcon /></ButtonLink></section>
+      <section className="token-closing" aria-labelledby="closing-heading"><h2 id="closing-heading">It starts with a useful product.</h2><ButtonLink size="xl" href="/app" variant="primary">Launch Oren <ArrowIcon /></ButtonLink></section>
     </main>
     <LandingFooter />
   </div>;

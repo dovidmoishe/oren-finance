@@ -3,11 +3,14 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "reac
 import { cn } from "./utils";
 
 export type ButtonVariant = "white" | "black" | "primary" | "secondary" | "ghost" | "danger";
-export type ButtonSize = "sm" | "md" | "lg" | "icon";
+export type ButtonSize = "sm" | "md" | "lg" | "xl" | "icon";
+export type ButtonShape = "rounded" | "pill";
 
 type SharedButtonProps = {
   children: ReactNode;
   className?: string;
+  /** `rounded` (10px corners) is the default everywhere; `pill` is for round icon and toolbar buttons. */
+  shape?: ButtonShape;
   size?: ButtonSize;
   variant?: ButtonVariant;
 };
@@ -29,7 +32,7 @@ export type ButtonProps = ButtonLinkProps | ButtonActionProps;
  * top-to-bottom shade with a pale top edge on filled buttons, and a small press.
  */
 const baseClasses =
-  "group relative inline-flex items-center justify-center gap-2 rounded-[10px] font-medium tracking-[-.01em] whitespace-nowrap transition-[background-color,color,box-shadow,transform,filter] duration-150 ease-[cubic-bezier(.23,1,.32,1)] active:scale-[.97] motion-reduce:active:scale-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none disabled:opacity-60";
+  "group relative inline-flex items-center justify-center gap-2 font-medium tracking-[-.01em] whitespace-nowrap transition-[background-color,color,box-shadow,transform,filter] duration-150 ease-[cubic-bezier(.23,1,.32,1)] active:scale-[.97] motion-reduce:active:scale-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none disabled:opacity-60";
 
 const raisedClasses =
   "bg-panel text-foreground shadow-[0_0_0_1px_rgb(23_23_23/.08),0_1px_2px_rgb(23_23_23/.12)] hover:bg-panel-subtle dark:shadow-[inset_0_1px_0_rgb(255_255_255/.05),0_0_0_.5px_var(--border-strong),0_1px_2px_rgb(0_0_0/.5)]";
@@ -47,40 +50,32 @@ const variantClasses: Record<ButtonVariant, string> = {
     "bg-linear-to-b from-[color-mix(in_srgb,var(--danger)_84%,#fff)] to-danger text-danger-foreground shadow-[inset_0_1px_0_rgb(255_255_255/.3),0_0_0_1px_var(--danger-hover),0_1px_2px_color-mix(in_srgb,var(--danger-hover)_45%,transparent)] hover:brightness-[1.08]",
 };
 
-/** In the product, main actions stay pills; the rest keep the soft square corner. */
-const productShape: Record<ButtonVariant, string> = {
-  white: "",
-  black: "in-[.oren-app]:rounded-full",
-  primary: "in-[.oren-app]:rounded-full",
-  secondary: "",
-  ghost: "",
-  danger: "in-[.oren-app]:rounded-full",
-};
-
 const sizeClasses: Record<ButtonSize, string> = {
   sm: "oren-btn-sm px-3 text-xs",
   md: "oren-btn-md px-4 text-sm",
   lg: "oren-btn-lg px-6 text-[15px]",
+  /** Page calls to action and confirm buttons in sheets: 44px tall. */
+  xl: "h-11 px-[18px] text-[14px]",
   icon: "oren-btn-icon",
 };
 
-function getButtonClasses(variant: ButtonVariant, size: ButtonSize, className?: string) {
-  return cn(baseClasses, variantClasses[variant], productShape[variant], sizeClasses[size], className);
+function getButtonClasses(variant: ButtonVariant, size: ButtonSize, shape: ButtonShape, className?: string) {
+  return cn(baseClasses, variantClasses[variant], shape === "pill" ? "rounded-full" : "rounded-[10px]", sizeClasses[size], className);
 }
 
 export function Button(props: ButtonProps) {
   if (props.href !== undefined) {
-    const { children, className, href, size = "md", variant = "secondary", ...anchorProps } = props;
+    const { children, className, href, shape = "rounded", size = "md", variant = "secondary", ...anchorProps } = props;
     return (
-      <Link className={getButtonClasses(variant, size, className)} href={href} {...anchorProps}>
+      <Link className={getButtonClasses(variant, size, shape, className)} href={href} {...anchorProps}>
         {children}
       </Link>
     );
   }
 
-  const { children, className, size = "md", type = "button", variant = "secondary", ...buttonProps } = props;
+  const { children, className, shape = "rounded", size = "md", type = "button", variant = "secondary", ...buttonProps } = props;
   return (
-    <button className={getButtonClasses(variant, size, className)} type={type} {...buttonProps}>
+    <button className={getButtonClasses(variant, size, shape, className)} type={type} {...buttonProps}>
       {children}
     </button>
   );

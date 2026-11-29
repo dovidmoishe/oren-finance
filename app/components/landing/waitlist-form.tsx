@@ -2,7 +2,7 @@
 
 import { ArrowRight, Check, MailCheck } from "lucide-react";
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
-import { cn } from "@/components/ui";
+import { Button, cn } from "@/components/ui";
 import { ApiError } from "@/services/api-client";
 import { confirmWaitlist, joinWaitlist, type WaitlistSource } from "@/services/waitlist-service";
 
@@ -49,7 +49,7 @@ export function WaitlistForm({ source, confirmToken, className }: { source: Wait
 
   if (state.kind === "confirm" || state.kind === "confirming") return <Notice className={className} icon={<MailCheck size={17} strokeWidth={2} />} title="One more step.">
     <span className="mt-[2px] block text-[13.5px] leading-[1.55] text-valley-muted">Confirm your email to keep your place in line.</span>
-    <button className="mt-[12px] inline-flex h-[40px] items-center gap-[7px] rounded-full bg-valley-ink px-[16px] text-[14px] font-medium text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus) disabled:opacity-60" disabled={state.kind === "confirming"} onClick={async () => {
+    <Button className="mt-[12px]" disabled={state.kind === "confirming"} shape="pill" variant="primary" onClick={async () => {
       if (!confirmToken) return;
       setState({ kind: "confirming" });
       try {
@@ -58,7 +58,7 @@ export function WaitlistForm({ source, confirmToken, className }: { source: Wait
       } catch {
         setState({ kind: "invalid" });
       }
-    }} type="button">{state.kind === "confirming" ? "Confirming…" : <>Confirm my spot<ArrowRight aria-hidden size={15} strokeWidth={1.8} /></>}</button>
+    }}>{state.kind === "confirming" ? "Confirming…" : <>Confirm my spot<ArrowRight aria-hidden size={15} strokeWidth={1.8} /></>}</Button>
   </Notice>;
 
   if (state.kind === "sent") return <Notice className={className} icon={<MailCheck size={17} strokeWidth={2} />} title="Check your inbox.">
@@ -82,9 +82,9 @@ export function WaitlistForm({ source, confirmToken, className }: { source: Wait
     <div className="waitlist-field flex items-center gap-[8px] rounded-full bg-white py-[6px] pl-[18px] pr-[6px] transition-shadow duration-200">
       <label className="sr-only" htmlFor={`${id}-email`}>Email address</label>
       <input autoComplete="email" className="min-w-0 flex-1 bg-transparent text-[15px] text-valley-ink outline-none placeholder:text-[#a49c8f]" id={`${id}-email`} inputMode="email" maxLength={254} name="email" onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" required type="email" value={email} />
-      <button className="inline-flex h-[42px] shrink-0 items-center gap-[7px] rounded-full bg-valley-ink px-[18px] text-[14px] font-medium text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus) disabled:opacity-60" disabled={state.kind === "sending"} type="submit">
+      <Button className="shrink-0" disabled={state.kind === "sending"} shape="pill" size="xl" type="submit" variant="primary">
         {state.kind === "sending" ? "Joining…" : "Join the waitlist"}{state.kind === "sending" ? null : <ArrowRight aria-hidden size={15} strokeWidth={1.8} />}
-      </button>
+      </Button>
     </div>
     {/* Left empty by people; bots that fill every field are dropped by the server. The name and
         label are ones browsers and password managers do not autofill. */}

@@ -209,7 +209,7 @@ export function TradePath() {
           <path d={ROUTES[mode]} ref={routeRef} stroke="url(#trade-path-ink)" strokeLinecap="round" strokeWidth="3" />
         </svg>
 
-        <span aria-hidden className="absolute bottom-[50px] left-[31px] top-[50px] hidden w-px bg-[#d9d1e4] at-most-1100:block at-most-700:left-[25px]" />
+        <span aria-hidden className="absolute bottom-[50px] left-[31px] top-[50px] hidden w-px bg-lilac-200 at-most-1100:block at-most-700:left-[25px]" />
         <ol className="contents at-most-1100:relative at-most-1100:grid at-most-1100:gap-[12px]">
           {STOPS.map((stop) => {
             const chosen = !stop.mode || stop.mode === mode;

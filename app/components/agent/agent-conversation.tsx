@@ -183,7 +183,7 @@ export function DisconnectedState({ onConnect }: { onConnect: () => void }) {
       <p className="mt-2 text-sm leading-relaxed text-muted">
         {auth.authenticated ? auth.error || t("agent.preparingWallet") : t("agent.signInBody")}
       </p>
-      {(!auth.authenticated || auth.error) && <Button className="mt-5 min-h-9 self-start rounded-lg pointer-coarse:min-h-11" onClick={auth.authenticated ? () => void auth.createWallet() : onConnect} variant="primary">
+      {(!auth.authenticated || auth.error) && <Button className="mt-5 min-h-9 self-start pointer-coarse:min-h-11" onClick={auth.authenticated ? () => void auth.createWallet() : onConnect} variant="primary">
         <Icon icon={WalletCardsIcon} size={16} />
         {auth.authenticated ? t("agent.retryWallet") : t("agent.signIn")}
       </Button>}

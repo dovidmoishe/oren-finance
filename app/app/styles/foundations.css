@@ -23,7 +23,7 @@
 }
 
 .foundations-logo:focus-visible {
-  @apply [outline:2px_solid_#a38dbd] outline-offset-[8px] rounded-[2px];
+  @apply [outline:2px_solid_var(--focus)] outline-offset-[8px] rounded-[2px];
 }
 
 .foundations-wordmark {
