@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
-import { cn } from '@/components/ui';
+import { cn } from '@/components/ui/utils';
 import { useElementVisible } from '@/hooks/use-element-visible';
 
 export type OrenLogoState = 'idle' | 'thinking' | 'processing' | 'success' | 'alert';

@@ -28,6 +28,7 @@ import { AgentMessageBody } from './agent-message-body';
 import { toolLabel } from './agent-utils';
 import { AgentComposerView } from './agent-composer-view';
 import { useI18n, useT } from "@/i18n/i18n";
+import { OrenLogo } from "@/components/brand/oren-logo";
 
 function Icon({ icon, size = 18, className }: { icon: LucideIcon; size?: number; className?: string }) {
   return <InterfaceIcon className={className} color="currentColor" icon={icon} size={size} strokeWidth={1.8} />;
@@ -66,8 +67,11 @@ export function AgentMessage({
       {message.content ? (
         <AgentMessageBody content={message.content} />
       ) : message.streaming ? (
-        <span className="t-shimmer text-sm" data-text={t("agent.thinking")}>
-          {t("agent.thinking")}
+        <span className="inline-flex items-center gap-2" role="status">
+          <OrenLogo className="shrink-0" size={22} state="thinking" />
+          <span className="t-shimmer text-sm" data-text={t("agent.thinking")}>
+            {t("agent.thinking")}
+          </span>
         </span>
       ) : null}
       {/* Artifacts paused: retain cards and review wiring for later.
@@ -200,7 +204,7 @@ export function ConversationHistory({
 }) {
   const { locale, timeZone, t } = useI18n();
   return (
-    <div className="absolute inset-x-3 top-[70px] z-10 max-h-[55%] overflow-y-auto rounded-[22px] border border-border bg-panel p-2 shadow-[0_22px_60px_rgba(23,23,23,0.16)]">
+    <div className="absolute inset-x-3 top-[70px] z-10 max-h-[55%] overflow-y-auto rounded-[22px] border border-border bg-panel p-2 shadow-[0_22px_60px_rgb(18_15_11/0.16)]">
       <p className="px-3 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
         {t("agent.recent")}
       </p>

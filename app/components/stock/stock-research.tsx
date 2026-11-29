@@ -15,6 +15,7 @@ import type {
   StockResearch,
 } from "@/types";
 import { MessageKeyError, useI18n, useShownMessage, shownFromUnknown, type MessageKey, type ShownMessage, type Translate } from "@/i18n/i18n";
+import { OrenLogo } from "@/components/brand/oren-logo";
 
 const researchFeatures = [
   { icon: FileText, label: "research.filings" },
@@ -123,7 +124,7 @@ export function StockResearchPanel({ assetId }: { assetId: string }) {
           <button className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-foreground px-4 text-xs font-semibold text-panel hover:bg-foreground/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50" disabled={auth.configured === false} onClick={auth.open} type="button">{t("account.signIn")}<ArrowRight aria-hidden="true" size={14} strokeWidth={1.7} /></button>
         </div>
       ) : null}
-      {loading && !report && <div className="mt-5 rounded-xl bg-panel-subtle p-4 text-sm text-muted" role="status">{t("research.loading")}</div>}
+      {loading && !report && <div className="mt-5 flex items-center gap-2.5 rounded-xl bg-panel-subtle p-4 text-sm text-muted" role="status"><OrenLogo className="shrink-0" size={22} state="processing" />{t("research.loading")}</div>}
       {errorText ? (
         <p role="alert" className="mt-4 text-sm text-negative">
           {errorText}

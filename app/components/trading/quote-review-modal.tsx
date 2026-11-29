@@ -18,6 +18,7 @@ import { useApprovalReview } from "@/hooks/use-approval-review";
 import { MarketSessionNotice } from "./market-session-notice";
 import { PriceMovedReview } from "./price-moved-review";
 import { useI18n, type Translate } from "@/i18n/i18n";
+import { OrenLogo } from "@/components/brand/oren-logo";
 
 type TradeFlowStatus = "idle" | "quoted" | "preparing" | "signing" | "confirming" | "submitted" | "confirmed" | "failed";
 
@@ -144,14 +145,21 @@ export function QuoteReviewModal({
           {review.expired && !signed ? <Toast title={t("review.approvalExpired")} description={t("review.approvalExpiredDescription")} tone="info" /> : null}
 
           {confirmation ? (
-            <div className="rounded-[18px] border border-success-border bg-success-surface p-4 text-sm text-success">
+            <div className="rounded-[20px] border border-brand-line bg-brand-soft/60 p-4 text-sm" role="status">
               <div className="flex items-start gap-3">
-                <CircleCheckIcon className="mt-0.5 shrink-0" color="currentColor" size={16} strokeWidth={1.8} />
-                <div>
-                  <p className="font-semibold">{t("review.tracking")}</p>
-                  <p className="mt-1 text-xs opacity-75">{t("review.trackingDescription")}</p>
-                  {route ? <p className="mt-1 text-xs font-medium">{t("review.routedThrough", { route })}</p> : null}
-                  <p className="mt-1 break-all text-xs opacity-75">{confirmation.signature}</p>
+                <OrenLogo className="shrink-0" size={32} state={confirmed ? "success" : "processing"} />
+                <div className="min-w-0">
+                  <p className="font-medium text-foreground">{t("review.tracking")}</p>
+                  <p className="mt-1 text-xs leading-5 text-muted">{t("review.trackingDescription")}</p>
+                  {/* Receipt stamps, as on the site's order ticket. */}
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {[t("review.signedInWallet"), confirmed ? t("review.confirmed") : t("review.confirming"), route ? t("review.routedThrough", { route }) : null].filter(Boolean).map((stamp) => (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-brand-line bg-panel px-2 py-0.5 text-[11px] font-medium text-brand-text" key={stamp}>
+                        <CircleCheckIcon aria-hidden="true" color="currentColor" size={11} strokeWidth={2.2} />{stamp}
+                      </span>
+                    ))}
+                  </div>
+                  <p className="mt-2 break-all font-mono text-[11px] text-muted">{confirmation.signature}</p>
                 </div>
               </div>
             </div>
