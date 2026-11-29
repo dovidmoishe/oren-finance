@@ -114,6 +114,12 @@ export interface AppEnv {
   DRIP_API_KEY?: string;
   DRIP_API_BASE_URL: string;
   DRIP_REQUEST_TIMEOUT_MS: number;
+  /** Server-only X API bearer (pay-per-use) for X stock cards. Unset turns cards off. */
+  X_API_BEARER_TOKEN?: string;
+  /** New X cards allowed per UTC day across everyone; caps X API spend. */
+  X_CARD_DAILY_LIMIT: number;
+  /** Original posts read per card (5 to 100). About $0.005 each. */
+  X_CARD_POSTS: number;
   SENVIOK_API_KEY?: string;
   SENVIOK_FROM?: string;
   /**
@@ -533,6 +539,12 @@ export function validateEnv(env: EnvSource = process.env): AppEnv {
       false,
     ),
     DRIP_API_KEY: readEnv(env, 'DRIP_API_KEY'),
+    X_API_BEARER_TOKEN: readEnv(env, 'X_API_BEARER_TOKEN'),
+    X_CARD_DAILY_LIMIT: readNonNegativeInt(env, 'X_CARD_DAILY_LIMIT', 30),
+    X_CARD_POSTS: Math.min(
+      100,
+      Math.max(5, readPositiveInt(env, 'X_CARD_POSTS', 30)),
+    ),
     DRIP_API_BASE_URL: (
       readEnv(env, 'DRIP_API_BASE_URL') ?? DEFAULT_DRIP_API_BASE_URL
     ).replace(/\/$/, ''),

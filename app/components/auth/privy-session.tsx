@@ -154,7 +154,7 @@ export function PrivySession({ children, onSignedIn }: { children: React.ReactNo
     }
   }, [privyLoginWithCode, onSignedIn]);
   const { login } = useLogin({ onComplete: onLoginComplete });
-  const { linkEmail, linkWallet } = useLinkAccount({
+  const { linkEmail, linkWallet, linkTwitter } = useLinkAccount({
     onError: () => setError(t('walletAuth.linkError')),
     onSuccess: () => setError(undefined),
   });
@@ -359,6 +359,14 @@ export function PrivySession({ children, onSignedIn }: { children: React.ReactNo
         walletConnected: Boolean(active),
         linkEmail,
         linkWallet,
+        linkX: () => linkTwitter?.(),
+        x: authenticated && !signingOut && user?.twitter
+          ? {
+              username: user.twitter.username ?? undefined,
+              name: user.twitter.name ?? undefined,
+              avatarUrl: user.twitter.profilePictureUrl ?? undefined,
+            }
+          : undefined,
         connectWallet,
         async authorizeTrade(id, token) {
           const current = walletSessionIsCurrent();

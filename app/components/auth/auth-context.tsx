@@ -21,6 +21,10 @@ export interface OrenAuth {
   walletConnected?: boolean;
   linkEmail: () => void;
   linkWallet: () => void;
+  /** Sends the user to X to link their account; Privy brings them back to this page. */
+  linkX: () => void;
+  /** The X account linked in Privy, if any. */
+  x?: { username?: string; name?: string; avatarUrl?: string };
   connectWallet: () => void;
   walletPreparing: boolean;
   depositOpen: boolean;
@@ -50,6 +54,7 @@ export const AuthContext = createContext<OrenAuth>({
   wallets: [],
   linkEmail() {},
   linkWallet() {},
+  linkX() {},
   connectWallet() {},
   busy: false,
   walletPreparing: false,

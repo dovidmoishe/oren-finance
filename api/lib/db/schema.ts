@@ -1307,3 +1307,46 @@ export const waitlistSignups = pgTable(
     ),
   ],
 );
+
+/** One stock in an X card: a tradable stock and the theme from the posts behind it. */
+export interface XCardPickRow {
+  assetId: string;
+  ticker: string;
+  name: string;
+  logo?: string;
+  /** Short phrase about what the person posts, never about the stock. */
+  theme?: string;
+  posts: number;
+}
+
+/**
+ * Shareable "your timeline in stocks" cards. Posts are read once and never stored;
+ * only the X identity shown on the card and the picks are kept.
+ */
+export const xCards = pgTable(
+  'x_cards',
+  {
+    id: text('id').primaryKey(),
+    /** The card's collector number, in the order cards were made (deleted ones keep theirs). */
+    serial: integer('serial').generatedAlwaysAsIdentity().notNull().unique(),
+    privyUserId: text('privy_user_id').notNull(),
+    xUserId: text('x_user_id').notNull(),
+    xUsername: text('x_username').notNull(),
+    xName: text('x_name').notNull(),
+    avatarUrl: text('avatar_url'),
+    label: text('label'),
+    picks: jsonb('picks').$type<XCardPickRow[]>().notNull(),
+    postsRead: integer('posts_read').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex('x_cards_active_x_user_idx')
+      .on(table.xUserId)
+      .where(sql`${table.deletedAt} IS NULL`),
+    index('x_cards_privy_user_idx').on(table.privyUserId, table.createdAt),
+    index('x_cards_created_idx').on(table.createdAt),
+  ],
+);
