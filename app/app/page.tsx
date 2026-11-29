@@ -41,7 +41,7 @@ export default async function Home() {
       <main>
         <section aria-labelledby="hero-heading" className="mx-auto max-w-[1280px] px-[48px] pb-[72px] pt-[30px] at-most-1023:px-[32px] at-most-767:px-[20px] at-most-767:pb-[48px] at-most-767:pt-[22px]">
           <Link className="group/soon mb-[22px] inline-flex items-center gap-[8px] rounded-full bg-white py-[4px] pl-[4px] pr-[12px] text-[13px] text-[#2b2722] shadow-[0_0_0_1px_rgb(40_30_60/.08),0_8px_20px_-14px_rgb(70_50_90/.45)] transition-shadow hover:shadow-[0_0_0_1px_var(--brand-line),0_10px_24px_-14px_rgb(70_50_90/.5)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--focus) at-most-767:mb-[16px] at-most-767:text-[12px]" href="/autonomous">
-            <span className="rounded-full bg-brand-soft px-[8px] py-[2px] text-[11.5px] font-medium text-brand-text">Coming soon</span>
+            <span className="rounded-full bg-brand-soft px-[8px] py-[2px] text-[11.5px] font-medium text-brand-text">Early access</span>
             Autonomous trading. Join the waitlist
             <ArrowUpRightIcon aria-hidden className="text-brand-text transition-transform group-hover/soon:-translate-y-px group-hover/soon:translate-x-px" size={14} strokeWidth={1.8} />
           </Link>

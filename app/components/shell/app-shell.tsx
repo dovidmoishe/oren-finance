@@ -143,12 +143,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  /** Autonomous trading is coming soon; this opens the waitlist page on the site. */
+  /** Autonomous trading is in testing; this opens the waitlist page on the site. */
   function autonomousLink(compact = false) {
     return (
       <NavigationLink
         active={false}
-        badge={t("nav.soon")}
+        badge={t("nav.waitlist")}
         compact={compact}
         href="/autonomous"
         icon="autonomous"
