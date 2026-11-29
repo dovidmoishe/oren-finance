@@ -35,6 +35,15 @@ function sponsored(row: ApprovalRow) {
   return row.kind !== 'withdrawal' && row.details.gasSponsorship === true;
 }
 
+/**
+ * Plain movements of the user's own funds (a withdrawal, or an add to their
+ * private balance) are not stock executions: there is no execution row to
+ * update, and a prepared one simply expires.
+ */
+function transfer(row: ApprovalRow) {
+  return row.kind === 'withdrawal' || row.kind === 'private_add';
+}
+
 function external(row: ApprovalRow) {
   return row.details.signingMode === 'external';
 }
@@ -406,7 +415,7 @@ export class ApprovalService {
     assertFinancialExecutionEnabled();
     let { row } = await this.owned(authorization, id, false);
     if (
-      row.kind === 'withdrawal' &&
+      transfer(row) &&
       row.status === 'prepared' &&
       row.expiresAt.getTime() <= Date.now()
     )
@@ -510,7 +519,7 @@ export class ApprovalService {
             row.wallet,
           );
         }
-        if (row.kind !== 'swap' && row.kind !== 'withdrawal')
+        if (row.kind !== 'swap' && !transfer(row))
           await this.executions.updateStatus(row.executionId, {
             status: 'confirmed',
             transactionSignature: confirmedSignature,
@@ -531,8 +540,8 @@ export class ApprovalService {
   }
 
   private async track(row: ApprovalRow) {
-    // Withdrawals are transfers, not stock executions; onchain portfolio activity records them.
-    if (row.kind === 'withdrawal') return;
+    // Transfers are not stock executions; onchain portfolio activity records them.
+    if (transfer(row)) return;
     if (!row.signature) return;
     const execution = await this.executions.findById(row.executionId);
     if (execution?.status === 'confirmed' || execution?.status === 'failed')

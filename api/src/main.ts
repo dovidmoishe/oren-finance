@@ -48,6 +48,7 @@ import {
 } from './mcp-auth/oauth-runtime';
 import { createRegistrationRateLimit } from './mcp-auth/registration-rate-limit';
 import { SlidingWindowLimiter, clientIp } from './common/rate-limit';
+import { registerSolanaForwardBody } from './private-balance/gloam-forward';
 import { approvalMatchesMcpIntent } from './mcp-auth/intent-approval';
 import { ApiTradeAuthorization } from './mcp-auth/api-trade-authorization';
 import { Connection } from '@solana/web3.js';
@@ -80,6 +81,8 @@ async function bootstrap() {
     }),
   );
   app.useGlobalFilters(new HttpExceptionFilter());
+  // Must come before Nest adds its JSON parser in listen().
+  registerSolanaForwardBody(expressApp);
   const oauth = await createMcpOAuthRuntime(app.get(DatabaseService).db);
   if (oauth) {
     const growth = app.get(GrowthRecorder, { strict: false });

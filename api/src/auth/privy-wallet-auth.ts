@@ -52,6 +52,26 @@ export class PrivyWalletAuth {
     return { userId, user };
   }
 
+  /**
+   * Verifies the session only, without loading the user. For routes that carry
+   * no wallet and run many times a minute, such as the private balance forwarder.
+   */
+  async requireSession(authorization: string | undefined): Promise<string> {
+    if (!this.client)
+      throw new ServiceUnavailableException('Authentication is not configured');
+    const match = /^Bearer\s+(\S+)$/i.exec(authorization ?? '');
+    if (!match) throw new UnauthorizedException('Authentication required');
+    try {
+      const claims = await this.client
+        .utils()
+        .auth()
+        .verifyAccessToken(match[1]);
+      return claims.user_id;
+    } catch {
+      throw new UnauthorizedException('Invalid or expired session');
+    }
+  }
+
   async requireWallet(
     authorization: string | undefined,
     wallet: string,

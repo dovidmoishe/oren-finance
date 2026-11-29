@@ -146,6 +146,12 @@ export interface AppEnv {
   VAULT_PROGRAM_ID: string;
   /** When false, vault prepare/confirm routes return 503. Defaults to false until the program is deployed. */
   VAULT_PROGRAM_LIVE: boolean;
+  /** When false, the private balance routes answer 404 and the app hides the feature. */
+  PRIVATE_BALANCE_ENABLED: boolean;
+  /** Where Gloam's Solana endpoints live. The forwarder appends /api/solana/{rpc,spr,relay}. */
+  GLOAM_SOLANA_BASE_URL: string;
+  /** Most USDC one add to a private balance can move. */
+  PRIVATE_BALANCE_MAX_ADD_USDC: number;
   /**
    * Operator mailbox for the SEC EDGAR User-Agent. Unset or invalid disables
    * company-facts fetches. Do not invent an address.
@@ -579,12 +585,40 @@ export function validateEnv(env: EnvSource = process.env): AppEnv {
     VAULT_PROGRAM_ID:
       readEnv(env, 'VAULT_PROGRAM_ID') || DEFAULT_VAULT_PROGRAM_ID,
     VAULT_PROGRAM_LIVE: readBool(env, 'VAULT_PROGRAM_LIVE', false),
+    PRIVATE_BALANCE_ENABLED: readBool(env, 'PRIVATE_BALANCE_ENABLED', false),
+    GLOAM_SOLANA_BASE_URL: gloamBaseUrl(readEnv(env, 'GLOAM_SOLANA_BASE_URL')),
+    PRIVATE_BALANCE_MAX_ADD_USDC: readPositiveInt(
+      env,
+      'PRIVATE_BALANCE_MAX_ADD_USDC',
+      1000,
+    ),
     SEC_CONTACT_EMAIL: secContactEmail(readEnv(env, 'SEC_CONTACT_EMAIL')),
     BLS_API_KEY: readEnv(env, 'BLS_API_KEY'),
     BEA_API_KEY: readEnv(env, 'BEA_API_KEY'),
     CENSUS_API_KEY: readEnv(env, 'CENSUS_API_KEY'),
     ...growthEnv(env),
   };
+}
+
+/** An https origin with no path, so the forwarder's fixed sub-paths cannot be redirected. */
+function gloamBaseUrl(value: string | undefined): string {
+  if (!value) return 'https://www.gloam.trade';
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error('GLOAM_SOLANA_BASE_URL must be a URL');
+  }
+  if (
+    url.protocol !== 'https:' ||
+    url.pathname !== '/' ||
+    url.search ||
+    url.hash
+  )
+    throw new Error(
+      'GLOAM_SOLANA_BASE_URL must be an https origin with no path',
+    );
+  return url.origin;
 }
 
 function growthEnv(env: EnvSource) {

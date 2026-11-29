@@ -1,0 +1,215 @@
+import { Body, Controller, Post, UnauthorizedException } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { createServer, type IncomingMessage, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import type { Express } from 'express';
+import request from 'supertest';
+import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
+import { APP_ENV } from '../config/constants';
+import { registerSolanaForwardBody } from './gloam-forward';
+import { SolanaForwardController } from './solana-forward.controller';
+
+jest.mock('@privy-io/node', () => ({ PrivyClient: jest.fn() }));
+
+/** Stands in for the rest of the API, which must keep getting parsed JSON. */
+@Controller('other')
+class OtherController {
+  @Post()
+  echo(@Body() body: unknown) {
+    return { body };
+  }
+}
+
+type Seen = {
+  method: string;
+  url: string;
+  headers: IncomingMessage['headers'];
+  body: Buffer;
+};
+
+describe('SolanaForwardController', () => {
+  let upstream: Server;
+  let seen: Seen[];
+  let base: string;
+
+  beforeEach(async () => {
+    seen = [];
+    upstream = createServer((req, res) => {
+      const chunks: Buffer[] = [];
+      req.on('data', (chunk: Buffer) => chunks.push(chunk));
+      req.on('end', () => {
+        seen.push({
+          method: req.method ?? '',
+          url: req.url ?? '',
+          headers: req.headers,
+          body: Buffer.concat(chunks),
+        });
+        res.writeHead(req.url?.includes('busy') ? 429 : 200, {
+          'content-type': 'application/octet-stream',
+          'spr-tee': '1',
+          'retry-after': '3',
+          'set-cookie': 'upstream=1',
+        });
+        res.end(Buffer.from([0, 255, 1, 254]));
+      });
+    });
+    await new Promise<void>((resolve) =>
+      upstream.listen(0, '127.0.0.1', resolve),
+    );
+    base = `http://127.0.0.1:${(upstream.address() as AddressInfo).port}`;
+  });
+
+  afterEach(
+    () => new Promise<void>((resolve) => upstream.close(() => resolve())),
+  );
+
+  async function boot(enabled = true) {
+    const auth = {
+      requireSession: jest.fn((authorization?: string) =>
+        authorization === 'Bearer good'
+          ? Promise.resolve('did:privy:user')
+          : Promise.reject(new UnauthorizedException()),
+      ),
+    };
+    const module = await Test.createTestingModule({
+      controllers: [SolanaForwardController, OtherController],
+      providers: [
+        { provide: PrivyWalletAuth, useValue: auth },
+        {
+          provide: APP_ENV,
+          useValue: {
+            PRIVATE_BALANCE_ENABLED: enabled,
+            GLOAM_SOLANA_BASE_URL: base,
+          },
+        },
+      ],
+    }).compile();
+    const app = module.createNestApplication();
+    app.setGlobalPrefix('api');
+    // Same order as bootstrap(): the raw reader first, then init() where Nest
+    // installs its JSON parser.
+    registerSolanaForwardBody(app.getHttpAdapter().getInstance() as Express);
+    await app.init();
+    return { app, auth, http: request(app.getHttpServer() as Server) };
+  }
+
+  it('passes an encrypted proof request through byte for byte', async () => {
+    const { app, http } = await boot();
+    const body = Buffer.from([1, 2, 3, 0, 255, 128]);
+    const response = await http
+      .post('/api/solana/spr/prove/key_1/indexed?wait=1')
+      .set('authorization', 'Bearer good')
+      .set('content-type', 'application/octet-stream')
+      .set('spr-tee', '1')
+      .set('spr-tee-enc', 'abcd')
+      .set('x-sync', 'true')
+      .set('cookie', 'session=1')
+      .send(body)
+      .buffer(true)
+      .parse((res, done) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (chunk: Buffer) => chunks.push(chunk));
+        res.on('end', () => done(null, Buffer.concat(chunks)));
+      });
+
+    expect(response.status).toBe(200);
+    expect(Buffer.from(response.body as Buffer)).toEqual(
+      Buffer.from([0, 255, 1, 254]),
+    );
+    expect(response.headers['spr-tee']).toBe('1');
+    expect(response.headers['access-control-expose-headers']).toBe(
+      'content-type, retry-after, spr-tee',
+    );
+    expect(response.headers['set-cookie']).toBeUndefined();
+    expect(seen).toHaveLength(1);
+    expect(seen[0].url).toBe('/api/solana/spr/prove/key_1/indexed?wait=1');
+    expect(seen[0].body).toEqual(body);
+    expect(seen[0].headers['spr-tee-enc']).toBe('abcd');
+    expect(seen[0].headers['x-sync']).toBe('true');
+    expect(seen[0].headers.authorization).toBeUndefined();
+    expect(seen[0].headers.cookie).toBeUndefined();
+    await app.close();
+  });
+
+  it('forwards JSON exactly as sent, and leaves other routes parsed', async () => {
+    const { app, http } = await boot();
+    const text = '{"jsonrpc":"2.0", "id":1,  "method":"getAccountInfo"}';
+    await http
+      .post('/api/solana/rpc')
+      .set('authorization', 'Bearer good')
+      .set('content-type', 'application/json')
+      .send(text)
+      .expect(200);
+    expect(seen[0].body.toString()).toBe(text);
+
+    await http
+      .post('/api/other')
+      .send({ a: 1 })
+      .expect(201)
+      .expect({ body: { a: 1 } });
+    await app.close();
+  });
+
+  it('relays the status read and the signed transaction', async () => {
+    const { app, http } = await boot();
+    await http
+      .get('/api/solana/relay')
+      .set('authorization', 'Bearer good')
+      .expect(200);
+    await http
+      .post('/api/solana/relay')
+      .set('authorization', 'Bearer good')
+      .set('content-type', 'application/json')
+      .send('{"tx":"AQID"}')
+      .expect(200);
+    expect(seen.map((call) => `${call.method} ${call.url}`)).toEqual([
+      'GET /api/solana/relay',
+      'POST /api/solana/relay',
+    ]);
+    expect(seen[1].body.toString()).toBe('{"tx":"AQID"}');
+    await app.close();
+  });
+
+  it('hands back an upstream refusal with its status', async () => {
+    const { app, http } = await boot();
+    const response = await http
+      .post('/api/solana/spr/busy')
+      .set('authorization', 'Bearer good')
+      .send('{}');
+    expect(response.status).toBe(429);
+    expect(response.headers['retry-after']).toBe('3');
+    await app.close();
+  });
+
+  it('sends nothing upstream without a session, when off, or for a refused call', async () => {
+    const on = await boot();
+    await on.http.post('/api/solana/rpc').send('{}').expect(401);
+    await on.http
+      .post('/api/solana/rpc')
+      .set('authorization', 'Bearer good')
+      .set('content-type', 'application/json')
+      .send('{"method":"sendTransaction"}')
+      .expect(403);
+    await on.http
+      .get('/api/solana/rpc')
+      .set('authorization', 'Bearer good')
+      .expect(405);
+    await on.http
+      .post('/api/solana/spr/a/..%2f..%2frelay')
+      .set('authorization', 'Bearer good')
+      .send('{}')
+      .expect(404);
+    await on.app.close();
+
+    const off = await boot(false);
+    await off.http
+      .post('/api/solana/relay')
+      .set('authorization', 'Bearer good')
+      .send('{"tx":"AQID"}')
+      .expect(404);
+    expect(off.auth.requireSession).not.toHaveBeenCalled();
+    await off.app.close();
+
+    expect(seen).toHaveLength(0);
+  });
+});
