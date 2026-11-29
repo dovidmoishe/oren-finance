@@ -23,7 +23,7 @@ export default function NotFound() {
           <h1 className="mt-[22px] text-[clamp(2.4rem,5vw,4rem)] font-medium leading-[1] tracking-[-.055em] text-balance" id="not-found-heading">This page wandered off.<span className="block text-[#6f685e]">Let’s get you back.</span></h1>
           <p className="mt-[20px] max-w-[420px] text-pretty text-[16px] leading-[1.6] text-[#474139] at-most-767:text-[15px]">The link may be old or mistyped.</p>
           <div className="mt-[28px] flex flex-wrap items-center justify-center gap-x-[24px] gap-y-[12px]">
-            <ButtonLink className="h-12 rounded-full px-5 text-[14px] font-medium" href="/" variant="primary">Back home <LaunchArrow /></ButtonLink>
+            <ButtonLink size="xl" href="/" variant="primary">Back home <LaunchArrow /></ButtonLink>
             <Link className="landing-market-link" href="/app/markets">Browse markets</Link>
           </div>
         </div>

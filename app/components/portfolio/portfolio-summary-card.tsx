@@ -110,7 +110,7 @@ export function PortfolioSummaryCard({ portfolio, hidden, onToggleHidden, onDepo
           <p className="mt-1 text-2xl font-medium font-money tabular-nums">{hidden ? masked : formatCurrency(portfolio.cashValueUsd, locale)}</p>
           <p className="mt-1 text-xs leading-5 text-muted">{t("cashFlow.cashNote")}</p>
         </div>
-        <Button className="rounded-xl" onClick={onDeposit} size="md" variant="primary">
+        <Button onClick={onDeposit} size="md" variant="primary">
           <PlusIcon aria-hidden="true" size={16} strokeWidth={1.8} />
           {t("cashFlow.addMoney")}
         </Button>

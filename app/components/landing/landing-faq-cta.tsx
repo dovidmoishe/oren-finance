@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import closingValley from "@/public/landing/login-valley.webp";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Plus } from "lucide-react";
 import { useId, useRef, useState } from "react";
@@ -21,14 +22,14 @@ export function LandingFaqCta() {
   return <div ref={root} className="reveal-group">
     <section className="mx-auto grid max-w-[1280px] scroll-mt-[110px] grid-cols-[.8fr_1.4fr] gap-[80px] px-[48px] pb-[110px] at-most-1023:gap-[44px] at-most-1023:px-[32px] at-most-1023:pb-[80px] at-most-700:block at-most-700:px-[20px] at-most-700:pb-[65px]" id="faq" aria-labelledby="faq-heading">
       <div className="sticky top-[120px] self-start at-most-700:static at-most-700:mb-[26px]">
-        <p className="mb-[16px] font-mono text-[10px] uppercase tracking-[.1em] text-[#969083] at-most-700:mb-[13px] at-most-700:text-[9px]">Questions</p>
-        <h2 id="faq-heading" className="reveal-focus text-[clamp(1.75rem,3vw,2.5rem)] font-medium leading-[1.15] tracking-[-.045em] text-valley-ink" data-reveal="ready">A few things<br className="at-most-700:hidden" /> to know.<br /><span className="text-[#8a867e]">Before your first trade.</span></h2>
+        <p className="mb-[16px] font-mono text-[10px] uppercase tracking-[.1em] text-paper-500 at-most-700:mb-[13px] at-most-700:text-[9px]">Questions</p>
+        <h2 id="faq-heading" className="reveal-focus text-[clamp(1.75rem,3vw,2.5rem)] font-medium leading-[1.15] tracking-[-.045em] text-valley-ink" data-reveal="ready">A few things<br className="at-most-700:hidden" /> to know.<br /><span className="text-paper-500">Before your first trade.</span></h2>
         <Link aria-label="Something else? Ask Oren" href="/app" className="faq-ask reveal-rise group/ask mt-[32px] block max-w-[340px] rounded-[22px] bg-white p-[14px] transition-shadow duration-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--focus) at-most-700:mt-[22px] at-most-700:max-w-none" data-reveal="ready">
           <span aria-hidden className="flex items-start gap-[10px]">
             <span className="grid size-[32px] shrink-0 place-items-center rounded-full bg-brand-soft"><OrenLogo className="size-[24px]!" size={24} /></span>
-            <span className="rounded-[16px] rounded-tl-[6px] bg-[#f6f3ee] px-[12px] py-[8px] text-[13.5px] leading-[1.45] text-[#2b2722]">Something else on your mind? Ask me about any stock.</span>
+            <span className="rounded-[16px] rounded-tl-[6px] bg-paper-100 px-[12px] py-[8px] text-[13.5px] leading-[1.45] text-paper-800">Something else on your mind? Ask me about any stock.</span>
           </span>
-          <span aria-hidden className="mt-[12px] flex items-center gap-[10px] rounded-full py-[5px] pl-[14px] pr-[5px] text-[13px] text-[#9a9186] shadow-[0_0_0_1px_rgb(40_30_60/.1)] transition-shadow duration-300 group-hover/ask:shadow-[0_0_0_1px_var(--brand-line),0_0_0_4px_var(--brand-soft)]">
+          <span aria-hidden className="mt-[12px] flex items-center gap-[10px] rounded-full py-[5px] pl-[14px] pr-[5px] text-[13px] text-paper-400 shadow-ring transition-shadow duration-300 group-hover/ask:shadow-[0_0_0_1px_var(--brand-line),0_0_0_4px_var(--brand-soft)]">
             <span className="flex-1">Ask Oren</span>
             <span className="grid size-[30px] place-items-center rounded-full bg-valley-ink text-white transition-transform duration-300 group-hover/ask:-translate-y-px"><ArrowUpRight size={15} strokeWidth={1.8} /></span>
           </span>
@@ -43,8 +44,8 @@ export function LandingFaqCta() {
           return <div key={item.question} className="accordion faq-item rounded-[20px] transition-[background-color,box-shadow] duration-300" data-open={expanded}>
             <h3>
               <button type="button" id={questionId} className="group/question flex w-full cursor-pointer items-center gap-[18px] rounded-[20px] px-[22px] py-[20px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus) at-most-700:gap-[13px] at-most-700:px-[16px] at-most-700:py-[17px]" aria-expanded={expanded} aria-controls={answerId} onClick={() => setOpen((current) => (current === index ? null : index))}>
-                <span aria-hidden className="w-[20px] shrink-0 font-mono text-[11px] text-[#a49c8f] transition-colors group-aria-expanded/question:text-brand-text">{String(index + 1).padStart(2, "0")}</span>
-                <span className="flex-1 text-[16px] font-normal leading-[1.45] tracking-[-.02em] text-[#3d372f] transition-colors group-hover/question:text-valley-ink group-aria-expanded/question:text-valley-ink at-most-700:text-[15px]">{item.question}</span>
+                <span aria-hidden className="w-[20px] shrink-0 font-mono text-[11px] text-paper-400 transition-colors group-aria-expanded/question:text-brand-text">{String(index + 1).padStart(2, "0")}</span>
+                <span className="flex-1 text-[16px] font-normal leading-[1.45] tracking-[-.02em] text-paper-800 transition-colors group-hover/question:text-valley-ink group-aria-expanded/question:text-valley-ink at-most-700:text-[15px]">{item.question}</span>
                 <span aria-hidden className="faq-plus grid size-[28px] shrink-0 place-items-center rounded-full text-valley-muted transition-[transform,background-color,color] duration-300 group-aria-expanded/question:rotate-45 group-aria-expanded/question:bg-valley-ink group-aria-expanded/question:text-white motion-reduce:transition-none"><Plus size={15} strokeWidth={1.8} /></span>
               </button>
             </h3>
@@ -58,8 +59,8 @@ export function LandingFaqCta() {
 
     <section className="mx-auto max-w-[1280px] scroll-mt-[96px] px-[48px] at-most-1023:px-[32px] at-most-700:px-[20px]" id="get-started" aria-labelledby="closing-heading">
       <div className="closing reveal-surface relative isolate overflow-hidden rounded-[28px] bg-[#f6e3d3] at-most-700:rounded-[22px]" data-reveal="ready">
-        <div aria-hidden className="closing-scene absolute left-0 top-0 -z-2 aspect-[1672/941] w-full">
-          <Image alt="" className="object-cover" fill sizes="(max-width: 700px) 240vw, 1184px" src="/landing/login-valley.webp" />
+        <div aria-hidden className="closing-scene closing-art absolute left-0 top-0 -z-2 aspect-[1672/941] w-full">
+          <Image alt="" className="object-cover" fill placeholder="blur" sizes="(max-width: 700px) 240vw, 1184px" src={closingValley} />
         </div>
         <span aria-hidden className="closing-veil pointer-events-none absolute inset-0 -z-1" />
         <div aria-hidden className="closing-scene pointer-events-none absolute left-0 top-0 aspect-[1672/941] w-full">
@@ -70,10 +71,10 @@ export function LandingFaqCta() {
         </div>
         <div className="relative flex min-h-[540px] max-w-[560px] flex-col justify-center px-[60px] py-[60px] at-most-1023:min-h-[460px] at-most-1023:px-[40px] at-most-700:min-h-[600px] at-most-700:justify-start at-most-700:px-[26px] at-most-700:py-[34px]">
           <h2 id="closing-heading" className="reveal-focus text-[clamp(2.6rem,5.4vw,4.5rem)] font-medium leading-[.98] tracking-[-.055em] text-valley-ink" data-reveal="ready">Start with<br />a question.</h2>
-          <p className="mt-[22px] max-w-[330px] text-pretty text-[15px] leading-[1.65] text-[#474139] at-most-700:mt-[16px] at-most-700:max-w-[280px] at-most-700:text-[14px]">Open Oren to research a stock, or connect the agent you already use.</p>
+          <p className="mt-[22px] max-w-[330px] text-pretty text-[15px] leading-[1.65] text-paper-700 at-most-700:mt-[16px] at-most-700:max-w-[280px] at-most-700:text-[14px]">Open Oren to research a stock, or connect the agent you already use.</p>
           <div className="mt-[28px] flex flex-wrap items-center gap-[22px] at-most-700:mt-[22px] at-most-700:gap-[16px]">
-            <ButtonLink href="/app" id="closing-launch-cta" variant="primary" className="h-12 rounded-full px-5 text-[14px] font-medium">Launch Oren <ArrowRight aria-hidden size={16} strokeWidth={1.5} /></ButtonLink>
-            <Link href="/agents" className="inline-flex min-h-[44px] items-center gap-[7px] text-[13px] font-medium text-[#2b2722] underline-offset-4 hover:underline focus-visible:rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--focus)">Connect an agent <ArrowUpRight aria-hidden size={15} strokeWidth={1.6} /></Link>
+            <ButtonLink href="/app" id="closing-launch-cta" variant="primary" size="xl">Launch Oren <ArrowRight aria-hidden size={16} strokeWidth={1.5} /></ButtonLink>
+            <Link href="/agents" className="inline-flex min-h-[44px] items-center gap-[7px] text-[13px] font-medium text-paper-800 underline-offset-4 hover:underline focus-visible:rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--focus)">Connect an agent <ArrowUpRight aria-hidden size={15} strokeWidth={1.6} /></Link>
           </div>
         </div>
       </div>

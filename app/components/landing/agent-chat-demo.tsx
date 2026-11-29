@@ -289,7 +289,7 @@ export function AgentChatDemo() {
                       <svg aria-label={`${stock.name} daily closes`} className="mt-[8px] h-[50px] w-full" preserveAspectRatio="none" role="img" viewBox="0 0 240 64">
                         <path className="chat-spark" d={sparkline(stock.closes)} />
                       </svg>
-                      <p className="mt-[4px] text-[10.5px] text-[#a49c8f]">Daily closes · {source}</p>
+                      <p className="mt-[4px] text-[10.5px] text-paper-400">Daily closes · {source}</p>
                     </div>
                   ) : null}
                   {view.chips ? (
@@ -327,7 +327,7 @@ export function AgentChatDemo() {
                   </div>
                   <dl className="mt-[10px] grid gap-[5px] text-[12.5px]">
                     <div className="flex items-center justify-between gap-2">
-                      <dt className="text-[#8a8277]">You pay</dt>
+                      <dt className="text-paper-500">You pay</dt>
                       <dd className="flex items-center gap-[8px]">
                         <span className="font-money tabular-nums">${amount} USDC</span>
                         {shown === "waiting" ? <button className="chat-link" onClick={() => setAmountsOpen((value) => !value)} type="button">Change</button> : null}
@@ -340,13 +340,13 @@ export function AgentChatDemo() {
                         ))}
                       </div>
                     ) : null}
-                    <div className="flex justify-between"><dt className="text-[#8a8277]">You get</dt><dd className="font-money tabular-nums">≈ {order.shares.toFixed(4)} {stock.ticker}</dd></div>
-                    {limit ? <div className="flex justify-between"><dt className="text-[#8a8277]">Fills at</dt><dd className="font-money tabular-nums">{money(limit.price)} or lower</dd></div> : null}
-                    <div className="flex justify-between"><dt className="text-[#8a8277]">Network</dt><dd>Solana</dd></div>
+                    <div className="flex justify-between"><dt className="text-paper-500">You get</dt><dd className="font-money tabular-nums">≈ {order.shares.toFixed(4)} {stock.ticker}</dd></div>
+                    {limit ? <div className="flex justify-between"><dt className="text-paper-500">Fills at</dt><dd className="font-money tabular-nums">{money(limit.price)} or lower</dd></div> : null}
+                    <div className="flex justify-between"><dt className="text-paper-500">Network</dt><dd>Solana</dd></div>
                   </dl>
                   {shown === "waiting" || shown === "rejected" ? (
                     <>
-                      <p className="mt-[10px] text-[11.5px] text-[#8a8277]">{shown === "rejected" ? "Rejected. Nothing moved." : "Review this draft in the demo wallet."}</p>
+                      <p className="mt-[10px] text-[11.5px] text-paper-500">{shown === "rejected" ? "Rejected. Nothing moved." : "Review this draft in the demo wallet."}</p>
                       <button className="chat-approve" disabled={shown === "rejected"} onClick={() => setApproval("sheet")} type="button">
                         <Wallet aria-hidden className="size-[14px]" strokeWidth={1.8} />Approve in wallet
                       </button>
@@ -366,12 +366,12 @@ export function AgentChatDemo() {
               <div aria-hidden={!walletOpen} className="chat-wallet" data-open={walletOpen ? "true" : "false"} inert={!walletOpen}>
                 <div className="flex items-center gap-[8px] text-[13px] font-medium text-valley-ink">
                   <Wallet aria-hidden className="size-[16px]" strokeWidth={1.7} />Your wallet
-                  <span className="ml-auto text-[11px] font-normal text-[#8a8277]">Demo · nothing is sent</span>
+                  <span className="ml-auto text-[11px] font-normal text-paper-500">Demo · nothing is sent</span>
                 </div>
                 <dl className="mt-[12px] grid gap-[6px] text-[12.5px]">
-                  <div className="flex justify-between"><dt className="text-[#8a8277]">{limit ? "Sets aside" : "You pay"}</dt><dd className="font-money tabular-nums">{amount} USDC</dd></div>
-                  <div className="flex justify-between"><dt className="text-[#8a8277]">You get</dt><dd className="font-money tabular-nums">≈ {order.shares.toFixed(4)} {stock.ticker}</dd></div>
-                  <div className="flex justify-between"><dt className="text-[#8a8277]">Network</dt><dd>Solana</dd></div>
+                  <div className="flex justify-between"><dt className="text-paper-500">{limit ? "Sets aside" : "You pay"}</dt><dd className="font-money tabular-nums">{amount} USDC</dd></div>
+                  <div className="flex justify-between"><dt className="text-paper-500">You get</dt><dd className="font-money tabular-nums">≈ {order.shares.toFixed(4)} {stock.ticker}</dd></div>
+                  <div className="flex justify-between"><dt className="text-paper-500">Network</dt><dd>Solana</dd></div>
                 </dl>
                 {shown === "sheet" ? (
                   <div className="mt-[14px] grid grid-cols-2 gap-[8px]">
@@ -388,7 +388,7 @@ export function AgentChatDemo() {
             ) : null}
 
             <div className="chat-composer" data-live={shown === "done" ? "true" : "false"}>
-              <span className={view.composer ? "text-valley-ink" : "text-[#a49c8f]"}>
+              <span className={view.composer ? "text-valley-ink" : "text-paper-400"}>
                 {shown === "done" ? (automatic ? "Ask about another stock" : NEXT_PROMPTS[promptIndex]) : view.composer || "Ask Oren about any stock"}
                 {view.composer ? <span aria-hidden className="chat-caret" /> : null}
               </span>
@@ -422,7 +422,7 @@ function Receipt({ label, done }: { label: string; done: boolean }) {
       <span className={`grid size-[16px] place-items-center rounded-full ${done ? "bg-brand-soft text-brand-text" : "text-brand"}`}>
         {done ? <Check aria-hidden className="size-[10px]" strokeWidth={2.8} /> : <Loader2 aria-hidden className="size-[12px] animate-spin" strokeWidth={2.2} />}
       </span>
-      <span className={done ? "text-[#5d554b]" : "text-brand-text"}>{label}</span>
+      <span className={done ? "text-paper-700" : "text-brand-text"}>{label}</span>
     </li>
   );
 }
@@ -430,10 +430,10 @@ function Receipt({ label, done }: { label: string; done: boolean }) {
 function WalletStep({ label, done, waiting = false }: { label: string; done: boolean; waiting?: boolean }) {
   return (
     <li className="flex items-center gap-[8px]">
-      <span className={`grid size-[17px] place-items-center rounded-full ${done ? "bg-valley-ink text-white" : "bg-[#efe9df] text-[#8a8277]"}`}>
+      <span className={`grid size-[17px] place-items-center rounded-full ${done ? "bg-valley-ink text-white" : "bg-paper-200 text-paper-500"}`}>
         {done ? <Check aria-hidden className="size-[10px]" strokeWidth={2.8} /> : waiting ? null : <Loader2 aria-hidden className="size-[10px] animate-spin" strokeWidth={2.4} />}
       </span>
-      <span className={done ? "text-valley-ink" : "text-[#8a8277]"}>{label}</span>
+      <span className={done ? "text-valley-ink" : "text-paper-500"}>{label}</span>
     </li>
   );
 }

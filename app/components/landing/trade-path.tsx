@@ -62,9 +62,9 @@ function OrderTicket({ mode, stage, className }: { mode: Mode; stage: number; cl
       <Image alt="" className="rounded-full" height={26} src={stockLogos.NVDA} width={26} />
       <span className="min-w-0 flex-1">
         <span className="block text-[14.5px] font-medium leading-[1.2] tracking-[-.02em] text-valley-ink">Buy <span className="font-money tabular-nums">$25</span> NVDA</span>
-        <span className="block text-[11px] text-[#8a8378]">via Jupiter</span>
+        <span className="block text-[11px] text-paper-500">via Jupiter</span>
       </span>
-      <span className="self-start rounded-full bg-[#f3f0ea] px-[6px] py-[1px] font-mono text-[9.5px] uppercase tracking-[.08em] text-[#9a9186]">Demo</span>
+      <span className="self-start rounded-full bg-paper-100 px-[6px] py-[1px] font-mono text-[9.5px] uppercase tracking-[.08em] text-paper-400">Demo</span>
     </div>
 
     <div className="mt-[10px] flex min-h-[24px] items-center border-t border-dashed border-valley-line pt-[9px]">
@@ -79,7 +79,7 @@ function OrderTicket({ mode, stage, className }: { mode: Mode; stage: number; cl
 
     <div className="mt-[9px] flex items-center gap-[7px] rounded-[10px] bg-valley-ground px-[9px] py-[6px]" data-tone={status.tone}>
       <span aria-hidden className="ticket-status-dot size-[7px] shrink-0 rounded-full" />
-      <span className="min-w-0 flex-1 truncate text-[11.5px] font-medium text-[#2b2722]">{status.label}</span>
+      <span className="min-w-0 flex-1 truncate text-[11.5px] font-medium text-paper-800">{status.label}</span>
       {status.tone === "busy" ? <span aria-hidden className="ticket-progress h-[3px] w-[38px] overflow-hidden rounded-full bg-black/[.07]"><span className="block h-full w-1/2 rounded-full bg-brand" /></span> : null}
       {stage >= 4 ? <Check aria-hidden className="text-brand-text" size={13} strokeWidth={2.4} /> : null}
     </div>
@@ -180,16 +180,16 @@ export function TradePath() {
   return <section ref={root} className="reveal-group mx-auto max-w-[1280px] scroll-mt-[96px] px-[48px] pb-[120px] pt-[20px] at-most-1023:px-[32px] at-most-1023:pb-[85px] at-most-700:px-[20px] at-most-700:pb-[65px]" id="how-it-works" aria-labelledby="trade-path-heading">
     <div className="mb-[36px] flex items-end justify-between gap-[30px] at-most-700:mb-[24px] at-most-700:block">
       <div>
-        <p className="mb-[16px] font-mono text-[10px] uppercase tracking-[.1em] text-[#969083] at-most-700:mb-[13px] at-most-700:text-[9px]">How it works</p>
-        <h2 className="reveal-focus text-[clamp(1.75rem,3vw,2.5rem)] font-medium leading-[1.15] tracking-[-.045em]" data-reveal="ready" id="trade-path-heading">Your agent trades.<br /><span className="text-[#8a867e]">Within your limits.</span></h2>
+        <p className="mb-[16px] font-mono text-[10px] uppercase tracking-[.1em] text-paper-500 at-most-700:mb-[13px] at-most-700:text-[9px]">How it works</p>
+        <h2 className="reveal-focus text-[clamp(1.75rem,3vw,2.5rem)] font-medium leading-[1.15] tracking-[-.045em]" data-reveal="ready" id="trade-path-heading">Your agent trades.<br /><span className="text-paper-500">Within your limits.</span></h2>
       </div>
       <div aria-label="Choose who signs the trade" className="ridge-picker w-fit flex-wrap at-most-700:mt-[20px]" role="group">
         {MODES.map((item) => <button aria-pressed={mode === item.id} className="ridge-chip px-[15px]! py-[8px]! text-[13px]!" key={item.id} onClick={() => choose(item.id)} type="button">{item.id === "grant" ? <ShieldCheck aria-hidden size={13} strokeWidth={2} /> : null}{item.label}</button>)}
-        <Link className="ridge-chip px-[13px]! py-[8px]! text-[13px]! text-[#8a8378]!" href="/autonomous"><Lock aria-hidden size={12} strokeWidth={2} />Autonomous<span className="rounded-full bg-brand-soft px-[6px] py-[1px] text-[10.5px] text-brand-text">Waitlist</span></Link>
+        <Link className="ridge-chip px-[13px]! py-[8px]! text-[13px]! text-paper-500!" href="/autonomous"><Lock aria-hidden size={12} strokeWidth={2} />Autonomous<span className="rounded-full bg-brand-soft px-[6px] py-[1px] text-[10.5px] text-brand-text">Waitlist</span></Link>
       </div>
     </div>
 
-    <div className="trade-path reveal-surface relative isolate overflow-hidden rounded-[28px] bg-[#fbf9f6] at-most-700:rounded-[22px]" data-mode={mode} data-reveal="ready" ref={panelRef}>
+    <div className="trade-path reveal-surface relative isolate overflow-hidden rounded-[28px] bg-paper-50 at-most-700:rounded-[22px]" data-mode={mode} data-reveal="ready" ref={panelRef}>
       <Image alt="" aria-hidden className="pointer-events-none -z-2 object-cover at-most-1100:object-[62%_center]" fill sizes="(max-width: 1100px) 220vw, 1184px" src="/landing/valley-fork.webp" />
       <span aria-hidden className="trade-path-veil pointer-events-none absolute inset-0 -z-1" />
 
@@ -209,14 +209,14 @@ export function TradePath() {
           <path d={ROUTES[mode]} ref={routeRef} stroke="url(#trade-path-ink)" strokeLinecap="round" strokeWidth="3" />
         </svg>
 
-        <span aria-hidden className="absolute bottom-[50px] left-[31px] top-[50px] hidden w-px bg-[#d9d1e4] at-most-1100:block at-most-700:left-[25px]" />
+        <span aria-hidden className="absolute bottom-[50px] left-[31px] top-[50px] hidden w-px bg-lilac-200 at-most-1100:block at-most-700:left-[25px]" />
         <ol className="contents at-most-1100:relative at-most-1100:grid at-most-1100:gap-[12px]">
           {STOPS.map((stop) => {
             const chosen = !stop.mode || stop.mode === mode;
             const reached = chosen && stage >= stop.stage;
             const ModeIcon = stop.mode === "grant" ? ShieldCheck : PenLine;
             const body = <>
-              <span className="flex items-center gap-[6px] font-mono text-[10px] tracking-[.06em] text-[#9a9186]">
+              <span className="flex items-center gap-[6px] font-mono text-[10px] tracking-[.06em] text-paper-400">
                 {stop.mode ? <ModeIcon aria-hidden className="text-brand-text" size={12} strokeWidth={1.9} /> : null}{stop.number}
               </span>
               <strong className="mt-[1px] block text-[14.5px] font-medium tracking-[-.02em] text-valley-ink">{stop.title}</strong>

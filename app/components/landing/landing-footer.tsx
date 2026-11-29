@@ -30,7 +30,7 @@ const linkClass = "inline-flex min-h-[32px] items-center text-[14.5px] text-vall
 
 /** Plain footer: brand and one line on the left, three link columns, then a quiet bottom row. */
 export function LandingFooter() {
-  return <footer className="border-t border-valley-line bg-[#f9f9f7]" id="footer">
+  return <footer className="border-t border-valley-line bg-paper-50" id="footer">
     <div className="mx-auto max-w-[1280px] px-[48px] pb-[36px] pt-[56px] at-most-1023:px-[32px] at-most-700:px-[20px] at-most-700:pt-[44px]">
       <div className="grid grid-cols-[1fr_1.45fr] gap-[64px] pb-[44px] at-most-1023:grid-cols-[.8fr_1.4fr] at-most-1023:gap-[40px] at-most-700:grid-cols-1 at-most-700:gap-[36px] at-most-700:pb-[32px]">
         <div>
@@ -53,7 +53,7 @@ export function LandingFooter() {
           </div>)}
         </nav>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-[24px] gap-y-[8px] border-t border-valley-line pt-[22px] text-[13.5px] text-[#948b7e]">
+      <div className="flex flex-wrap items-center justify-between gap-x-[24px] gap-y-[8px] border-t border-valley-line pt-[22px] text-[13.5px] text-paper-500">
         <div className="flex items-center gap-[20px]">
           <p>© {new Date().getFullYear()} Oren</p>
           <CookieSettingsButton className="inline-flex min-h-[32px] items-center transition-colors hover:text-valley-ink focus-visible:rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--focus)">Cookie settings</CookieSettingsButton>

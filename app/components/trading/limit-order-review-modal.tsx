@@ -108,7 +108,7 @@ export function LimitOrderReviewModal({
           {review.error ? <Toast title={t("review.prepareOrderFailed")} description={review.error} tone="error" /> : null}
           {review.expired ? <Toast title={t("review.reviewExpired")} description={t("review.reviewExpiredDescription")} tone="info" /> : null}
           <p className="text-xs text-muted">{t("review.feeLine", { fee: review.approval ? `${Number(review.approval.feeLamports) / 1e9} SOL` : t("review.preparing") })}</p>
-          <Button className="h-12 w-full rounded-[16px]" disabled={!financialExecutionEnabled || signDisabled} onClick={() => review.approval && void onSign(review.approval.id)} variant="primary">
+          <Button className="w-full" size="xl" disabled={!financialExecutionEnabled || signDisabled} onClick={() => review.approval && void onSign(review.approval.id)} variant="primary">
             {isBusy ? (
               <>
                 <ClockIcon className="animate-spin" color="currentColor" size={16} strokeWidth={1.8} />

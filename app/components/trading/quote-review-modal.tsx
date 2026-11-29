@@ -166,12 +166,12 @@ export function QuoteReviewModal({
           ) : null}
 
           {refreshFailed && onRefreshQuote ? (
-            <Button className="h-12 w-full rounded-[16px]" onClick={onRefreshQuote} variant="secondary">
+            <Button className="w-full" size="xl" onClick={onRefreshQuote} variant="secondary">
               <CircleAlertIcon color="currentColor" size={16} strokeWidth={1.8} />
               {t("review.retryRefresh")}
             </Button>
           ) : (
-            <Button className="h-12 w-full rounded-[16px]" disabled={!financialExecutionEnabled || signDisabled} onClick={() => review.approval && reviewQuote && void onSign(review.approval.id, reviewQuote)} variant="primary">
+            <Button className="w-full" size="xl" disabled={!financialExecutionEnabled || signDisabled} onClick={() => review.approval && reviewQuote && void onSign(review.approval.id, reviewQuote)} variant="primary">
               {isBusy ? (
                 <>
                   <ClockIcon className="animate-spin" color="currentColor" size={16} strokeWidth={1.8} />
