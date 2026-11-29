@@ -20,6 +20,7 @@ import { AgentSetup } from './agent-setup';
 import { AgentConversationDemo } from './agent-conversation-demo';
 import { JsonLd } from '@/components/seo/json-ld';
 import { faqJsonLd, pageMetadata } from '@/lib/seo';
+import { NavAccountButton } from "@/components/landing/nav-account-button";
 
 const description = 'Research stocks, understand your portfolio, and trade from Claude, Cursor, Codex or Grok Bot. Inside limits you set.';
 
@@ -60,7 +61,7 @@ export default function AgentsPage() {
     <LandingHeader><nav className="agents-nav" aria-label="Main navigation">
       <Link className="agents-brand" href="/" aria-label="Oren home"><OrenLogo size={28} /><span>OREN</span></Link>
       <div className="agents-nav-links"><Link href="/app/markets">Markets</Link><Link href="/agents" aria-current="page">Agents</Link><Link href="/roadmap">Roadmap</Link><Link href="/changelog">Changelog</Link></div>
-      <div className="agents-nav-right"><AgentClientLinks /><ButtonLink className="h-10 rounded-full px-4 text-sm font-medium" href="/app" variant="primary">Launch App <ArrowRightIcon size={16} /></ButtonLink></div>
+      <div className="agents-nav-right"><AgentClientLinks /><NavAccountButton /></div>
     </nav></LandingHeader>
     <main className="relative">
       <section className="agents-hero" aria-labelledby="hero-title">

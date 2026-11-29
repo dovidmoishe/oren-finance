@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { AgentClientLinks } from "@/app/agents/agent-clients";
 import { OrenLogo } from "@/components/brand/oren-logo";
-import { ButtonLink } from "@/components/ui";
 import { LandingHeader } from "./landing-header";
-import { LaunchArrow } from "./launch-arrow";
+import { NavAccountButton } from "./nav-account-button";
 
 const LINKS = [
   { label: "Markets", href: "/app/markets" },
@@ -26,7 +25,7 @@ export function SiteNav({ current }: { current?: (typeof LINKS)[number]["href"] 
       </div>
       <div className="agents-nav-right">
         <AgentClientLinks />
-        <ButtonLink className="h-10 rounded-full px-4 text-sm font-medium" href="/login" variant="primary">Sign in <LaunchArrow /></ButtonLink>
+        <NavAccountButton />
       </div>
     </nav>
   </LandingHeader>;
