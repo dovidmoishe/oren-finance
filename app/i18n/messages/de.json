@@ -1287,8 +1287,7 @@
     "amountTooHigh": "Das ist mehr, als Ihnen zur Verfügung steht.",
     "prepareFailed": "Das konnte nicht vorbereitet werden. Versuchen Sie es erneut.",
     "mismatch": "Diese Prüfung passt nicht zu Ihrer Anfrage. Beginnen Sie erneut.",
-    "signIn": "Melden Sie sich an, um Ihr privates Guthaben zu nutzen",
-    "poweredBy": "Bereitgestellt von"
+    "signIn": "Melden Sie sich an, um Ihr privates Guthaben zu nutzen"
   },
   "chart": {
     "time": "Zeit",

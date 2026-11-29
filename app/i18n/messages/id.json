@@ -1287,8 +1287,7 @@
     "amountTooHigh": "Jumlah itu melebihi yang tersedia.",
     "prepareFailed": "Kami tidak dapat menyiapkan ini. Coba lagi.",
     "mismatch": "Tinjauan ini tidak sesuai dengan permintaan Anda. Mulai lagi.",
-    "signIn": "Masuk untuk menggunakan saldo pribadi Anda",
-    "poweredBy": "Didukung oleh"
+    "signIn": "Masuk untuk menggunakan saldo pribadi Anda"
   },
   "chart": {
     "time": "Waktu",

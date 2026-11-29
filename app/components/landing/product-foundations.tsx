@@ -20,6 +20,8 @@ const integrations = [
   { name: "OpenAI", href: "https://openai.com" },
   { name: "Privy", src: "/integrations/privy.svg", href: "https://privy.io", wordmark: true },
   { name: "Alchemy", src: "/integrations/alchemy.svg", href: "https://alchemy.com" },
+  { name: "gloam.trade", src: "/integrations/gloam.svg", href: "https://gloam.trade" },
+  { name: "Helius", src: "/integrations/helius.svg", href: "https://www.helius.dev" },
 ];
 
 type Status = "loading" | "ready" | "error";

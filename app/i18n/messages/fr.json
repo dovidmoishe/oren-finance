@@ -1287,8 +1287,7 @@
     "amountTooHigh": "C'est plus que ce dont vous disposez.",
     "prepareFailed": "Impossible de préparer l'opération. Réessayez.",
     "mismatch": "Cette vérification ne correspond pas à votre demande. Recommencez.",
-    "signIn": "Connectez-vous pour utiliser votre solde privé",
-    "poweredBy": "Propulsé par"
+    "signIn": "Connectez-vous pour utiliser votre solde privé"
   },
   "chart": {
     "time": "Heure",

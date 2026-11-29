@@ -1287,8 +1287,7 @@
     "amountTooHigh": "Isso é mais do que você tem disponível.",
     "prepareFailed": "Não foi possível preparar. Tente novamente.",
     "mismatch": "Esta revisão não corresponde ao seu pedido. Comece de novo.",
-    "signIn": "Entre para usar seu saldo privado",
-    "poweredBy": "Com tecnologia de"
+    "signIn": "Entre para usar seu saldo privado"
   },
   "chart": {
     "time": "Hora",

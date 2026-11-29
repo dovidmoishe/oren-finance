@@ -1287,8 +1287,7 @@
     "amountTooHigh": "That is more than you have available.",
     "prepareFailed": "We couldn't prepare this. Try again.",
     "mismatch": "This review does not match your request. Start again.",
-    "signIn": "Sign in to use your private balance",
-    "poweredBy": "Powered by"
+    "signIn": "Sign in to use your private balance"
   },
   "chart": {
     "time": "Time",
