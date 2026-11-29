@@ -22,6 +22,7 @@ import {
   type VaultRequest,
   type VaultResults,
 } from "../services/private-balance/protocol";
+import { retryDropped } from "../services/private-balance/retry-dropped";
 
 const scope = self as unknown as {
   postMessage(message: FromWorker): void;
@@ -112,7 +113,7 @@ async function run(request: VaultRequest): Promise<VaultResults[keyof VaultResul
     case "open":
       return open(request);
     case "register":
-      await registerSolanaAccount(opened());
+      await retryDropped(() => registerSolanaAccount(opened()));
       return { registered: true };
     case "linkProof": {
       const current = opened();
@@ -136,11 +137,10 @@ async function run(request: VaultRequest): Promise<VaultResults[keyof VaultResul
     case "cashOut": {
       if (!mainWallet) throw new Error("Open your private balance first.");
       if (!/^[1-9]\d{0,17}$/.test(request.amountAtomic)) throw new Error("Enter an amount above zero.");
-      const sent = await cashOutSolana(opened(), {
-        to: mainWallet,
-        asset: "usdc",
-        amount: BigInt(request.amountAtomic),
-      });
+      const to = mainWallet;
+      const sent = await retryDropped(() =>
+        cashOutSolana(opened(), { to, asset: "usdc", amount: BigInt(request.amountAtomic) }),
+      );
       return { state: sent.state, signature: sent.signature };
     }
     case "close":
