@@ -5,6 +5,7 @@ import { Lock as LockIcon, X as XIcon } from "lucide-react";
 
 import { useOrenAuth } from "@/components/auth/auth-context";
 import { Button, formatCurrency } from "@/components/ui";
+import { BalanceColumn } from "./portfolio-summary-card";
 import { useFunding } from "@/hooks/use-funding";
 import { usePortfolioRefresh } from "@/hooks/use-portfolio-refresh";
 import { MessageKeyError, shownFromUnknown, shownKey, useI18n, useShownMessage, useT, type ShownMessage } from "@/i18n/i18n";
@@ -56,44 +57,37 @@ export function PrivateBalanceCard({ hidden }: { hidden: boolean }) {
 
   const open = phase === "open";
   return (
-    <section aria-label={t("privateBalance.title")} className="rounded-[20px] border border-border bg-panel p-5 @lg:px-8 @lg:py-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0">
-          <h3 className="flex items-center gap-1.5 text-sm text-muted">
-            <LockIcon aria-hidden="true" size={14} strokeWidth={1.8} />
-            {t("privateBalance.title")}
-          </h3>
-          <p className="mt-1 text-2xl font-medium font-money tabular-nums">
-            {open && !hidden && usdc !== undefined ? formatCurrency(Number(atomicToUsdc(usdc)), locale) : masked}
-          </p>
-          <p className="mt-1 max-w-prose text-xs leading-5 text-muted">{t(open ? "privateBalance.note" : "privateBalance.unlockHint")}</p>
-        </div>
-        {open ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <Button className="rounded-xl" onClick={() => setMode("add")} size="md" variant="primary">{t("privateBalance.add")}</Button>
-            <Button className="rounded-xl" onClick={() => setMode("cashOut")} size="md" variant="secondary">{t("privateBalance.cashOut")}</Button>
-            <Button className="rounded-xl" onClick={lock} size="md" variant="ghost">{t("privateBalance.lock")}</Button>
-          </div>
-        ) : (
-          <Button
-            className="rounded-xl"
-            disabled={phase === "opening"}
-            onClick={() => void unlock({ wallet, getToken: getAccessToken, sign: signPrivateAccountMessage })}
-            size="md"
-            variant="secondary"
-          >
-            {t(phase === "opening" ? "privateBalance.unlocking" : "privateBalance.unlock")}
-          </Button>
-        )}
-      </div>
+    <BalanceColumn
+      action={open ? (
+        <>
+          <Button className="rounded-xl" onClick={() => setMode("add")} size="sm" variant="secondary">{t("privateBalance.add")}</Button>
+          <Button className="rounded-xl" onClick={() => setMode("cashOut")} size="sm" variant="secondary">{t("privateBalance.cashOut")}</Button>
+          <Button className="rounded-xl" onClick={lock} size="sm" variant="ghost">{t("privateBalance.lock")}</Button>
+        </>
+      ) : (
+        <Button
+          className="rounded-xl"
+          disabled={phase === "opening"}
+          onClick={() => void unlock({ wallet, getToken: getAccessToken, sign: signPrivateAccountMessage })}
+          size="sm"
+          variant="secondary"
+        >
+          {t(phase === "opening" ? "privateBalance.unlocking" : "privateBalance.unlock")}
+        </Button>
+      )}
+      icon={<LockIcon aria-hidden="true" size={14} strokeWidth={1.8} />}
+      label={t("privateBalance.title")}
+      note={t(open ? "privateBalance.note" : "privateBalance.unlockHint")}
+      value={open && !hidden && usdc !== undefined ? formatCurrency(Number(atomicToUsdc(usdc)), locale) : masked}
+    >
       {error ? (
-        <p className="mt-4 text-sm leading-6 text-error" role="alert">
+        <p className="text-sm leading-6 text-error" role="alert">
           {t(error === "mismatch" ? "privateBalance.errorMismatch" : "privateBalance.errorFailed")}
           {error === "failed" && errorDetail ? <span className="mt-1 block text-xs text-muted">{errorDetail}</span> : null}
         </p>
       ) : null}
       {mode && open ? <PrivateBalanceDialog key={mode} mode={mode} onClose={() => setMode(undefined)} wallet={wallet} /> : null}
-    </section>
+    </BalanceColumn>
   );
 }
 

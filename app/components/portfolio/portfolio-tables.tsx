@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 
 import Link from "next/link";
-import { Fragment, useId, useState, type ReactNode } from "react";
+import { Fragment, useId, useState } from "react";
 import {
   EmptyState, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
   cn, formatCurrency, formatDateTime, formatNumber, formatPercent,
@@ -161,26 +161,22 @@ function RecentActivityTable({ activity, hidden }: { activity: PortfolioActivity
   );
 }
 
-export function PortfolioTables({ positions, activity, allocation, history, hidden, isLoading, onRefresh }: {
+export function PortfolioTables({ positions, activity, hidden, isLoading, onRefresh }: {
   positions: PortfolioPosition[];
   activity: PortfolioActivityItem[];
-  allocation: ReactNode;
-  history?: ReactNode;
   hidden: boolean;
   isLoading: boolean;
   onRefresh: () => void;
 }) {
   const { t } = useI18n();
-  const [section, setSection] = useState<"positions" | "allocation" | "activity">("positions");
+  const [section, setSection] = useState<"positions" | "activity">("positions");
   const options = [
     { id: "positions", label: t("portfolio.positions") },
-    { id: "allocation", label: t("trader.allocation") },
     { id: "activity", label: t("common.activityTitle") },
   ] as const;
 
   return (
     <section aria-label={options.find((option) => option.id === section)?.label}>
-      {history && <div aria-label={t("portfolio.valueHistory")} className="mb-8 overflow-hidden rounded-xl border border-border p-3 @lg:p-4">{history}</div>}
       <div className="mb-4 flex items-center justify-between gap-2 border-b border-border @lg:gap-3">
         <div aria-label={t("nav.portfolio")} className="flex min-w-0 gap-5 overflow-x-auto" role="group">
           {options.map(({ id, label }) => (
@@ -203,7 +199,6 @@ export function PortfolioTables({ positions, activity, allocation, history, hidd
         </button>
       </div>
       {section === "positions" && <PositionsTable hidden={hidden} positions={positions} />}
-      {section === "allocation" && allocation}
       {section === "activity" && <RecentActivityTable activity={activity} hidden={hidden} />}
     </section>
   );

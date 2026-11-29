@@ -5,6 +5,7 @@ import { InterfaceIcon } from "@/components/ui/interface-icon";
 
 import { Button, cn, formatCurrency } from "@/components/ui";
 import { useI18n } from "@/i18n/i18n";
+import type { ReactNode } from "react";
 import type { PortfolioSummary } from "@/types";
 
 /** Holdings take the brand lavender, then colors from the valley paintings. Green and red stay reserved for price moves. */
@@ -33,7 +34,8 @@ export function PortfolioAllocation({ portfolio, hidden }: { portfolio: Portfoli
   ];
 
   return (
-    <section aria-label={t("portfolio.allocation")} className="rounded-2xl border border-border px-4 py-5 @lg:px-6">
+    <section aria-labelledby="portfolio-allocation-title" className="rounded-[20px] border border-border bg-panel p-5 @lg:p-6">
+      <h2 className="mb-4 text-sm font-medium text-muted" id="portfolio-allocation-title">{t("trader.allocation")}</h2>
       {allocations.length > 0 && (
         <>
           <div aria-hidden="true" className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-panel-subtle">
@@ -55,7 +57,7 @@ export function PortfolioAllocation({ portfolio, hidden }: { portfolio: Portfoli
           </ul>
         </>
       )}
-      <dl className="grid grid-cols-2 gap-4 @sm:grid-cols-3">
+      <dl className="grid grid-cols-3 gap-3 border-t border-border pt-4">
         {metrics.map(({ label, value }) => (
           <div className="min-w-0" key={label}>
             <dt className="text-xs text-muted">{label}</dt>
@@ -67,11 +69,17 @@ export function PortfolioAllocation({ portfolio, hidden }: { portfolio: Portfoli
   );
 }
 
-export function PortfolioSummaryCard({ portfolio, hidden, onToggleHidden, onDeposit }: {
+/**
+ * The balances strip: total value leads, then cash and the private balance as
+ * equal columns. Side by side on wide screens, stacked with dividers on phones.
+ */
+export function PortfolioSummaryCard({ portfolio, hidden, onToggleHidden, onDeposit, privateBalance }: {
   portfolio: PortfolioSummary;
   hidden: boolean;
   onToggleHidden: () => void;
   onDeposit: () => void;
+  /** Renders nothing when the private balance is off for this account. */
+  privateBalance?: ReactNode;
 }) {
   const { locale, t } = useI18n();
   const change = portfolio.changeUsd;
@@ -79,42 +87,66 @@ export function PortfolioSummaryCard({ portfolio, hidden, onToggleHidden, onDepo
   const changeColor = !hidden && change ? change > 0 ? "text-positive" : "text-negative" : "text-muted";
 
   return (
-    <section aria-label={t("portfolio.totalValue")} className="rounded-[20px] border border-accent-lavender/45 bg-linear-to-br from-panel via-panel to-accent-lavender/30 p-5 shadow-[0_4px_20px_rgb(18_15_11/.025)] @lg:px-8 @lg:py-8">
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-1">
-            <h2 className="text-sm font-medium text-muted">{t("portfolio.totalValue")}</h2>
-            <button
-              aria-label={t(hidden ? "portfolio.showBalances" : "portfolio.hideBalances")}
-              aria-pressed={hidden}
-              className="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-panel hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus pointer-coarse:size-10"
-              onClick={onToggleHidden}
-              title={t(hidden ? "portfolio.showBalances" : "portfolio.hideBalances")}
-              type="button"
-            >
-              <InterfaceIcon aria-hidden="true" icon={hidden ? EyeOffIcon : EyeIcon} size={16} strokeWidth={1.7} />
-            </button>
-          </div>
-          <p className="break-words mt-2 text-[clamp(2rem,4.5cqi,3rem)] leading-[1.1] font-normal tracking-[-0.035em] font-money tabular-nums">{hidden ? masked : formatCurrency(portfolio.totalValueUsd, locale)}</p>
-          {change !== undefined && (
-            <p className="mt-4 flex flex-wrap items-baseline gap-x-2 text-xs text-muted @lg:text-sm">
-              <span className={cn("font-semibold font-money tabular-nums", changeColor)}>{hidden ? masked : changeValue}</span>
-              <span>{t("portfolio.snapshotChange")}</span>
-            </p>
-          )}
+    <section
+      aria-label={t("portfolio.totalValue")}
+      className="flex flex-wrap rounded-[20px] border border-accent-lavender/45 bg-linear-to-br from-panel via-panel to-accent-lavender/25 @3xl:flex-nowrap"
+    >
+      <div className="min-w-0 basis-full border-b border-border/70 p-5 @3xl:basis-0 @3xl:flex-[1.35] @3xl:border-e @3xl:border-b-0 @lg:p-6">
+        <div className="flex items-center gap-1">
+          <h2 className="text-sm font-medium text-muted">{t("portfolio.totalValue")}</h2>
+          <button
+            aria-label={t(hidden ? "portfolio.showBalances" : "portfolio.hideBalances")}
+            aria-pressed={hidden}
+            className="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-panel hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus pointer-coarse:size-10"
+            onClick={onToggleHidden}
+            title={t(hidden ? "portfolio.showBalances" : "portfolio.hideBalances")}
+            type="button"
+          >
+            <InterfaceIcon aria-hidden="true" icon={hidden ? EyeOffIcon : EyeIcon} size={16} strokeWidth={1.7} />
+          </button>
         </div>
+        <p className="mt-1 break-words text-[clamp(2rem,4cqi,2.5rem)] leading-[1.1] font-normal tracking-[-0.035em] font-money tabular-nums">{hidden ? masked : formatCurrency(portfolio.totalValueUsd, locale)}</p>
+        {change !== undefined && (
+          <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-xs text-muted">
+            <span className={cn("font-semibold font-money tabular-nums", changeColor)}>{hidden ? masked : changeValue}</span>
+            <span>{t("portfolio.snapshotChange")}</span>
+          </p>
+        )}
       </div>
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-border/60 pt-5">
-        <div className="min-w-0">
-          <h3 className="text-sm text-muted">{t("cashFlow.cash")}</h3>
-          <p className="mt-1 text-2xl font-medium font-money tabular-nums">{hidden ? masked : formatCurrency(portfolio.cashValueUsd, locale)}</p>
-          <p className="mt-1 text-xs leading-5 text-muted">{t("cashFlow.cashNote")}</p>
-        </div>
-        <Button className="rounded-xl" onClick={onDeposit} size="md" variant="primary">
-          <PlusIcon aria-hidden="true" size={16} strokeWidth={1.8} />
-          {t("cashFlow.addMoney")}
-        </Button>
-      </div>
+      <BalanceColumn
+        action={
+          <Button className="rounded-xl" onClick={onDeposit} size="sm" variant="primary">
+            <PlusIcon aria-hidden="true" size={15} strokeWidth={1.8} />
+            {t("cashFlow.addMoney")}
+          </Button>
+        }
+        label={t("cashFlow.cash")}
+        note={t("cashFlow.cashNote")}
+        value={hidden ? masked : formatCurrency(portfolio.cashValueUsd, locale)}
+      />
+      {privateBalance}
     </section>
+  );
+}
+
+/** One balance in the strip: a label, the amount, a short note and its actions. */
+export function BalanceColumn({ label, icon, value, note, action, children }: {
+  label: string;
+  icon?: ReactNode;
+  value: string;
+  note?: string;
+  action?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="flex min-w-0 basis-1/2 flex-col gap-3 border-border/70 p-5 not-last:border-e grow @3xl:basis-0 @lg:p-6">
+      <div className="min-w-0">
+        <h3 className="flex items-center gap-1.5 text-sm text-muted">{icon}{label}</h3>
+        <p className="mt-1 text-2xl font-medium font-money tabular-nums">{value}</p>
+        {note ? <p className="mt-1 hidden text-xs leading-5 text-muted @2xl:block">{note}</p> : null}
+      </div>
+      {action ? <div className="mt-auto flex flex-wrap items-center gap-2">{action}</div> : null}
+      {children}
+    </div>
   );
 }
