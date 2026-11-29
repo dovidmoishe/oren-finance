@@ -7,7 +7,8 @@ import { Button, cn, formatCurrency } from "@/components/ui";
 import { useI18n } from "@/i18n/i18n";
 import type { PortfolioSummary } from "@/types";
 
-const allocationColors = ["bg-[#7160dd]", "bg-[#30303a]", "bg-[#d994ce]", "bg-[#e8bd45]", "bg-[#718ac6]"];
+/** Holdings take the brand lavender, then colors from the valley paintings. Green and red stay reserved for price moves. */
+const allocationColors = ["bg-brand", "bg-valley-sun", "bg-valley-bloom", "bg-valley-lavender", "bg-valley-meadow"];
 const masked = "••••••";
 
 export function PortfolioAllocation({ portfolio, hidden }: { portfolio: PortfolioSummary; hidden: boolean }) {
@@ -21,8 +22,8 @@ export function PortfolioAllocation({ portfolio, hidden }: { portfolio: Portfoli
     value: position.valueUsd,
     color: allocationColors[index],
   }));
-  if (other > 0) allocations.push({ key: "other", label: t("portfolio.otherAssets"), value: other, color: "bg-[#9bacc9]" });
-  if (portfolio.cashValueUsd > 0) allocations.push({ key: "cash", label: t("cashFlow.cash"), value: portfolio.cashValueUsd, color: "bg-[#399d8a]" });
+  if (other > 0) allocations.push({ key: "other", label: t("portfolio.otherAssets"), value: other, color: "bg-border-strong" });
+  if (portfolio.cashValueUsd > 0) allocations.push({ key: "cash", label: t("cashFlow.cash"), value: portfolio.cashValueUsd, color: "bg-foreground/55" });
   const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 });
   const balance = (value: number) => hidden ? masked : formatCurrency(value, locale);
   const metrics = [
@@ -78,7 +79,7 @@ export function PortfolioSummaryCard({ portfolio, hidden, onToggleHidden, onDepo
   const changeColor = !hidden && change ? change > 0 ? "text-positive" : "text-negative" : "text-muted";
 
   return (
-    <section aria-label={t("portfolio.totalValue")} className="rounded-[20px] border border-accent-lavender/45 bg-linear-to-br from-panel via-panel to-accent-lavender/30 p-5 shadow-[0_4px_20px_rgb(23_23_23/.025)] @lg:px-8 @lg:py-8">
+    <section aria-label={t("portfolio.totalValue")} className="rounded-[20px] border border-accent-lavender/45 bg-linear-to-br from-panel via-panel to-accent-lavender/30 p-5 shadow-[0_4px_20px_rgb(18_15_11/.025)] @lg:px-8 @lg:py-8">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
           <div className="flex items-center gap-1">

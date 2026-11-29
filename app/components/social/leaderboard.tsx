@@ -73,7 +73,7 @@ function MetricBand({
   className: string;
 }) {
   return (
-    <section className={cn("rounded-[24px] p-4 text-foreground shadow-[0_18px_60px_rgba(23,23,23,0.05)]", className)}>
+    <section className={cn("rounded-[24px] p-4 text-foreground shadow-[0_18px_60px_rgb(18_15_11/0.05)]", className)}>
       <p className="text-base font-semibold">{label}</p>
       <p className="mt-1 text-xs text-foreground/65">{detail}</p>
       <p className="mt-7 font-display text-3xl font-semibold tracking-normal">{value}</p>

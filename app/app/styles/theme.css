@@ -88,32 +88,54 @@
   --valley-ink: #120f0b;
 }
 
-/* Put the palette on the document for product routes so body-mounted overlays inherit it. */
+/* Put the palette on the document for product routes so body-mounted overlays inherit it.
+   The product shares the Valley world with the site: warm off-whites and ink in light,
+   a warm brown-black in dark. Lavender stays the only accent; green and red only mean price moves. */
 :root:not([data-theme="dark"]):has([data-oren-product]) {
-  --foreground: #24242b;
-  --panel-subtle: #f6f6f8;
-  --muted: #71717e;
-  --border: #e6e6ec;
-  --border-strong: #cdcdd7;
+  --background: #faf9f6;
+  --foreground: #1c1813;
+  --panel: #fffefc;
+  --panel-subtle: #f6f3ee;
+  --muted: #6f685e;
+  --muted-2: #7c756a;
+  --border: #ebe6dd;
+  --border-strong: #d6cfc3;
+  --nav-active: #efebf7;
+  --accent: #120f0b;
+  --primary: #120f0b;
+  --primary-foreground: #ffffff;
+  --primary-hover: #2e2923;
+  --shimmer-base: #857e73;
+  --shimmer-highlight: #120f0b;
+  --control-track: #7c756a;
+  --asset-surface: #fffefc;
+  --asset-foreground: #1c1813;
+  --chart-text: #6f685e;
+  --chart-grid: #efebe4;
+  --chart-grid-soft: #f6f3ee;
+  --chart-crosshair: #d9d2c6;
+  --chart-crosshair-soft: #cbc3b6;
+  --chart-line: #2f2a24;
+  --chart-area: #6e5c9c;
 }
 
 :root[data-theme="dark"]:has([data-oren-product]) {
   color-scheme: dark;
-  --background: #0f0f0e;
+  --background: #110f0c;
   --brand: #b5a8dc;
   --brand-text: #c7bde7;
   --brand-soft: #282238;
   --brand-tint: #352d49;
   --brand-line: #453c5f;
-  --nav-active: #2c263b;
-  --foreground: #ededea;
-  --panel: #171716;
-  --panel-subtle: #20201e;
-  --muted: #a3a39c;
-  --muted-2: #8a8a83;
-  --border: #2a2a27;
-  --border-strong: #3b3b37;
-  --accent: #f2f2ef;
+  --nav-active: #2a2436;
+  --foreground: #efebe4;
+  --panel: #171512;
+  --panel-subtle: #1f1c18;
+  --muted: #a8a196;
+  --muted-2: #8f887d;
+  --border: #2c2823;
+  --border-strong: #3d3832;
+  --accent: #f3efe8;
   --accent-pink: #4a2c46;
   --accent-pink-soft: #261a25;
   --accent-yellow: #4d4512;
@@ -123,8 +145,8 @@
   --warning: #fde68a;
   --focus: var(--brand);
   --link: var(--brand-text);
-  --shimmer-base: #8a8a85;
-  --shimmer-highlight: #f5f5f2;
+  --shimmer-base: #8f887d;
+  --shimmer-highlight: #f6f2ea;
   --tone-yellow: #2c2913;
   --tone-lavender: var(--brand-soft);
   --heat-up-1: #12301f;
@@ -132,9 +154,9 @@
   --heat-down-1: #351719;
   --heat-down-2: #5c2428;
   --bar-lavender: #76689b;
-  --primary: #ededea;
-  --primary-foreground: #0f0f0e;
-  --primary-hover: #cacac5;
+  --primary: #f3efe8;
+  --primary-foreground: #110f0c;
+  --primary-hover: #d8d2c7;
   --success: #bbf7d0;
   --success-surface: #10241a;
   --success-border: #37644a;
@@ -151,17 +173,17 @@
   --danger-hover: #fca5a5;
   --avatar: var(--brand);
   --avatar-foreground: #130f1d;
-  --control-track: #686864;
-  --control-thumb: #f2f2ef;
+  --control-track: #6c665e;
+  --control-thumb: #f3efe8;
   --heat-up-3: #22643a;
   --heat-down-3: #a13c40;
   --heat-foreground: #ffffff;
-  --chart-text: #a3a39c;
-  --chart-grid: #262624;
-  --chart-grid-soft: #1f1f1d;
-  --chart-crosshair: #44443f;
-  --chart-crosshair-soft: #55554f;
-  --chart-line: #c9c6bf;
+  --chart-text: #a8a196;
+  --chart-grid: #29251f;
+  --chart-grid-soft: #1f1c18;
+  --chart-crosshair: #47413a;
+  --chart-crosshair-soft: #58514a;
+  --chart-line: #cfc9bf;
   --chart-area: #a99acb;
   --chart-up: #2fd884;
   --chart-down: #ff6161;

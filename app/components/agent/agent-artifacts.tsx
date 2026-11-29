@@ -583,7 +583,7 @@ function ArtifactShell({
   return (
     <section
       className={cn(
-        'rounded-[20px] border border-foreground/8 p-4 shadow-[0_12px_34px_rgba(23,23,23,0.05)]',
+        'rounded-[20px] border border-foreground/8 p-4 shadow-[0_12px_34px_rgb(18_15_11/0.05)]',
         tone === 'plain' && 'bg-panel',
         tone === 'pink' && 'bg-accent-pink-soft',
         tone === 'yellow' && 'bg-tone-yellow',

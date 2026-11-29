@@ -35,7 +35,7 @@ export function CookieConsent({ placement = "page" }: { placement?: "page" | "ap
     <section
       aria-label={t("cookies.label")}
       className={cn(
-        "fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 hidden max-w-[26rem] flex-col gap-3 rounded-2xl border border-border bg-panel p-4 text-foreground shadow-[0_18px_48px_rgb(23_23_23/0.14)] sm:inset-x-auto sm:start-4 sm:bottom-4 [html[data-consent=pending]_&]:flex print:hidden",
+        "fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 hidden max-w-[26rem] flex-col gap-3 rounded-2xl border border-border bg-panel p-4 text-foreground shadow-[0_18px_48px_rgb(18_15_11/0.14)] sm:inset-x-auto sm:start-4 sm:bottom-4 [html[data-consent=pending]_&]:flex print:hidden",
         previewBar && "bottom-[max(3rem,env(safe-area-inset-bottom))] sm:bottom-12",
         // The app's sidebar keeps Settings in its bottom-left corner; stay over the content.
         placement === "app" && "lg:start-1/2 lg:-translate-x-1/2",
