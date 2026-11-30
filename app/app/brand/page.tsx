@@ -63,7 +63,7 @@ export default function BrandPage() {
           <h1 className="text-[clamp(2.5rem,4.6vw,4.25rem)] font-medium leading-[.98] tracking-[-.06em] text-balance" id="brand-heading">A calm valley.<span className="block text-[#69665f]">One lavender accent.</span></h1>
           <p className="mt-[20px] max-w-[520px] text-pretty text-[15px] leading-[1.65] text-[#6c6962]">The mascot, colors, type and buttons that make Oren look like Oren. Download the mark, click any color to copy it.</p>
           <div className="mt-[26px] flex flex-wrap gap-[10px]">
-            <Button download="oren-mark.svg" href="/oren-mark.svg" size="xl" variant="primary"><Download aria-hidden className="size-[16px]" strokeWidth={1.75} />Download mascot</Button>
+            <Button download="oren-mark.svg" href="/oren-mark.svg" size="xl" variant="primary"><Download aria-hidden className="size-[16px]" strokeWidth={1.5} />Download mascot</Button>
             <Button href="#color" size="xl" variant="secondary">See the palette</Button>
           </div>
         </div>
@@ -103,7 +103,7 @@ export default function BrandPage() {
               {DOWNLOADS.map((item) => <li className="flex items-center justify-between gap-[16px] py-[10px]" key={item.href}>
                 <span className="text-[14px]">{item.label} <span className="font-mono text-[11.5px] text-paper-500">{item.format}</span></span>
                 <a className="inline-flex min-h-[36px] items-center gap-[6px] text-[13.5px] font-medium text-brand-text underline-offset-4 hover:underline focus-visible:rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" download={item.file} href={item.href}>
-                  <Download aria-hidden className="size-[14px]" strokeWidth={1.75} />Download
+                  <Download aria-hidden className="size-[14px]" strokeWidth={1.5} />Download
                 </a>
               </li>)}
             </ul>

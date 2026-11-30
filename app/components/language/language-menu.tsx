@@ -41,7 +41,7 @@ export function LanguageMenu() {
         title={t("language.title")}
         type="button"
       >
-        <GlobeIcon aria-hidden="true" color="currentColor" size={20} strokeWidth={1.6} />
+        <GlobeIcon aria-hidden="true" color="currentColor" size={20} strokeWidth={1.5} />
       </button>
       <div aria-label={t("language.title")} className="oren-account-menu" id={id} onBeforeToggle={onBeforeToggle} onToggle={onToggle} popover="auto" ref={menu} role="menu">
         <div className="oren-account-menu-surface w-56 overflow-hidden rounded-2xl border border-border bg-panel p-1.5 text-foreground shadow-xl">

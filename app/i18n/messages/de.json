@@ -148,7 +148,12 @@
     "waitlist": "Warteliste",
     "vault": "Tresor",
     "yourAccount": "Dein Konto",
-    "openOren": "Oren öffnen"
+    "openOren": "Oren öffnen",
+    "sectionInvest": "Investieren",
+    "sectionEarn": "Verdienen",
+    "autonomousTitle": "Autonomes Trading",
+    "autonomousBody": "Du legst die Regeln fest. Der Agent handelt innerhalb dieser Regeln.",
+    "joinWaitlist": "Auf die Warteliste"
   },
   "account": {
     "signInUnavailable": "Anmeldung nicht verfügbar",
@@ -294,7 +299,9 @@
     "noPositionsTitle": "Noch keine Positionen",
     "activity": "Aktivität",
     "activitySubtitle": "Letzte Trades. Die Route erscheint, wenn Oren sie erfasst hat.",
-    "viewAll": "Alle ansehen"
+    "viewAll": "Alle ansehen",
+    "subtitle": "Deine Aktien und dein Guthaben an einem Ort",
+    "invested": "Investiert"
   },
   "common": {
     "somethingWrong": "Etwas ist schiefgelaufen",

@@ -38,12 +38,12 @@ export function RouteErrorPage({
             <div className="mt-9 flex flex-wrap gap-3">
               {reset ? (
                 <Button size="xl" onClick={reset} variant="primary">
-                  <RefreshCwIcon color="currentColor" size={17} strokeWidth={1.8} />
+                  <RefreshCwIcon color="currentColor" size={17} strokeWidth={1.5} />
                   Try again
                 </Button>
               ) : null}
               <Button size="xl" href="/app" variant="secondary">
-                <ChevronLeftIcon color="currentColor" size={17} strokeWidth={1.8} />
+                <ChevronLeftIcon color="currentColor" size={17} strokeWidth={1.5} />
                 Back to dashboard
               </Button>
             </div>

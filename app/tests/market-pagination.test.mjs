@@ -41,7 +41,6 @@ test('a missing-stock request opens the existing feedback flow with the selected
  const {MarketsOverview}=compile('../components/markets/markets-overview.tsx',{
   react,'@/store':{useMarketStore:select=>select(state)},'@/services':{},'./market-for-you':{MarketForYou:()=>null},'./market-stock-logo':{MarketStockLogo:()=>null},'./market-sparkline':{MarketSparkline:()=>null},
   '@/components/ui':{Button:'button',cn:()=>''},'next/link':{default:'a'},'next/dynamic':{default:()=> 'request-modal'},
-  '@hugeicons/react':{},'@hugeicons/core-free-icons':{},
  });
  const find=(node,predicate)=>{
   if(!node||typeof node!=='object')return;

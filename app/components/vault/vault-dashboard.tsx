@@ -212,7 +212,7 @@ export function VaultDashboard() {
             className={cn(isLoading && "animate-spin")}
             color="currentColor"
             size={16}
-            strokeWidth={1.8}
+            strokeWidth={1.5}
           />
           {t("vault.refresh")}
         </Button>
@@ -221,7 +221,7 @@ export function VaultDashboard() {
       {!programLive ? (
         <div className="rounded-xl border border-border bg-panel-subtle px-4 py-3 text-sm text-muted">
           <div className="flex gap-3">
-            <VaultIcon className="mt-0.5 shrink-0" color="currentColor" size={18} strokeWidth={1.8} />
+            <VaultIcon className="mt-0.5 shrink-0" color="currentColor" size={18} strokeWidth={1.5} />
             <div>
               <p className="font-medium">{t("vault.offlineTitle")}</p>
               <p className="mt-1 text-xs leading-5">
@@ -243,7 +243,7 @@ export function VaultDashboard() {
       {formError ? (
         <div role="alert" className="rounded-xl border border-error-border bg-error-surface p-4 text-sm text-error">
           <div className="flex gap-3">
-            <CircleAlertIcon className="mt-0.5 shrink-0" color="currentColor" size={16} strokeWidth={1.8} />
+            <CircleAlertIcon className="mt-0.5 shrink-0" color="currentColor" size={16} strokeWidth={1.5} />
             <p>{formError}</p>
           </div>
         </div>
@@ -347,7 +347,7 @@ export function VaultDashboard() {
                 </div>
 
                 <Button className="w-full" disabled={!financialExecutionEnabled} onClick={openLockReview} variant="primary">
-                  <VaultIcon color="currentColor" size={16} strokeWidth={1.8} />
+                  <VaultIcon color="currentColor" size={16} strokeWidth={1.5} />
                   {t("vault.reviewLock")}
                 </Button>
               </>

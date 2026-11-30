@@ -148,7 +148,12 @@
     "waitlist": "Лист очікування",
     "vault": "Сховище",
     "yourAccount": "Ваш акаунт",
-    "openOren": "Відкрити Oren"
+    "openOren": "Відкрити Oren",
+    "sectionInvest": "Інвестиції",
+    "sectionEarn": "Заробіток",
+    "autonomousTitle": "Автономна торгівля",
+    "autonomousBody": "Ви задаєте правила. Агент торгує в їхніх межах.",
+    "joinWaitlist": "Приєднатися до списку очікування"
   },
   "account": {
     "signInUnavailable": "Вхід недоступний",
@@ -294,7 +299,9 @@
     "noPositionsTitle": "Позицій поки немає",
     "activity": "Активність",
     "activitySubtitle": "Нещодавні угоди. Маршрут показано, якщо Oren його записав.",
-    "viewAll": "Переглянути все"
+    "viewAll": "Переглянути все",
+    "subtitle": "Ваші акції та готівка в одному місці",
+    "invested": "Інвестовано"
   },
   "common": {
     "somethingWrong": "Щось пішло не так",

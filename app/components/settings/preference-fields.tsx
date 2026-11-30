@@ -78,7 +78,7 @@ export function SectorChoices({ value, onChange, availableInterests = sectorIds 
                       className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 text-left text-sm hover:bg-panel-subtle focus-visible:outline-2 focus-visible:outline-offset-2 aria-pressed:bg-panel-subtle"
                       onClick={() => toggle(sector)}
                     >
-                      <Icon className="size-4 shrink-0 text-muted" strokeWidth={1.75} aria-hidden="true" />
+                      <Icon className="size-4 shrink-0 text-muted" strokeWidth={1.5} aria-hidden="true" />
                       <span className="min-w-0 flex-1 font-medium">{t(interestLabelKey(sector))}</span>
                       {selectedThemes > 0 && <span className="rounded-md bg-panel-subtle px-1.5 py-0.5 text-[10px] text-muted" aria-label={t("preferences.selectedCount", { count: selectedThemes })}>{selectedThemes}</span>}
                       <span aria-hidden="true" className={`flex size-4 shrink-0 items-center justify-center rounded border ${selected ? "border-foreground bg-foreground text-background" : "border-border-strong"}`}>

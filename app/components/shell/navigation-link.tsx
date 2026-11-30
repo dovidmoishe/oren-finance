@@ -12,7 +12,7 @@ import { AnimatedNavigationIcon, type NavigationIconName } from "./AnimatedIcons
 // loads the features; the same framer-motion copy backs `motion/react-m`.
 const MotionLink = m.create(Link);
 
-export function NavigationLink({ href, label, icon, active, compact, onNavigate, badge }: {
+export function NavigationLink({ href, label, icon, active, compact, onNavigate, badge, highlightId }: {
   href: string;
   label: string;
   icon: NavigationIconName;
@@ -21,6 +21,8 @@ export function NavigationLink({ href, label, icon, active, compact, onNavigate,
   onNavigate: () => void;
   /** A short tag after the label, like "Soon". Hidden when the sidebar is collapsed. */
   badge?: string;
+  /** Links sharing this id slide one highlight between them instead of swapping it. */
+  highlightId?: string;
 }) {
   const reducedMotion = useReducedMotion();
   return (
@@ -28,9 +30,9 @@ export function NavigationLink({ href, label, icon, active, compact, onNavigate,
       animate="rest"
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm font-normal outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus lg:min-h-9 pointer-coarse:min-h-11",
-        active ? "bg-nav-active text-foreground [&_svg]:text-brand" : "text-muted hover:bg-panel/70 hover:text-foreground",
-        compact && "justify-center px-0",
+        "relative isolate flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-normal outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus lg:min-h-10 pointer-coarse:min-h-11",
+        active ? cn("text-foreground [&_svg]:text-brand", !highlightId && "bg-nav-pill shadow-ring") : "text-muted hover:bg-nav-pill/60 hover:text-foreground",
+        compact && "mx-auto size-11 min-h-0 justify-center px-0 lg:min-h-0",
       )}
       href={href}
       initial="rest"
@@ -39,6 +41,14 @@ export function NavigationLink({ href, label, icon, active, compact, onNavigate,
       whileFocus={reducedMotion ? undefined : "hover"}
       whileHover={reducedMotion ? undefined : "hover"}
     >
+      {active && highlightId ? (
+        <m.span
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 rounded-xl bg-nav-pill shadow-ring"
+          layoutId={highlightId}
+          transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 42, mass: 0.8 }}
+        />
+      ) : null}
       <AnimatedNavigationIcon name={icon} />
       <span className={cn(compact && "sr-only", active && "font-medium")}>{label}{badge && compact ? `, ${badge}` : null}</span>
       {badge && !compact ? <span className="ms-auto rounded-full bg-brand-soft px-1.5 py-px text-[10.5px] font-medium text-brand-text">{badge}</span> : null}

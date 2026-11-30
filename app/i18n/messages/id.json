@@ -148,7 +148,12 @@
     "waitlist": "Daftar tunggu",
     "vault": "Brankas",
     "yourAccount": "Akun Anda",
-    "openOren": "Buka Oren"
+    "openOren": "Buka Oren",
+    "sectionInvest": "Investasi",
+    "sectionEarn": "Hasilkan",
+    "autonomousTitle": "Trading otomatis",
+    "autonomousBody": "Anda menetapkan aturannya. Agen berdagang sesuai aturan itu.",
+    "joinWaitlist": "Gabung daftar tunggu"
   },
   "account": {
     "signInUnavailable": "Masuk tidak tersedia",
@@ -294,7 +299,9 @@
     "noPositionsTitle": "Belum ada posisi",
     "activity": "Aktivitas",
     "activitySubtitle": "Transaksi terbaru. Rute ditampilkan jika Oren mencatatnya.",
-    "viewAll": "Lihat semua"
+    "viewAll": "Lihat semua",
+    "subtitle": "Saham dan kas Anda di satu tempat",
+    "invested": "Diinvestasikan"
   },
   "common": {
     "somethingWrong": "Terjadi kesalahan",

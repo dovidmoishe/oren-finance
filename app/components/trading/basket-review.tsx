@@ -110,7 +110,7 @@ export function BasketReview({ basket, progress }: BasketReviewProps) {
                   <div className="text-right">
                     <p className="font-mono text-sm font-semibold">{formatCurrency(allocation.amountUsd, locale)}</p>
                     <div className={cn("mt-2 inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[11px] font-semibold", statusTone[status])}>
-                      <Icon className={status === "quoting" || status === "submitted" ? "animate-spin" : undefined} color="currentColor" size={12} strokeWidth={1.8} />
+                      <Icon className={status === "quoting" || status === "submitted" ? "animate-spin" : undefined} color="currentColor" size={12} strokeWidth={1.5} />
                       {t(statusCopy[status])}
                     </div>
                   </div>

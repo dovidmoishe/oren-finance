@@ -148,7 +148,12 @@
     "waitlist": "Liste d'attente",
     "vault": "Coffre",
     "yourAccount": "Votre compte",
-    "openOren": "Ouvrir Oren"
+    "openOren": "Ouvrir Oren",
+    "sectionInvest": "Investir",
+    "sectionEarn": "Gagner",
+    "autonomousTitle": "Trading autonome",
+    "autonomousBody": "Vous fixez les règles. L’agent négocie dans ce cadre.",
+    "joinWaitlist": "Rejoindre la liste d’attente"
   },
   "account": {
     "signInUnavailable": "Connexion indisponible",
@@ -294,7 +299,9 @@
     "noPositionsTitle": "Aucune position pour l’instant",
     "activity": "Activité",
     "activitySubtitle": "Transactions récentes. La route s’affiche lorsqu’Oren l’a enregistrée.",
-    "viewAll": "Tout voir"
+    "viewAll": "Tout voir",
+    "subtitle": "Vos actions et vos liquidités au même endroit",
+    "invested": "Investi"
   },
   "common": {
     "somethingWrong": "Un problème est survenu",

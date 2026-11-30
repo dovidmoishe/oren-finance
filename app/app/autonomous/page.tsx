@@ -66,7 +66,7 @@ function LimitsVisual() {
 
 function ControlVisual() {
   return <div className="flex w-full max-w-[240px] items-center justify-between rounded-[16px] bg-white px-[14px] py-[12px] shadow-[0_0_0_1px_rgb(40_30_60/.08),0_16px_34px_-22px_rgb(70_50_90/.5)]">
-    <span className="flex items-center gap-[8px] text-[13px] text-[#2b2722]"><PauseCircle aria-hidden className="text-brand-text" size={17} strokeWidth={1.8} />Agent running</span>
+    <span className="flex items-center gap-[8px] text-[13px] text-[#2b2722]"><PauseCircle aria-hidden className="text-brand-text" size={17} strokeWidth={1.5} />Agent running</span>
     <span aria-hidden className="relative h-[20px] w-[34px] rounded-full bg-brand"><span className="absolute left-[16px] top-[2px] size-[16px] rounded-full bg-white shadow-[0_1px_3px_rgb(40_30_60/.3)]" /></span>
   </div>;
 }
@@ -126,7 +126,7 @@ export default async function AutonomousPage({ searchParams }: { searchParams: P
         </ol>
 
         <div className="mt-[16px] flex flex-wrap items-center justify-between gap-[16px] rounded-[24px] bg-[#fdfcfa] px-[26px] py-[20px] shadow-[0_0_0_1px_rgb(40_30_60/.07)]">
-          <p className="flex items-center gap-[10px] text-[14.5px] text-[#2b2722]"><ShieldCheck aria-hidden className="shrink-0 text-brand-text" size={18} strokeWidth={1.8} />Want an agent today? It can already trade what you ask, within your limits.</p>
+          <p className="flex items-center gap-[10px] text-[14.5px] text-[#2b2722]"><ShieldCheck aria-hidden className="shrink-0 text-brand-text" size={18} strokeWidth={1.5} />Want an agent today? It can already trade what you ask, within your limits.</p>
           <Link className="inline-flex min-h-[40px] items-center gap-[6px] text-[13.5px] font-medium text-brand-text underline-offset-4 hover:underline" href="/agents">Connect an agent <LaunchArrow /></Link>
         </div>
       </section>

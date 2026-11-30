@@ -269,10 +269,10 @@ export function TradingCalendar() {
               {t("calendar.today")}
             </Button>
             <Button aria-keyshortcuts="[" aria-label={t("calendar.previousMonth")} shape="pill" onClick={() => changeMonth(-1)} size="icon" title={`${t("calendar.previousMonth")} ([)`} variant="ghost">
-              <ChevronLeftIcon color="currentColor" size={18} strokeWidth={1.8} />
+              <ChevronLeftIcon color="currentColor" size={18} strokeWidth={1.5} />
             </Button>
             <Button aria-keyshortcuts="]" aria-label={t("calendar.nextMonth")} shape="pill" onClick={() => changeMonth(1)} size="icon" title={`${t("calendar.nextMonth")} (])`} variant="ghost">
-              <ChevronRightIcon color="currentColor" size={18} strokeWidth={1.8} />
+              <ChevronRightIcon color="currentColor" size={18} strokeWidth={1.5} />
             </Button>
           </div>
         </div>

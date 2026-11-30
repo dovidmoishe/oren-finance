@@ -148,7 +148,12 @@
     "waitlist": "Danh sách chờ",
     "vault": "Kho khóa",
     "yourAccount": "Tài khoản của bạn",
-    "openOren": "Mở Oren"
+    "openOren": "Mở Oren",
+    "sectionInvest": "Đầu tư",
+    "sectionEarn": "Kiếm thêm",
+    "autonomousTitle": "Giao dịch tự động",
+    "autonomousBody": "Bạn đặt quy tắc. Tác tử giao dịch trong phạm vi đó.",
+    "joinWaitlist": "Tham gia danh sách chờ"
   },
   "account": {
     "signInUnavailable": "Không thể đăng nhập",
@@ -294,7 +299,9 @@
     "noPositionsTitle": "Chưa có vị thế",
     "activity": "Hoạt động",
     "activitySubtitle": "Giao dịch gần đây. Lộ trình hiển thị khi Oren đã ghi nhận.",
-    "viewAll": "Xem tất cả"
+    "viewAll": "Xem tất cả",
+    "subtitle": "Cổ phiếu và tiền mặt của bạn ở một nơi",
+    "invested": "Đã đầu tư"
   },
   "common": {
     "somethingWrong": "Đã xảy ra lỗi",

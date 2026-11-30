@@ -115,7 +115,7 @@ function CopyPortfolioDrawer({ slug }: { slug: string }) {
   return (
     <>
       <Button onClick={() => setOpen(true)} variant="primary">
-        <ArrowLeftRightIcon color="currentColor" size={16} strokeWidth={1.8} />
+        <ArrowLeftRightIcon color="currentColor" size={16} strokeWidth={1.5} />
         {t("trader.copyPortfolio")}
       </Button>
       <Modal onClose={close} open={open} side="right" title={t("trader.copyPortfolio")}>
@@ -164,7 +164,7 @@ function CopyPortfolioDrawer({ slug }: { slug: string }) {
                 variant="secondary"
               >
                 {executionLoading ? (
-                  <LoaderCircleIcon className="animate-spin" color="currentColor" size={15} strokeWidth={1.8} />
+                  <LoaderCircleIcon className="animate-spin" color="currentColor" size={15} strokeWidth={1.5} />
                 ) : null}
                 {t("trader.prepareQuotes")}
               </Button>
@@ -225,7 +225,7 @@ export function TraderProfile({ slug }: { slug: string }) {
   return (
     <div className="mx-auto max-w-[1540px] space-y-6 pb-20">
       <Link className="inline-flex items-center gap-2 text-sm text-muted hover:text-foreground" href="/app/leaderboard">
-        <ChevronLeftIcon color="currentColor" size={16} strokeWidth={1.8} />
+        <ChevronLeftIcon color="currentColor" size={16} strokeWidth={1.5} />
         {t("trader.back")}
       </Link>
 

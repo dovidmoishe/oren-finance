@@ -92,7 +92,7 @@ export function LimitOrderReviewModal({
           {confirmation ? (
             <div className="rounded-[18px] border border-success-border bg-success-surface p-4 text-sm text-success">
               <div className="flex items-start gap-3">
-                <CircleCheckIcon className="mt-0.5 shrink-0" color="currentColor" size={16} strokeWidth={1.8} />
+                <CircleCheckIcon className="mt-0.5 shrink-0" color="currentColor" size={16} strokeWidth={1.5} />
                 <div>
                   <p className="font-semibold">{t("review.limitOpened")}</p>
                   {route ? <p className="mt-1 text-xs font-medium">{t("review.routedThrough", { route })}</p> : null}
@@ -111,24 +111,24 @@ export function LimitOrderReviewModal({
           <Button className="w-full" size="xl" disabled={!financialExecutionEnabled || signDisabled} onClick={() => review.approval && void onSign(review.approval.id)} variant="primary">
             {isBusy ? (
               <>
-                <ClockIcon className="animate-spin" color="currentColor" size={16} strokeWidth={1.8} />
+                <ClockIcon className="animate-spin" color="currentColor" size={16} strokeWidth={1.5} />
                 {status === "preparing" ? t("review.preparingShort") : status === "signing" ? t("review.approvingOrder") : t("review.confirming")}
               </>
             ) : confirmed ? (
               <>
-                <CircleCheckIcon color="currentColor" size={16} strokeWidth={1.8} />
+                <CircleCheckIcon color="currentColor" size={16} strokeWidth={1.5} />
                 {t("review.orderOpened")}
               </>
             ) : (
               <>
-                <WalletCardsIcon color="currentColor" size={16} strokeWidth={1.8} />
+                <WalletCardsIcon color="currentColor" size={16} strokeWidth={1.5} />
                 {review.loading ? t("review.preparingOrder") : status === 'submitted' ? t("review.submittedConfirming") : t("review.confirmLimit")}
               </>
             )}
           </Button>
 
           <p className="text-center text-[11px] leading-4 text-muted">
-            <CircleAlertIcon className="mr-1 inline" color="currentColor" size={12} strokeWidth={1.8} />
+            <CircleAlertIcon className="mr-1 inline" color="currentColor" size={12} strokeWidth={1.5} />
             {t("review.triggerNote")}
           </p>
         </div>

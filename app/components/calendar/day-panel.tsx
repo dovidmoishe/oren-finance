@@ -301,7 +301,7 @@ export function DayPanel({
           onClick={onAsk}
           type="button"
         >
-          <SparklesIcon aria-hidden color="currentColor" size={14} strokeWidth={1.8} />
+          <SparklesIcon aria-hidden color="currentColor" size={14} strokeWidth={1.5} />
           {t("calendar.day.ask")}
         </button>
       ) : null}

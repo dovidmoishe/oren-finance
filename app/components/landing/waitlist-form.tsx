@@ -58,7 +58,7 @@ export function WaitlistForm({ source, confirmToken, className }: { source: Wait
       } catch {
         setState({ kind: "invalid" });
       }
-    }}>{state.kind === "confirming" ? "Confirming…" : <>Confirm my spot<ArrowRight aria-hidden size={15} strokeWidth={1.8} /></>}</Button>
+    }}>{state.kind === "confirming" ? "Confirming…" : <>Confirm my spot<ArrowRight aria-hidden size={15} strokeWidth={1.5} /></>}</Button>
   </Notice>;
 
   if (state.kind === "sent") return <Notice className={className} icon={<MailCheck size={17} strokeWidth={2} />} title="Check your inbox.">
@@ -83,7 +83,7 @@ export function WaitlistForm({ source, confirmToken, className }: { source: Wait
       <label className="sr-only" htmlFor={`${id}-email`}>Email address</label>
       <input autoComplete="email" className="min-w-0 flex-1 bg-transparent text-[15px] text-valley-ink outline-none placeholder:text-[#a49c8f]" id={`${id}-email`} inputMode="email" maxLength={254} name="email" onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" required type="email" value={email} />
       <Button className="shrink-0" disabled={state.kind === "sending"} shape="pill" size="xl" type="submit" variant="primary">
-        {state.kind === "sending" ? "Joining…" : "Join the waitlist"}{state.kind === "sending" ? null : <ArrowRight aria-hidden size={15} strokeWidth={1.8} />}
+        {state.kind === "sending" ? "Joining…" : "Join the waitlist"}{state.kind === "sending" ? null : <ArrowRight aria-hidden size={15} strokeWidth={1.5} />}
       </Button>
     </div>
     {/* Left empty by people; bots that fill every field are dropped by the server. The name and

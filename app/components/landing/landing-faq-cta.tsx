@@ -31,7 +31,7 @@ export function LandingFaqCta() {
           </span>
           <span aria-hidden className="mt-[12px] flex items-center gap-[10px] rounded-full py-[5px] pl-[14px] pr-[5px] text-[13px] text-paper-400 shadow-ring transition-shadow duration-300 group-hover/ask:shadow-[0_0_0_1px_var(--brand-line),0_0_0_4px_var(--brand-soft)]">
             <span className="flex-1">Ask Oren</span>
-            <span className="grid size-[30px] place-items-center rounded-full bg-valley-ink text-white transition-transform duration-300 group-hover/ask:-translate-y-px"><ArrowUpRight size={15} strokeWidth={1.8} /></span>
+            <span className="grid size-[30px] place-items-center rounded-full bg-valley-ink text-white transition-transform duration-300 group-hover/ask:-translate-y-px"><ArrowUpRight size={15} strokeWidth={1.5} /></span>
           </span>
         </Link>
       </div>
@@ -46,7 +46,7 @@ export function LandingFaqCta() {
               <button type="button" id={questionId} className="group/question flex w-full cursor-pointer items-center gap-[18px] rounded-[20px] px-[22px] py-[20px] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus) at-most-700:gap-[13px] at-most-700:px-[16px] at-most-700:py-[17px]" aria-expanded={expanded} aria-controls={answerId} onClick={() => setOpen((current) => (current === index ? null : index))}>
                 <span aria-hidden className="w-[20px] shrink-0 font-mono text-[11px] text-paper-400 transition-colors group-aria-expanded/question:text-brand-text">{String(index + 1).padStart(2, "0")}</span>
                 <span className="flex-1 text-[16px] font-normal leading-[1.45] tracking-[-.02em] text-paper-800 transition-colors group-hover/question:text-valley-ink group-aria-expanded/question:text-valley-ink at-most-700:text-[15px]">{item.question}</span>
-                <span aria-hidden className="faq-plus grid size-[28px] shrink-0 place-items-center rounded-full text-valley-muted transition-[transform,background-color,color] duration-300 group-aria-expanded/question:rotate-45 group-aria-expanded/question:bg-valley-ink group-aria-expanded/question:text-white motion-reduce:transition-none"><Plus size={15} strokeWidth={1.8} /></span>
+                <span aria-hidden className="faq-plus grid size-[28px] shrink-0 place-items-center rounded-full text-valley-muted transition-[transform,background-color,color] duration-300 group-aria-expanded/question:rotate-45 group-aria-expanded/question:bg-valley-ink group-aria-expanded/question:text-white motion-reduce:transition-none"><Plus size={15} strokeWidth={1.5} /></span>
               </button>
             </h3>
             <div id={answerId} className="accordion-panel" role="region" aria-labelledby={questionId} aria-hidden={!expanded} inert={!expanded}>
@@ -74,7 +74,7 @@ export function LandingFaqCta() {
           <p className="mt-[22px] max-w-[330px] text-pretty text-[15px] leading-[1.65] text-paper-700 at-most-700:mt-[16px] at-most-700:max-w-[280px] at-most-700:text-[14px]">Open Oren to research a stock, or connect the agent you already use.</p>
           <div className="mt-[28px] flex flex-wrap items-center gap-[22px] at-most-700:mt-[22px] at-most-700:gap-[16px]">
             <ButtonLink href="/app" id="closing-launch-cta" variant="primary" size="xl">Launch Oren <ArrowRight aria-hidden size={16} strokeWidth={1.5} /></ButtonLink>
-            <Link href="/agents" className="inline-flex min-h-[44px] items-center gap-[7px] text-[13px] font-medium text-paper-800 underline-offset-4 hover:underline focus-visible:rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--focus)">Connect an agent <ArrowUpRight aria-hidden size={15} strokeWidth={1.6} /></Link>
+            <Link href="/agents" className="inline-flex min-h-[44px] items-center gap-[7px] text-[13px] font-medium text-paper-800 underline-offset-4 hover:underline focus-visible:rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--focus)">Connect an agent <ArrowUpRight aria-hidden size={15} strokeWidth={1.5} /></Link>
           </div>
         </div>
       </div>

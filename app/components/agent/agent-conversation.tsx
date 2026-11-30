@@ -31,7 +31,7 @@ import { useI18n, useT } from "@/i18n/i18n";
 import { OrenLogo } from "@/components/brand/oren-logo";
 
 function Icon({ icon, size = 18, className }: { icon: LucideIcon; size?: number; className?: string }) {
-  return <InterfaceIcon className={className} color="currentColor" icon={icon} size={size} strokeWidth={1.8} />;
+  return <InterfaceIcon className={className} color="currentColor" icon={icon} size={size} strokeWidth={1.5} />;
 }
 
 export function AgentMessage({

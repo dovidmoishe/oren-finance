@@ -214,7 +214,7 @@ export function Leaderboard() {
               <h2 className="font-display text-xl font-semibold">{t("leaderboard.topWallets")}</h2>
               <p className="mt-1 text-sm text-muted">{t("leaderboard.rankedBy", { timeframe })}</p>
             </div>
-            <MedalIcon className="text-muted" color="currentColor" size={22} strokeWidth={1.8} />
+            <MedalIcon className="text-muted" color="currentColor" size={22} strokeWidth={1.5} />
           </CardHeader>
 
           <div className="hidden overflow-x-auto md:block">
@@ -254,7 +254,7 @@ export function Leaderboard() {
             <CardContent>
               <div className="flex items-center gap-3">
                 <div className="grid h-11 w-11 place-items-center rounded-full bg-primary text-primary-foreground">
-                  <UsersIcon color="currentColor" size={20} strokeWidth={1.8} />
+                  <UsersIcon color="currentColor" size={20} strokeWidth={1.5} />
                 </div>
                 <div>
                   <p className="font-display text-lg font-semibold">{t("leaderboard.copyTitle")}</p>
@@ -305,7 +305,7 @@ function LeaderboardMobileRow({ row }: { row: LeaderboardRow }) {
             <p className="font-mono text-xs text-muted">{row.walletPreview}</p>
           </div>
         </div>
-        <ArrowUpRightIcon color="currentColor" size={17} strokeWidth={1.8} />
+        <ArrowUpRightIcon color="currentColor" size={17} strokeWidth={1.5} />
       </div>
       <div className="mt-4 grid grid-cols-2 gap-3 text-xs">
         <Metric label={t("leaderboard.pnl")} value={`${formatPercent(row.pnlPct, locale)} · ${formatCurrency(row.pnlUsd, locale)}`} />

@@ -74,7 +74,7 @@ export function TradeGrantEditor({ sellAvailable, maxDurationHours, untilRevoked
           </label>}
         </div>
         <div className="trade-grant-summary">
-          <ShieldIcon size={20} strokeWidth={1.6} aria-hidden="true" />
+          <ShieldIcon size={20} strokeWidth={1.5} aria-hidden="true" />
           <div><strong>{t("grant.summaryTitle")}</strong><p>{t("grant.summaryBody")}</p></div>
         </div>
         <p className="trade-grant-caption">{t("grant.noSigners")}</p>
