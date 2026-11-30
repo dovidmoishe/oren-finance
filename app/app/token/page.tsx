@@ -48,7 +48,7 @@ export default function TokenPage() {
       <section className="token-hero" aria-labelledby="token-heading">
         <div className="token-hero-copy">
           <h1 id="token-heading">A product that grows.<br /><span>A token with a role.</span></h1>
-          <p>$OREN is Oren’s token on Solana. We are building membership access and holder benefits around the product.</p>
+          <p>$OREN is the Solana token for Oren Finance, the trading platform for tokenized stocks. We are building membership access and holder benefits around the product. <a className="underline underline-offset-4" href="https://www.coingecko.com/en/coins/oren">View $OREN on CoinGecko</a>.</p>
           <TokenAddress />
         </div>
         <div className="token-hero-art" aria-hidden="true"><div className={landingHeroClasses.aura} /><div className={landingHeroClasses.ground} /><div className="token-coin"><div className="token-mascot"><OrenLogo size={150} /></div></div><span className="token-token-label">$OREN <span>ON SOLANA</span></span></div>
