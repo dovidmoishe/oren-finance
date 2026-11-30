@@ -9,3 +9,11 @@ coverage
 test
 **/*.spec.ts
 README.md
+# Not read by the build; keeps edits here from invalidating COPY . ./
+Dockerfile
+.dockerignore
+.gitignore
+.prettierrc
+eslint.config.mjs
+jest.*.cjs
+scripts

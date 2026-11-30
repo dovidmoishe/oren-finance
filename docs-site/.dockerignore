@@ -6,3 +6,7 @@ node_modules
 .env*
 README.md
 scripts
+Dockerfile
+.dockerignore
+AGENTS.md
+compose.yml
