@@ -86,6 +86,16 @@ services:
       timeout: 5s
       retries: 8
 
+  rewards-worker:
+    profiles: [rewards]
+    image: ${OREN_API_IMAGE:-ghcr.io/${GHCR_OWNER:?set GHCR_OWNER in .release.env}/oren-api:${IMAGE_TAG:?set IMAGE_TAG in .release.env}}
+    command: [node, dist/src/rewards/main, worker]
+    env_file: .env.rewards
+    environment:
+      DEPLOYMENT_ENV: production
+    networks: [oren]
+    restart: unless-stopped
+
   notification-worker:
     profiles: [notifications]
     image: ${OREN_API_IMAGE:-ghcr.io/${GHCR_OWNER:?set GHCR_OWNER in .release.env}/oren-api:${IMAGE_TAG:?set IMAGE_TAG in .release.env}}

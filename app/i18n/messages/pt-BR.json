@@ -1571,5 +1571,20 @@
     "back": "Voltar ao painel",
     "note": "O Oren propõe. Sua carteira aprova. Um erro de página não nos diz se uma transação foi enviada.",
     "imageAlt": "Um caminho ao nascer do sol faz uma pausa tranquila antes de seguir rumo às montanhas"
+  },
+  "weekly": {
+    "paused": "Pagamento pausado · bônus reservado",
+    "title": "Bônus semanal em ações",
+    "progress": "Volume de {volume} · {trades} operações",
+    "rules": "As 10 contas elegíveis com maior volume ganham US$ 5 cada. Negocie pelo menos US$ 50 em duas operações até {date}.",
+    "award": "US$ 5 em {stock}",
+    "deadline": "Resgate até {date}",
+    "claim": "Resgatar bônus",
+    "claiming": "Resgatando…",
+    "paid": "Pago · {amount} {stock}",
+    "expired": "Prazo encerrado",
+    "pending": "Pagamento pendente",
+    "receipt": "Ver comprovante",
+    "error": "Não foi possível atualizar seu bônus."
   }
 }

@@ -1571,5 +1571,20 @@
     "back": "Back to dashboard",
     "note": "Oren proposes. Your wallet approves. A page error does not tell us whether a transaction was submitted.",
     "imageAlt": "A sunrise path pausing at a quiet break before continuing toward the mountains"
+  },
+  "weekly": {
+    "paused": "Payout paused · your bonus is reserved",
+    "title": "Weekly stock bonus",
+    "progress": "{volume} traded · {trades} trades",
+    "rules": "The top 10 eligible accounts by volume earn $5 each. Trade at least $50 across two trades by {date}.",
+    "award": "$5 in {stock}",
+    "deadline": "Claim by {date}",
+    "claim": "Claim bonus",
+    "claiming": "Claiming…",
+    "paid": "Paid · {amount} {stock}",
+    "expired": "Claim expired",
+    "pending": "Payout pending",
+    "receipt": "View receipt",
+    "error": "Couldn’t refresh your reward."
   }
 }
