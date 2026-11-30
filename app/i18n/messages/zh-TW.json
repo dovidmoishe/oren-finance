@@ -148,7 +148,12 @@
     "waitlist": "候補名單",
     "vault": "金庫",
     "yourAccount": "你的帳戶",
-    "openOren": "開啟 Oren"
+    "openOren": "開啟 Oren",
+    "sectionInvest": "投資",
+    "sectionEarn": "賺取",
+    "autonomousTitle": "自主交易",
+    "autonomousBody": "規則由你制定，代理在規則內交易。",
+    "joinWaitlist": "加入候補名單"
   },
   "account": {
     "signInUnavailable": "暫時無法登入",
@@ -294,7 +299,9 @@
     "noPositionsTitle": "目前沒有持倉",
     "activity": "活動",
     "activitySubtitle": "近期交易。Oren 記錄了路由時會顯示路由。",
-    "viewAll": "查看全部"
+    "viewAll": "查看全部",
+    "subtitle": "你的股票和現金盡在一處",
+    "invested": "已投資"
   },
   "common": {
     "somethingWrong": "發生問題",

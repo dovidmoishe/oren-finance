@@ -36,7 +36,7 @@ export function Toast({
   return (
     <div className={cn("rounded-lg border p-4 text-sm shadow-sm", tones[tone])}>
       <div className="flex gap-3">
-        <InterfaceIcon className="mt-0.5 shrink-0" color="currentColor" icon={icons[tone]} size={16} strokeWidth={1.8} />
+        <InterfaceIcon className="mt-0.5 shrink-0" color="currentColor" icon={icons[tone]} size={16} strokeWidth={1.5} />
         <div>
           <p className="font-medium">{title}</p>
           {description ? <p className="mt-1 opacity-75">{description}</p> : null}

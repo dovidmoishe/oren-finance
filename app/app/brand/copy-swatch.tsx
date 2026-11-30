@@ -34,7 +34,7 @@ export function CopySwatch({ swatch, compact = false, className }: { swatch: Swa
     type="button"
   >
     <span className={cn("relative flex w-full items-start justify-end p-[10px]", compact ? "h-[64px]" : "h-[112px] at-most-640:h-[88px]", swatch.fill, swatch.dark ? "text-white/85" : "text-paper-900/60")}>
-      <Icon aria-hidden className={cn("size-[14px] transition-opacity", copied ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100")} strokeWidth={1.75} />
+      <Icon aria-hidden className={cn("size-[14px] transition-opacity", copied ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100")} strokeWidth={1.5} />
     </span>
     <span className={cn("grid gap-[2px]", compact ? "px-[10px] py-[8px]" : "px-[14px] py-[12px]")}>
       <span className={cn("font-medium text-valley-ink", compact ? "text-[12px]" : "text-[14px]")}>{swatch.name}</span>

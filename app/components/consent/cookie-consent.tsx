@@ -44,7 +44,7 @@ export function CookieConsent({ placement = "page" }: { placement?: "page" | "ap
     >
       <div className="flex items-start gap-3">
         <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-lavender/45 text-foreground">
-          <CookieIcon size={16} strokeWidth={1.7} />
+          <CookieIcon size={16} strokeWidth={1.5} />
         </span>
         <div className="min-w-0">
           <h2 className="text-sm font-semibold tracking-[-0.01em]">{t("cookies.title")}</h2>

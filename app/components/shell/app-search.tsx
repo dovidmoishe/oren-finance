@@ -65,7 +65,7 @@ export function AppSearch({ dialog }: { dialog: RefObject<HTMLDialogElement | nu
       ref={dialog}
     >
       <div className="flex items-center gap-2.5 p-3 sm:px-4">
-        <SearchIcon aria-hidden="true" className="shrink-0 text-muted" size={19} strokeWidth={1.7} />
+        <SearchIcon aria-hidden="true" className="shrink-0 text-muted" size={19} strokeWidth={1.5} />
         <input
           aria-label={t("markets.searchLabel")}
           className="h-10 min-w-0 flex-1 rounded-md px-1 text-base outline-hidden placeholder:text-muted"
@@ -76,7 +76,7 @@ export function AppSearch({ dialog }: { dialog: RefObject<HTMLDialogElement | nu
           value={query}
         />
         <button aria-label={t("common.close")} className="grid size-9 shrink-0 place-items-center rounded-full text-muted hover:bg-panel-subtle focus-visible:outline-2 focus-visible:outline-focus" onClick={() => dialog.current?.close()} type="button">
-          <XIcon aria-hidden="true" size={17} strokeWidth={1.7} />
+          <XIcon aria-hidden="true" size={17} strokeWidth={1.5} />
         </button>
       </div>
       {term && (

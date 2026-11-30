@@ -107,14 +107,14 @@ export function StockDetail({ assetId, initialTitle }: { assetId: string; initia
         <StockRidge values={lineData.map((point) => point.value)} />
         <div className="flex min-w-0 items-center gap-3">
           <Link className="inline-flex shrink-0 items-center gap-1.5 text-xs text-muted hover:text-foreground" href="/app/markets">
-            <ChevronLeftIcon color="currentColor" size={14} strokeWidth={1.8} />
+            <ChevronLeftIcon color="currentColor" size={14} strokeWidth={1.5} />
             {t("stock.back")}
           </Link>
           <span aria-hidden className="text-border-strong">/</span>
           <h1 className="truncate font-display text-base font-semibold">{stock.name} <span className="ml-1 font-mono text-xs font-normal text-muted">${stock.ticker}</span></h1>
         </div>
         <Button aria-label={t("stock.refresh")} className="h-8 w-8" disabled={isLoading} onClick={() => void loadStock(assetId, rangeMap[range], interval)} size="icon" variant="ghost">
-          <RefreshCwIcon className={cn(isLoading && "animate-spin")} color="currentColor" size={15} strokeWidth={1.8} />
+          <RefreshCwIcon className={cn(isLoading && "animate-spin")} color="currentColor" size={15} strokeWidth={1.5} />
         </Button>
       </div>
 

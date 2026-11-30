@@ -148,7 +148,12 @@
     "waitlist": "Waitlist",
     "vault": "Vault",
     "yourAccount": "Your account",
-    "openOren": "Open Oren"
+    "openOren": "Open Oren",
+    "sectionInvest": "Invest",
+    "sectionEarn": "Earn",
+    "autonomousTitle": "Autonomous trading",
+    "autonomousBody": "You set the rules. The agent trades within them.",
+    "joinWaitlist": "Join the waitlist"
   },
   "account": {
     "signInUnavailable": "Sign-in unavailable",
@@ -294,7 +299,9 @@
     "noPositionsTitle": "No positions yet",
     "activity": "Activity",
     "activitySubtitle": "Recent trades. The route appears when Oren recorded it.",
-    "viewAll": "View all"
+    "viewAll": "View all",
+    "subtitle": "Your stocks and cash in one place",
+    "invested": "Invested"
   },
   "common": {
     "somethingWrong": "Something went wrong",

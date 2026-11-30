@@ -148,7 +148,12 @@
     "waitlist": "Lista de espera",
     "vault": "Cofre",
     "yourAccount": "Sua conta",
-    "openOren": "Abrir Oren"
+    "openOren": "Abrir Oren",
+    "sectionInvest": "Investir",
+    "sectionEarn": "Ganhar",
+    "autonomousTitle": "Negociação autônoma",
+    "autonomousBody": "Você define as regras. O agente opera dentro delas.",
+    "joinWaitlist": "Entrar na lista de espera"
   },
   "account": {
     "signInUnavailable": "Login indisponível",
@@ -294,7 +299,9 @@
     "noPositionsTitle": "Nenhuma posição ainda",
     "activity": "Atividade",
     "activitySubtitle": "Negociações recentes. A rota aparece quando a Oren a registrou.",
-    "viewAll": "Ver tudo"
+    "viewAll": "Ver tudo",
+    "subtitle": "Suas ações e seu saldo em um só lugar",
+    "invested": "Investido"
   },
   "common": {
     "somethingWrong": "Algo deu errado",

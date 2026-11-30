@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import type { MarketChartRange } from "@/components/charts/market-chart";
-import { Button, ErrorState } from "@/components/ui";
+import { Button, ErrorState, cn } from "@/components/ui";
 import { ValleyPanel } from "@/components/brand/valley-panel";
 import { usePortfolioRefresh } from "@/hooks/use-portfolio-refresh";
 import { useOrenAuth } from "@/components/auth/auth-context";
@@ -13,7 +13,7 @@ import { usePortfolioStore } from "@/store/portfolio-store";
 import { useWalletStore } from "@/store/wallet-store";
 import type { PortfolioRange } from "@/types";
 import { PortfolioSkeleton } from "./portfolio-skeleton";
-import { PortfolioAllocation, PortfolioSummaryCard } from "./portfolio-summary-card";
+import { PortfolioAllocation, PortfolioStatTiles, dashboardCard, rise } from "./portfolio-summary-card";
 import { PortfolioTables } from "./portfolio-tables";
 
 const MarketChart = dynamic(() => import("@/components/charts/market-chart").then((mod) => mod.MarketChart));
@@ -78,7 +78,7 @@ export function PortfolioDashboard() {
     }
     return (
       <ValleyPanel
-        className="mx-auto max-w-[75rem]"
+        className="mx-auto max-w-[90rem]"
         mascot={auth.authenticated && !auth.error ? "processing" : "idle"}
         action={
           restoreBlocked(auth) ? <RestoreActions signInLabel={t("portfolio.signIn")} />
@@ -98,32 +98,38 @@ export function PortfolioDashboard() {
   }
 
   return (
-    <div className="mx-auto max-w-[75rem] space-y-5 @lg:space-y-7">
+    <div className="mx-auto max-w-[90rem] space-y-3 @lg:space-y-4">
       {error ? <ErrorState description={error} onRetry={() => void refresh()} /> : null}
       {historyError && history.length > 0 ? <p className="text-sm text-muted" role="status">{t("common.chartUnavailable")}: {historyError}</p> : null}
-      <PortfolioSummaryCard
+      <PortfolioStatTiles
         hidden={hidden}
         onDeposit={auth.openDeposit}
         onToggleHidden={() => setHidden(!hidden)}
         portfolio={current}
       />
+      <div className="grid gap-3 @lg:gap-4 @5xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <section aria-label={t("portfolio.valueHistory")} className={cn(dashboardCard, "min-w-0 overflow-hidden p-3 @lg:p-5", rise[4])}>
+          {!hidden ? (
+            <MarketChart
+              activeRange={range}
+              className="rounded-none border-0 shadow-none"
+              compact
+              error={history.length === 0 ? historyError : undefined}
+              lineData={chartData}
+              loading={!historyMatches || isHistoryLoading}
+              mode="line"
+              onRangeChange={(next) => selectRange(chartRangeToPortfolioRange[next])}
+              showSummary={false}
+            />
+          ) : <div className="grid min-h-[var(--app-chart-min-height)] place-items-center text-sm text-muted">••••••</div>}
+        </section>
+        <PortfolioAllocation className={rise[5]} hidden={hidden} portfolio={current} />
+      </div>
       <PortfolioTables
         activity={activity}
-        allocation={<PortfolioAllocation hidden={hidden} portfolio={current} />}
+        className={cn(dashboardCard, "scroll-mt-28 p-3 @lg:p-5", rise[6])}
+        id="portfolio-positions"
         hidden={hidden}
-        history={!hidden ? (
-          <MarketChart
-            activeRange={range}
-            className="rounded-none border-0 shadow-none"
-            compact
-            error={history.length === 0 ? historyError : undefined}
-            lineData={chartData}
-            loading={!historyMatches || isHistoryLoading}
-            mode="line"
-            onRangeChange={(next) => selectRange(chartRangeToPortfolioRange[next])}
-            showSummary={false}
-          />
-        ) : undefined}
         isLoading={isLoading}
         onRefresh={() => void refresh()}
         positions={current.positions}

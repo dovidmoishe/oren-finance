@@ -251,7 +251,7 @@ export function RidgelineHero() {
               ))}
             </div>
             <Link className="ridge-research" href={`/app/stocks/${stock.id}`}>
-              Research {stock.name} with Oren <ArrowUpRight aria-hidden className="size-[15px]" strokeWidth={1.6} />
+              Research {stock.name} with Oren <ArrowUpRight aria-hidden className="size-[15px]" strokeWidth={1.5} />
             </Link>
           </div>
         </div>

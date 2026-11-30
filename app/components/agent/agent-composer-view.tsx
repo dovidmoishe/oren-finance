@@ -60,7 +60,7 @@ export function AgentComposerView({
             size="icon"
             variant="secondary"
           >
-            <CircleStopIcon color="currentColor" size={16} strokeWidth={1.8} />
+            <CircleStopIcon color="currentColor" size={16} strokeWidth={1.5} />
           </Button>
         ) : (
           <Button
@@ -71,7 +71,7 @@ export function AgentComposerView({
             size="icon"
             variant="primary"
           >
-            <ArrowUpIcon color="currentColor" size={16} strokeWidth={1.8} />
+            <ArrowUpIcon color="currentColor" size={16} strokeWidth={1.5} />
           </Button>
         )}
       </div>

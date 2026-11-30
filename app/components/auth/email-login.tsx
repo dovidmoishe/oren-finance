@@ -109,7 +109,7 @@ export function EmailLogin({ ready = true, standalone = false, sendCode, loginWi
       {standalone ? (
         <label className="relative block">
           <span className="sr-only">{step === "email" ? t("auth.emailLabel") : t("auth.codeLabel")}</span>
-          <FieldIcon aria-hidden className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-muted" strokeWidth={1.75} />
+          <FieldIcon aria-hidden className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-muted" strokeWidth={1.5} />
           {field}
         </label>
       ) : (

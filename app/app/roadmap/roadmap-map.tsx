@@ -197,7 +197,7 @@ export function RoadmapMap() {
             onClick={() => setOpen(expanded ? null : level.id)}
             type="button"
           >
-            <Icon aria-hidden size={isNow ? 24 : 21} strokeWidth={1.8} />
+            <Icon aria-hidden size={isNow ? 24 : 21} strokeWidth={1.5} />
             {level.stage === "shipped" ? <span aria-hidden className="absolute -right-[3px] -top-[3px] grid size-[19px] place-items-center rounded-full bg-brand text-white shadow-[0_0_0_2px_white]"><Check size={11} strokeWidth={3} /></span> : null}
           </button>
           <span className={cn("pointer-events-none absolute top-1/2 grid -translate-y-1/2 whitespace-nowrap rounded-[11px] bg-white/75 px-[10px] py-[6px] backdrop-blur-sm", left ? "right-[calc(100%+12px)] text-right" : "left-[calc(100%+12px)]")}>

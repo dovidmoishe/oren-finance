@@ -160,7 +160,7 @@ function AgentArtifactCard({
             href={`/app/stocks/${stock.assetId}`}
             onClick={onNavigate}
           >
-            Open stock <ArrowUpRightIcon size={13} strokeWidth={1.8} />
+            Open stock <ArrowUpRightIcon size={13} strokeWidth={1.5} />
           </Link>
         </ArtifactShell>
       );
@@ -413,7 +413,7 @@ function AgentArtifactCard({
             </span>
           </div>
           <Link className="mt-4 inline-flex items-center gap-1 text-xs font-semibold" href="/app/calendar">
-            Open calendar <ArrowUpRightIcon size={13} strokeWidth={1.8} />
+            Open calendar <ArrowUpRightIcon size={13} strokeWidth={1.5} />
           </Link>
         </ArtifactShell>
       );
@@ -547,7 +547,7 @@ function QuoteArtifact({
           onClick={() => void refreshQuote()}
           variant="secondary"
         >
-          <ClockIcon size={15} strokeWidth={1.8} />
+          <ClockIcon size={15} strokeWidth={1.5} />
           Retry quote refresh
         </Button>
       ) : (
@@ -560,7 +560,7 @@ function QuoteArtifact({
           <InterfaceIcon
             icon={isRefreshingQuote || expired ? ClockIcon : ArrowLeftRightIcon}
             size={15}
-            strokeWidth={1.8}
+            strokeWidth={1.5}
           />
           {isRefreshingQuote || expired ? 'Updating quote…' : 'Review quote'}
         </Button>
@@ -591,7 +591,7 @@ function ArtifactShell({
       )}
     >
       <div className="mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
-        <InterfaceIcon icon={icon} size={13} strokeWidth={1.8} />
+        <InterfaceIcon icon={icon} size={13} strokeWidth={1.5} />
         {label}
       </div>
       {children}
