@@ -8,6 +8,7 @@ import {
   Injectable,
   NotFoundException,
   ServiceUnavailableException,
+  Optional,
 } from '@nestjs/common';
 import type {
   PreparedLimitCancel,
@@ -30,6 +31,10 @@ import {
   validateSponsoredTransaction,
 } from './gas-sponsorship';
 import { signingFailureDetails } from '../mcp-auth/signing-outcome';
+import {
+  APPROVAL_CONFIRMED_HOOK,
+  type ApprovalConfirmedHook,
+} from './approval-confirmed.hook';
 
 function sponsored(row: ApprovalRow) {
   return row.kind !== 'withdrawal' && row.details.gasSponsorship === true;
@@ -62,6 +67,9 @@ export class ApprovalService {
     private readonly limits: LimitOrderCache,
     @Inject(APP_ENV) private readonly env: AppEnv,
     private readonly withdrawalStocks: WithdrawalStocksService,
+    @Optional()
+    @Inject(APPROVAL_CONFIRMED_HOOK)
+    private readonly onConfirmed?: ApprovalConfirmedHook,
   ) {}
 
   async prepare(
@@ -525,6 +533,9 @@ export class ApprovalService {
             transactionSignature: confirmedSignature,
           });
         row = await this.approvals.patch(row.id, { status: 'confirmed' });
+        const confirmed = row;
+        if (this.onConfirmed)
+          void this.onConfirmed(confirmed).catch(() => undefined);
       }
     }
     return this.view(row);

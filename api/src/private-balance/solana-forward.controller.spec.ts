@@ -85,7 +85,7 @@ describe('SolanaForwardController', () => {
     () => new Promise<void>((resolve) => upstream.close(() => resolve())),
   );
 
-  async function boot(enabled = true) {
+  async function boot(enabled = true, partnerKey?: string) {
     const auth = {
       requireSession: jest.fn((authorization?: string) =>
         authorization === 'Bearer good'
@@ -102,6 +102,7 @@ describe('SolanaForwardController', () => {
           useValue: {
             PRIVATE_BALANCE_ENABLED: enabled,
             GLOAM_SOLANA_BASE_URL: base,
+            GLOAM_PARTNER_API_KEY: partnerKey,
           },
         },
       ],
@@ -261,6 +262,37 @@ describe('SolanaForwardController', () => {
     const forwarded = seen.filter((call) => call.url === '/api/solana/rpc');
     expect(forwarded).toHaveLength(1);
     expect(forwarded[0].body.toString()).toContain('cmVsYXllZA==');
+    await app.close();
+  });
+
+  it('adds the partner key to relay sends only, never to other calls', async () => {
+    const { app, http } = await boot(true, 'gloam_live_test123');
+    await http
+      .post('/api/solana/relay')
+      .set('authorization', 'Bearer good')
+      .set('content-type', 'application/json')
+      .send('{"tx":"AQID"}')
+      .expect(200);
+    await http
+      .get('/api/solana/relay')
+      .set('authorization', 'Bearer good')
+      .expect(200);
+    await http
+      .post('/api/solana/spr/getEncryptedUtxosByTags')
+      .set('authorization', 'Bearer good')
+      .send('{}')
+      .expect(200);
+    const byCall = Object.fromEntries(
+      seen.map((call) => [
+        `${call.method} ${call.url}`,
+        call.headers.authorization,
+      ]),
+    );
+    expect(byCall['POST /api/solana/relay']).toBe('Bearer gloam_live_test123');
+    expect(byCall['GET /api/solana/relay']).toBeUndefined();
+    expect(
+      byCall['POST /api/solana/spr/getEncryptedUtxosByTags'],
+    ).toBeUndefined();
     await app.close();
   });
 });

@@ -13,8 +13,31 @@ const TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 /** Helius Solana Privacy Rings: the shielded pool every deposit goes to. */
 export const SHIELDED_POOL_PROGRAM =
   'ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW';
-/** Compute unit price on an add, in micro-lamports. The value the Gloam SDK uses. */
+/** Compute unit price on an add, in micro-lamports: the floor and cap the Gloam SDK uses. */
 const ADD_CU_PRICE = 20_000n;
+const ADD_CU_PRICE_MAX = 1_000_000n;
+/** Headroom over the live estimate, as the Gloam SDK applies it. */
+const FEE_HEADROOM_PERCENT = 120n;
+
+/**
+ * The add's unit price from the relay's live estimate (Helius's recommended
+ * price): plus 20%, at least 20,000 and at most 1,000,000 micro-lamports. The
+ * same rule as Gloam SDK 0.10.1's own adds.
+ */
+export function addUnitPrice(estimate: unknown): bigint {
+  if (
+    typeof estimate !== 'number' ||
+    !Number.isFinite(estimate) ||
+    estimate <= 0
+  )
+    return ADD_CU_PRICE;
+  const price = (BigInt(Math.ceil(estimate)) * FEE_HEADROOM_PERCENT) / 100n;
+  return price < ADD_CU_PRICE
+    ? ADD_CU_PRICE
+    : price > ADD_CU_PRICE_MAX
+      ? ADD_CU_PRICE_MAX
+      : price;
+}
 
 const u32le = (value: number) => {
   const bytes = new Uint8Array(4);
@@ -115,6 +138,20 @@ export class RingsDepositBuilder {
     return this.client;
   }
 
+  /** The relay's live price estimate, falling back to the floor when it cannot be read. */
+  private async unitPrice(): Promise<bigint> {
+    try {
+      const res = await fetch(
+        `${this.env.GLOAM_SOLANA_BASE_URL}/api/solana/relay`,
+        { redirect: 'error', signal: AbortSignal.timeout(5_000) },
+      );
+      const json = (await res.json()) as { priorityMicroLamports?: unknown };
+      return addUnitPrice(json.priorityMicroLamports);
+    } catch {
+      return addUnitPrice(undefined);
+    }
+  }
+
   /**
    * An unsigned version 0 transaction that moves `amountAtomic` USDC from
    * `wallet` into the registered private account at `privateAddress`.
@@ -173,7 +210,10 @@ export class RingsDepositBuilder {
       config?: { computeUnitLimit?: number };
     };
     const units = message.config?.computeUnitLimit ?? 200_000;
-    const lifetime = await client.getLatestBlockhash();
+    const [lifetime, unitPrice] = await Promise.all([
+      client.getLatestBlockhash(),
+      this.unitPrice(),
+    ]);
     const budgetProgram = kit.address(COMPUTE_BUDGET_PROGRAM);
     const instructions = [
       {
@@ -182,7 +222,7 @@ export class RingsDepositBuilder {
       },
       {
         programAddress: budgetProgram,
-        data: Uint8Array.of(3, ...u64le(ADD_CU_PRICE)),
+        data: Uint8Array.of(3, ...u64le(unitPrice)),
       },
       ...message.instructions,
     ];

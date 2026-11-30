@@ -137,7 +137,16 @@ export class SolanaForwardController {
     try {
       upstream = await fetch(target, {
         method: req.method,
-        headers: forwardHeaders(req.headers),
+        headers: {
+          ...forwardHeaders(req.headers),
+          // Counts relayed payments and cash outs to Oren's partner account.
+          // Added here so the key never reaches the browser.
+          ...(route === 'relay' &&
+          req.method === 'POST' &&
+          this.env.GLOAM_PARTNER_API_KEY
+            ? { authorization: `Bearer ${this.env.GLOAM_PARTNER_API_KEY}` }
+            : {}),
+        },
         body: req.method === 'POST' ? new Uint8Array(body ?? []) : undefined,
         redirect: 'error',
         signal: AbortSignal.timeout(FORWARD_TIMEOUT_MS),
