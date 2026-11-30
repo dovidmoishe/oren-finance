@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowUpRight, Check, Copy, Download, Film, ImageIcon, LoaderCircle, RotateCcw, Share2, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ArrowUpRight, Check, Copy, Download, Ellipsis, Film, ImageIcon, LoaderCircle, RotateCcw, Share2, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useAnchoredPopover } from "@/hooks/use-anchored-popover";
 import { useOrenAuth } from "@/components/auth/auth-context";
 import { browserHasPrivySession } from "@/components/auth/privy-session-hint";
 import { isCardId, cardImagePath, cardRarity, cardShareUrl, shareIntentUrl, shareText, withArticle } from "@/lib/x-card";
@@ -315,12 +316,24 @@ function CardResult({ card, onDeleted, onReadPosts }: { card: XCard; onDeleted: 
   };
 
   return (
-    <div className={cardGrid}>
-      <div className={cardColumn}>
-        <h1 className={cardHeading} id="card-heading">
-          You pulled {withArticle(cardRarity(card.id))}.<span className="block text-valley-muted">Share it on X.</span>
-        </h1>
-        <div aria-label="Card format" className="mt-6 inline-flex rounded-full bg-white/75 p-1 ring-1 ring-valley-line" role="group">
+    <div className="grid min-w-0 gap-y-4 text-center lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-x-12 lg:gap-y-0 lg:text-left">
+      <h1 className={`${cardHeading} at-most-767:text-[clamp(1.45rem,6.6vw,2rem)]! lg:col-start-1 lg:row-start-1 lg:self-end`} id="card-heading">
+        You pulled {withArticle(cardRarity(card.id))}.<span className="block text-valley-muted at-most-767:hidden">Share it on X.</span>
+      </h1>
+      <div className="relative mx-auto grid w-full max-w-[420px] place-items-center py-2 text-left at-most-767:max-w-[300px] lg:col-start-2 lg:row-start-1 lg:row-span-2">
+        <span aria-hidden className="pointer-events-none absolute inset-[-10%] -z-1 rounded-full bg-[radial-gradient(closest-side,rgb(244_191_174/.55),rgb(175_167_202/.25)_55%,transparent)] blur-2xl" />
+        {format === "video" && video ? (
+          <video aria-label={`Pack opening for @${card.username}`} className="aspect-4/5 w-full rounded-3xl" controls playsInline preload="auto" src={video.url} />
+        ) : (
+          <div className="w-full [perspective:1400px]">
+            <div className="animate-[card-reveal_.9s_cubic-bezier(.2,.8,.2,1)] [transform-style:preserve-3d] motion-reduce:animate-none">
+              <TradingCard card={card} className="mx-auto" />
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="mx-auto flex w-full max-w-[420px] flex-col items-center lg:col-start-1 lg:row-start-2 lg:mx-0 lg:max-w-none lg:items-start lg:self-start lg:pt-6">
+        <div aria-label="Card format" className="inline-flex rounded-full bg-white/75 p-1 ring-1 ring-valley-line" role="group">
           {(["image", "video"] as const).map((option) => (
             <button
               key={option}
@@ -333,7 +346,7 @@ function CardResult({ card, onDeleted, onReadPosts }: { card: XCard; onDeleted: 
               type="button"
             >
               {option === "image" ? <ImageIcon aria-hidden size={15} /> : <Film aria-hidden size={15} />}
-              {option === "image" ? "Image" : "Video"}
+              {option === "image" ? "Image" : "Reveal video · 6s"}
             </button>
           ))}
         </div>
@@ -347,18 +360,6 @@ function CardResult({ card, onDeleted, onReadPosts }: { card: XCard; onDeleted: 
             </div>
           ) : <PrimaryButton busy>Preparing your video</PrimaryButton>}
         </div>
-      </div>
-      <div className="relative mx-auto grid w-full max-w-[420px] place-items-center py-2">
-        <span aria-hidden className="pointer-events-none absolute inset-[-10%] -z-1 rounded-full bg-[radial-gradient(closest-side,rgb(244_191_174/.55),rgb(175_167_202/.25)_55%,transparent)] blur-2xl" />
-        {format === "video" && video ? (
-          <video aria-label={`Pack opening for @${card.username}`} className="aspect-4/5 w-full rounded-3xl" controls playsInline preload="auto" src={video.url} />
-        ) : (
-          <div className="w-full [perspective:1400px]">
-            <div className="animate-[card-reveal_.9s_cubic-bezier(.2,.8,.2,1)] [transform-style:preserve-3d] motion-reduce:animate-none">
-              <TradingCard card={card} className="mx-auto" />
-            </div>
-          </div>
-        )}
       </div>
       <CardFooter card={card} onDeleted={onDeleted} onReadPosts={onReadPosts} />
     </div>
@@ -399,9 +400,15 @@ function VideoShareActions({ card, video }: { card: XCard; video: VideoResult })
   return (
     <>
       <div className={shareToolbar}>
-        {native ? <button className={primaryAction} disabled={sharing} onClick={() => void share()} type="button"><Share2 size={16} /> Share video</button> : null}
-        <a aria-label="Download video" title="Download video" className={native ? compactAction : primaryAction} download={video.file.name} href={video.url} onClick={() => recordCardAction(card.id, "download")}><Download size={16} /> <span className={native ? "at-most-767:sr-only" : undefined}>Download video</span></a>
-        <button aria-label={copied ? "Caption copied" : "Copy caption"} title="Copy caption" className={compactAction} onClick={() => void copy()} type="button">{copied ? <Check size={16} /> : <Copy size={16} />}<span className="at-most-767:sr-only">{copied ? "Caption copied" : "Copy caption"}</span></button>
+        {native ? (
+          <button className={sharePrimary} disabled={sharing} onClick={() => void share()} type="button"><Share2 size={16} /> Share video</button>
+        ) : (
+          <a className={sharePrimary} download={video.file.name} href={video.url} onClick={() => recordCardAction(card.id, "download")}><Download size={16} /> Download video</a>
+        )}
+        <MoreActions>
+          {native ? <a className={menuAction} download={video.file.name} href={video.url} onClick={() => recordCardAction(card.id, "download")}><Download size={16} /> Download video</a> : null}
+          <button className={menuAction} onClick={() => void copy()} type="button">{copied ? <Check size={16} /> : <Copy size={16} />}{copied ? "Caption copied" : "Copy caption"}</button>
+        </MoreActions>
       </div>
       {shareFailed || !native ? <p className="text-sm text-valley-muted" role="status">Attach the downloaded MP4 to your X post and paste your caption.</p> : null}
       {manualCopy ? <textarea aria-label="Caption to copy" className="w-full rounded-xl border border-valley-line p-3 text-sm" onFocus={(event) => event.target.select()} readOnly rows={5} value={caption} /> : null}
@@ -509,8 +516,33 @@ const primaryAction =
 const secondaryAction =
   "inline-flex min-h-[48px] items-center justify-center gap-[8px] rounded-full bg-white px-[20px] text-[14.5px]! font-medium! text-valley-ink shadow-[0_0_0_1px_rgb(40_30_60/.1),0_8px_20px_-14px_rgb(70_50_90/.45)] transition-[transform,box-shadow] duration-150 hover:shadow-[0_0_0_1px_rgb(40_30_60/.18),0_8px_20px_-14px_rgb(70_50_90/.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[.97] motion-reduce:transition-none";
 
-const shareToolbar = "flex flex-wrap items-center justify-center gap-2 at-most-767:flex-nowrap lg:justify-start";
-const compactAction = `${secondaryAction} at-most-767:size-11 at-most-767:min-h-11 at-most-767:shrink-0 at-most-767:bg-transparent at-most-767:p-0 at-most-767:shadow-none`;
+const shareToolbar = "flex flex-wrap items-center justify-center gap-2 at-most-767:w-full at-most-767:flex-nowrap lg:justify-start";
+const sharePrimary = `${primaryAction} at-most-767:flex-1`;
+const menuAction = `${secondaryAction} at-most-767:w-full at-most-767:justify-start at-most-767:rounded-lg at-most-767:px-3 at-most-767:shadow-none`;
+
+function subscribePhone(change: () => void) {
+  const media = window.matchMedia("(max-width: 767px)");
+  media.addEventListener("change", change);
+  return () => media.removeEventListener("change", change);
+}
+const isPhone = () => window.matchMedia("(max-width: 767px)").matches;
+
+function MoreActions({ children }: { children: React.ReactNode }) {
+  const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
+  const id = useId();
+  const { trigger, menu, onBeforeToggle, onToggle } = useAnchoredPopover();
+  if (!phone) return <>{children}</>;
+  return (
+    <>
+      <button aria-label="More sharing options" className={secondaryAction} popoverTarget={id} ref={trigger} type="button">
+        <Ellipsis aria-hidden size={20} />
+      </button>
+      <div aria-label="Sharing options" className="fixed inset-auto m-0 w-48 rounded-xl border border-valley-line bg-white p-1 shadow-lg" id={id} onBeforeToggle={onBeforeToggle} onToggle={onToggle} popover="auto" ref={menu}>
+        <div className="grid" onClick={() => menu.current?.hidePopover()}>{children}</div>
+      </div>
+    </>
+  );
+}
 
 /**
  * Phones (and Safari) can hand the card image straight to the X app with the text, so
@@ -565,29 +597,28 @@ function ShareActions({ card }: { card: XCard }) {
     }
   };
 
+  const postLink = (
+    <a className={nativeShare ? menuAction : sharePrimary} href={shareIntentUrl(card)} onClick={() => recordCardAction(card.id, "post")} rel="noopener noreferrer" target="_blank">
+      <XLogo className="size-[15px]" /> Post on X
+    </a>
+  );
   return (
     <div className={shareToolbar}>
       {nativeShare ? (
-        <button className={primaryAction} disabled={sharing} onClick={() => void share()} type="button">
-          {sharing ? <LoaderCircle aria-hidden className="size-[16px] animate-spin motion-reduce:animate-none" /> : <Share2 aria-hidden className="size-[16px]" />}
-          Share to X
+        <button className={sharePrimary} disabled={sharing} onClick={() => void share()} type="button">
+          {sharing ? <LoaderCircle aria-hidden className="size-[16px] animate-spin motion-reduce:animate-none" /> : <Share2 aria-hidden size={16} />}
+          Share card
         </button>
-      ) : null}
-      <a
-        className={nativeShare ? `${secondaryAction} at-most-767:hidden` : primaryAction}
-        href={shareIntentUrl(card)}
-        onClick={() => recordCardAction(card.id, "post")}
-        rel="noopener noreferrer"
-        target="_blank"
-      >
-        <XLogo className="size-[15px]" /> Post on X
-      </a>
-      <a aria-label="Download image" title="Download image" className={compactAction} download href={cardImagePath(card.id, true)} onClick={() => recordCardAction(card.id, "download")}>
-        <Download aria-hidden className="size-[16px]" /> <span className="at-most-767:sr-only">Download image</span>
-      </a>
-      <button aria-label={copied ? "Link copied" : "Copy link"} className={`${compactAction} w-[48px] px-0`} onClick={() => void copyLink()} title="Copy link" type="button">
-        {copied ? <Check aria-hidden className="shrink-0 text-brand-text" size={16} strokeWidth={2.6} /> : <Copy aria-hidden className="shrink-0" size={16} />}
-      </button>
+      ) : postLink}
+      <MoreActions>
+        {nativeShare ? postLink : null}
+        <a className={menuAction} download href={cardImagePath(card.id, true)} onClick={() => recordCardAction(card.id, "download")}>
+          <Download aria-hidden size={16} /> Download image
+        </a>
+        <button aria-label={copied ? "Link copied" : "Copy link"} className={`${menuAction} md:w-12 md:px-0`} onClick={() => void copyLink()} title="Copy link" type="button">
+          {copied ? <Check aria-hidden size={16} /> : <Copy aria-hidden size={16} />} <span className="md:sr-only">{copied ? "Link copied" : "Copy link"}</span>
+        </button>
+      </MoreActions>
       <span aria-live="polite" className="sr-only">{copied ? "Link copied" : ""}</span>
     </div>
   );
@@ -618,7 +649,7 @@ function CardFooter({ card, onDeleted, onReadPosts }: { card: XCard; onDeleted: 
   const quiet =
     "inline-flex min-h-[36px] items-center gap-[6px] rounded-full px-[10px] text-[13px]! text-valley-muted transition-colors hover:text-valley-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60";
   return (
-    <div className="flex flex-col gap-[14px] border-t border-valley-line/80 pt-[22px] lg:col-span-2 lg:flex-row lg:items-center lg:justify-between">
+    <div className="mt-6 flex flex-col gap-[14px] border-t border-valley-line/80 pt-[22px] lg:col-span-2 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex flex-wrap items-center justify-center gap-[8px] lg:justify-start">
         <span className="text-[13px] text-valley-muted">Look closer in Oren:</span>
         {card.picks.map((pick) => (
