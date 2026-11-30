@@ -1575,6 +1575,7 @@ export const rewardAwards = pgTable(
   },
   (t) => [
     unique().on(t.week, t.userId),
+    unique().on(t.week, t.wallet),
     unique().on(t.week, t.place),
     check('reward_awards_place_check', sql`${t.place} between 1 and 10`),
     check(

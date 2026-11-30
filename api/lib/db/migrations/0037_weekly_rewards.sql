@@ -45,7 +45,7 @@ CREATE TABLE reward_awards (
   signed_tx text,
   signature text UNIQUE,
   expiry_height bigint,
-  UNIQUE(week,user_id), UNIQUE(week,place),
+  UNIQUE(week,user_id), UNIQUE(week,wallet), UNIQUE(week,place),
   CHECK (paid_at IS NULL OR (signature IS NOT NULL AND claimed_at IS NOT NULL))
 );
 --> statement-breakpoint
