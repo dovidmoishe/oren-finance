@@ -1293,5 +1293,20 @@
     "analyticsOff": "Analitik nonaktif",
     "analyticsUnset": "Belum dipilih",
     "change": "Ubah"
+  },
+  "weekly": {
+    "paused": "Pembayaran dijeda · bonus dicadangkan",
+    "title": "Bonus saham mingguan",
+    "progress": "Volume {volume} · {trades} transaksi",
+    "rules": "10 akun yang memenuhi syarat dengan volume tertinggi mendapat masing-masing US$5. Minimal US$50 dalam dua transaksi sebelum {date}.",
+    "award": "US$5 dalam {stock}",
+    "deadline": "Klaim sebelum {date}",
+    "claim": "Klaim bonus",
+    "claiming": "Mengajukan…",
+    "paid": "Dibayar · {amount} {stock}",
+    "expired": "Klaim kedaluwarsa",
+    "pending": "Pembayaran tertunda",
+    "receipt": "Lihat bukti",
+    "error": "Bonus gagal diperbarui."
   }
 }

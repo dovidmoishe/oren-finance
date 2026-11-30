@@ -66,10 +66,14 @@ describe('ExecutionController', () => {
       quoteId: 'q',
       wallet: 'wallet',
     });
-    expect(execution.prepare).toHaveBeenCalledWith({
-      quoteId: 'q',
-      wallet: 'wallet',
-    });
+    expect(execution.prepare).toHaveBeenCalledWith(
+      {
+        quoteId: 'q',
+        wallet: 'wallet',
+      },
+      'direct',
+      'verified-user',
+    );
   });
 
   describe('signature-reporting routes require the wallet owner', () => {

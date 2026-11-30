@@ -30,7 +30,9 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node lib/db/migrate.mjs",
     "db:sync-stocks": "node lib/db/sync-stocks.mjs",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "rewards": "tsx src/rewards/main.ts",
+    "start:rewards": "node dist/src/rewards/main worker"
   },
   "dependencies": {
     "@js-temporal/polyfill": "^0.5.1",

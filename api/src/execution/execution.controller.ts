@@ -294,8 +294,8 @@ export class ExecutionController {
     @Headers('authorization') authorization: string | undefined,
     @Body() body: ExecutionPrepareDto,
   ): Promise<PostExecutionPrepareResponse> {
-    await this.auth.requireWallet(authorization, body.wallet);
-    return this.execution.prepare(body);
+    const userId = await this.auth.requireWallet(authorization, body.wallet);
+    return this.execution.prepare(body, 'direct', userId);
   }
 
   @Post('confirm')
@@ -303,8 +303,8 @@ export class ExecutionController {
     @Headers('authorization') authorization: string | undefined,
     @Body() body: ExecutionConfirmDto,
   ): Promise<PostExecutionConfirmResponse> {
-    await this.auth.requireWallet(authorization, body.wallet);
-    return this.execution.confirm(body);
+    const userId = await this.auth.requireWallet(authorization, body.wallet);
+    return this.execution.confirm(body, userId);
   }
 
   @Get(':executionId/status')
@@ -339,8 +339,8 @@ export class ExecutionController {
     @Headers('authorization') authorization: string | undefined,
     @Body() body: LimitOrderPrepareDto,
   ): Promise<PreparedLimitOrder> {
-    await this.auth.requireWallet(authorization, body.wallet);
-    return this.execution.prepareLimitOrder(body);
+    const userId = await this.auth.requireWallet(authorization, body.wallet);
+    return this.execution.prepareLimitOrder(body, userId);
   }
 
   @Post('limit-order/confirm')

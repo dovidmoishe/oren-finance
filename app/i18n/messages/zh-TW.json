@@ -1293,5 +1293,20 @@
     "analyticsOff": "已關閉分析",
     "analyticsUnset": "尚未選擇",
     "change": "變更"
+  },
+  "weekly": {
+    "paused": "發放已暫停 · 獎勵已保留",
+    "title": "每週股票獎勵",
+    "progress": "交易額 {volume} · {trades} 筆交易",
+    "rules": "交易額最高的 10 個符合資格的帳戶各獲 5 美元。請於 {date} 前完成至少兩筆交易，合計至少 50 美元。",
+    "award": "價值 5 美元的 {stock}",
+    "deadline": "請於 {date} 前領取",
+    "claim": "領取獎勵",
+    "claiming": "領取中…",
+    "paid": "已入帳 · {amount} {stock}",
+    "expired": "領取期限已過",
+    "pending": "等待入帳",
+    "receipt": "檢視收據",
+    "error": "無法更新獎勵。"
   }
 }

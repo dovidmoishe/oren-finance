@@ -1293,5 +1293,20 @@
     "analyticsOff": "Statistiques désactivées",
     "analyticsUnset": "Pas encore choisi",
     "change": "Modifier"
+  },
+  "weekly": {
+    "paused": "Versement suspendu · bonus réservé",
+    "title": "Bonus hebdomadaire en actions",
+    "progress": "Volume de {volume} · {trades} transactions",
+    "rules": "Les 10 comptes admissibles au plus fort volume reçoivent chacun 5 USD. Minimum de 50 USD sur deux transactions avant le {date}.",
+    "award": "5 USD en {stock}",
+    "deadline": "À réclamer avant le {date}",
+    "claim": "Réclamer le bonus",
+    "claiming": "Demande en cours…",
+    "paid": "Versé · {amount} {stock}",
+    "expired": "Délai expiré",
+    "pending": "Versement en attente",
+    "receipt": "Voir le reçu",
+    "error": "Impossible de mettre à jour le bonus."
   }
 }

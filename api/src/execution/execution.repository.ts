@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, or } from 'drizzle-orm';
+import { and, desc, eq, or, sql } from 'drizzle-orm';
 import { DRIZZLE } from '../config/constants';
 import type { Database } from '../database/database.provider';
 import { executionJobs, executions } from '../database/schema';
@@ -13,6 +13,7 @@ import type {
 export type ExecutionRow = typeof executions.$inferSelect;
 
 export interface InsertExecutionInput {
+  rewardUserId?: string;
   walletAddress: string;
   type: ExecutionType;
   assetId?: string;
@@ -38,6 +39,7 @@ export class ExecutionRepository {
       .insert(executions)
       .values({
         walletAddress: input.walletAddress,
+        rewardUserId: input.rewardUserId,
         type: input.type,
         assetId: input.assetId,
         ticker: input.ticker,
@@ -60,6 +62,7 @@ export class ExecutionRepository {
   }
 
   async submitAndEnqueue(input: {
+    confirmedUserId?: string;
     executionId: string;
     walletAddress: string;
     transactionSignature: string;
@@ -69,6 +72,11 @@ export class ExecutionRepository {
         .update(executions)
         .set({
           status: 'submitted',
+          ...(input.confirmedUserId
+            ? {
+                rewardUserId: sql`coalesce(${executions.rewardUserId}, ${input.confirmedUserId})`,
+              }
+            : {}),
           transactionSignature: input.transactionSignature,
           submittedAt: new Date(),
         })
