@@ -1,0 +1,89 @@
+name: Benchmark app image build
+
+# Temporary: compares the release app image built inside Docker with the same
+# image built on the runner. Remove before merging.
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/bench-app-image.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: App image (${{ matrix.variant }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [docker, runner]
+    env:
+      NEXT_PUBLIC_OREN_API_URL: https://api.example.test/api
+      NEXT_PUBLIC_PRIVY_APP_ID: bench-privy
+      NEXT_PUBLIC_MCP_SIGNER_QUORUM_ID: bench-quorum
+      NEXT_PUBLIC_MCP_SIGNER_POLICY_ID: bench-policy
+      NEXT_PUBLIC_DEPLOYMENT_ENV: production
+      NEXT_PUBLIC_PREVIEW_PR_NUMBER: ''
+      NEXT_PUBLIC_COMMIT_SHA: ${{ github.sha }}
+      NEXT_PUBLIC_PERFORMANCE_SAMPLE_RATE: '0.1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      # A real code change on every attempt, so neither variant can reuse the
+      # previous build.
+      - name: Change the landing footer
+        run: |
+          sed -i "s/title: \"Project\"/title: \"Project ${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"/" app/components/landing/landing-footer.tsx
+          grep -q "Project ${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" app/components/landing/landing-footer.tsx
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+        with:
+          cleanup: false
+      - name: Build inside Docker (current release)
+        if: matrix.variant == 'docker'
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: ./app
+          file: ./app/Dockerfile
+          build-args: |
+            NEXT_PUBLIC_OREN_API_URL=https://api.example.test/api
+            NEXT_PUBLIC_PRIVY_APP_ID=bench-privy
+            NEXT_PUBLIC_MCP_SIGNER_QUORUM_ID=bench-quorum
+            NEXT_PUBLIC_MCP_SIGNER_POLICY_ID=bench-policy
+            NEXT_PUBLIC_COMMIT_SHA=${{ github.sha }}
+            OREN_SKIP_BUILD_TYPECHECK=1
+          push: false
+          cache-from: |
+            type=gha,scope=oren-app-release
+            type=gha,scope=bench-app-docker
+          cache-to: type=gha,scope=bench-app-docker,mode=max,ignore-error=true
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        if: matrix.variant == 'runner'
+        with:
+          version: 11.22.0
+          run_install: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: matrix.variant == 'runner'
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: matrix.variant == 'runner'
+        with:
+          path: ~/.cache/pnpm
+          key: pnpm-metadata-app-${{ runner.os }}-11.22-${{ hashFiles('app/pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-metadata-app-${{ runner.os }}-11.22-
+      - name: Build the web app
+        if: matrix.variant == 'runner'
+        run: bash infra/ci/build-app-release.sh "$RUNNER_TEMP/app-release"
+      - name: Package the runner build
+        if: matrix.variant == 'runner'
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: ${{ runner.temp }}/app-release
+          file: ./app/release.Dockerfile
+          push: false
