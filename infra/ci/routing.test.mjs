@@ -18,13 +18,13 @@ test('all workflows run on GitHub-hosted Ubuntu', () => {
 
 test('fork PR CI runs with read-only permissions and keeps the required check names', () => {
   const ci = workflow('ci');
-  for (const name of ['preview-infra', 'api', 'app-check']) {
+  for (const name of ['preview-infra', 'api', 'api-image', 'app-check']) {
     assert.doesNotMatch(job(ci, name), /head\.repo/);
     assert.match(job(ci, name), /persist-credentials: false/);
   }
   assert.doesNotMatch(job(workflow('docs-site'), 'docs'), /head\.repo/);
   assert.match(ci, /permissions:\n  contents: read/);
-  assert.match(job(ci, 'app-check'), /node scripts\/lint-bounded\.mjs/);
+  assert.match(job(ci, 'app-check'), /eslint --cache --cache-location \.eslintcache --cache-strategy content \./);
   assert.match(job(ci, 'app-check'), /check: \[test, lint, build\]/);
   assert.match(job(ci, 'app-check'), /name: App \$\{\{ matrix\.check \}\}/);
   assert.doesNotMatch(ci, /App test, lint, and build/);
@@ -39,7 +39,8 @@ test('production publishers use release cache scopes and immutable image pins', 
   const production=workflow('deploy-production');
   const build=job(production,'build-images');
   assert.match(build, /cache-from: type=gha,scope=oren-api-release/);
-  assert.match(build, /cache-from: type=gha,scope=oren-app-release/);
+  assert.match(build, /bash infra\/ci\/build-app-release\.sh "\$RUNNER_TEMP\/app-release"/);
+  assert.match(build, /file: \.\/app\/release\.Dockerfile/);
   assert.doesNotMatch(build, /keep-state|\/home\/oren-ci-release/);
   assert.match(build, /api_digest: \$\{\{ steps\.api\.outputs\.digest \}\}/);
   assert.match(build, /app_digest: \$\{\{ steps\.app\.outputs\.digest \}\}/);
@@ -106,4 +107,13 @@ test('test fixtures override paths while deployed preview defaults remain intact
   const isolation = readFileSync(new URL('../preview/isolation.sh', import.meta.url), 'utf8');
   assert.match(isolation, /GITHUB_RUN_ID/);
   assert.match(isolation, /oren-ci-preview-\$\{ID,,\}-a/);
+});
+
+test('the runner-built release app gets every build argument the app Dockerfile declares', () => {
+  const dockerfile = readFileSync(new URL('../../app/Dockerfile', import.meta.url), 'utf8');
+  const declared = [...dockerfile.matchAll(/^ARG (NEXT_PUBLIC_[A-Z0-9_]+)/gm)].map(m => m[1]);
+  assert.ok(declared.length >= 5);
+  const build = job(workflow('deploy-production'), 'build-images');
+  const step = build.split('- name: Build the web app\n')[1]?.split(/\n      - /)[0] ?? '';
+  for (const name of declared) assert.match(step, new RegExp(`\\n\\s+${name}: `), name);
 });
