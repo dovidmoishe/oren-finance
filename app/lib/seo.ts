@@ -117,7 +117,7 @@ export function stockSeo(stock: SeoStock) {
   };
 }
 
-const STATIC_ROUTES = ["/", "/agents", "/autonomous", "/token", "/roadmap", "/changelog", "/app/markets"];
+const STATIC_ROUTES = ["/", "/agents", "/autonomous", "/token", "/roadmap", "/brand", "/changelog", "/app/markets"];
 
 export function sitemapEntries({
   changelog,
