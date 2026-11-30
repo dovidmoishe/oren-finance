@@ -92,7 +92,7 @@ test("the sitemap lists public pages, published releases and each catalog stock 
     stockIds: ["tesla", "nvidia", "tesla"],
   }));
   const urls = entries.map((entry) => entry.url);
-  for (const path of ["/", "/agents", "/autonomous", "/token", "/roadmap", "/changelog", "/app/markets"]) {
+  for (const path of ["/", "/agents", "/autonomous", "/token", "/roadmap", "/changelog", "/blog", "/blog/trade-tokenized-stocks-on-solana", "/app/markets"]) {
     assert.ok(urls.includes(`https://oren.finance${path}`), path);
   }
   assert.equal(entries.find((entry) => entry.url === "https://oren.finance/changelog").lastModified, "2026-11-20");

@@ -117,7 +117,9 @@ export function stockSeo(stock: SeoStock) {
   };
 }
 
-const STATIC_ROUTES = ["/", "/agents", "/autonomous", "/token", "/roadmap", "/changelog", "/app/markets"];
+export const NVIDIA_GUIDE_PATH = "/blog/trade-tokenized-stocks-on-solana";
+
+const STATIC_ROUTES = ["/", "/agents", "/autonomous", "/token", "/roadmap", "/changelog", "/blog", NVIDIA_GUIDE_PATH, "/app/markets"];
 
 export function sitemapEntries({
   changelog,
@@ -188,7 +190,11 @@ export function faqJsonLd(items: { question: string; answer: string }[]) {
 }
 
 export function changelogJsonLd(entry: { slug: string; title: string; summary: string; date: string; image?: string }) {
-  const url = absoluteUrl(`/changelog/${entry.slug}`);
+  return blogPostingJsonLd(`/changelog/${entry.slug}`, entry);
+}
+
+export function blogPostingJsonLd(path: string, entry: { title: string; summary: string; date: string; image?: string }) {
+  const url = absoluteUrl(path);
   return {
     "@context": "https://schema.org",
     "@type": "BlogPosting",

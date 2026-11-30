@@ -19,6 +19,7 @@ const groups: { title: string; links: FooterLink[] }[] = [
   ] },
   { title: "Project", links: [
     { label: "Roadmap", href: "/roadmap" },
+    { label: "Blog", href: "/blog" },
     { label: "Changelog", href: "/changelog" },
     { label: "$OREN", href: "/token" },
     { label: "X", href: "https://x.com/orenfinance_", external: true },
