@@ -1,6 +1,5 @@
 "use client";
 
-import { NVIDIA_GUIDE_PATH } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Check, Lock, PenLine, ShieldCheck } from "lucide-react";
@@ -252,7 +251,6 @@ export function TradePath() {
 
     <div className="mt-[26px] flex flex-wrap items-center justify-between gap-x-[32px] gap-y-[10px]">
       <p className="max-w-[560px] text-pretty text-[13px] leading-[1.6] text-valley-muted">{mode === "grant" ? "Your grant sets a per-trade and a 24-hour limit. Revoke it anytime." : "Without a grant, nothing is signed until you approve it."}</p>
-      <Link className="text-sm text-brand-text underline underline-offset-4" href={NVIDIA_GUIDE_PATH}>Walk through a Nvidia trade</Link>
       <Link className="inline-flex min-h-[40px] items-center gap-[7px] text-[13px] font-medium text-brand-text underline-offset-4 hover:underline focus-visible:rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--focus)" href="/agents">Set up your agent <ArrowUpRight aria-hidden size={15} strokeWidth={1.6} /></Link>
     </div>
   </section>;

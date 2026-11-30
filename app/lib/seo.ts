@@ -117,18 +117,7 @@ export function stockSeo(stock: SeoStock) {
   };
 }
 
-export const NVIDIA_GUIDE_PATH = "/blog/trade-tokenized-stocks-on-solana";
-
-const BLOG_POST_PATHS = [
-  "/blog/buy-sp500-on-weekend",
-  "/blog/tokenized-stock-split",
-  "/blog/sell-if-nvidia-crashes",
-  "/blog/nvidia-390-billion-supply-commitments",
-  "/blog/send-tokenized-stock-solana",
-  "/blog/jupiter-vs-titan-stock-swap",
-];
-
-const STATIC_ROUTES = ["/", "/agents", "/autonomous", "/token", "/roadmap", "/brand", "/changelog", "/blog", NVIDIA_GUIDE_PATH, ...BLOG_POST_PATHS, "/app/markets"];
+const STATIC_ROUTES = ["/", "/agents", "/autonomous", "/token", "/roadmap", "/brand", "/changelog", "/app/markets"];
 
 export function sitemapEntries({
   changelog,
@@ -199,11 +188,7 @@ export function faqJsonLd(items: { question: string; answer: string }[]) {
 }
 
 export function changelogJsonLd(entry: { slug: string; title: string; summary: string; date: string; image?: string }) {
-  return blogPostingJsonLd(`/changelog/${entry.slug}`, entry);
-}
-
-export function blogPostingJsonLd(path: string, entry: { title: string; summary: string; date: string; image?: string }) {
-  const url = absoluteUrl(path);
+  const url = absoluteUrl(`/changelog/${entry.slug}`);
   return {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
