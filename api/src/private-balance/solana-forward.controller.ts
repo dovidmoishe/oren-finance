@@ -19,11 +19,16 @@ import {
   RESPONSE_HEADERS,
   assertAllowedRpc,
   assertForwardMethod,
+  relayedSendPayload,
+  transactionFeePayer,
   forwardHeaders,
   forwardQuery,
   forwardTarget,
   type ForwardRoute,
 } from './gloam-forward';
+
+/** How long the relay's fee-payer address is reused before it is read again. */
+const RELAYER_TTL_MS = 5 * 60_000;
 
 /**
  * Passes the Gloam SDK's calls on to Gloam's Solana endpoints for signed-in
@@ -32,10 +37,14 @@ import {
  * SDK use the API origin as its `baseUrl` unchanged.
  *
  * Nothing here can spend: proof requests arrive encrypted to the prover's
- * enclave, and relayed transactions are already signed by the private account.
+ * enclave, relayed transactions are already signed by the private account, and
+ * the RPC only reads, except to rebroadcast a transaction the relay already paid
+ * for and signed.
  */
 @Controller('solana')
 export class SolanaForwardController {
+  private relayerCache?: { address: string; at: number };
+
   constructor(
     private readonly auth: PrivyWalletAuth,
     @Inject(APP_ENV) private readonly env: AppEnv,
@@ -65,6 +74,30 @@ export class SolanaForwardController {
     );
   }
 
+  /** Gloam's relay fee payer, the only payer whose transactions may be rebroadcast here. */
+  private async relayer(): Promise<string> {
+    const cached = this.relayerCache;
+    if (cached && Date.now() - cached.at < RELAYER_TTL_MS)
+      return cached.address;
+    let address: unknown;
+    try {
+      const res = await fetch(
+        `${this.env.GLOAM_SOLANA_BASE_URL}/api/solana/relay`,
+        { redirect: 'error', signal: AbortSignal.timeout(10_000) },
+      );
+      address = ((await res.json()) as { relayer?: unknown }).relayer;
+    } catch {
+      address = undefined;
+    }
+    if (
+      typeof address !== 'string' ||
+      !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address)
+    )
+      throw new BadGatewayException('Private balance service did not answer');
+    this.relayerCache = { address, at: Date.now() };
+    return address;
+  }
+
   private async forward(
     route: ForwardRoute,
     subPath: string,
@@ -85,7 +118,15 @@ export class SolanaForwardController {
         subPath,
         forwardQuery(route, req.originalUrl),
       );
-      if (route === 'rpc') assertAllowedRpc(body);
+      if (route === 'rpc') {
+        const send = relayedSendPayload(body);
+        if (send === undefined) assertAllowedRpc(body);
+        else if ((await transactionFeePayer(send)) !== (await this.relayer()))
+          throw new ForwardRefused(
+            'Only relayed transactions can be sent',
+            403,
+          );
+      }
     } catch (error) {
       if (error instanceof ForwardRefused)
         throw new HttpException(error.message, error.status);

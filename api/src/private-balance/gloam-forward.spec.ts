@@ -5,6 +5,7 @@ import {
   forwardHeaders,
   forwardQuery,
   forwardTarget,
+  relayedSendPayload,
 } from './gloam-forward';
 
 const BASE = 'https://www.gloam.trade';
@@ -130,5 +131,47 @@ describe('forwardHeaders', () => {
       'spr-tee-enc': 'abc',
       'x-sync': 'true',
     });
+  });
+});
+
+describe('relayedSendPayload', () => {
+  const send = (params: unknown, extra: unknown[] = []) =>
+    Buffer.from(
+      JSON.stringify([{ method: 'sendTransaction', params }, ...extra]),
+    );
+
+  it('returns the transaction of a single base64 send', () => {
+    expect(relayedSendPayload(send(['AQID', { encoding: 'base64' }]))).toBe(
+      'AQID',
+    );
+  });
+
+  it('returns nothing for bodies that only read', () => {
+    expect(
+      relayedSendPayload(rpc({ method: 'getAccountInfo' })),
+    ).toBeUndefined();
+  });
+
+  it('refuses a send batched with other calls or in another encoding', () => {
+    expect(
+      status(() =>
+        relayedSendPayload(
+          send(['AQID', { encoding: 'base64' }], [{ method: 'getSlot' }]),
+        ),
+      ),
+    ).toBe(400);
+    expect(status(() => relayedSendPayload(send(['AQID'])))).toBe(400);
+    expect(
+      status(() => relayedSendPayload(send(['AQID', { encoding: 'base58' }]))),
+    ).toBe(400);
+    expect(
+      status(() => relayedSendPayload(send([42, { encoding: 'base64' }]))),
+    ).toBe(400);
+  });
+
+  it('keeps refusing sends on the read-only check', () => {
+    expect(
+      status(() => assertAllowedRpc(send(['AQID', { encoding: 'base64' }]))),
+    ).toBe(403);
   });
 });

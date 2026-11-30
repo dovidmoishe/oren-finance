@@ -11,6 +11,23 @@ import { SolanaForwardController } from './solana-forward.controller';
 
 jest.mock('@privy-io/node', () => ({ PrivyClient: jest.fn() }));
 
+const RELAYER = '8kvtHN7Ygt53MQPSvhcKMWBVtkrV57qsxMV68oSdRWkd';
+// Reading a transaction needs @solana/kit, which is ESM only; its own check
+// runs against real mainnet transactions instead. Here the payer is chosen by
+// the test through the transaction text.
+jest.mock('./gloam-forward', () => {
+  const actual: Record<string, unknown> = jest.requireActual('./gloam-forward');
+  return {
+    ...actual,
+    transactionFeePayer: (tx: string) =>
+      Promise.resolve(
+        tx === 'cmVsYXllZA=='
+          ? RELAYER
+          : 'SomeOtherPayer1111111111111111111111111111',
+      ),
+  };
+});
+
 /** Stands in for the rest of the API, which must keep getting parsed JSON. */
 @Controller('other')
 class OtherController {
@@ -44,6 +61,11 @@ describe('SolanaForwardController', () => {
           headers: req.headers,
           body: Buffer.concat(chunks),
         });
+        if (req.method === 'GET' && req.url === '/api/solana/relay') {
+          res.writeHead(200, { 'content-type': 'application/json' });
+          res.end(JSON.stringify({ on: true, funded: true, relayer: RELAYER }));
+          return;
+        }
         res.writeHead(req.url?.includes('busy') ? 429 : 200, {
           'content-type': 'application/octet-stream',
           'spr-tee': '1',
@@ -188,8 +210,14 @@ describe('SolanaForwardController', () => {
       .post('/api/solana/rpc')
       .set('authorization', 'Bearer good')
       .set('content-type', 'application/json')
-      .send('{"method":"sendTransaction"}')
+      .send('{"method":"getProgramAccounts"}')
       .expect(403);
+    await on.http
+      .post('/api/solana/rpc')
+      .set('authorization', 'Bearer good')
+      .set('content-type', 'application/json')
+      .send('{"method":"sendTransaction"}')
+      .expect(400);
     await on.http
       .get('/api/solana/rpc')
       .set('authorization', 'Bearer good')
@@ -211,5 +239,28 @@ describe('SolanaForwardController', () => {
     await off.app.close();
 
     expect(seen).toHaveLength(0);
+  });
+
+  it('rebroadcasts a transaction the relay paid for, and nothing else', async () => {
+    const { app, http } = await boot();
+    const send = (tx: string) =>
+      http
+        .post('/api/solana/rpc')
+        .set('authorization', 'Bearer good')
+        .set('content-type', 'application/json')
+        .send(
+          JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'sendTransaction',
+            params: [tx, { encoding: 'base64', skipPreflight: true }],
+          }),
+        );
+    await send('cmVsYXllZA==').expect(200);
+    await send('b3RoZXI=').expect(403);
+    const forwarded = seen.filter((call) => call.url === '/api/solana/rpc');
+    expect(forwarded).toHaveLength(1);
+    expect(forwarded[0].body.toString()).toContain('cmVsYXllZA==');
+    await app.close();
   });
 });

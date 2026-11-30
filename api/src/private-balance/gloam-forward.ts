@@ -100,8 +100,18 @@ export function forwardHeaders(
   return headers;
 }
 
-/** Refuses a JSON-RPC body that names a method outside the allowlist. */
-export function assertAllowedRpc(body: Buffer | undefined): void {
+/**
+ * `sendTransaction` is allowed for one purpose: rebroadcasting a transaction
+ * Gloam's relay already signed as fee payer (the SDK resends it every few
+ * seconds until it lands). Anything else would let a signed-in page push
+ * arbitrary transactions through Gloam's RPC, so it is refused.
+ */
+export const RELAYED_SEND_METHOD = 'sendTransaction';
+
+/** The calls in a JSON-RPC body, refusing anything that is not one. */
+function rpcCalls(
+  body: Buffer | undefined,
+): { method: string; params?: unknown }[] {
   let parsed: unknown;
   try {
     parsed = JSON.parse((body ?? Buffer.alloc(0)).toString('utf8'));
@@ -118,8 +128,65 @@ export function assertAllowedRpc(body: Buffer | undefined): void {
         : undefined;
     if (typeof method !== 'string')
       throw new ForwardRefused('RPC call has no method', 400);
+  }
+  return calls as { method: string; params?: unknown }[];
+}
+
+/** Refuses a JSON-RPC body that names a method outside the allowlist. */
+export function assertAllowedRpc(body: Buffer | undefined): void {
+  for (const { method } of rpcCalls(body))
     if (!RPC_METHODS.has(method))
       throw new ForwardRefused(`RPC method not allowed: ${method}`, 403);
+}
+
+/**
+ * The base64 transactions a body asks to send, or undefined when it sends
+ * nothing. A send must be the only call in its body.
+ */
+export function relayedSendPayload(
+  body: Buffer | undefined,
+): string | undefined {
+  const calls = rpcCalls(body);
+  const sends = calls.filter((call) => call.method === RELAYED_SEND_METHOD);
+  if (sends.length === 0) return undefined;
+  if (calls.length !== 1)
+    throw new ForwardRefused('Send one transaction per request', 400);
+  const params = sends[0].params;
+  const wire = Array.isArray(params) ? (params[0] as unknown) : undefined;
+  const options = Array.isArray(params) ? (params[1] as unknown) : undefined;
+  if (
+    typeof wire !== 'string' ||
+    wire.length === 0 ||
+    wire.length > 8192 ||
+    !options ||
+    typeof options !== 'object' ||
+    (options as { encoding?: unknown }).encoding !== 'base64'
+  )
+    throw new ForwardRefused('Unsupported transaction', 400);
+  return wire;
+}
+
+/** The fee payer of a serialized transaction (any version the Rings SDK builds). */
+export async function transactionFeePayer(base64: string): Promise<string> {
+  const kit = await import('@solana/kit');
+  try {
+    const tx = kit
+      .getTransactionDecoder()
+      .decode(Buffer.from(base64, 'base64'));
+    const message = kit
+      .getCompiledTransactionMessageDecoder()
+      .decode(tx.messageBytes) as { staticAccounts?: readonly string[] };
+    const payer = message.staticAccounts?.[0];
+    if (!payer) throw new Error('no fee payer');
+    // The payer must also have signed: a relay-paid transaction carries the relay's signature.
+    const signature = (
+      tx.signatures as Readonly<Record<string, Uint8Array | null>>
+    )[payer];
+    if (!signature || signature.every((byte) => byte === 0))
+      throw new Error('payer did not sign');
+    return payer;
+  } catch {
+    throw new ForwardRefused('Unsupported transaction', 400);
   }
 }
 
