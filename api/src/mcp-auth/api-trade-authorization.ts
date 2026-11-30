@@ -21,6 +21,7 @@ import {
   grantDurationMatches,
   grantExpired,
   MAX_GRANT_MS,
+  TRADE_CONNECTION_TTL_MS,
   validGrantDuration,
 } from './grant-duration';
 import { randomUUID } from 'node:crypto';
@@ -538,7 +539,7 @@ export class ApiTradeAuthorization implements ApiTradeAuthorizer {
         connection.walletId !== actor.walletId ||
         connection.wallet !== actor.wallet ||
         connection.createdAt <= grant.activatedAt ||
-        connection.createdAt.getTime() + 7 * DAY_MS <= Date.now() ||
+        connection.createdAt.getTime() + TRADE_CONNECTION_TTL_MS <= Date.now() ||
         !connection.scopes.split(/\s+/).includes('oren.trade.execute') ||
         expiry <= Date.now() ||
         intent.expiresAt <= new Date()

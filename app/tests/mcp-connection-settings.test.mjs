@@ -8,6 +8,8 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { mcpConnectorForKind } from '../services/mcp-connector.ts';
 
+import * as tradingStatus from '../services/mcp-trading-status.ts';
+
 const require = createRequire(import.meta.url);
 const auth = { ready: true, authenticated: true, configured: true, address: 'wallet', email: 'test@example.com' };
 function load(path, states, mocks = {}) {
@@ -17,6 +19,7 @@ function load(path, states, mocks = {}) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   }).outputText, { exports, process: { env: {} }, require(id) {
     if (id in mocks) return mocks[id];
+    if (id === '@/services/mcp-trading-status') return tradingStatus;
     if (id === 'react') return { ...React, useEffect() {}, useCallback: fn => fn, useState: initial => [index < states.length ? states[index++] : initial, () => {}] };
     if (id === '@/components/auth/auth-context') return { useOrenAuth: () => auth };
     if (id === '@/services/mcp-api-origin') return { mcpApiOrigin: () => 'https://api.example.com' };
@@ -52,25 +55,53 @@ test('six connections retain client names, logos, distinct grant details and one
   assert.match(html, /Oren cannot verify the receiving app/);
 });
 
-function renderGrant(grant, acknowledged = false) {
-  const { TradeGrant } = load('../app/settings/mcp/trade-grant.tsx', [grant, undefined, acknowledged]);
-  return renderToStaticMarkup(React.createElement(TradeGrant, {}));
+function renderGrant(grant, acknowledged = false, connectionUid) {
+  const { TradeGrant } = load('../app/settings/mcp/trade-grant.tsx', [grant, acknowledged]);
+  return renderToStaticMarkup(React.createElement(TradeGrant, { connectionUid }));
 }
 
 test('legacy permission shows an actionable renewal without empty limits or contradictory enrollment copy', () => {
   const html = renderGrant({ enabled: false, reenrollmentRequired: true, delegationId: 'old-grant', wallet: 'wallet' }, true);
+  assert.match(html, /Renewal required/);
   assert.match(html, /Revoke old permission to set new limits/);
   assert.doesNotMatch(html, /Up to \$|Maximum slippage|Expires:|not available for this account|disabled=""/);
   assert.match(html, /id="chat-trading"/);
 });
 
 test('renewal still requires acknowledgement and the matching wallet', () => {
-  for (const [wallet, acknowledged] of [['wallet', false], ['other-wallet', true]]) {
-    assert.match(renderGrant({ enabled: false, reenrollmentRequired: true, delegationId: 'old-grant', wallet }, acknowledged), /disabled=""/);
-  }
+  const grant = { enabled: false, reenrollmentRequired: true, delegationId: 'old-grant', wallet: 'wallet' };
+  assert.match(renderGrant(grant), /disabled=""/);
+  assert.doesNotMatch(renderGrant({ ...grant, wallet: 'other-wallet' }, true), /Revoke old permission/);
 });
 
 test('eligible new permissions show the editor and unavailable accounts retain their explanation', () => {
-  assert.match(renderGrant({ enabled: false, canEnroll: true }), /data-editor="true"/);
+  assert.match(renderGrant({ enabled: false, canEnroll: true }), /Turn on chat trading/);
+  assert.doesNotMatch(renderGrant({ enabled: false, canEnroll: true }), /data-editor/);
+  assert.match(renderGrant({ enabled: false, canEnroll: true }, false, 'pending_42'), /data-editor="true"/);
   assert.match(renderGrant({ enabled: false, canEnroll: false }), /not available for this account/);
+});
+
+test('chat-enabled app rows reflect the current wallet permission and when each app connected', () => {
+  const now = Date.now();
+  const day = 86_400_000;
+  const date = daysAgo => new Date(now - daysAgo * day).toISOString();
+  const connections = [
+    { grantId: 'old', wallet: 'wallet', createdAt: date(10), tradeConsentExpiresAt: date(3) },
+    { grantId: 'expired', wallet: 'wallet', createdAt: date(7), tradeConsentExpiresAt: date(0) },
+    { grantId: 'current', wallet: 'wallet', createdAt: date(1), tradeConsentExpiresAt: date(-6) },
+    { grantId: 'other', wallet: 'another-wallet', createdAt: date(1), tradeConsentExpiresAt: date(-6) },
+  ].map(connection => ({ ...connection, scopes: 'oren.trade.execute', clientKind: 'claude' }));
+  function render(permission) {
+    const { AgentConnections } = load('../components/settings/agent-connections.tsx', [
+      { connections, loading: false }, undefined, undefined, undefined, permission,
+    ], { '@/app/settings/mcp/trade-grant': { TradeGrant: () => null } });
+    return renderToStaticMarkup(React.createElement(AgentConnections));
+  }
+  const renewed = render({ enabled: true, wallet: 'wallet', activatedAt: date(8) });
+  assert.equal((renewed.match(/Reconnect to trade/g) ?? []).length, 2);
+  assert.match(renewed, /Chat trading on/);
+  assert.match(renewed, /Linked to another wallet/);
+  const needsRenewal = render({ enabled: false, reenrollmentRequired: true, wallet: 'wallet' });
+  assert.equal((needsRenewal.match(/Chat trading paused/g) ?? []).length, 3);
+  assert.doesNotMatch(needsRenewal, /Chat trading on/);
 });

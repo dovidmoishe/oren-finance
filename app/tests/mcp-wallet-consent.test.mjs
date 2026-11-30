@@ -7,17 +7,20 @@ import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 
+import * as tradingStatus from '../services/mcp-trading-status.ts';
+
 const require = createRequire(import.meta.url);
-function fixture(walletKind, scope = 'oren.read oren.trade.prepare') {
+function fixture(walletKind, scope = 'oren.read oren.trade.prepare', delegation, allowExecute = false) {
   const auth = { ready: true, configured: true, authenticated: true, address: 'wallet', walletKind };
   let calls = 0;
   let states;
-  const reset = () => { states = [{ scope, callbackUrl: 'https://example.com/callback', callbackDestination: 'example.com' }, undefined, false, false, false, undefined, undefined]; };
+  const reset = () => { states = [{ scope, callbackUrl: 'https://example.com/callback', callbackDestination: 'example.com' }, undefined, false, allowExecute, false, delegation, undefined]; };
   reset();
   const exports = {};
   const mocks = {
     react: { ...React, useEffect() {}, useState: () => [states.shift(), () => {}] },
     '@/components/auth/auth-context': { useOrenAuth: () => auth },
+    '@/services/mcp-trading-status': tradingStatus,
     '@/services/mcp-api-origin': { mcpApiOrigin: () => 'https://api.example.com' },
     '@/services/mcp-connector': { mcpConnector: () => undefined, mcpConnectorForKind: () => undefined },
     '@/services/mcp-enrollment-flow': { mcpEnrollmentLinks: () => ({ settings: '/app/settings?mcp=resume' }) },
@@ -52,4 +55,36 @@ test('embedded wallets retain read/prepare consent and external wallets do not w
   assert.equal(connectionButton(fixture('embedded').tree()).props.disabled, false);
   const html = fixture('external', 'oren.read oren.trade.execute').render();
   assert.equal(html.includes('Checking your trading limits'), false);
+});
+
+const executeScope = 'oren.read oren.trade.prepare oren.trade.execute';
+
+test('legacy chat trading permission links to renewal and cannot authorize execution', () => {
+  const f = fixture('embedded', executeScope, { enabled: false, reenrollmentRequired: true, wallet: 'wallet' }, true);
+  const html = f.render();
+  assert.match(html, /Chat trading needs renewal/);
+  assert.match(html, /href="\/app\/settings\?mcp=resume#chat-trading"/);
+  assert.doesNotMatch(html, /Chat trading is off/);
+  const button = connectionButton(f.tree());
+  assert.equal(button.props.disabled, true);
+  button.props.onClick();
+  assert.equal(f.calls, 0);
+});
+
+test('chat consent distinguishes setup states and requires explicit consent for an active grant', () => {
+  for (const [grant, expected] of [
+    [{ enabled: false, pendingGrant: { wallet: 'wallet' } }, /awaits wallet approval/],
+    [{ enabled: false, canEnroll: true }, /Chat trading is off/],
+    [{ enabled: false, canEnroll: false }, /Chat trading is unavailable/],
+    [{ enabled: true, executionAvailable: false, delegationId: 'active' }, /Chat trading is unavailable/],
+  ]) {
+    const f = fixture('embedded', executeScope, grant, true);
+    assert.match(f.render(), expected);
+    assert.equal(connectionButton(f.tree()).props.disabled, true);
+  }
+  const active = { enabled: true, delegationId: 'active', wallet: 'wallet' };
+  assert.match(fixture('embedded', executeScope, active).render(), /Your trading limits/);
+  assert.equal(connectionButton(fixture('embedded', executeScope, active).tree()).props.disabled, true);
+  assert.equal(connectionButton(fixture('embedded', executeScope, active, true).tree()).props.disabled, false);
+  assert.equal(connectionButton(fixture('embedded', executeScope, { ...active, wallet: 'another-wallet' }, true).tree()).props.disabled, true);
 });
