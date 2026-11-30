@@ -998,7 +998,7 @@
     "removalFailed": "Privy signer removal failed.",
     "title": "Chat trading",
     "intro": "Set a wallet permission and spending limits for apps you approve for chat trading.",
-    "renew": "Your previous permission needs to be replaced before apps can trade in chat. Revoke it below, then review and approve new limits.",
+    "renew": "Renew to review and approve new limits for trading in chat.",
     "allowed": "Allowed: {sides}",
     "sideBuy": "buy",
     "sideSell": "sell",
@@ -1010,7 +1010,7 @@
     "privyRemoves": "Privy removes every signer on this wallet when you revoke.",
     "understand": "I understand every wallet signer will be removed.",
     "revoking": "Revoking…",
-    "revokeOld": "Revoke old permission to set new limits",
+    "confirmRenew": "Renew and set limits",
     "revokeChat": "Revoke chat trading",
     "cleanup": "The gate permission is revoked. Privy must remove every signer on wallet {wallet}.",
     "retryRemoval": "Retry Privy signer removal",
@@ -1066,7 +1066,7 @@
     "statusChecking": "Checking…",
     "turnOn": "Turn on chat trading",
     "turnOff": "Turn off chat trading",
-    "renewAction": "Replace old permission"
+    "renewAction": "Renew chat trading"
   },
   "agent": {
     "contextGeneral": "General conversation",

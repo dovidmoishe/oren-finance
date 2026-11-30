@@ -998,7 +998,7 @@
     "removalFailed": "Xóa người ký Privy thất bại.",
     "title": "Giao dịch trong chat",
     "intro": "Đặt quyền ví và hạn mức chi tiêu cho các ứng dụng bạn cho phép giao dịch trong chat.",
-    "renew": "Bạn cần thay thế quyền cũ để các ứng dụng có thể giao dịch trong chat. Hãy thu hồi quyền bên dưới, rồi xem lại và phê duyệt hạn mức mới.",
+    "renew": "Gia hạn quyền để xem lại và phê duyệt hạn mức giao dịch mới trong chat.",
     "allowed": "Được phép: {sides}",
     "sideBuy": "mua",
     "sideSell": "bán",
@@ -1010,7 +1010,7 @@
     "privyRemoves": "Privy sẽ xóa mọi người ký trên ví này khi bạn thu hồi.",
     "understand": "Tôi hiểu rằng mọi người ký của ví sẽ bị xóa.",
     "revoking": "Đang thu hồi…",
-    "revokeOld": "Thu hồi quyền cũ để đặt hạn mức mới",
+    "confirmRenew": "Gia hạn và đặt hạn mức",
     "revokeChat": "Thu hồi giao dịch qua chat",
     "cleanup": "Quyền của cổng kiểm soát đã bị thu hồi. Privy phải xóa mọi người ký trên ví {wallet}.",
     "retryRemoval": "Thử xóa người ký Privy lại",
@@ -1066,7 +1066,7 @@
     "statusChecking": "Đang kiểm tra…",
     "turnOn": "Bật giao dịch trong chat",
     "turnOff": "Tắt giao dịch trong chat",
-    "renewAction": "Thay thế quyền cũ"
+    "renewAction": "Gia hạn giao dịch trong chat"
   },
   "agent": {
     "contextGeneral": "Trò chuyện chung",

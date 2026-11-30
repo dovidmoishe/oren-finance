@@ -209,7 +209,7 @@ export function TradeGrant({ connectionUid, onPermissionChange }: {
   async function revoke() {
     const targetId = grant?.delegationId ?? pending?.delegationId;
     const targetWallet = grant?.wallet ?? pending?.wallet;
-    if (!targetId || !targetWallet || busy || !revokeAcknowledged) return;
+    if (!targetId || !targetWallet || targetWallet !== auth.address || busy || !revokeAcknowledged) return;
     setBusy(true);
     setError(undefined);
     setNotice(undefined);
@@ -301,8 +301,11 @@ export function TradeGrant({ connectionUid, onPermissionChange }: {
         </div>
       )}
       {canRevoke && (
-        <details open={status === "renew" ? true : undefined} className="mt-5 border-t border-border pt-3 text-sm">
-          <summary className="w-fit cursor-pointer rounded font-medium focus-visible:outline-2">{t(status === "renew" ? "grant.renewAction" : "grant.turnOff")}</summary>
+        <details className={status === "renew" ? "mt-4 text-sm" : "mt-5 border-t border-border pt-3 text-sm"}>
+          <summary className={status === "renew"
+            ? "trade-grant-primary inline-flex cursor-pointer focus-visible:outline-2"
+            : "w-fit cursor-pointer rounded font-medium focus-visible:outline-2"
+          }>{t(status === "renew" ? "grant.renewAction" : "grant.turnOff")}</summary>
           <p className="mt-3 text-muted">{t("grant.privyRemoves")}</p>
           <label className="mt-3 flex items-start gap-2">
             <input
@@ -315,10 +318,11 @@ export function TradeGrant({ connectionUid, onPermissionChange }: {
           </label>
           <Button
             className="mt-3 whitespace-normal"
+            variant={status === "renew" ? "primary" : "secondary"}
             disabled={busy || !revokeAcknowledged || !grant?.delegationId || grant.wallet !== auth.address}
             onClick={() => void revoke()}
           >
-            {busy ? t("grant.revoking") : status === "renew" ? t("grant.revokeOld") : t("grant.turnOff")}
+            {busy ? t("grant.revoking") : status === "renew" ? t("grant.confirmRenew") : t("grant.turnOff")}
           </Button>
         </details>
       )}

@@ -998,7 +998,7 @@
     "removalFailed": "La suppression des signataires Privy a échoué.",
     "title": "Trading dans le chat",
     "intro": "Définissez une autorisation de portefeuille et des limites de dépenses pour les apps autorisées à trader dans le chat.",
-    "renew": "Remplacez votre ancienne autorisation pour que les apps puissent trader dans le chat. Révoquez-la ci-dessous, puis validez les nouvelles limites.",
+    "renew": "Renouvelez votre autorisation pour vérifier et approuver de nouvelles limites de trading dans le chat.",
     "allowed": "Autorisé : {sides}",
     "sideBuy": "achat",
     "sideSell": "vente",
@@ -1010,7 +1010,7 @@
     "privyRemoves": "Privy supprime tous les signataires de ce wallet lorsque vous révoquez.",
     "understand": "Je comprends que tous les signataires du wallet seront supprimés.",
     "revoking": "Révocation…",
-    "revokeOld": "Révoquer l’ancienne autorisation pour définir de nouvelles limites",
+    "confirmRenew": "Renouveler et définir les limites",
     "revokeChat": "Révoquer le trading par chat",
     "cleanup": "L’autorisation de la passerelle est révoquée. Privy doit supprimer tous les signataires du wallet {wallet}.",
     "retryRemoval": "Relancer la suppression des signataires Privy",
@@ -1066,7 +1066,7 @@
     "statusChecking": "Vérification…",
     "turnOn": "Activer le trading dans le chat",
     "turnOff": "Désactiver le trading dans le chat",
-    "renewAction": "Remplacer l’ancienne autorisation"
+    "renewAction": "Renouveler le trading dans le chat"
   },
   "agent": {
     "contextGeneral": "Conversation générale",

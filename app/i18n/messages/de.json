@@ -998,7 +998,7 @@
     "removalFailed": "Entfernen der Privy-Signer fehlgeschlagen.",
     "title": "Handel im Chat",
     "intro": "Lege eine Wallet-Berechtigung und Ausgabenlimits für Apps fest, denen du den Handel im Chat erlaubst.",
-    "renew": "Ersetze deine bisherige Berechtigung, bevor Apps im Chat handeln können. Widerrufe sie unten und genehmige anschließend die neuen Limits.",
+    "renew": "Erneuere die Berechtigung, um neue Limits für den Handel im Chat zu prüfen und zu genehmigen.",
     "allowed": "Erlaubt: {sides}",
     "sideBuy": "Kauf",
     "sideSell": "Verkauf",
@@ -1010,7 +1010,7 @@
     "privyRemoves": "Privy entfernt beim Widerrufen alle Signer dieser Wallet.",
     "understand": "Ich verstehe, dass alle Wallet-Signer entfernt werden.",
     "revoking": "Wird widerrufen…",
-    "revokeOld": "Alte Berechtigung widerrufen, um neue Limits festzulegen",
+    "confirmRenew": "Erneuern und Limits festlegen",
     "revokeChat": "Chat-Trading widerrufen",
     "cleanup": "Die Gate-Berechtigung ist widerrufen. Privy muss alle Signer der Wallet {wallet} entfernen.",
     "retryRemoval": "Entfernen der Privy-Signer erneut versuchen",
@@ -1066,7 +1066,7 @@
     "statusChecking": "Wird geprüft…",
     "turnOn": "Handel im Chat einschalten",
     "turnOff": "Handel im Chat ausschalten",
-    "renewAction": "Alte Berechtigung ersetzen"
+    "renewAction": "Handel im Chat erneuern"
   },
   "agent": {
     "contextGeneral": "Allgemeines Gespräch",

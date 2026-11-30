@@ -998,7 +998,7 @@
     "removalFailed": "移除 Privy 签名者失败。",
     "title": "聊天交易",
     "intro": "为获准在聊天中交易的应用设置钱包权限和支出限额。",
-    "renew": "应用要在聊天中交易，需先更换旧权限。请在下方撤销旧权限，然后查看并批准新限额。",
+    "renew": "续期后即可查看并批准新的聊天交易限额。",
     "allowed": "允许：{sides}",
     "sideBuy": "买入",
     "sideSell": "卖出",
@@ -1010,7 +1010,7 @@
     "privyRemoves": "撤销时，Privy 会移除此钱包上的所有签名者。",
     "understand": "我了解钱包的所有签名者都将被移除。",
     "revoking": "正在撤销…",
-    "revokeOld": "撤销旧权限以设置新限额",
+    "confirmRenew": "续期并设置限额",
     "revokeChat": "撤销聊天交易",
     "cleanup": "网关权限已撤销。Privy 必须移除钱包 {wallet} 上的所有签名者。",
     "retryRemoval": "重新移除 Privy 签名者",
@@ -1066,7 +1066,7 @@
     "statusChecking": "正在检查…",
     "turnOn": "开启聊天交易",
     "turnOff": "关闭聊天交易",
-    "renewAction": "更换旧权限"
+    "renewAction": "续期聊天交易"
   },
   "agent": {
     "contextGeneral": "常规对话",
