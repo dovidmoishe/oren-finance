@@ -337,7 +337,7 @@ function CardResult({ card, onDeleted, onReadPosts }: { card: XCard; onDeleted: 
             </button>
           ))}
         </div>
-        <div className="mt-4 flex flex-col items-center gap-3 lg:items-start">
+        <div className="mt-4 flex flex-col items-center gap-3 at-most-767:w-full lg:items-start">
           {format === "image" ? <ShareActions card={card} /> : video ? (
             <VideoShareActions card={card} video={video} />
           ) : failed ? (
@@ -398,10 +398,10 @@ function VideoShareActions({ card, video }: { card: XCard; video: VideoResult })
 
   return (
     <>
-      <div className="flex flex-wrap justify-center gap-2 lg:justify-start">
+      <div className={shareToolbar}>
         {native ? <button className={primaryAction} disabled={sharing} onClick={() => void share()} type="button"><Share2 size={16} /> Share video</button> : null}
-        <a className={native ? secondaryAction : primaryAction} download={video.file.name} href={video.url} onClick={() => recordCardAction(card.id, "download")}><Download size={16} /> Download video</a>
-        <button className={secondaryAction} onClick={() => void copy()} type="button">{copied ? <Check size={16} /> : <Copy size={16} />}{copied ? "Caption copied" : "Copy caption"}</button>
+        <a aria-label="Download video" title="Download video" className={native ? compactAction : primaryAction} download={video.file.name} href={video.url} onClick={() => recordCardAction(card.id, "download")}><Download size={16} /> <span className={native ? "at-most-767:sr-only" : undefined}>Download video</span></a>
+        <button aria-label={copied ? "Caption copied" : "Copy caption"} title="Copy caption" className={compactAction} onClick={() => void copy()} type="button">{copied ? <Check size={16} /> : <Copy size={16} />}<span className="at-most-767:sr-only">{copied ? "Caption copied" : "Copy caption"}</span></button>
       </div>
       {shareFailed || !native ? <p className="text-sm text-valley-muted" role="status">Attach the downloaded MP4 to your X post and paste your caption.</p> : null}
       {manualCopy ? <textarea aria-label="Caption to copy" className="w-full rounded-xl border border-valley-line p-3 text-sm" onFocus={(event) => event.target.select()} readOnly rows={5} value={caption} /> : null}
@@ -509,6 +509,9 @@ const primaryAction =
 const secondaryAction =
   "inline-flex min-h-[48px] items-center justify-center gap-[8px] rounded-full bg-white px-[20px] text-[14.5px]! font-medium! text-valley-ink shadow-[0_0_0_1px_rgb(40_30_60/.1),0_8px_20px_-14px_rgb(70_50_90/.45)] transition-[transform,box-shadow] duration-150 hover:shadow-[0_0_0_1px_rgb(40_30_60/.18),0_8px_20px_-14px_rgb(70_50_90/.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[.97] motion-reduce:transition-none";
 
+const shareToolbar = "flex flex-wrap items-center justify-center gap-2 at-most-767:flex-nowrap lg:justify-start";
+const compactAction = `${secondaryAction} at-most-767:size-11 at-most-767:min-h-11 at-most-767:shrink-0 at-most-767:bg-transparent at-most-767:p-0 at-most-767:shadow-none`;
+
 /**
  * Phones (and Safari) can hand the card image straight to the X app with the text, so
  * the post lands as a native image. Elsewhere, Post on X opens X with the text and link.
@@ -563,7 +566,7 @@ function ShareActions({ card }: { card: XCard }) {
   };
 
   return (
-    <div className="flex flex-wrap items-center justify-center gap-[10px] lg:justify-start">
+    <div className={shareToolbar}>
       {nativeShare ? (
         <button className={primaryAction} disabled={sharing} onClick={() => void share()} type="button">
           {sharing ? <LoaderCircle aria-hidden className="size-[16px] animate-spin motion-reduce:animate-none" /> : <Share2 aria-hidden className="size-[16px]" />}
@@ -571,7 +574,7 @@ function ShareActions({ card }: { card: XCard }) {
         </button>
       ) : null}
       <a
-        className={nativeShare ? secondaryAction : primaryAction}
+        className={nativeShare ? `${secondaryAction} at-most-767:hidden` : primaryAction}
         href={shareIntentUrl(card)}
         onClick={() => recordCardAction(card.id, "post")}
         rel="noopener noreferrer"
@@ -579,10 +582,10 @@ function ShareActions({ card }: { card: XCard }) {
       >
         <XLogo className="size-[15px]" /> Post on X
       </a>
-      <a className={secondaryAction} download href={cardImagePath(card.id, true)} onClick={() => recordCardAction(card.id, "download")}>
-        <Download aria-hidden className="size-[16px]" /> Download image
+      <a aria-label="Download image" title="Download image" className={compactAction} download href={cardImagePath(card.id, true)} onClick={() => recordCardAction(card.id, "download")}>
+        <Download aria-hidden className="size-[16px]" /> <span className="at-most-767:sr-only">Download image</span>
       </a>
-      <button aria-label={copied ? "Link copied" : "Copy link"} className={`${secondaryAction} w-[48px] px-0`} onClick={() => void copyLink()} title="Copy link" type="button">
+      <button aria-label={copied ? "Link copied" : "Copy link"} className={`${compactAction} w-[48px] px-0`} onClick={() => void copyLink()} title="Copy link" type="button">
         {copied ? <Check aria-hidden className="shrink-0 text-brand-text" size={16} strokeWidth={2.6} /> : <Copy aria-hidden className="shrink-0" size={16} />}
       </button>
       <span aria-live="polite" className="sr-only">{copied ? "Link copied" : ""}</span>
