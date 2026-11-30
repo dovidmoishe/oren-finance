@@ -1293,5 +1293,20 @@
     "analyticsOff": "Analysen aus",
     "analyticsUnset": "Noch nicht gewählt",
     "change": "Ändern"
+  },
+  "weekly": {
+    "paused": "Auszahlung pausiert · Bonus reserviert",
+    "title": "Wöchentlicher Aktienbonus",
+    "progress": "Handelsvolumen {volume} · {trades} Trades",
+    "rules": "Die 10 berechtigten Konten mit dem höchsten Volumen erhalten je 5 USD. Mindestens 50 USD in zwei Trades bis {date}.",
+    "award": "5 USD in {stock}",
+    "deadline": "Einlösen bis {date}",
+    "claim": "Bonus einlösen",
+    "claiming": "Wird eingelöst…",
+    "paid": "Ausgezahlt · {amount} {stock}",
+    "expired": "Frist abgelaufen",
+    "pending": "Auszahlung ausstehend",
+    "receipt": "Beleg ansehen",
+    "error": "Bonus konnte nicht aktualisiert werden."
   }
 }

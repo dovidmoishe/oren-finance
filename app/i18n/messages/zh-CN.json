@@ -1293,5 +1293,20 @@
     "analyticsOff": "已关闭分析",
     "analyticsUnset": "尚未选择",
     "change": "更改"
+  },
+  "weekly": {
+    "paused": "发放已暂停 · 奖励已预留",
+    "title": "每周股票奖励",
+    "progress": "交易额 {volume} · {trades} 笔交易",
+    "rules": "交易额最高的 10 个合资格账户各获 5 美元。请在 {date} 前完成至少两笔交易，合计至少 50 美元。",
+    "award": "价值 5 美元的 {stock}",
+    "deadline": "请在 {date} 前领取",
+    "claim": "领取奖励",
+    "claiming": "领取中…",
+    "paid": "已到账 · {amount} {stock}",
+    "expired": "领取已过期",
+    "pending": "等待到账",
+    "receipt": "查看凭证",
+    "error": "无法更新奖励。"
   }
 }

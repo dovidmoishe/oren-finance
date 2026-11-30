@@ -14,6 +14,7 @@ import { useWalletStore } from "@/store/wallet-store";
 import type { PortfolioRange } from "@/types";
 import { PortfolioSkeleton } from "./portfolio-skeleton";
 import { PortfolioAllocation, PortfolioSummaryCard } from "./portfolio-summary-card";
+import { WeeklyRewards } from "./weekly-rewards";
 import { PortfolioTables } from "./portfolio-tables";
 
 const MarketChart = dynamic(() => import("@/components/charts/market-chart").then((mod) => mod.MarketChart));
@@ -107,6 +108,7 @@ export function PortfolioDashboard() {
         onToggleHidden={() => setHidden(!hidden)}
         portfolio={current}
       />
+      {process.env.NEXT_PUBLIC_WEEKLY_REWARDS_ENABLED === "true" && auth.userId && !hidden && <WeeklyRewards key={auth.userId} />}
       <PortfolioTables
         activity={activity}
         allocation={<PortfolioAllocation hidden={hidden} portfolio={current} />}

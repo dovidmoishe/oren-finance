@@ -7,6 +7,7 @@ function row(
 ): ExecutionRow {
   return {
     id: 'execution-1',
+    rewardUserId: null,
     walletAddress: 'wallet',
     type,
     assetId: 'aapl',

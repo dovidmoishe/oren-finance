@@ -2,6 +2,10 @@ import { relations, sql } from 'drizzle-orm';
 
 import {
   index,
+  check,
+  bigint,
+  primaryKey,
+  unique,
   integer,
   jsonb,
   boolean,
@@ -70,6 +74,7 @@ export const tradeApprovals = pgTable(
       .defaultNow(),
   },
   (table) => [
+    index('reward_approval_execution_idx').on(table.executionId, table.wallet),
     uniqueIndex('trade_approval_reference').on(
       table.userId,
       table.wallet,
@@ -328,6 +333,9 @@ export const mcpDelegatedExecutions = pgTable(
       .defaultNow(),
   },
   (table) => [
+    index('reward_delegated_signature_idx')
+      .on(table.chainSignature)
+      .where(sql`${table.chainSignature} is not null`),
     uniqueIndex('mcp_delegated_execution_intent_idx').on(table.intentId),
   ],
 );
@@ -557,6 +565,7 @@ export const traderProfiles = pgTable(
 export const executions = pgTable(
   'executions',
   {
+    rewardUserId: text('reward_user_id'),
     id: uuid('id').defaultRandom().primaryKey(),
     walletAddress: text('wallet_address').notNull(),
     type: executionTypeEnum('type').notNull(),
@@ -1305,5 +1314,90 @@ export const waitlistSignups = pgTable(
       table.status,
       table.createdAt,
     ),
+  ],
+);
+
+/** Campaign records track entitlement and reconciliation. Finalized Solana transfers record delivery. */
+export const rewardWeeks = pgTable(
+  'reward_weeks',
+  {
+    startsAt: timestamp('starts_at', { withTimezone: true }).primaryKey(),
+    mints: text('mints').array().notNull(),
+    rulesVersion: integer('rules_version').notNull().default(1),
+    settledAt: timestamp('settled_at', { withTimezone: true }),
+    paused: boolean('paused').notNull().default(false),
+    report: jsonb('report'),
+  },
+  (t) => [
+    check('reward_weeks_report_check', sql`jsonb_typeof(${t.report})='array'`),
+    check('reward_weeks_mints_check', sql`cardinality(${t.mints})>0`),
+    check('reward_weeks_rules_version_check', sql`${t.rulesVersion}=1`),
+  ],
+);
+export const rewardClearances = pgTable(
+  'reward_clearances',
+  {
+    userId: text('user_id').notNull(),
+    mint: text('mint').notNull(),
+    country: text('country').notNull(),
+    validUntil: timestamp('valid_until', { withTimezone: true }).notNull(),
+    evidence: text('evidence').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.mint] })],
+);
+export const rewardReviews = pgTable(
+  'reward_reviews',
+  {
+    week: timestamp('week', { withTimezone: true })
+      .notNull()
+      .references(() => rewardWeeks.startsAt),
+    userId: text('user_id').notNull(),
+    reviewedMint: text('reviewed_mint').notNull(),
+    eligible: boolean('eligible').notNull(),
+    reason: text('reason').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.week, t.userId] })],
+);
+export const rewardAwards = pgTable(
+  'reward_awards',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    week: timestamp('week', { withTimezone: true })
+      .notNull()
+      .references(() => rewardWeeks.startsAt),
+    place: integer('place').notNull(),
+    userId: text('user_id').notNull(),
+    wallet: text('wallet').notNull(),
+    mint: text('mint').notNull(),
+    ticker: text('ticker').notNull(),
+    deadline: timestamp('deadline', { withTimezone: true }).notNull(),
+    claimedAt: timestamp('claimed_at', { withTimezone: true }),
+    paidAt: timestamp('paid_at', { withTimezone: true }),
+    lastChecked: timestamp('last_checked', { withTimezone: true }),
+    issue: text('issue'),
+    alertedIssue: text('alerted_issue'),
+    networkFeeLamports: bigint('network_fee_lamports', { mode: 'number' })
+      .notNull()
+      .default(0),
+    rentLamports: bigint('rent_lamports', { mode: 'number' })
+      .notNull()
+      .default(0),
+    rawAmount: numeric('raw_amount', { precision: 20, scale: 0 }),
+    decimals: integer('decimals'),
+    signedTx: text('signed_tx'),
+    signature: text('signature').unique(),
+    expiryHeight: bigint('expiry_height', { mode: 'number' }),
+    preparedSlot: bigint('prepared_slot', { mode: 'number' }),
+    attempts: jsonb('attempts').notNull().default([]),
+  },
+  (t) => [
+    unique().on(t.week, t.userId),
+    unique().on(t.week, t.place),
+    check('reward_awards_place_check', sql`${t.place} between 1 and 10`),
+    check(
+      'reward_awards_check',
+      sql`${t.paidAt} is null or (${t.signature} is not null and ${t.claimedAt} is not null)`,
+    ),
+    index('reward_awards_owner_idx').on(t.userId, t.week.desc()),
   ],
 );

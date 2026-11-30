@@ -101,6 +101,7 @@ describe('PortfolioCalendarService helpers', () => {
       executions: [
         {
           id: 'execution-1',
+          rewardUserId: null,
           walletAddress: 'wallet',
           type: 'stock_sale',
           status: 'confirmed',
@@ -191,6 +192,7 @@ function execution(input: {
   return {
     id: input.id,
     walletAddress: 'wallet',
+    rewardUserId: null,
     type: input.type ?? 'stock_sale',
     status: 'confirmed' as const,
     ticker: 'AAPL',

@@ -382,9 +382,14 @@ export class ExecutionService {
   async prepare(
     input: PostExecutionPrepareRequest,
     featureSource: ExecutionFeature = 'direct',
+    rewardUserId?: string,
   ): Promise<PreparedTransaction> {
     assertFinancialExecutionEnabled();
-    const result = await this.prepareWithQuote(input, featureSource);
+    const result = await this.prepareWithQuote(
+      input,
+      featureSource,
+      rewardUserId,
+    );
     return result.prepared;
   }
 
@@ -396,6 +401,7 @@ export class ExecutionService {
   async prepareWithQuote(
     input: PostExecutionPrepareRequest,
     featureSource: ExecutionFeature = 'direct',
+    rewardUserId?: string,
   ): Promise<{
     prepared: PreparedTransaction;
     quote: Quote;
@@ -426,6 +432,7 @@ export class ExecutionService {
     if (quote !== entry.quote) this.cache.replace(quote);
 
     const row = await this.repository.insert({
+      rewardUserId,
       walletAddress: wallet,
       type: quote.side === 'buy' ? 'stock_purchase' : 'stock_sale',
       assetId: quote.assetId,
@@ -452,12 +459,15 @@ export class ExecutionService {
     };
   }
 
-  async confirm(input: {
-    executionId?: string;
-    quoteId: string;
-    wallet: string;
-    signature: string;
-  }): Promise<PostExecutionConfirmResponse> {
+  async confirm(
+    input: {
+      executionId?: string;
+      quoteId: string;
+      wallet: string;
+      signature: string;
+    },
+    confirmedUserId?: string,
+  ): Promise<PostExecutionConfirmResponse> {
     assertFinancialExecutionEnabled();
     const wallet = assertWallet(input.wallet);
     if (!input.quoteId?.trim()) {
@@ -489,6 +499,7 @@ export class ExecutionService {
       executionId: pending.executionId,
       walletAddress: wallet,
       transactionSignature: signature,
+      confirmedUserId,
     });
     if (!submitted) {
       throw new ExecutionNotFoundError(
@@ -611,10 +622,13 @@ export class ExecutionService {
     return proposal;
   }
 
-  async prepareLimitOrder(input: {
-    proposalId: string;
-    wallet: string;
-  }): Promise<PreparedLimitOrder> {
+  async prepareLimitOrder(
+    input: {
+      proposalId: string;
+      wallet: string;
+    },
+    rewardUserId?: string,
+  ): Promise<PreparedLimitOrder> {
     assertFinancialExecutionEnabled();
     const wallet = assertWallet(input.wallet);
     if (!input.proposalId?.trim()) {
@@ -647,6 +661,7 @@ export class ExecutionService {
     }
 
     const row = await this.repository.insert({
+      rewardUserId,
       walletAddress: wallet,
       type: proposal.side === 'buy' ? 'limit_buy' : 'limit_sell',
       assetId: proposal.assetId,
