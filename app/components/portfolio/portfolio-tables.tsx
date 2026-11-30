@@ -13,6 +13,7 @@ import {
 } from "@/components/ui";
 import { useI18n, type MessageKey } from "@/i18n/i18n";
 import type { PortfolioActivityItem, PortfolioPosition } from "@/types";
+import { PillSwitch } from "./pill-switch";
 
 const activityLabels: Record<PortfolioActivityItem["type"], MessageKey> = {
   trade: "common.activityTrade",
@@ -181,22 +182,7 @@ export function PortfolioTables({ positions, activity, hidden, isLoading, onRefr
   return (
     <section aria-label={options.find((option) => option.id === section)?.label} className={className} id={id}>
       <div className="mb-4 flex items-center justify-between gap-2 @lg:gap-3">
-        <div aria-label={t("nav.portfolio")} className="flex min-w-0 gap-1 overflow-x-auto rounded-full bg-panel-subtle p-1" role="group">
-          {options.map(({ id, label }) => (
-            <button
-              aria-pressed={id === section}
-              className={cn(
-                "min-h-9 shrink-0 whitespace-nowrap rounded-full px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-focus pointer-coarse:min-h-11",
-                id === section ? "bg-panel text-foreground shadow-ring" : "text-muted hover:text-foreground",
-              )}
-              key={id}
-              onClick={() => setSection(id)}
-              type="button"
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <PillSwitch id="portfolio-section" label={t("nav.portfolio")} onChange={setSection} options={options} value={section} />
         <button aria-label={t("portfolio.refresh")} className={toolbarButton} disabled={isLoading} onClick={onRefresh} title={t("portfolio.refresh")} type="button">
           <RefreshCwIcon aria-hidden="true" className={isLoading ? "motion-safe:animate-spin" : undefined} size={15} strokeWidth={1.5} />
         </button>

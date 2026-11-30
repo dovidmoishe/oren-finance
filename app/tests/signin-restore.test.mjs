@@ -423,6 +423,7 @@ function dashboardRequire(auth) {
     if (id === "./portfolio-skeleton") return { PortfolioSkeleton: () => null };
     if (id === "./portfolio-summary-card") return { PortfolioStatTiles: () => null, PortfolioAllocation: () => null, dashboardCard: "" };
     if (id === "./portfolio-tables") return { PortfolioTables: () => null };
+    if (id === "./portfolio-value-chart") return { PortfolioValueChart: () => null };
     if (id === "@/components/portfolio/activity-list") return { ActivityList: () => null };
     if (id === "@/services/environment") return { financialExecutionEnabled: false };
     if (id === "./vault-review-modal") return { VaultReviewModal: () => null };
