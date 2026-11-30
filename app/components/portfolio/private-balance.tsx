@@ -60,13 +60,12 @@ export function PrivateBalanceCard({ hidden }: { hidden: boolean }) {
     <BalanceColumn
       action={open ? (
         <>
-          <Button className="rounded-xl" onClick={() => setMode("add")} size="sm" variant="secondary">{t("privateBalance.add")}</Button>
-          <Button className="rounded-xl" onClick={() => setMode("cashOut")} size="sm" variant="secondary">{t("privateBalance.cashOut")}</Button>
-          <Button className="rounded-xl" onClick={lock} size="sm" variant="ghost">{t("privateBalance.lock")}</Button>
+          <Button onClick={() => setMode("add")} size="sm" variant="secondary">{t("privateBalance.add")}</Button>
+          <Button onClick={() => setMode("cashOut")} size="sm" variant="secondary">{t("privateBalance.cashOut")}</Button>
+          <Button onClick={lock} size="sm" variant="ghost">{t("privateBalance.lock")}</Button>
         </>
       ) : (
         <Button
-          className="rounded-xl"
           disabled={phase === "opening"}
           onClick={() => void unlock({ wallet, getToken: getAccessToken, sign: signPrivateAccountMessage })}
           size="sm"

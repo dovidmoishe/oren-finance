@@ -265,13 +265,13 @@ export function TradingCalendar() {
           {showMarket && hydrated ? <MarketPill session={market.session} /> : null}
           {connected ? <LayerToggle onChange={setLayerChoice} value={layerChoice} /> : null}
           <div className="flex items-center">
-            <Button aria-keyshortcuts="T" className="rounded-full" disabled={!today || activeDate === today} onClick={goToday} size="sm" title={`${t("calendar.today")} (T)`} variant="ghost">
+            <Button aria-keyshortcuts="T" shape="pill" disabled={!today || activeDate === today} onClick={goToday} size="sm" title={`${t("calendar.today")} (T)`} variant="ghost">
               {t("calendar.today")}
             </Button>
-            <Button aria-keyshortcuts="[" aria-label={t("calendar.previousMonth")} className="rounded-full" onClick={() => changeMonth(-1)} size="icon" title={`${t("calendar.previousMonth")} ([)`} variant="ghost">
+            <Button aria-keyshortcuts="[" aria-label={t("calendar.previousMonth")} shape="pill" onClick={() => changeMonth(-1)} size="icon" title={`${t("calendar.previousMonth")} ([)`} variant="ghost">
               <ChevronLeftIcon color="currentColor" size={18} strokeWidth={1.8} />
             </Button>
-            <Button aria-keyshortcuts="]" aria-label={t("calendar.nextMonth")} className="rounded-full" onClick={() => changeMonth(1)} size="icon" title={`${t("calendar.nextMonth")} (])`} variant="ghost">
+            <Button aria-keyshortcuts="]" aria-label={t("calendar.nextMonth")} shape="pill" onClick={() => changeMonth(1)} size="icon" title={`${t("calendar.nextMonth")} (])`} variant="ghost">
               <ChevronRightIcon color="currentColor" size={18} strokeWidth={1.8} />
             </Button>
           </div>

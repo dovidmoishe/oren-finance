@@ -41,6 +41,11 @@
   translate: -50% -92%;
 }
 
+/* Fade the painting's lower edge into the card, so a tall card never shows a hard cut. */
+.closing-art {
+  mask-image: linear-gradient(to bottom, #000 72%, transparent);
+}
+
 @media (max-width: 1023px) {
   .closing-scene {
     @apply w-[130%];

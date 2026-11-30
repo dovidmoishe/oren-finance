@@ -115,7 +115,7 @@ export function PortfolioSummaryCard({ portfolio, hidden, onToggleHidden, onDepo
       </div>
       <BalanceColumn
         action={
-          <Button className="rounded-xl" onClick={onDeposit} size="sm" variant="primary">
+          <Button onClick={onDeposit} size="sm" variant="primary">
             <PlusIcon aria-hidden="true" size={15} strokeWidth={1.8} />
             {t("cashFlow.addMoney")}
           </Button>

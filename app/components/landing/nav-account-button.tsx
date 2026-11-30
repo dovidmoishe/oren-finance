@@ -15,7 +15,7 @@ function subscribe(onChange: () => void) {
  * dashboard; everyone else signs in. Read from storage without loading the wallet SDK,
  * so the server and first paint say "Sign in" until the browser can check.
  */
-export function NavAccountButton({ className = "h-10 rounded-full px-4 text-sm font-medium" }: { className?: string }) {
+export function NavAccountButton({ className = "h-9 px-[14px] text-sm" }: { className?: string }) {
   const signedIn = useSyncExternalStore(subscribe, browserHasPrivySession, () => false);
   return (
     <ButtonLink className={className} href={signedIn ? "/app" : "/login"} variant="primary">

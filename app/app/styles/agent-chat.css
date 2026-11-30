@@ -26,7 +26,7 @@
 }
 
 .chat-steps li {
-  @apply text-[#a49c8f] transition-colors duration-300 at-most-767:flex-1;
+  @apply text-[var(--paper-400)] transition-colors duration-300 at-most-767:flex-1;
 }
 
 .chat-steps button {
@@ -54,7 +54,7 @@
 }
 
 .chat-steps li[data-state="active"] {
-  @apply text-[#120f0b];
+  @apply text-[var(--paper-900)];
 }
 
 .chat-steps li[data-state="active"] .chat-step-bar {
@@ -62,11 +62,11 @@
 }
 
 .chat-steps li[data-state="active"] .chat-step-mark {
-  @apply bg-[#120f0b] text-white shadow-none;
+  @apply bg-[var(--paper-900)] text-white shadow-none;
 }
 
 .chat-steps li[data-state="done"] {
-  @apply text-[#5d554b];
+  @apply text-[var(--paper-700)];
 }
 
 .chat-steps li[data-state="done"] .chat-step-mark {
@@ -75,7 +75,7 @@
 
 /* The painting frames a frosted paper panel. */
 .chat-frame {
-  @apply relative isolate grid h-full max-h-[720px] min-h-0 place-items-center overflow-hidden rounded-[28px] bg-[#f6f3ee] p-[34px] at-most-767:rounded-[22px] at-most-767:px-[10px] at-most-767:pt-9 at-most-767:pb-4;
+  @apply relative isolate grid h-full max-h-[720px] min-h-0 place-items-center overflow-hidden rounded-[28px] bg-[var(--paper-100)] p-[34px] at-most-767:rounded-[22px] at-most-767:px-[10px] at-most-767:pt-9 at-most-767:pb-4;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / .5), 0 34px 80px -44px rgb(70 50 90 / .35);
 }
 
@@ -85,16 +85,16 @@
 }
 
 .chat-head {
-  @apply flex items-center gap-[9px] border-b border-[#efe9df] px-[18px] py-[11px] text-[13.5px];
+  @apply flex items-center gap-[9px] border-b border-[var(--paper-200)] px-[18px] py-[11px] text-[13.5px];
 }
 
 .chat-head strong {
-  @apply font-medium text-[#120f0b];
+  @apply font-medium text-[var(--paper-900)];
 }
 
 /* Newest at the bottom; older messages fade out past the top edge. */
 .chat-log {
-  @apply flex min-h-0 flex-1 flex-col justify-end gap-[12px] overflow-hidden px-[18px] py-[14px] text-[13.5px] leading-[1.55] text-[#2b2722] at-most-767:px-[14px] at-most-767:text-[13px];
+  @apply flex min-h-0 flex-1 flex-col justify-end gap-[12px] overflow-hidden px-[18px] py-[14px] text-[13.5px] leading-[1.55] text-[var(--paper-800)] at-most-767:px-[14px] at-most-767:text-[13px];
   mask-image: linear-gradient(to bottom, transparent, #000 44px);
 }
 
@@ -108,11 +108,11 @@
 }
 
 .chat-pick {
-  @apply inline-flex items-center gap-[6px] rounded-full bg-white px-[11px] py-[6px] text-[12.5px] font-medium text-[#120f0b] shadow-[0_0_0_1px_rgb(40_30_60_/_.1)] transition-[box-shadow,background-color] hover:shadow-[0_0_0_1px_rgb(40_30_60_/_.2)] disabled:opacity-40 aria-pressed:shadow-[0_0_0_1.5px_var(--brand)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus);
+  @apply inline-flex items-center gap-[6px] rounded-full bg-white px-[11px] py-[6px] text-[12.5px] font-medium text-[var(--paper-900)] shadow-[0_0_0_1px_rgb(40_30_60_/_.1)] transition-[box-shadow,background-color] hover:shadow-[0_0_0_1px_rgb(40_30_60_/_.2)] disabled:opacity-40 aria-pressed:shadow-[0_0_0_1.5px_var(--brand)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus);
 }
 
 .chat-user {
-  @apply max-w-[78%] shrink-0 self-end rounded-[16px_16px_4px_16px] bg-[#efe9df] px-[13px] py-[8px] text-[#120f0b];
+  @apply max-w-[78%] shrink-0 self-end rounded-[16px_16px_4px_16px] bg-[var(--paper-200)] px-[13px] py-[8px] text-[var(--paper-900)];
 }
 
 .chat-oren {
@@ -141,7 +141,7 @@
 }
 
 .chat-draft[data-approval="done"] .chat-needs {
-  @apply bg-[#120f0b] text-white;
+  @apply bg-[var(--paper-900)] text-white;
 }
 
 .chat-link {
@@ -149,7 +149,7 @@
 }
 
 .chat-amount {
-  @apply rounded-full px-[9px] py-[3px] font-money text-[12px] tabular-nums text-[#5b554c] shadow-[0_0_0_1px_rgb(40_30_60_/_.1)] aria-pressed:bg-[#120f0b] aria-pressed:text-white aria-pressed:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus);
+  @apply rounded-full px-[9px] py-[3px] font-money text-[12px] tabular-nums text-[var(--paper-700)] shadow-[0_0_0_1px_rgb(40_30_60_/_.1)] aria-pressed:bg-[var(--paper-900)] aria-pressed:text-white aria-pressed:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus);
 }
 
 .chat-spark {
@@ -166,7 +166,7 @@
 }
 
 .chat-approve {
-  @apply mt-[10px] flex h-[38px] w-full items-center justify-center gap-[7px] rounded-full bg-[#120f0b] text-[12.5px] font-medium text-white transition-opacity disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus);
+  @apply mt-[10px] flex h-[38px] w-full items-center justify-center gap-[7px] rounded-full bg-[var(--paper-900)] text-[12.5px] font-medium text-white transition-opacity disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus);
   animation: chat-invite 2.4s ease-in-out 1s infinite;
 }
 
@@ -197,11 +197,11 @@
 }
 
 .chat-reject {
-  @apply text-[#120f0b] shadow-[0_0_0_1px_rgb(18_15_11_/_.14)] hover:bg-[#f6f2ec];
+  @apply text-[var(--paper-900)] shadow-[0_0_0_1px_rgb(18_15_11_/_.14)] hover:bg-[var(--paper-100)];
 }
 
 .chat-sign {
-  @apply bg-[#120f0b] text-white;
+  @apply bg-[var(--paper-900)] text-white;
 }
 
 .chat-composer {
@@ -217,28 +217,28 @@
 }
 
 .chat-caret {
-  @apply ml-[1px] inline-block h-[15px] w-[1.5px] translate-y-[3px] bg-[#120f0b];
+  @apply ml-[1px] inline-block h-[15px] w-[1.5px] translate-y-[3px] bg-[var(--paper-900)];
   animation: chat-caret 1s steps(1) infinite;
 }
 
 .chat-send {
-  @apply grid size-[30px] shrink-0 place-items-center rounded-full bg-[#e7e1d7] text-white transition-colors;
+  @apply grid size-[30px] shrink-0 place-items-center rounded-full bg-[var(--paper-200)] text-white transition-colors;
 }
 
 .chat-send[data-ready="true"] {
-  @apply bg-[#120f0b];
+  @apply bg-[var(--paper-900)];
 }
 
 .chat-ask {
-  @apply inline-flex h-[30px] shrink-0 items-center gap-[5px] rounded-full bg-[#120f0b] px-[12px] text-[12.5px] font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus);
+  @apply inline-flex h-[30px] shrink-0 items-center gap-[5px] rounded-full bg-[var(--paper-900)] px-[12px] text-[12.5px] font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus);
 }
 
 .chat-try {
-  @apply -mt-[4px] flex items-center gap-[6px] px-[16px] pb-[12px] text-[11.5px] text-[#8a8277];
+  @apply -mt-[4px] flex items-center gap-[6px] px-[16px] pb-[12px] text-[11.5px] text-[var(--paper-500)];
 }
 
 .chat-try button {
-  @apply rounded-full px-[8px] py-[2px] font-medium text-[#120f0b] shadow-[0_0_0_1px_rgb(40_30_60_/_.12)] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus);
+  @apply rounded-full px-[8px] py-[2px] font-medium text-[var(--paper-900)] shadow-[0_0_0_1px_rgb(40_30_60_/_.12)] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus);
 }
 
 .chat-in {

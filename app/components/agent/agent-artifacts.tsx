@@ -337,7 +337,7 @@ function AgentArtifactCard({
             </p>
           ) : null}
           <Button
-            className="mt-4 h-10 w-full rounded-[14px]"
+            className="mt-4 w-full"
             onClick={() => onReviewLimitOrder(artifact.data)}
             variant="primary"
           >
@@ -393,7 +393,7 @@ function AgentArtifactCard({
           </div>
           <p className="mt-3 text-xs leading-5 text-muted">{artifact.data.riskCopy}</p>
           <MarketSessionNotice session={artifact.data.basket.marketSession} variant="note" />
-          <Button className="mt-4 h-10 w-full rounded-[14px]" onClick={() => onReviewBasket(artifact.data.basket)} variant="primary">
+          <Button className="mt-4 w-full" onClick={() => onReviewBasket(artifact.data.basket)} variant="primary">
             Review copy basket
           </Button>
         </ArtifactShell>
@@ -543,7 +543,7 @@ function QuoteArtifact({
       </p>
       {refreshFailed ? (
         <Button
-          className="mt-4 h-10 w-full rounded-[14px]"
+          className="mt-4 w-full"
           onClick={() => void refreshQuote()}
           variant="secondary"
         >
@@ -552,7 +552,7 @@ function QuoteArtifact({
         </Button>
       ) : (
         <Button
-          className="mt-4 h-10 w-full rounded-[14px]"
+          className="mt-4 w-full"
           disabled={isRefreshingQuote || expired}
           onClick={() => onReview(liveQuote)}
           variant="primary"
