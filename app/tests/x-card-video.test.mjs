@@ -40,3 +40,24 @@ test("the MP4 opens the pack, flips the personalized face and keeps it in motion
   assert.ok(area(final) > 3000);
   assert.ok(front.filter((pixel, i) => pixel !== tilted[i]).length > 160);
 });
+
+test("with overlays, the caption strip sits under the card", { skip: !hasEncoder }, async () => {
+  const png = async (image) => {
+    const bytes = await image.png().toBuffer();
+    return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+  };
+  const face = await png(sharp({ create: { width: 1140, height: 1596, channels: 3, background: "#00ff00" } }));
+  const glow = await png(sharp({ create: { width: 1080, height: 1350, channels: 4, background: { r: 175, g: 167, b: 202, alpha: 0.6 } } }));
+  // A solid magenta caption makes its placement measurable.
+  const caption = await png(sharp({ create: { width: 1080, height: 160, channels: 4, background: { r: 255, g: 0, b: 255, alpha: 1 } } }));
+  const overlays = { glow, caption, glowKey: "test-rare" };
+  const video = await encodeCardVideo(face, overlays);
+
+  const frame = spawnSync("ffmpeg", ["-v", "error", "-ss", "5", "-i", "pipe:0", "-frames:v", "1", "-vf", "scale=108:135", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"], { input: video });
+  assert.equal(frame.status, 0, frame.stderr.toString());
+  const pixel = (x, y) => [...frame.stdout.subarray((y * 108 + x) * 3, (y * 108 + x) * 3 + 3)];
+  const [r, g, b] = pixel(54, 130);
+  assert.ok(r > 200 && g < 60 && b > 200, `caption strip at the bottom, got ${[r, g, b]}`);
+  const [, top] = pixel(54, 60);
+  assert.ok(top > 200, "the card face stays above the caption");
+});

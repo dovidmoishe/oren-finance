@@ -1,11 +1,12 @@
 "use client";
 
 import { ArrowUpRight, Check, Copy, Download, Ellipsis, Film, ImageIcon, LoaderCircle, RotateCcw, Share2, Trash2 } from "lucide-react";
+import Image from "next/image";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useAnchoredPopover } from "@/hooks/use-anchored-popover";
 import { useOrenAuth } from "@/components/auth/auth-context";
 import { browserHasPrivySession } from "@/components/auth/privy-session-hint";
-import { isCardId, cardImagePath, cardRarity, cardShareUrl, shareIntentUrl, shareText, withArticle } from "@/lib/x-card";
+import { isCardId, cardImagePath, cardRarity, cardShareUrl, RARITY_FOIL, shareIntentUrl, shareText, withArticle } from "@/lib/x-card";
 import { createInterestsCard, createXCard, deleteXCard, getMyXCard, recordCardAction } from "@/services/x-card-service";
 import { X_CARD_INTERESTS, type XCard, type XCardInterest } from "@/types/x-card";
 import { TradingCard, TradingCardBack, type TradingCardData } from "./trading-card";
@@ -260,10 +261,10 @@ export function CardMaker() {
         )}
       </div>
 
-      <div className="relative mx-auto grid w-full max-w-[420px] place-items-center py-[8px]">
+      <div className={`relative mx-auto grid w-full max-w-[420px] place-items-center py-[8px] ${view.kind === "making" ? "order-first lg:order-none at-most-1023:max-w-[210px]" : ""}`}>
         <span aria-hidden className="pointer-events-none absolute inset-[-10%] -z-1 rounded-full bg-[radial-gradient(closest-side,rgb(244_191_174/.55),rgb(175_167_202/.25)_55%,transparent)] blur-2xl" />
         {view.kind === "making" ? (
-          <TradingCardBack busy className="mx-auto" />
+          <FoilPack />
         ) : (
           <div className="relative w-full">
             <TradingCardBack className="absolute inset-x-0 top-0 mx-auto max-w-[340px]! translate-x-[16%] rotate-[8deg] opacity-90 at-most-767:hidden" />
@@ -278,6 +279,34 @@ export function CardMaker() {
 }
 
 type VideoResult = { file: File; url: string };
+
+/** The sealed foil pack, waiting in the light while the card is made. */
+function FoilPack() {
+  return (
+    <div className="relative mx-auto w-full max-w-[320px] py-[10px]" role="img" aria-label="Opening your pack">
+      <div className="relative aspect-[2/3] animate-[pack-wobble_2.6s_ease-in-out_infinite] motion-reduce:animate-none">
+        <Image alt="" className="object-contain drop-shadow-[0_30px_40px_rgb(60_40_70/.35)]" fill priority sizes="320px" src="/card/foil-pack.webp" />
+        <span
+          aria-hidden
+          className="absolute inset-0 bg-[linear-gradient(105deg,transparent_35%,rgb(255_247_209/.75)_47%,rgb(252_221_255/.55)_51%,transparent_63%)] bg-[length:250%_100%] mix-blend-screen [mask-image:url(/card/foil-pack.webp)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain] animate-[pack-gleam_2.2s_ease-in-out_infinite] motion-reduce:animate-none"
+        />
+      </div>
+      <span aria-hidden className="mx-auto mt-[6px] block h-[22px] w-[62%] rounded-[50%] bg-[#4c3943]/25 blur-[14px]" />
+    </div>
+  );
+}
+
+/** A flash in the card's foil colours as it flips in, settling into a soft halo. */
+function RarityGlow({ id }: { id: string }) {
+  const foil = RARITY_FOIL[cardRarity(id)];
+  const glow = { backgroundImage: `radial-gradient(closest-side, ${foil.via}, ${foil.from} 45%, transparent)` };
+  return (
+    <>
+      <span aria-hidden className="pointer-events-none absolute inset-[-12%] -z-1 rounded-full opacity-60 blur-2xl" style={glow} />
+      <span aria-hidden className="pointer-events-none absolute inset-[-12%] -z-1 rounded-full opacity-0 blur-xl animate-[rarity-burst_1.2s_ease-out_.35s_both] motion-reduce:animate-none" style={glow} />
+    </>
+  );
+}
 
 function CardResult({ card, onDeleted, onReadPosts }: { card: XCard; onDeleted: () => void; onReadPosts: () => void }) {
   const [format, setFormat] = useState<"image" | "video">("image");
@@ -321,7 +350,7 @@ function CardResult({ card, onDeleted, onReadPosts }: { card: XCard; onDeleted: 
         You pulled {withArticle(cardRarity(card.id))}.<span className="block text-valley-muted at-most-767:hidden">Share it on X.</span>
       </h1>
       <div className="relative mx-auto grid w-full max-w-[420px] place-items-center py-2 text-left at-most-767:max-w-[300px] lg:col-start-2 lg:row-start-1 lg:row-span-2">
-        <span aria-hidden className="pointer-events-none absolute inset-[-10%] -z-1 rounded-full bg-[radial-gradient(closest-side,rgb(244_191_174/.55),rgb(175_167_202/.25)_55%,transparent)] blur-2xl" />
+        <RarityGlow id={card.id} />
         {format === "video" && video ? (
           <video aria-label={`Pack opening for @${card.username}`} className="aspect-4/5 w-full rounded-3xl" controls playsInline preload="auto" src={video.url} />
         ) : (

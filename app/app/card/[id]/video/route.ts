@@ -1,4 +1,4 @@
-import { renderCardImage } from "@/lib/x-card-art";
+import { renderCardImage, renderVideoOverlays } from "@/lib/x-card-art";
 import { fetchCard } from "@/lib/x-card-server";
 import { encodeCardVideo } from "@/lib/x-card-video";
 import type { XCard } from "@/types/x-card";
@@ -13,8 +13,8 @@ function videoFor(card: XCard) {
   if (cached) return cached;
   if (pending.size >= 2) return null;
   const job = (async () => {
-    const face = await renderCardImage(card, "face");
-    const mp4 = await encodeCardVideo(await face.arrayBuffer());
+    const [face, overlays] = await Promise.all([renderCardImage(card, "face").then((image) => image.arrayBuffer()), renderVideoOverlays(card)]);
+    const mp4 = await encodeCardVideo(face, overlays);
     if (recent.size >= 12) recent.delete(recent.keys().next().value!);
     recent.set(key, mp4);
     return mp4;

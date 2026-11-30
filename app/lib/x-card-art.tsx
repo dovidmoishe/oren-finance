@@ -2,7 +2,8 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import type { XCard, XCardPick } from "@/types/x-card";
-import { cardNumber, cardRarity, displayName, RARITY_FOIL, type Rarity } from "@/lib/x-card";
+import { cardNumber, cardRarity, displayName, RARITY_FOIL, withArticle, type Rarity } from "@/lib/x-card";
+import { CAPTION_HEIGHT } from "@/lib/x-card-video";
 
 // Satori draws these images and only understands inline style objects, so this file is
 // the one place the card uses them. The page draws the same card with Tailwind in
@@ -219,6 +220,38 @@ function Portrait(art: Art) {
       <div style={{ display: "flex", marginTop: 46, fontSize: 30, color: "#474139" }}>Make yours at oren.finance/card</div>
     </div>
   );
+}
+
+/**
+ * Video overlays, 1080×1350 with transparency: a glow in the rarity's foil colours that
+ * sits behind the card, and the caption that names the pull under it.
+ */
+export async function renderVideoOverlays(card: XCard) {
+  const [loadedFonts, { mark }] = await Promise.all([loadFonts(), loadAssets()]);
+  const rarity = cardRarity(card.id);
+  const foil = RARITY_FOIL[rarity];
+  const glow = new ImageResponse(
+    <div style={{ display: "flex", width: 1080, height: 1350, backgroundImage: `radial-gradient(circle at 50% 46%, #ffffff 0%, ${foil.via} 24%, ${foil.from} 44%, rgba(255, 255, 255, 0) 74%)` }} />,
+    { width: 1080, height: 1350 },
+  );
+  const caption = new ImageResponse(
+    <div style={{ display: "flex", flexDirection: "column", justifyContent: "flex-end", alignItems: "center", width: 1080, height: CAPTION_HEIGHT, fontFamily: "Onest" }}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 1080, height: CAPTION_HEIGHT, paddingTop: 40, backgroundImage: `linear-gradient(180deg, rgba(${MIST}, 0) 0%, rgba(${MIST}, 0.94) 26%, rgb(${MIST}) 100%)` }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 34, fontWeight: 600, letterSpacing: -0.8, color: INK }}>
+          <div style={{ display: "flex", width: 16, height: 16, borderRadius: 999, backgroundImage: `linear-gradient(135deg, ${foil.from}, ${foil.via}, ${foil.to})`, boxShadow: `0 0 0 2px ${foil.to}` }} />
+          {`Pulled ${withArticle(rarity)} · ${cardNumber(card.number)}`}
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10, fontSize: 24, color: MUTED }}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- Satori image, not a page element. */}
+          <img alt="" height={24} src={mark} width={24} />
+          Make yours at oren.finance/card
+        </div>
+      </div>
+    </div>,
+    { width: 1080, height: CAPTION_HEIGHT, fonts: loadedFonts },
+  );
+  const [glowPng, captionPng] = await Promise.all([glow.arrayBuffer(), caption.arrayBuffer()]);
+  return { glow: glowPng, caption: captionPng, glowKey: rarity };
 }
 
 export async function renderCardImage(card: XCard, format: "landscape" | "portrait" | "face") {
