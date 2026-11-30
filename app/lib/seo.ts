@@ -128,7 +128,7 @@ const BLOG_POST_PATHS = [
   "/blog/jupiter-vs-titan-stock-swap",
 ];
 
-const STATIC_ROUTES = ["/", "/agents", "/autonomous", "/token", "/roadmap", "/changelog", "/blog", NVIDIA_GUIDE_PATH, ...BLOG_POST_PATHS, "/app/markets"];
+const STATIC_ROUTES = ["/", "/agents", "/autonomous", "/token", "/roadmap", "/brand", "/changelog", "/blog", NVIDIA_GUIDE_PATH, ...BLOG_POST_PATHS, "/app/markets"];
 
 export function sitemapEntries({
   changelog,

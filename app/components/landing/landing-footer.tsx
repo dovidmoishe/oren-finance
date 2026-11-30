@@ -22,6 +22,7 @@ const groups: { title: string; links: FooterLink[] }[] = [
     { label: "Blog", href: "/blog" },
     { label: "Changelog", href: "/changelog" },
     { label: "$OREN", href: "/token" },
+    { label: "Brand kit", href: "/brand" },
     { label: "X", href: "https://x.com/orenfinance_", external: true },
     { label: "Telegram", href: "https://t.me/orendotfinance", external: true },
   ] },

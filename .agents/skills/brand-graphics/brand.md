@@ -4,6 +4,8 @@ The one guide for Oren's look: the paintings, the colors, the type, the two post
 
 This file lives at `.agents/skills/brand-graphics/brand.md`, because root `docs/` is local build-board material. How to fill and render a post is in [SKILL.md](SKILL.md).
 
+The public version is the brand kit page at [oren.finance/brand](https://oren.finance/brand) (`app/app/brand/`), linked from the site footer. It shows the mascot downloads, every color with copyable hex, type, buttons, surfaces, paintings and voice. When a rule or value changes here, change it there too: colors live in `app/app/brand/brand-data.ts`.
+
 ## The idea
 
 Oren lives in a painted valley at golden hour: a warm sky, grass-green hills, lavender mountains, wildflowers, calm water and a few pines. The paintings carry the color. Everything around them stays calm: warm white, near-black ink, black buttons, and one lavender accent.
@@ -56,14 +58,14 @@ Measured from the four paintings: the typical color of each hue family across al
 
 ### Warm neutrals
 
-For marketing pages and graphics. The landing already uses grounds close to these.
+For marketing pages and graphics. These roles point at steps of the paper ramp below.
 
 | Name | Token | Hex | Use |
 | --- | --- | --- | --- |
-| Ground | `--valley-ground` | `#f7f4ef` | Page ground |
-| Line | `--valley-line` | `#e5dfd6` | Borders and dividers |
-| Muted | `--valley-muted` | `#6f685e` | Second headline lines, labels |
-| Ink | `--valley-ink` | `#120f0b` | Text and buttons |
+| Ground | `--valley-ground` | `#f5f2ed` (`--paper-100`) | Page ground |
+| Line | `--valley-line` | `#eae5df` (`--paper-200`) | Borders and dividers |
+| Muted | `--valley-muted` | `#746c62` (`--paper-600`) | Second headline lines, labels |
+| Ink | `--valley-ink` | `#13100c` (`--paper-900`) | Text and buttons |
 
 ### The accent: Lavender
 
@@ -71,13 +73,45 @@ One accent, from the mountains in the paintings and the violet edge of the masco
 
 | Name | Token | Light | Dark | Use |
 | --- | --- | --- | --- | --- |
-| Brand | `--brand` | `#6e5c9c` | `#b5a8dc` | Focus rings, icons, avatars, small solid marks |
-| Brand text | `--brand-text` | `#5d4b89` | `#c7bde7` | Links and accent labels |
-| Brand soft | `--brand-soft` | `#f4f1fd` | `#282238` | Badge and agent-note grounds |
-| Brand tint | `--brand-tint` | `#e9e4fb` | `#352d49` | Hover, selected rows, glows |
-| Brand line | `--brand-line` | `#d3cbef` | `#453c5f` | Badge borders |
+| Brand | `--brand` | `#6e5ba1` (`--lilac-600`) | `#b5a8dc` | Focus rings, icons, avatars, small solid marks |
+| Brand text | `--brand-text` | `#574683` (`--lilac-700`) | `#c7bde7` | Links and accent labels |
+| Brand soft | `--brand-soft` | `#f7f5ff` (`--lilac-50`) | `#282238` | Badge and agent-note grounds |
+| Brand tint | `--brand-tint` | `#eee9ff` (`--lilac-100`) | `#352d49` | Hover, selected rows, glows |
+| Brand line | `--brand-line` | `#ded6fb` (`--lilac-200`) | `#453c5f` | Badge borders |
 
 `--link`, `--focus`, `--avatar`, `--info-action`, `--accent-lavender` and `--tone-lavender` all point at this scale.
+
+### Ramps
+
+Two ramps on even OKLCH lightness steps. Pick a step by its role, not by eye.
+
+| Step | Paper | Lilac |
+| --- | --- | --- |
+| 50 | `#fcfaf7` | `#f7f5ff` |
+| 100 | `#f5f2ed` | `#eee9ff` |
+| 200 | `#eae5df` | `#ded6fb` |
+| 300 | `#d9d3cb` | `#c8bdef` |
+| 400 | `#bab3aa` | `#ab9ddb` |
+| 500 | `#958e84` | `#8b79bf` |
+| 600 | `#746c62` | `#6e5ba1` |
+| 700 | `#534c43` | `#574683` |
+| 800 | `#322d26` | `#3e3062` |
+| 900 | `#13100c` | `#241b3b` |
+
+- Paper text on white or paper-50: 900 to 700 for body and headings, 600 for secondary text, 500 for large or bold text only. 400 and lighter are for lines and fills, never text.
+- Lilac: 600 and 700 for links and accent text. 50 to 200 for soft fills and lines.
+
+## UI pieces
+
+The `<Button>` in `app/components/ui/button.tsx` is the only button. It is quiet and tactile: a hairline ring, a soft top-to-bottom shade, a small press.
+
+- `primary`: black, one per view, the main action.
+- `secondary`: white, for everything else that matters.
+- `ghost`: toolbars and low-stakes actions.
+- `danger`: destructive actions only.
+- Corners are 10px. Pills are for round icon buttons. Page calls to action use `size="xl"` (44px).
+- Text links use `text-brand-text`. Badges use `bg-brand-soft` with a `border-brand-line` ring.
+- Lifted surfaces use one warm plum shadow: `shadow-ring` at rest, `shadow-soft` on hover, `shadow-lift` for floating panels. Panels have 20px corners, cards 24px.
 
 ### Color rules
 

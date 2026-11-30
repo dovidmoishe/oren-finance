@@ -237,3 +237,13 @@ before browser revocation.
 If Privy removal fails after the gate revokes a grant, retry removal from the
 same settings session or use the wallet's Privy signer controls. The gate stays
 revoked, and a fresh grant cannot enroll until Privy reports zero signers.
+
+### November 30, 2026 policy rotation
+
+The reviewed replacement policy `nfice6afh41da12dicoymb0c` covers 91 stock
+mints. It adds the catalogued NVDA, MU, GOOGL and COINx variants. The previous
+BABA, GSon, MUon, HOOD and UBERon mints were excluded because their individual
+catalog records lacked explicit tradability confirmation. The gate fingerprint
+is `65934089a879ccfc8c7620e3978efbca4dcb503f1f2c6fa6506d0cb272fdaa7d`.
+Wallet owners must enroll under the new policy and reconnect their trading
+client before it can execute a new trade in chat.

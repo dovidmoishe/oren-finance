@@ -16,5 +16,20 @@ export async function generateMetadata({ params }: PageProps<"/app/stocks/[asset
 export default async function StockPage({ params }: PageProps<"/app/stocks/[assetId]">) {
   const { assetId } = await params;
 
-  return <StockDetail key={assetId} assetId={assetId} />;
+  const stock = await getSeoStock(assetId);
+  const detail = stock?.detail;
+  return <>
+    <StockDetail key={assetId} assetId={assetId} initialTitle={stock ? `${stock.name} (${stock.ticker})` : undefined} />
+    {detail && detail.variants.length > 0 && <section className="mx-auto mb-8 max-w-[1360px] space-y-3 rounded-2xl border border-border bg-panel p-5">
+      <h2 className="font-display text-lg font-semibold">{detail.name} tokens on Solana</h2>
+      {detail.variants.map(variant => <div key={variant.mint} className="border-t border-border pt-3">
+        <p className="font-medium">{variant.name} ({variant.symbol})</p>
+        {variant.issuer && variant.issuer !== variant.symbol && <p className="text-sm text-muted">Issuer listed by the catalog: {variant.issuer}</p>}
+        {variant.name?.endsWith(" - Backpack Securities") && <a className="text-sm underline" href="https://support.backpack.exchange/backpack-securities/stock-trading-hours-and-fees">Backpack Securities trading hours and fees</a>}
+        <p className="mt-1 break-all text-sm">Solana mint: <a className="font-mono underline" href={`https://explorer.solana.com/address/${encodeURIComponent(variant.mint)}`}>{variant.mint}</a></p>
+      </div>)}
+      {typeof detail.liquidityUsd === "number" && detail.marketData?.retrievedAt && Number.isFinite(Date.parse(detail.marketData.retrievedAt)) &&
+        <p className="text-sm text-muted">Catalog liquidity: {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(detail.liquidityUsd)} · {detail.marketData.source} · <time dateTime={detail.marketData.retrievedAt}>{new Date(detail.marketData.retrievedAt).toUTCString()}</time></p>}
+    </section>}
+  </>;
 }
