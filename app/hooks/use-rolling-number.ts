@@ -23,7 +23,8 @@ export function useRollingNumber(value: number) {
     from.current = current.current;
     const start = performance.now();
     let frame = requestAnimationFrame(function step(now) {
-      const progress = Math.min(1, (now - start) / DURATION);
+      // rAF timestamps can predate `start`, so clamp at zero to never ease below the old value.
+      const progress = Math.min(1, Math.max(0, (now - start) / DURATION));
       current.current = from.current + (value - from.current) * easeOut(progress);
       setShown(progress === 1 ? value : current.current);
       if (progress < 1) frame = requestAnimationFrame(step);
