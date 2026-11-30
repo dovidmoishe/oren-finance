@@ -976,7 +976,7 @@
     "chatReconnect": "Kết nối lại để giao dịch",
     "chatOtherWallet": "Đã liên kết với ví khác",
     "chatUnknown": "Không xem được trạng thái giao dịch",
-    "chatReconnectNote": "Ứng dụng này được kết nối trước khi có quyền hiện tại. Hãy kết nối lại để cho phép giao dịch trong chat theo hạn mức mới."
+    "chatReconnectNote": "Kết nối lại ứng dụng này để phê duyệt giao dịch trong chat theo quyền ví hiện tại."
   },
   "grant": {
     "signInAgain": "Đăng nhập lại để quản lý giao dịch qua chat.",

@@ -976,7 +976,7 @@
     "chatReconnect": "Reconnect to trade",
     "chatOtherWallet": "Linked to another wallet",
     "chatUnknown": "Trading status unavailable",
-    "chatReconnectNote": "This app was connected before your current permission. Reconnect it to approve chat trading within your new limits."
+    "chatReconnectNote": "Reconnect this app to approve chat trading under your current wallet permission."
   },
   "grant": {
     "signInAgain": "Sign in again to manage chat trading.",

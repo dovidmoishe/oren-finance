@@ -976,7 +976,7 @@
     "chatReconnect": "Reconectar para negociar",
     "chatOtherWallet": "Vinculado a outra carteira",
     "chatUnknown": "Estado da negociação indisponível",
-    "chatReconnectNote": "Este app foi conectado antes da sua permissão atual. Reconecte-o para aprovar a negociação no chat com os novos limites."
+    "chatReconnectNote": "Reconecte este app para aprovar a negociação no chat com a permissão atual da carteira."
   },
   "grant": {
     "signInAgain": "Entre novamente para gerenciar a negociação pelo chat.",

@@ -82,10 +82,14 @@ test('eligible new permissions show the editor and unavailable accounts retain t
 });
 
 test('chat-enabled app rows reflect the current wallet permission and when each app connected', () => {
+  const now = Date.now();
+  const day = 86_400_000;
+  const date = daysAgo => new Date(now - daysAgo * day).toISOString();
   const connections = [
-    { grantId: 'old', wallet: 'wallet', createdAt: '2026-11-07T12:00:00Z' },
-    { grantId: 'current', wallet: 'wallet', createdAt: '2026-11-09T12:00:00Z' },
-    { grantId: 'other', wallet: 'another-wallet', createdAt: '2026-11-09T12:00:00Z' },
+    { grantId: 'old', wallet: 'wallet', createdAt: date(10), tradeConsentExpiresAt: date(3) },
+    { grantId: 'expired', wallet: 'wallet', createdAt: date(7), tradeConsentExpiresAt: date(0) },
+    { grantId: 'current', wallet: 'wallet', createdAt: date(1), tradeConsentExpiresAt: date(-6) },
+    { grantId: 'other', wallet: 'another-wallet', createdAt: date(1), tradeConsentExpiresAt: date(-6) },
   ].map(connection => ({ ...connection, scopes: 'oren.trade.execute', clientKind: 'claude' }));
   function render(permission) {
     const { AgentConnections } = load('../components/settings/agent-connections.tsx', [
@@ -93,11 +97,11 @@ test('chat-enabled app rows reflect the current wallet permission and when each 
     ], { '@/app/settings/mcp/trade-grant': { TradeGrant: () => null } });
     return renderToStaticMarkup(React.createElement(AgentConnections));
   }
-  const renewed = render({ enabled: true, wallet: 'wallet', activatedAt: '2026-11-08T12:00:00Z' });
-  assert.match(renewed, /Reconnect to trade/);
+  const renewed = render({ enabled: true, wallet: 'wallet', activatedAt: date(8) });
+  assert.equal((renewed.match(/Reconnect to trade/g) ?? []).length, 2);
   assert.match(renewed, /Chat trading on/);
   assert.match(renewed, /Linked to another wallet/);
   const needsRenewal = render({ enabled: false, reenrollmentRequired: true, wallet: 'wallet' });
-  assert.equal((needsRenewal.match(/Chat trading paused/g) ?? []).length, 2);
+  assert.equal((needsRenewal.match(/Chat trading paused/g) ?? []).length, 3);
   assert.doesNotMatch(needsRenewal, /Chat trading on/);
 });

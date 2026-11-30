@@ -976,7 +976,7 @@
     "chatReconnect": "重新连接以交易",
     "chatOtherWallet": "已关联其他钱包",
     "chatUnknown": "无法获取交易状态",
-    "chatReconnectNote": "此应用在当前权限生效前就已连接。请重新连接，以授权应用按新限额在聊天中交易。"
+    "chatReconnectNote": "重新连接此应用，以按当前钱包权限授权聊天交易。"
   },
   "grant": {
     "signInAgain": "请重新登录以管理聊天交易。",

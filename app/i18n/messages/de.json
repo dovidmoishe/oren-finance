@@ -976,7 +976,7 @@
     "chatReconnect": "Zum Handeln neu verbinden",
     "chatOtherWallet": "Mit anderer Wallet verbunden",
     "chatUnknown": "Handelsstatus nicht verfügbar",
-    "chatReconnectNote": "Diese App wurde vor deiner aktuellen Berechtigung verbunden. Verbinde sie erneut, um den Handel im Chat mit den neuen Limits zu erlauben."
+    "chatReconnectNote": "Verbinde diese App erneut, um den Handel im Chat mit deiner aktuellen Wallet-Berechtigung zu erlauben."
   },
   "grant": {
     "signInAgain": "Melde dich erneut an, um Chat-Trading zu verwalten.",

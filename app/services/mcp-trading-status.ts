@@ -22,7 +22,7 @@ export function tradingStatus(
 }
 
 export function chatConnectionStatus(
-  connection: { wallet: string; createdAt: string },
+  connection: { wallet: string; createdAt: string; tradeConsentExpiresAt?: string },
   permission: TradingPermission | undefined,
   wallet: string | undefined,
 ) {
@@ -34,6 +34,8 @@ export function chatConnectionStatus(
   const activatedAt = Date.parse(permission?.activatedAt ?? "");
   const connectedAt = Date.parse(connection.createdAt);
   if (!Number.isFinite(activatedAt) || !Number.isFinite(connectedAt)) return "unknown";
-  // MCP requires fresh connection consent after a wallet permission is activated.
-  return connectedAt > activatedAt ? "on" : "reconnect";
+  if (connectedAt <= activatedAt) return "reconnect";
+  const expiresAt = Date.parse(connection.tradeConsentExpiresAt ?? "");
+  if (!Number.isFinite(expiresAt)) return "unknown";
+  return expiresAt <= Date.now() ? "reconnect" : "on";
 }

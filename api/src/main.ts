@@ -57,6 +57,7 @@ import { ownerProofSchema } from './mcp-auth/grant-owner-proof';
 import {
   DAY_MS,
   MAX_GRANT_HOURS,
+  TRADE_CONNECTION_TTL_MS,
   grantExpired,
 } from './mcp-auth/grant-duration';
 import {
@@ -928,6 +929,9 @@ async function bootstrap() {
               ).catch(() => undefined);
               return {
                 ...row,
+                tradeConsentExpiresAt: new Date(
+                  row.createdAt.getTime() + TRADE_CONNECTION_TTL_MS,
+                ).toISOString(),
                 clientKind: mcpClientKind(client?.redirectUris) ?? null,
                 nativeClient:
                   client?.redirectUris?.some(

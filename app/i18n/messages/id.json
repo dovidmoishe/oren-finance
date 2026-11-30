@@ -976,7 +976,7 @@
     "chatReconnect": "Hubungkan ulang untuk trading",
     "chatOtherWallet": "Terhubung ke dompet lain",
     "chatUnknown": "Status trading tidak tersedia",
-    "chatReconnectNote": "Aplikasi ini terhubung sebelum izin saat ini dibuat. Hubungkan ulang untuk menyetujui trading di chat sesuai batas baru."
+    "chatReconnectNote": "Hubungkan ulang aplikasi ini untuk menyetujui trading di chat dengan izin dompet saat ini."
   },
   "grant": {
     "signInAgain": "Masuk lagi untuk mengelola trading lewat chat.",

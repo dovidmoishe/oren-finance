@@ -15,7 +15,7 @@ import { TradeGrant } from "@/app/settings/mcp/trade-grant";
 import { chatConnectionStatus, type TradingPermission } from "@/services/mcp-trading-status";
 import { useI18n, type MessageKey } from "@/i18n/i18n";
 
-type Connection = { clientKind?: string | null; nativeClient?: boolean; grantId: string; clientId: string; wallet: string; scopes: string; createdAt: string };
+type Connection = { clientKind?: string | null; nativeClient?: boolean; grantId: string; clientId: string; wallet: string; scopes: string; createdAt: string; tradeConsentExpiresAt?: string };
 
 type Access = "chat" | "browser" | "read";
 
