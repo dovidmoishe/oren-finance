@@ -49,7 +49,7 @@ async function main() {
         .filter((r) => r.eligible !== false)
         .slice(0, 10);
       const payouts =
-        await db`select place,ticker,claimed_at,paid_at,signature,network_fee_lamports,rent_lamports,issue from reward_awards where week=${week.toISOString()} order by place`;
+        await db`select id,place,ticker,claimed_at,paid_at,signature,network_fee_lamports,rent_lamports,issue from reward_awards where week=${week.toISOString()} order by place`;
       const following = await ranking(
         db,
         new Date(+week + WEEK),
@@ -90,6 +90,20 @@ async function main() {
       return;
     }
     assertFinancialExecutionEnabled();
+    if (command === 'retry-failed') {
+      if (!date || !user)
+        throw new RewardsConfigurationError(
+          'Supply award ID and reviewed failed signature',
+        );
+      const result =
+        await db`update reward_awards set attempts=attempts||jsonb_build_array(signature),signature=null,signed_tx=null,failed_on_chain=false,issue=null,alerted_issue=null,last_checked=null
+        where id=${date} and signature=${user} and failed_on_chain and paid_at is null returning id`;
+      if (!result.length)
+        throw new RewardsConfigurationError(
+          'No matching finalized failed attempt',
+        );
+      return;
+    }
     if (command === 'clear') {
       const [account, mint, until, country, ...details] = process.argv.slice(3);
       const expiry = new Date(until);
@@ -142,7 +156,7 @@ async function main() {
     }
     if (command !== 'worker')
       throw new RewardsConfigurationError(
-        'Choose report, clear, review, pause, resume or worker',
+        'Choose report, clear, review, pause, resume, retry-failed or worker',
       );
     if (
       process.env.WEEKLY_REWARDS_ENABLED !== 'true' ||

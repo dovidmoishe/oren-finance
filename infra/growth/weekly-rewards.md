@@ -18,7 +18,7 @@ The read-only replay of production fills for November 23–29, 2026 returned zer
 
 Apply the migration before deploying code that reads the new execution ownership column. Enable `WEEKLY_REWARDS_ENABLED=true` on the API and worker. Set the production build variable of the same name to expose the Portfolio component. For a local web build use `NEXT_PUBLIC_WEEKLY_REWARDS_ENABLED=true`. Both are off by default.
 
-Start the optional Compose profile `rewards` with a worker-only `.env.rewards`. Give the worker its own database login with SELECT on executions, trade_fills, trade_approvals, mcp_delegated_executions, mcp_trade_intents, execution_jobs and the reward tables, plus INSERT and UPDATE on reward_weeks and reward_awards. Give a separate operator login permission to maintain reward_clearances, reward_reviews and the pause flag. Verify API runtime grants from the migration. The production API and web containers must not receive the treasury authorization key.
+Start the optional Compose profile `rewards` with a worker-only `.env.rewards`. Give the worker its own database login with SELECT on executions, trade_fills, trade_approvals, mcp_delegated_executions, mcp_trade_intents, execution_jobs and the reward tables, plus INSERT and UPDATE on reward_weeks and reward_awards. Give a separate operator login permission to maintain reward_clearances, reward_reviews and the pause flag. A repair operator also needs SELECT on awards and UPDATE on attempts, signature, signed_tx, failed_on_chain, issue, alerted_issue and last_checked. Verify API runtime grants from the migration. The production API and web containers must not receive the treasury authorization key.
 
 Set `REWARDS_FIRST_WEEK` to the first approved Monday (YYYY-MM-DD) and `REWARDS_STOCK_MINTS` to the approved transferable stock mints. The worker freezes that list per week. Use a new rules version for future rule changes. Settlement waits at least fifteen minutes after close for fill reconciliation. Investigate outstanding or dead analytics jobs before settling.
 
@@ -31,6 +31,8 @@ npm run rewards -- review WEEK ACCOUNT_ID exclude "published exclusion and evide
 npm run rewards -- pause WEEK
 npm run rewards -- resume WEEK
 ```
+
+A finalized failed transfer holds that award and alerts the operator. After correcting the cause, run `npm run rewards -- retry-failed AWARD_ID FAILED_SIGNATURE` to authorize a fresh attempt. Expired transfers proven absent from finalized history can retry automatically.
 
 Pause suspends new worker actions for that week. Users can still submit claims. A transfer already broadcast may finalize while paused.
 

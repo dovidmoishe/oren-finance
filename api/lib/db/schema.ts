@@ -1373,6 +1373,7 @@ export const rewardAwards = pgTable(
     deadline: timestamp('deadline', { withTimezone: true }).notNull(),
     claimedAt: timestamp('claimed_at', { withTimezone: true }),
     paidAt: timestamp('paid_at', { withTimezone: true }),
+    failedOnChain: boolean('failed_on_chain').notNull().default(false),
     lastChecked: timestamp('last_checked', { withTimezone: true }),
     issue: text('issue'),
     alertedIssue: text('alerted_issue'),

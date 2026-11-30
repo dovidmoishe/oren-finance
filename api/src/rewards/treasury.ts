@@ -246,7 +246,8 @@ export class Treasury {
   async reconcile(
     a: Award,
   ): Promise<
-    { state: 'paid' | 'retry'; fee: number; rent: number } | 'pending'
+    | { state: 'paid' | 'retry' | 'failed'; fee: number; rent: number }
+    | 'pending'
   > {
     assertFinancialExecutionEnabled();
     const sig = a.signature!;
@@ -256,7 +257,7 @@ export class Treasury {
     });
     if (receipt?.meta) {
       if (receipt.meta.err)
-        return { state: 'retry' as const, fee: receipt.meta.fee, rent: 0 };
+        return { state: 'failed' as const, fee: receipt.meta.fee, rent: 0 };
       const tokenAmount = (rows: typeof receipt.meta.preTokenBalances) =>
         (rows ?? [])
           .filter((r) => r.owner === a.wallet && r.mint === a.mint)
@@ -272,9 +273,9 @@ export class Treasury {
         receipt.meta.preBalances[0] - receipt.meta.postBalances[0] - fee;
       return { state: 'paid' as const, fee, rent };
     }
-    if (
-      (await this.rpc.getBlockHeight('finalized')) <= Number(a.expiry_height)
-    ) {
+    const finalized = await this.rpc.getEpochInfo('finalized');
+    if (finalized.blockHeight === undefined) return 'pending';
+    if (finalized.blockHeight <= Number(a.expiry_height)) {
       await this.rpc.sendRawTransaction(Buffer.from(a.signed_tx!, 'base64'), {
         maxRetries: 0,
       });
@@ -289,7 +290,7 @@ export class Treasury {
     if (status.value[0]) return 'pending';
     const history = await this.rpc.getSignaturesForAddress(
       this.source,
-      { limit: 1000, minContextSlot: status.context.slot },
+      { limit: 1000, minContextSlot: finalized.absoluteSlot },
       'finalized',
     );
     if (history.some((entry) => entry.signature === sig)) return 'pending';
