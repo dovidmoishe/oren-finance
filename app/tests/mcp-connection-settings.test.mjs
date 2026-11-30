@@ -63,7 +63,9 @@ function renderGrant(grant, acknowledged = false, connectionUid) {
 test('legacy permission shows an actionable renewal without empty limits or contradictory enrollment copy', () => {
   const html = renderGrant({ enabled: false, reenrollmentRequired: true, delegationId: 'old-grant', wallet: 'wallet' }, true);
   assert.match(html, /Renewal required/);
-  assert.match(html, /Revoke old permission to set new limits/);
+  assert.match(html, /<summary[^>]+>Renew chat trading<\/summary>/);
+  assert.doesNotMatch(html, /<details[^>]+open=/);
+  assert.match(html, /Renew and set limits/);
   assert.doesNotMatch(html, /Up to \$|Maximum slippage|Expires:|not available for this account|disabled=""/);
   assert.match(html, /id="chat-trading"/);
 });
@@ -71,7 +73,7 @@ test('legacy permission shows an actionable renewal without empty limits or cont
 test('renewal still requires acknowledgement and the matching wallet', () => {
   const grant = { enabled: false, reenrollmentRequired: true, delegationId: 'old-grant', wallet: 'wallet' };
   assert.match(renderGrant(grant), /disabled=""/);
-  assert.doesNotMatch(renderGrant({ ...grant, wallet: 'other-wallet' }, true), /Revoke old permission/);
+  assert.doesNotMatch(renderGrant({ ...grant, wallet: 'other-wallet' }, true), /Renew and set limits/);
 });
 
 test('eligible new permissions show the editor and unavailable accounts retain their explanation', () => {

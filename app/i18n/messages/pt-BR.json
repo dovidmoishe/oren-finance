@@ -998,7 +998,7 @@
     "removalFailed": "Falha ao remover os assinantes Privy.",
     "title": "Negociação no chat",
     "intro": "Defina uma permissão da carteira e limites de gastos para os apps que você autorizar a negociar no chat.",
-    "renew": "Substitua a permissão anterior para que os apps possam negociar no chat. Revogue-a abaixo e depois revise e aprove os novos limites.",
+    "renew": "Renove a permissão para revisar e aprovar novos limites de negociação no chat.",
     "allowed": "Permitido: {sides}",
     "sideBuy": "compra",
     "sideSell": "venda",
@@ -1010,7 +1010,7 @@
     "privyRemoves": "A Privy remove todos os assinantes desta wallet quando você revoga.",
     "understand": "Entendo que todos os assinantes da wallet serão removidos.",
     "revoking": "Revogando…",
-    "revokeOld": "Revogar a permissão antiga para definir novos limites",
+    "confirmRenew": "Renovar e definir limites",
     "revokeChat": "Revogar negociação pelo chat",
     "cleanup": "A permissão do gate foi revogada. A Privy precisa remover todos os assinantes da wallet {wallet}.",
     "retryRemoval": "Tentar remover os assinantes Privy novamente",
@@ -1066,7 +1066,7 @@
     "statusChecking": "Verificando…",
     "turnOn": "Ativar negociação no chat",
     "turnOff": "Desativar negociação no chat",
-    "renewAction": "Substituir permissão antiga"
+    "renewAction": "Renovar negociação no chat"
   },
   "agent": {
     "contextGeneral": "Conversa geral",

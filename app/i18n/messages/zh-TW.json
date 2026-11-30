@@ -998,7 +998,7 @@
     "removalFailed": "移除 Privy 簽署者失敗。",
     "title": "聊天交易",
     "intro": "為獲准在聊天中交易的應用程式設定錢包權限和支出上限。",
-    "renew": "應用程式要在聊天中交易，需先更換舊權限。請在下方撤銷舊權限，再檢視並核准新的上限。",
+    "renew": "更新權限後即可檢視並核准新的聊天交易上限。",
     "allowed": "允許：{sides}",
     "sideBuy": "買入",
     "sideSell": "賣出",
@@ -1010,7 +1010,7 @@
     "privyRemoves": "撤銷時，Privy 會移除此錢包上的所有簽署者。",
     "understand": "我了解錢包的所有簽署者都會被移除。",
     "revoking": "正在撤銷…",
-    "revokeOld": "撤銷舊權限以設定新限額",
+    "confirmRenew": "更新並設定上限",
     "revokeChat": "撤銷聊天交易",
     "cleanup": "閘道權限已撤銷。Privy 必須移除錢包 {wallet} 上的所有簽署者。",
     "retryRemoval": "重新移除 Privy 簽署者",
@@ -1066,7 +1066,7 @@
     "statusChecking": "正在檢查…",
     "turnOn": "開啟聊天交易",
     "turnOff": "關閉聊天交易",
-    "renewAction": "更換舊權限"
+    "renewAction": "更新聊天交易權限"
   },
   "agent": {
     "contextGeneral": "一般對話",

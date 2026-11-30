@@ -998,7 +998,7 @@
     "removalFailed": "Penghapusan penanda tangan Privy gagal.",
     "title": "Trading di chat",
     "intro": "Atur izin dompet dan batas pengeluaran untuk aplikasi yang Anda izinkan melakukan trading di chat.",
-    "renew": "Ganti izin lama agar aplikasi dapat melakukan trading di chat. Cabut izin di bawah, lalu tinjau dan setujui batas baru.",
+    "renew": "Perbarui izin untuk meninjau dan menyetujui batas baru untuk trading di chat.",
     "allowed": "Diizinkan: {sides}",
     "sideBuy": "beli",
     "sideSell": "jual",
@@ -1010,7 +1010,7 @@
     "privyRemoves": "Privy menghapus semua penanda tangan di dompet ini saat Anda mencabut izin.",
     "understand": "Saya memahami bahwa semua penanda tangan dompet akan dihapus.",
     "revoking": "Mencabut…",
-    "revokeOld": "Cabut izin lama untuk menetapkan batas baru",
+    "confirmRenew": "Perbarui dan atur batas",
     "revokeChat": "Cabut trading lewat chat",
     "cleanup": "Izin gerbang sudah dicabut. Privy harus menghapus semua penanda tangan pada dompet {wallet}.",
     "retryRemoval": "Coba hapus penanda tangan Privy lagi",
@@ -1066,7 +1066,7 @@
     "statusChecking": "Memeriksa…",
     "turnOn": "Aktifkan trading di chat",
     "turnOff": "Nonaktifkan trading di chat",
-    "renewAction": "Ganti izin lama"
+    "renewAction": "Perbarui trading di chat"
   },
   "agent": {
     "contextGeneral": "Percakapan umum",
