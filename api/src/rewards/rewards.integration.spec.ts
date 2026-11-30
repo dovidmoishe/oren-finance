@@ -127,6 +127,29 @@ const url = process.env.REWARDS_TEST_POSTGRES_URL;
         signature: signed.signature,
       });
       expect((await api.claim(id, 'auth')).status).toBe('paid');
+      const failedAward = awards[2];
+      const failedSignature = randomUUID();
+      await db`update reward_awards set claimed_at=now(),signature=${failedSignature},signed_tx='signed' where id=${failedAward.id}`;
+      treasury.reconcile.mockResolvedValue({
+        state: 'failed',
+        fee: 5000,
+        rent: 0,
+      });
+      treasury.reconcile.mockClear();
+      for (let tick = 0; tick < 4; tick++) {
+        await db`update reward_awards set last_checked=null where id=${failedAward.id}`;
+        await processPayout(db, treasury, alert);
+      }
+      expect(treasury.reconcile).toHaveBeenCalledTimes(1);
+      expect(treasury.prepare).toHaveBeenCalledTimes(2);
+      const [held] =
+        await db`select signature,failed_on_chain,network_fee_lamports::int fee,alerted_issue from reward_awards where id=${failedAward.id}`;
+      expect(held).toEqual({
+        signature: failedSignature,
+        failed_on_chain: true,
+        fee: 5000,
+        alerted_issue: 'chain-failure',
+      });
       const other = awards[1];
       await db`update reward_awards set deadline=now()-interval '1 second' where id=${other.id}`;
       getOwner.mockResolvedValue({ userId: other.user_id });

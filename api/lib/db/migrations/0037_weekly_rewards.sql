@@ -35,6 +35,7 @@ CREATE TABLE reward_awards (
   claimed_at timestamptz,
   paid_at timestamptz,
   last_checked timestamptz,
+  failed_on_chain boolean NOT NULL DEFAULT false,
   issue text,
   alerted_issue text,
   network_fee_lamports bigint NOT NULL DEFAULT 0,

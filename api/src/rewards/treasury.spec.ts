@@ -13,7 +13,7 @@ describe('reconciling a signed reward', () => {
   } as Award;
   const rpc = {
     getParsedTransaction: jest.fn(),
-    getBlockHeight: jest.fn(),
+    getEpochInfo: jest.fn(),
     sendRawTransaction: jest.fn(),
     getFirstAvailableBlock: jest.fn(),
     getSignatureStatuses: jest.fn(),
@@ -25,7 +25,7 @@ describe('reconciling a signed reward', () => {
   }) as Treasury;
   beforeEach(() => {
     jest.resetAllMocks();
-    rpc.getBlockHeight.mockResolvedValue(101);
+    rpc.getEpochInfo.mockResolvedValue({ blockHeight: 101, absoluteSlot: 450 });
     rpc.getFirstAvailableBlock.mockResolvedValue(1);
     rpc.getSignatureStatuses.mockResolvedValue({
       context: { slot: 500 },
@@ -34,7 +34,7 @@ describe('reconciling a signed reward', () => {
     rpc.getSignaturesForAddress.mockResolvedValue([]);
   });
   it('rebroadcasts the identical bytes while valid', async () => {
-    rpc.getBlockHeight.mockResolvedValue(100);
+    rpc.getEpochInfo.mockResolvedValue({ blockHeight: 100, absoluteSlot: 440 });
     expect(await worker.reconcile(award)).toBe('pending');
     expect(rpc.sendRawTransaction).toHaveBeenCalledWith(
       Buffer.from('original bytes'),
@@ -56,6 +56,22 @@ describe('reconciling a signed reward', () => {
     expect(await worker.reconcile(award)).toEqual({
       state: 'retry',
       fee: 0,
+      rent: 0,
+    });
+  });
+  it('anchors the expiry history lookup to the finalized observation', async () => {
+    await worker.reconcile(award);
+    expect(rpc.getSignaturesForAddress).toHaveBeenCalledWith(
+      'treasury',
+      { limit: 1000, minContextSlot: 450 },
+      'finalized',
+    );
+    rpc.getParsedTransaction.mockResolvedValue({
+      meta: { err: { InstructionError: [0, 'Custom'] }, fee: 5000 },
+    });
+    expect(await worker.reconcile(award)).toEqual({
+      state: 'failed',
+      fee: 5000,
       rent: 0,
     });
   });
