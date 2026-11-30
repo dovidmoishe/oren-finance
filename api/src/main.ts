@@ -307,6 +307,14 @@ async function bootstrap() {
           sellAvailable: env.MCP_DELEGATED_SELLS_ENABLED,
           delegationId: delegation.id,
           wallet: delegation.wallet,
+          activatedAt: delegation.activatedAt?.toISOString() ?? null,
+          executionAvailable: Boolean(
+            mcpDeps.gate &&
+            (mcpDeps.delegatedSides.buy || mcpDeps.delegatedSides.sell) &&
+            delegation.activatedAt &&
+            delegatedUserAllowed(delegatedAccess, owner.userId) &&
+            !grantExpired(delegation.expiresAt),
+          ),
           perTradeUsd: independent.perTradeLimitUsd,
           dailyUsd: independent.dailyLimitUsd,
           usedTodayUsd:
