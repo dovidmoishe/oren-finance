@@ -1,5 +1,9 @@
-/** How many times a send is attempted when Solana keeps dropping it. */
-export const DROPPED_ATTEMPTS = 3;
+/**
+ * How many times a send is attempted when Solana keeps dropping it. The Gloam
+ * SDK (0.10.1 and later) already rebroadcasts while waiting and rebuilds a
+ * dropped send once by itself, so one more attempt here is a last resort.
+ */
+export const DROPPED_ATTEMPTS = 2;
 
 /**
  * Runs `send` again when Solana dropped the previous attempt: its blockhash

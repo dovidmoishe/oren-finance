@@ -21,8 +21,8 @@ importers:
         specifier: 5.3.1
         version: 5.3.1
       '@gloamtrade/sdk':
-        specifier: 0.9.1
-        version: 0.9.1(@heliuslabs/spr@0.9.0-alpha(bufferutil@4.1.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)(utf-8-validate@6.0.6))(bufferutil@4.1.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)(utf-8-validate@6.0.6)
+        specifier: 0.11.0
+        version: 0.11.0(@heliuslabs/spr@0.9.0-alpha(bufferutil@4.1.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)(utf-8-validate@6.0.6))(bufferutil@4.1.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)(utf-8-validate@6.0.6)
       '@heliuslabs/spr':
         specifier: 0.9.0-alpha
         version: 0.9.0-alpha(bufferutil@4.1.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)(utf-8-validate@6.0.6)
@@ -397,15 +397,21 @@ packages:
     peerDependencies:
       viem: '>=2.0.0'
 
-  '@gloamtrade/sdk@0.9.1':
-    resolution: {integrity: sha512-ndZg3ucH9wdXyIW8LMHqYApIHdbpXX8E+njPR4aXWu8FcQ97B9vnKBfdyBJaZdhJ3+Wm1/6vhu4y65ym9SSmlA==}
+  '@gloamtrade/sdk@0.11.0':
+    resolution: {integrity: sha512-7uYes5KfDQCc+rdVIehbi60IUS/zRzgkfB9yBAGX9kIMmnFAJWw2gGdLbxuCLhyD0z1yFJW3+8jxkCvB6mUZiQ==}
     peerDependencies:
       '@heliuslabs/spr': 0.9.0-alpha
+      '@starkware-libs/starknet-privacy-sdk': 0.14.4-rc.2
       snarkjs: '*'
+      starknet: ^10.5.0
     peerDependenciesMeta:
       '@heliuslabs/spr':
         optional: true
+      '@starkware-libs/starknet-privacy-sdk':
+        optional: true
       snarkjs:
+        optional: true
+      starknet:
         optional: true
 
   '@hcaptcha/loader@2.4.2':
@@ -6064,9 +6070,6 @@ packages:
   undici-types@7.29.1:
     resolution: {integrity: sha512-2xO3p6gANwOmhSFwNy2MMYISbHTtM+K3bY0bqpD1gOGpUPIe+yFXCobxbz0s2jm7E0faMxIFcZUcCKa+N6Ozlg==}
 
-  undici-types@8.10.2:
-    resolution: {integrity: sha512-7/+aSjzkUoLc92hV22bTW4aGanXf800zbwguhcICs0OAoCF9wDOE4wkopQ+SqfhXZm8mCK8gHpdTs7pZUWzK3w==}
-
   undici-types@8.14.0:
     resolution: {integrity: sha512-adaTpowOLjSeKhwA1+gEN/F8Bw/wmKH7Csw+01zmDB1TAYJ+COEn/Cfb9RXSUdssbZOdPBRvI6wOubXyzbiotQ==}
 
@@ -6911,7 +6914,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@gloamtrade/sdk@0.9.1(@heliuslabs/spr@0.9.0-alpha(bufferutil@4.1.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)(utf-8-validate@6.0.6))(bufferutil@4.1.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)(utf-8-validate@6.0.6)':
+  '@gloamtrade/sdk@0.11.0(@heliuslabs/spr@0.9.0-alpha(bufferutil@4.1.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)(utf-8-validate@6.0.6))(bufferutil@4.1.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)(utf-8-validate@6.0.6)':
     dependencies:
       '@solana/kit': 8.6.0(bufferutil@4.1.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)(utf-8-validate@6.0.6)
     optionalDependencies:
@@ -9610,7 +9613,7 @@ snapshots:
       '@solana/errors': 7.1.1(typescript@5.9.3)
       '@solana/rpc-spec': 7.1.1(typescript@5.9.3)
       '@solana/rpc-spec-types': 7.1.1(typescript@5.9.3)
-      undici-types: 8.10.2
+      undici-types: 8.14.0
     optionalDependencies:
       typescript: 5.9.3
 
@@ -14777,8 +14780,6 @@ snapshots:
   undici-types@6.21.0: {}
 
   undici-types@7.29.1: {}
-
-  undici-types@8.10.2: {}
 
   undici-types@8.14.0: {}
 

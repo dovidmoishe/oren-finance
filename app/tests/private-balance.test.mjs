@@ -250,12 +250,12 @@ test('a send Solana dropped is built and sent again; nothing else is retried', a
   const { retryDropped } = load('../services/private-balance/retry-dropped.ts');
   const txError = (state) => Object.assign(new Error(state), { name: 'SolanaTxError', state });
   let calls = 0;
-  assert.equal(await retryDropped(async () => { if (++calls < 3) throw txError('dropped'); return 'landed'; }), 'landed');
-  assert.equal(calls, 3);
+  assert.equal(await retryDropped(async () => { if (++calls < 2) throw txError('dropped'); return 'landed'; }), 'landed');
+  assert.equal(calls, 2);
 
   calls = 0;
   await assert.rejects(retryDropped(async () => { calls++; throw txError('dropped'); }), /dropped/);
-  assert.equal(calls, 3, 'gives up after three attempts');
+  assert.equal(calls, 2, 'gives up after two attempts');
 
   for (const error of [txError('failed'), Object.assign(new Error('relay'), { name: 'SolanaRelayError', maybeSent: true }), new Error('too low')]) {
     calls = 0;
