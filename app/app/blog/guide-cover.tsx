@@ -10,7 +10,7 @@ export function GuideCover() {
           <span className="text-xs font-medium tracking-wide">Wallet review</span>
           <Image src="/landing/nvidia.png" width={28} height={28} alt="" className="rounded-full" />
         </div>
-        <p className="mt-4 font-serif text-[clamp(1.5rem,3vw,2.75rem)] leading-none tracking-tight">Limit buy Nvidia</p>
+        <p className="mt-4 font-medium text-[clamp(1.35rem,2.4vw,2rem)] leading-none tracking-tight">Limit buy Nvidia</p>
         <dl className="mt-5 space-y-2 text-xs sm:text-sm">
           <div className="flex justify-between"><dt>You pay</dt><dd>100 USDC</dd></div>
           <div className="flex justify-between"><dt>Limit price</dt><dd>$125.61</dd></div>

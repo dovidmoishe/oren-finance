@@ -35,7 +35,7 @@ export default function NvidiaGuide() {
       <header className="my-6 grid items-center gap-6 border-y border-valley-line py-7 md:grid-cols-[1.2fr_1fr] md:gap-12 md:py-10">
         <div>
           <p className="text-sm text-valley-muted">Trading guide · <time dateTime={date}>November 30, 2026</time></p>
-          <h1 className="my-5 text-pretty font-serif text-[clamp(2.6rem,5vw,4.75rem)] leading-[1.01] tracking-[-.05em]">{guideTitle}</h1>
+          <h1 className="my-5 max-w-[24ch] text-balance font-medium text-[clamp(2rem,3.8vw,3.5rem)] leading-[1.08] tracking-[-.04em]">{guideTitle}</h1>
           <p className="max-w-md text-lg leading-relaxed text-valley-muted">{guideSummary}</p>
           <p className="mt-5 text-sm font-medium">By the Oren team</p>
         </div>
@@ -50,7 +50,7 @@ export default function NvidiaGuide() {
             <li><a className="hover:underline" href="#wallet">Review in your wallet</a></li>
           </ul>
         </nav>
-        <div className="min-w-0 space-y-5 text-[1.075rem] leading-[1.75] [&_a]:underline [&_a]:underline-offset-4 [&_h2]:mt-12 [&_h2]:scroll-mt-28 [&_h2]:font-serif [&_h2]:text-4xl [&_h2]:leading-tight [&_h2]:tracking-tight">
+        <div className="min-w-0 space-y-5 text-[1.075rem] leading-[1.75] [&_a]:underline [&_a]:underline-offset-4 [&_h2]:mt-12 [&_h2]:scroll-mt-28 [&_h2]:font-medium [&_h2]:text-3xl [&_h2]:leading-tight [&_h2]:tracking-tight">
           <p>Suppose you have 100 USDC on Solana and want to buy tokenized Nvidia only if the price drops. Your agent can research Nvidia and prepare a limit order. With wallet review, you decide whether to sign that order after you see its terms.</p>
           <p>You can follow along in <Link href="/#product">Oren’s public trading demo</Link>. Select <strong>Wallet review</strong> and Nvidia. The screenshots below come from that simulation. You can try each step without connecting a wallet.</p>
           <h2 id="research">Start with a question about Nvidia</h2>
