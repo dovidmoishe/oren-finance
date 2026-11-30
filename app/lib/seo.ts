@@ -119,7 +119,16 @@ export function stockSeo(stock: SeoStock) {
 
 export const NVIDIA_GUIDE_PATH = "/blog/trade-tokenized-stocks-on-solana";
 
-const STATIC_ROUTES = ["/", "/agents", "/autonomous", "/token", "/roadmap", "/changelog", "/blog", NVIDIA_GUIDE_PATH, "/app/markets"];
+const BLOG_POST_PATHS = [
+  "/blog/buy-sp500-on-weekend",
+  "/blog/tokenized-stock-split",
+  "/blog/sell-if-nvidia-crashes",
+  "/blog/nvidia-390-billion-supply-commitments",
+  "/blog/send-tokenized-stock-solana",
+  "/blog/jupiter-vs-titan-stock-swap",
+];
+
+const STATIC_ROUTES = ["/", "/agents", "/autonomous", "/token", "/roadmap", "/changelog", "/blog", NVIDIA_GUIDE_PATH, ...BLOG_POST_PATHS, "/app/markets"];
 
 export function sitemapEntries({
   changelog,
