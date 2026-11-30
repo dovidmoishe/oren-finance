@@ -152,8 +152,37 @@ async function run(request: VaultRequest): Promise<VaultResults[keyof VaultResul
   }
 }
 
+/**
+ * The SDK's plain message, plus the codes and messages of the errors it wraps
+ * when it only names a code (for example "WALLET_SYNC"), so a failure can be
+ * diagnosed from the screen. Nothing secret is in these: they describe requests.
+ */
+function describe(error: unknown): string {
+  const plain = solanaErrorMessage(error);
+  if (!/^[A-Z_]+$/.test(plain.trim())) return plain;
+  const parts: string[] = [];
+  let current: unknown = error;
+  for (let depth = 0; current && depth < 6; depth++) {
+    const item = current as { code?: unknown; message?: unknown; status?: unknown; details?: unknown; cause?: unknown };
+    let details = "";
+    try {
+      details = item.details && typeof item.details === "object" ? JSON.stringify(item.details).slice(0, 200) : "";
+    } catch {
+      details = "";
+    }
+    const text = [item.code, item.status, item.message, details]
+      .filter((part) => (typeof part === "string" && part !== "") || typeof part === "number")
+      .map(String)
+      .filter((part, index, all) => all.indexOf(part) === index)
+      .join(" ");
+    if (text) parts.push(text.slice(0, 160));
+    current = item.cause;
+  }
+  return parts.join(" ← ") || plain;
+}
+
 function failure(request: VaultRequest, error: unknown): VaultFailure {
-  const message = solanaErrorMessage(error);
+  const message = describe(error);
   if (request.type !== "cashOut") return { message };
   // A refusal from the relay says whether it may have gone out. Anything else
   // on this path (too little balance, a failed or dropped send) moved nothing.
