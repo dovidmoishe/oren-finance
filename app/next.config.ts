@@ -41,7 +41,7 @@ const contentSecurityPolicy = [
   ["style-src", "'self'", "'unsafe-inline'"],
   ["img-src", "'self'", "data:", "blob:", "https:"],
   ["font-src", "'self'", "data:"],
-  ["media-src", "'self'"],
+  ["media-src", "'self'", "blob:"],
   ["connect-src", "'self'", ...[apiOrigin()].filter((origin): origin is string => Boolean(origin)), ...privyConnect, ...rpc, ...(isDev ? ["ws:"] : [])],
   ["frame-src", ...privy, turnstile],
   ["child-src", ...privy],
@@ -95,7 +95,8 @@ const nextConfig: NextConfig = {
     // Rebuilt at runtime every six hours, so it reads the entries outside the build.
     "/sitemap.xml": ["./content/changelog/*.json"],
     // The card image reads its fonts from disk by a computed path, which file tracing can't follow.
-    "/card/[id]/image": ["./node_modules/@fontsource/onest/files/onest-latin*-{400,500,600,700}-normal.woff"],
+    "/card/*/video": ["./node_modules/@fontsource/onest/files/onest-latin*-{400,500,600,700}-normal.woff"],
+    "/card/*/image": ["./node_modules/@fontsource/onest/files/onest-latin*-{400,500,600,700}-normal.woff"],
   },
   async redirects() {
     return [

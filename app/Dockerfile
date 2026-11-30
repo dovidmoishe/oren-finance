@@ -46,6 +46,7 @@ RUN --mount=type=cache,id=oren-app-next-cache,target=/app/.next/cache,sharing=lo
     node scripts/validate-mcp-signer-config.mjs && pnpm build
 
 FROM node:22-bookworm-slim AS runtime
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000

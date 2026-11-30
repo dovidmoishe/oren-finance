@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Check, Copy, Download, LoaderCircle, RotateCcw, Share2, Trash2 } from "lucide-react";
+import { ArrowUpRight, Check, Copy, Download, Film, ImageIcon, LoaderCircle, RotateCcw, Share2, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useOrenAuth } from "@/components/auth/auth-context";
 import { browserHasPrivySession } from "@/components/auth/privy-session-hint";
@@ -96,6 +96,10 @@ const MAKING_STEPS = {
   posts: ["Reading your recent posts", "Matching them to stocks", "Drawing your card"],
   interests: ["Matching your interests", "Drawing your card"],
 };
+
+const cardGrid = "grid grid-cols-[minmax(0,1fr)] items-center gap-[44px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-[48px]";
+const cardColumn = "mx-auto flex max-w-[520px] flex-col items-center text-center lg:mx-0 lg:items-start lg:text-left";
+const cardHeading = "text-[clamp(2.4rem,5vw,3.9rem)] font-medium leading-[1] tracking-[-.055em] text-balance";
 
 export function CardMaker() {
   const auth = useOrenAuth();
@@ -215,24 +219,16 @@ export function CardMaker() {
 
   const card = view.kind === "done" ? view.card : undefined;
 
+  if (card) return <CardResult key={card.id} card={card} onDeleted={() => setPhase({ kind: "make" })} onReadPosts={() => void make()} />;
+
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-[44px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-[48px]">
-      <div className="mx-auto flex max-w-[520px] flex-col items-center text-center lg:mx-0 lg:items-start lg:text-left">
-        <h1 className="text-[clamp(2.4rem,5vw,3.9rem)] font-medium leading-[1] tracking-[-.055em] text-balance" id="card-heading">
-          {card ? (
-            <>
-              You pulled {withArticle(cardRarity(card.id))}.<span className="block text-valley-muted">Share it on X.</span>
-            </>
-          ) : (
-            <>
-              Your X timeline,<span className="block text-valley-muted">in stocks.</span>
-            </>
-          )}
+    <div className={cardGrid}>
+      <div className={cardColumn}>
+        <h1 className={cardHeading} id="card-heading">
+          Your X timeline,<span className="block text-valley-muted">in stocks.</span>
         </h1>
         <p className="mt-[18px] max-w-[440px] text-pretty text-[16px] leading-[1.6] text-[#474139] at-most-767:text-[15px]">
-          {card
-            ? "Post it to X with the prefilled text and link, or download the image and attach it yourself."
-            : "Connect X and Oren turns your recent posts into a collectible card: the three stocks they point to, your rarity and your number."}
+          Connect X and Oren turns your recent posts into a collectible card: the three stocks they point to, your rarity and your number.
         </p>
 
         <div aria-live="polite" className="mt-[28px] flex w-full flex-col items-center lg:items-start">
@@ -254,10 +250,9 @@ export function CardMaker() {
           {view.kind === "making" ? <MakingSteps labels={MAKING_STEPS[view.from]} step={step} /> : null}
           {view.kind === "interests" ? <InterestPicker onPick={(interests) => void makeFromInterests(interests)} reason={view.reason} /> : null}
           {view.kind === "error" ? <ErrorNote onRetry={() => void make()} /> : null}
-          {card ? <ShareActions card={card} /> : null}
         </div>
 
-        {card || view.kind === "interests" ? null : (
+        {view.kind === "interests" ? null : (
           <p className="mt-[18px] max-w-[440px] text-pretty text-[12.5px] leading-[1.6] text-[#8a8378]">
             Read-only. Oren reads up to 30 recent public posts once and keeps only the card. For fun, not a recommendation.
           </p>
@@ -266,13 +261,7 @@ export function CardMaker() {
 
       <div className="relative mx-auto grid w-full max-w-[420px] place-items-center py-[8px]">
         <span aria-hidden className="pointer-events-none absolute inset-[-10%] -z-1 rounded-full bg-[radial-gradient(closest-side,rgb(244_191_174/.55),rgb(175_167_202/.25)_55%,transparent)] blur-2xl" />
-        {card ? (
-          <div className="w-full [perspective:1400px]" key={card.id}>
-            <div className="animate-[card-reveal_.9s_cubic-bezier(.2,.8,.2,1)] [transform-style:preserve-3d] motion-reduce:animate-none">
-              <TradingCard card={card} className="mx-auto" />
-            </div>
-          </div>
-        ) : view.kind === "making" ? (
+        {view.kind === "making" ? (
           <TradingCardBack busy className="mx-auto" />
         ) : (
           <div className="relative w-full">
@@ -283,8 +272,140 @@ export function CardMaker() {
         )}
       </div>
 
-      {card ? <CardFooter card={card} onDeleted={() => setPhase({ kind: "make" })} onReadPosts={() => void make()} /> : null}
     </div>
+  );
+}
+
+type VideoResult = { file: File; url: string };
+
+function CardResult({ card, onDeleted, onReadPosts }: { card: XCard; onDeleted: () => void; onReadPosts: () => void }) {
+  const [format, setFormat] = useState<"image" | "video">("image");
+  const [attempt, setAttempt] = useState(0);
+  const [video, setVideo] = useState<VideoResult>();
+  const [failed, setFailed] = useState(false);
+
+  // Prepare once on demand. The later Share tap can hand the ready file to the OS immediately.
+  useEffect(() => {
+    if (!attempt) return;
+    const controller = new AbortController();
+    let objectUrl: string | undefined;
+    async function prepare() {
+      try {
+        const response = await fetch(`/card/${encodeURIComponent(card.id)}/video`, { signal: controller.signal });
+        if (!response.ok || response.headers.get("content-type") !== "video/mp4") throw new Error("Video unavailable");
+        const blob = await response.blob();
+        if (controller.signal.aborted) return;
+        const file = new File([blob], `oren-card-${card.username}.mp4`, { type: "video/mp4" });
+        objectUrl = URL.createObjectURL(file);
+        setVideo({ file, url: objectUrl });
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      }
+    }
+    void prepare();
+    return () => {
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [attempt, card.id, card.username]);
+
+  const prepareVideo = () => {
+    setFailed(false);
+    setAttempt((count) => count + 1);
+  };
+
+  return (
+    <div className={cardGrid}>
+      <div className={cardColumn}>
+        <h1 className={cardHeading} id="card-heading">
+          You pulled {withArticle(cardRarity(card.id))}.<span className="block text-valley-muted">Share it on X.</span>
+        </h1>
+        <div aria-label="Card format" className="mt-6 inline-flex rounded-full bg-white/75 p-1 ring-1 ring-valley-line" role="group">
+          {(["image", "video"] as const).map((option) => (
+            <button
+              key={option}
+              aria-pressed={format === option}
+              className="inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-focus aria-pressed:bg-valley-ink aria-pressed:text-white"
+              onClick={() => {
+                setFormat(option);
+                if (option === "video" && !attempt) prepareVideo();
+              }}
+              type="button"
+            >
+              {option === "image" ? <ImageIcon aria-hidden size={15} /> : <Film aria-hidden size={15} />}
+              {option === "image" ? "Image" : "Video"}
+            </button>
+          ))}
+        </div>
+        <div className="mt-4 flex flex-col items-center gap-3 lg:items-start">
+          {format === "image" ? <ShareActions card={card} /> : video ? (
+            <VideoShareActions card={card} video={video} />
+          ) : failed ? (
+            <div role="status">
+              <p className="mb-2 text-sm text-valley-muted">Your video couldn&apos;t be prepared.</p>
+              <button className={secondaryAction} onClick={prepareVideo} type="button"><RotateCcw size={15} /> Try again</button>
+            </div>
+          ) : <PrimaryButton busy>Preparing your video</PrimaryButton>}
+        </div>
+      </div>
+      <div className="relative mx-auto grid w-full max-w-[420px] place-items-center py-2">
+        <span aria-hidden className="pointer-events-none absolute inset-[-10%] -z-1 rounded-full bg-[radial-gradient(closest-side,rgb(244_191_174/.55),rgb(175_167_202/.25)_55%,transparent)] blur-2xl" />
+        {format === "video" && video ? (
+          <video aria-label={`Pack opening for @${card.username}`} className="aspect-4/5 w-full rounded-3xl" controls playsInline preload="auto" src={video.url} />
+        ) : (
+          <div className="w-full [perspective:1400px]">
+            <div className="animate-[card-reveal_.9s_cubic-bezier(.2,.8,.2,1)] [transform-style:preserve-3d] motion-reduce:animate-none">
+              <TradingCard card={card} className="mx-auto" />
+            </div>
+          </div>
+        )}
+      </div>
+      <CardFooter card={card} onDeleted={onDeleted} onReadPosts={onReadPosts} />
+    </div>
+  );
+}
+
+function VideoShareActions({ card, video }: { card: XCard; video: VideoResult }) {
+  const [sharing, setSharing] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [manualCopy, setManualCopy] = useState(false);
+  const [shareFailed, setShareFailed] = useState(false);
+  const caption = `${shareText(card)}\n${cardShareUrl(card.id)}`;
+  const native = !!navigator.canShare?.({ files: [video.file] });
+
+  async function share() {
+    setSharing(true);
+    setShareFailed(false);
+    try {
+      await navigator.share({ files: [video.file], text: caption });
+      recordCardAction(card.id, "share");
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) setShareFailed(true);
+    } finally {
+      setSharing(false);
+    }
+  }
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(caption);
+      recordCardAction(card.id, "copy");
+      setCopied(true);
+    } catch {
+      setManualCopy(true);
+    }
+  }
+
+  return (
+    <>
+      <div className="flex flex-wrap justify-center gap-2 lg:justify-start">
+        {native ? <button className={primaryAction} disabled={sharing} onClick={() => void share()} type="button"><Share2 size={16} /> Share video</button> : null}
+        <a className={native ? secondaryAction : primaryAction} download={video.file.name} href={video.url} onClick={() => recordCardAction(card.id, "download")}><Download size={16} /> Download video</a>
+        <button className={secondaryAction} onClick={() => void copy()} type="button">{copied ? <Check size={16} /> : <Copy size={16} />}{copied ? "Caption copied" : "Copy caption"}</button>
+      </div>
+      {shareFailed || !native ? <p className="text-sm text-valley-muted" role="status">Attach the downloaded MP4 to your X post and paste your caption.</p> : null}
+      {manualCopy ? <textarea aria-label="Caption to copy" className="w-full rounded-xl border border-valley-line p-3 text-sm" onFocus={(event) => event.target.select()} readOnly rows={5} value={caption} /> : null}
+    </>
   );
 }
 

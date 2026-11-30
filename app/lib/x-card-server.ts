@@ -8,7 +8,7 @@ export const CARD_REVALIDATE_SECONDS = 60;
 /** Server-side read of a public card: null when it doesn't exist, undefined when the API can't answer. */
 export async function fetchCard(id: string): Promise<XCard | null | undefined> {
   if (!isCardId(id)) return null;
-  const base = serverApiBase();
+  const base = process.env.OREN_CARD_API_URL || serverApiBase();
   if (!base) return undefined;
   try {
     const response = await fetch(`${base}/x-card/${id}`, {
