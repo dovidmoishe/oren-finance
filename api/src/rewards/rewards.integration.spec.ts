@@ -5,7 +5,7 @@ import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { ranking, settle, WEEK, weekOf } from './ranking';
 import { RewardsController } from './rewards.controller';
 import { processPayout } from './payout';
-import { Shortfall } from './treasury';
+import { Shortfall, UnconfirmedExpiredPayout } from './treasury';
 
 jest.mock('@privy-io/node', () => ({ PrivyClient: jest.fn() }));
 const url = process.env.REWARDS_TEST_POSTGRES_URL;
@@ -75,6 +75,9 @@ const url = process.env.REWARDS_TEST_POSTGRES_URL;
       const awards = await db<
         { id: string; user_id: string }[]
       >`select id,user_id from reward_awards where week=${week.toISOString()} order by place`;
+      await expect(
+        db`update reward_awards set wallet=(select wallet from reward_awards where id=${awards[0].id}) where id=${awards[1].id}`,
+      ).rejects.toMatchObject({ code: '23505' });
       const [snapshot] = await db<
         { kind: string; count: number }[]
       >`select jsonb_typeof(report) kind,jsonb_array_length(report) count from reward_weeks where starts_at=${week.toISOString()}`;
@@ -103,7 +106,11 @@ const url = process.env.REWARDS_TEST_POSTGRES_URL;
           .mockResolvedValue(signed),
         reconcile: jest
           .fn()
-          .mockResolvedValueOnce('pending')
+          .mockRejectedValueOnce(
+            new UnconfirmedExpiredPayout(
+              'Expired payout awaiting final receipt: ' + signed.signature,
+            ),
+          )
           .mockResolvedValue({ state: 'paid', fee: 5000, rent: 0 }),
       };
       const alert = jest.fn();
@@ -118,6 +125,17 @@ const url = process.env.REWARDS_TEST_POSTGRES_URL;
       ]);
       await ready();
       await processPayout(db, treasury, alert);
+      const [unresolved] =
+        await db`select signature,signed_tx,paid_at,failed_on_chain from reward_awards where id=${id}`;
+      expect(unresolved).toEqual({
+        signature: signed.signature,
+        signed_tx: signed.bytes,
+        paid_at: null,
+        failed_on_chain: false,
+      });
+      expect(alert).toHaveBeenCalledWith(
+        expect.stringContaining(signed.signature),
+      );
       await ready();
       await processPayout(db, treasury, alert);
       expect(treasury.prepare).toHaveBeenCalledTimes(2);

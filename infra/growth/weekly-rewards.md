@@ -1,6 +1,6 @@
 # Weekly stock rewards
 
-The pilot counts finalized eligible Oren stock buys and sells from Monday 00:00 UTC through the next Monday, exclusive. A verified account needs at least $50 gross volume and two distinct executed orders. The ten highest-volume eligible accounts each receive a $5 award. Resolve equal volumes by trade count, first fill time and stable account ID. The reward is the eligible stock with the highest buy volume, or highest sell volume for a sell-only week. Combine variants by stock before choosing its mint. Each account has seven days after settlement to claim. A timely claim remains pending through treasury delays.
+The pilot counts finalized eligible Oren stock buys and sells from Monday 00:00 UTC through the next Monday, exclusive. A verified account needs at least $50 gross volume and two distinct executed orders. The ten highest-volume eligible accounts each receive a $5 award. Resolve equal volumes by trade count, first fill time and stable account ID. The reward is the eligible stock with the highest buy volume, or highest sell volume for a sell-only week. Combine variants by stock before choosing its mint. Each receiving wallet can receive at most one award per week. If two shortlisted accounts share a destination, resolve the ownership conflict before settlement. Each account has seven days after settlement to claim. A timely claim remains pending through treasury delays.
 
 ## Read the report
 
@@ -32,7 +32,7 @@ npm run rewards -- pause WEEK
 npm run rewards -- resume WEEK
 ```
 
-A finalized failed transfer holds that award and alerts the operator. After correcting the cause, run `npm run rewards -- retry-failed AWARD_ID FAILED_SIGNATURE` to authorize a fresh attempt. Expired transfers proven absent from finalized history can retry automatically.
+A finalized failed transfer holds that award and alerts the operator. After correcting the cause, run `npm run rewards -- retry-failed AWARD_ID FAILED_SIGNATURE` to authorize a fresh attempt. After expiry, a missing receipt holds the award against its original signature. The worker alerts the operator and keeps checking for that receipt. Only an exact finalized failure can enter the retry command. Keep payouts paused after a database restore until every potentially affected award is reconciled against the treasury history, including payments after the backup.
 
 Pause suspends new worker actions for that week. Users can still submit claims. A transfer already broadcast may finalize while paused.
 

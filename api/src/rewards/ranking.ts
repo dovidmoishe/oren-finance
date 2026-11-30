@@ -123,6 +123,8 @@ export async function settle(db: postgres.Sql, week: Date) {
     const shortlist = report
       .filter((c) => thresholds(c) && c.eligible !== false)
       .slice(0, 10);
+    if (new Set(shortlist.map((c) => c.wallet)).size !== shortlist.length)
+      return 'Waiting for shared payout wallet review';
     if (shortlist.some((c) => c.eligible === null))
       return 'Waiting for eligibility review';
     for (const [i, c] of shortlist.entries()) {
