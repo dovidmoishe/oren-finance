@@ -35,6 +35,7 @@ export type Award = {
   expiry_height: string | null;
   prepared_slot: string | null;
 };
+export class UnconfirmedExpiredPayout extends Error {}
 export class Shortfall extends Error {
   constructor(
     message: string,
@@ -246,8 +247,7 @@ export class Treasury {
   async reconcile(
     a: Award,
   ): Promise<
-    | { state: 'paid' | 'retry' | 'failed'; fee: number; rent: number }
-    | 'pending'
+    { state: 'paid' | 'failed'; fee: number; rent: number } | 'pending'
   > {
     assertFinancialExecutionEnabled();
     const sig = a.signature!;
@@ -256,6 +256,8 @@ export class Treasury {
       maxSupportedTransactionVersion: 0,
     });
     if (receipt?.meta) {
+      if (receipt.transaction.signatures[0] !== sig)
+        throw new Error('Unexpected payout receipt');
       if (receipt.meta.err)
         return { state: 'failed' as const, fee: receipt.meta.fee, rent: 0 };
       const tokenAmount = (rows: typeof receipt.meta.preTokenBalances) =>
@@ -281,22 +283,9 @@ export class Treasury {
       });
       return 'pending';
     }
-    // Require complete finalized sender history across the validity window before replacing a signature.
-    if ((await this.rpc.getFirstAvailableBlock()) > Number(a.prepared_slot))
-      return 'pending';
-    const status = await this.rpc.getSignatureStatuses([sig], {
-      searchTransactionHistory: true,
-    });
-    if (status.value[0]) return 'pending';
-    const history = await this.rpc.getSignaturesForAddress(
-      this.source,
-      { limit: 1000, minContextSlot: finalized.absoluteSlot },
-      'finalized',
+    // Missing history cannot distinguish a dropped transfer from an indexing gap.
+    throw new UnconfirmedExpiredPayout(
+      'Expired payout awaiting final receipt: ' + sig,
     );
-    if (history.some((entry) => entry.signature === sig)) return 'pending';
-    return history.length < 1000 ||
-      history[history.length - 1].slot < Number(a.prepared_slot)
-      ? { state: 'retry' as const, fee: 0, rent: 0 }
-      : 'pending';
   }
 }

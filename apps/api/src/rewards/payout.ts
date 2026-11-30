@@ -1,5 +1,10 @@
 import type postgres from 'postgres';
-import { type Award, Shortfall, type Treasury } from './treasury';
+import {
+  type Award,
+  Shortfall,
+  UnconfirmedExpiredPayout,
+  type Treasury,
+} from './treasury';
 
 export async function processPayout(
   db: postgres.Sql,
@@ -41,8 +46,6 @@ export async function processPayout(
           await tx`update reward_awards set paid_at=now(),network_fee_lamports=network_fee_lamports+${outcome.fee},rent_lamports=${outcome.rent},issue=null where id=${a.id}`;
         if (outcome.state === 'failed')
           await tx`update reward_awards set failed_on_chain=true,issue='Finalized transaction failed',alerted_issue=null,network_fee_lamports=network_fee_lamports+${outcome.fee} where id=${a.id}`;
-        if (outcome.state === 'retry')
-          await tx`update reward_awards set network_fee_lamports=network_fee_lamports+${outcome.fee},attempts=attempts||jsonb_build_array(signature),signature=null,signed_tx=null where id=${a.id}`;
       }
     } catch (error) {
       if (a.failed_on_chain) {
@@ -50,12 +53,16 @@ export async function processPayout(
         return;
       }
       const issue =
-        error instanceof Shortfall
+        error instanceof Shortfall || error instanceof UnconfirmedExpiredPayout
           ? error.message
           : 'Payout pending verification';
       await tx`update reward_awards set issue=${issue} where id=${a.id}`;
       const alertKey =
-        error instanceof Shortfall ? 'funding:' + error.asset : 'verification';
+        error instanceof Shortfall
+          ? 'funding:' + error.asset
+          : error instanceof UnconfirmedExpiredPayout
+            ? 'expired:' + a.signature
+            : 'verification';
       if (a.alerted_issue !== alertKey) {
         try {
           await alert('Weekly reward ' + a.id + ' — ' + issue);
