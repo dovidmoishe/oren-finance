@@ -30,10 +30,10 @@ const rangeMap: Record<MarketChartRange, ChartRange> = {
   "1Y": "1Y",
 };
 
-function DetailSkeleton() {
+function DetailSkeleton({ title }: { title?: string }) {
   return (
     <div className="mx-auto max-w-[1360px] space-y-4 pb-12">
-      <Skeleton className="h-8 w-48" />
+      {title ? <h1 className="font-display text-base font-semibold">{title}</h1> : <Skeleton className="h-8 w-48" />}
       <div className="grid items-stretch gap-4 @3xl:grid-cols-[minmax(0,1fr)_320px]">
         <Skeleton className="h-[320px]" />
         <Skeleton className="h-[320px]" />
@@ -43,7 +43,7 @@ function DetailSkeleton() {
   );
 }
 
-export function StockDetail({ assetId }: { assetId: string }) {
+export function StockDetail({ assetId, initialTitle }: { assetId: string; initialTitle?: string }) {
   const requestedAssetId = useStockStore((state) => state.requestedAssetId);
   const stock = useStockStore((state) => state.selected);
   const chart = useStockStore((state) => state.chart);
@@ -75,7 +75,7 @@ export function StockDetail({ assetId }: { assetId: string }) {
 
   // The first render precedes the loading effect; an idle or previous route's
   // state is not a failed request for this stock.
-  if (requestedAssetId !== assetId || (isLoading && !stock)) return <DetailSkeleton />;
+  if (requestedAssetId !== assetId || (isLoading && !stock)) return <DetailSkeleton title={initialTitle} />;
 
   if (!stock) {
     return (

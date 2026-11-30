@@ -1,8 +1,8 @@
 import "server-only";
+import type { StockDetail } from "@/types";
+import { mapStockDetail } from "@/services/market-service";
+import { cache } from "react";
 import type { SeoStock } from "./seo";
-
-// Server-side catalog reads for stock metadata and the sitemap. The stock pages
-// themselves still load their data in the browser; these reads only name them.
 
 const STOCK_REVALIDATE_SECONDS = 60 * 60;
 const SITEMAP_REVALIDATE_SECONDS = 6 * 60 * 60;
@@ -29,7 +29,7 @@ function toSeoStock(value: unknown): SeoStock | undefined {
 }
 
 /** null when the catalog has no such asset; undefined when the API could not answer. */
-export async function getSeoStock(assetId: string): Promise<SeoStock | null | undefined> {
+export const getSeoStock = cache(async (assetId: string): Promise<(SeoStock & { detail: StockDetail }) | null | undefined> => {
   const base = serverApiBase();
   if (!base) return undefined;
   try {
@@ -39,11 +39,13 @@ export async function getSeoStock(assetId: string): Promise<SeoStock | null | un
     });
     if (response.status === 404) return null;
     if (!response.ok) return undefined;
-    return toSeoStock(await response.json());
+    const data = await response.json();
+    const identity = toSeoStock(data);
+    return identity ? { ...identity, detail: mapStockDetail(data) } : undefined;
   } catch {
     return undefined;
   }
-}
+});
 
 async function getStocksPage(base: string, page: number) {
   const response = await fetch(`${base}/stocks?page=${page}&limit=${PAGE_LIMIT}`, {
@@ -53,7 +55,7 @@ async function getStocksPage(base: string, page: number) {
   if (!response.ok) throw new Error(`stocks page ${page} returned ${response.status}`);
   const body = (await response.json()) as { items?: unknown[]; pagination?: { totalPages?: number } };
   return {
-    ids: (body.items ?? []).map(toSeoStock).filter((stock): stock is SeoStock => Boolean(stock)).map((stock) => stock.id),
+    stocks: (body.items ?? []).map(toSeoStock).filter((stock): stock is SeoStock => Boolean(stock)),
     totalPages: Number(body.pagination?.totalPages) || 1,
   };
 }
@@ -66,8 +68,18 @@ export async function getSeoStockIds(): Promise<string[]> {
     const first = await getStocksPage(base, 1);
     const pages = Math.min(first.totalPages, MAX_PAGES);
     const rest = await Promise.allSettled(Array.from({ length: pages - 1 }, (_, index) => getStocksPage(base, index + 2)));
-    return [...first.ids, ...rest.flatMap((result) => (result.status === "fulfilled" ? result.value.ids : []))];
+    return [...first.stocks, ...rest.flatMap((result) => (result.status === "fulfilled" ? result.value.stocks : []))].map(stock => stock.id);
   } catch {
     return [];
+  }
+}
+
+export async function getDirectoryPage(page: number) {
+  const base = serverApiBase();
+  if (!base) return undefined;
+  try {
+    return await getStocksPage(base, page);
+  } catch {
+    return undefined;
   }
 }
