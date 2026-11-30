@@ -60,9 +60,15 @@ const contentSecurityPolicy = [
 // build's hashed files on disk.
 const deploymentId = process.env.NEXT_PUBLIC_COMMIT_SHA?.trim();
 
+// The production release image sets this. That deploy is gated on master CI,
+// whose App build job type-checks the same commit, so checking again only
+// adds time.
+const skipBuildTypecheck = process.env.OREN_SKIP_BUILD_TYPECHECK === "1";
+
 const nextConfig: NextConfig = {
   output: "standalone",
   ...(deploymentId ? { deploymentId } : {}),
+  ...(skipBuildTypecheck ? { typescript: { ignoreBuildErrors: true } } : {}),
   async rewrites() {
     return devApiProxyUrl
       ? [{ source: "/api/:path*", destination: `${devApiProxyUrl}/:path*` }]

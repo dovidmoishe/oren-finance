@@ -69,6 +69,9 @@ jobs:
           test -n "$PUBLIC_APP_ORIGIN"
           test -n "$PUBLIC_API_ORIGIN"
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+        with:
+          # Hosted runners are discarded after the job; removing the builder took up to 35s.
+          cleanup: false
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ghcr.io
@@ -102,6 +105,7 @@ jobs:
             NEXT_PUBLIC_MCP_SIGNER_QUORUM_ID=${{ vars.MCP_SIGNER_QUORUM_ID }}
             NEXT_PUBLIC_MCP_SIGNER_POLICY_ID=${{ vars.MCP_SIGNER_POLICY_ID }}
             NEXT_PUBLIC_COMMIT_SHA=${{ github.sha }}
+            OREN_SKIP_BUILD_TYPECHECK=1
           push: true
           tags: ghcr.io/${{ github.repository_owner }}/oren-app:${{ github.sha }}
           cache-from: type=gha,scope=oren-app-release
@@ -170,12 +174,13 @@ jobs:
         run: |
           ssh -p "${VPS_PORT:-22}" -o StrictHostKeyChecking=yes "$VPS_USER@$VPS_HOST" \
             "install -d -m 750 /opt/oren/preview/sites && (docker network inspect preview-edge >/dev/null 2>&1 || docker network create preview-edge)"
+      # One tar stream instead of scp, which paid a round trip per file (about
+      # 40s for infra/). Extraction overwrites and adds files like scp -r did.
       - name: Copy release configuration
         run: |
-          scp -P "${VPS_PORT:-22}" -o StrictHostKeyChecking=yes \
-            deploy.yml Caddyfile "$VPS_USER@$VPS_HOST:/opt/oren/"
-          scp -r -P "${VPS_PORT:-22}" -o StrictHostKeyChecking=yes \
-            infra "$VPS_USER@$VPS_HOST:/opt/oren/"
+          tar -cf - deploy.yml Caddyfile infra |
+            ssh -p "${VPS_PORT:-22}" -o StrictHostKeyChecking=yes "$VPS_USER@$VPS_HOST" \
+              "tar -xf - --no-same-owner -C /opt/oren"
       - name: Verify separately uploaded public videos
         run: |
           ssh -p "${VPS_PORT:-22}" -o StrictHostKeyChecking=yes "$VPS_USER@$VPS_HOST" \

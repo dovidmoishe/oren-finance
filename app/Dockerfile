@@ -37,19 +37,28 @@ ENV NEXT_PUBLIC_PERFORMANCE_SAMPLE_RATE=$NEXT_PUBLIC_PERFORMANCE_SAMPLE_RATE
 ENV NEXT_PUBLIC_DEPLOYMENT_ENV=$NEXT_PUBLIC_DEPLOYMENT_ENV
 ENV NEXT_PUBLIC_PREVIEW_PR_NUMBER=$NEXT_PUBLIC_PREVIEW_PR_NUMBER
 ENV NEXT_PUBLIC_COMMIT_SHA=$NEXT_PUBLIC_COMMIT_SHA
+# Only the CI-gated production release sets this; see next.config.ts.
+ARG OREN_SKIP_BUILD_TYPECHECK
+ENV OREN_SKIP_BUILD_TYPECHECK=$OREN_SKIP_BUILD_TYPECHECK
+ENV NEXT_TELEMETRY_DISABLED=1
 COPY . ./
 # The source layer changes every release, so this step never hits the layer
 # cache. Turbopack's compile cache lives under .next/cache; keep that in the
 # release builder instead of the image.
 RUN mkdir -p .next
+# The traced node_modules moves out of the standalone folder so the runtime
+# copies it as its own layer, which stays unchanged until dependencies do.
 RUN --mount=type=cache,id=oren-app-next-cache,target=/app/.next/cache,sharing=locked \
-    node scripts/validate-mcp-signer-config.mjs && pnpm build
+    node scripts/validate-mcp-signer-config.mjs && pnpm build \
+    && mv .next/standalone/node_modules .next/standalone-node-modules
 
 FROM node:22-bookworm-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
+# Least-frequently changed first.
+COPY --from=build --chown=node:node /app/.next/standalone-node-modules ./node_modules
 COPY --from=build --chown=node:node /app/public ./public
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
