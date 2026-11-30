@@ -18,13 +18,13 @@ test('all workflows run on GitHub-hosted Ubuntu', () => {
 
 test('fork PR CI runs with read-only permissions and keeps the required check names', () => {
   const ci = workflow('ci');
-  for (const name of ['preview-infra', 'api', 'app-check']) {
+  for (const name of ['preview-infra', 'api', 'api-image', 'app-check']) {
     assert.doesNotMatch(job(ci, name), /head\.repo/);
     assert.match(job(ci, name), /persist-credentials: false/);
   }
   assert.doesNotMatch(job(workflow('docs-site'), 'docs'), /head\.repo/);
   assert.match(ci, /permissions:\n  contents: read/);
-  assert.match(job(ci, 'app-check'), /node scripts\/lint-bounded\.mjs/);
+  assert.match(job(ci, 'app-check'), /eslint --cache --cache-location \.eslintcache --cache-strategy content \./);
   assert.match(job(ci, 'app-check'), /check: \[test, lint, build\]/);
   assert.match(job(ci, 'app-check'), /name: App \$\{\{ matrix\.check \}\}/);
   assert.doesNotMatch(ci, /App test, lint, and build/);
