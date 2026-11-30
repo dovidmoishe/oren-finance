@@ -217,7 +217,7 @@ export function PortfolioAllocation({ portfolio, hidden, className }: { portfoli
       </div>
       {total > 0 && (
         <>
-          <div className="relative mx-auto mt-5 size-44">
+          <div className="relative mx-auto mt-3 size-36">
             <svg aria-hidden="true" className="size-full -rotate-90" viewBox="0 0 120 120">
               <circle className="text-panel-subtle" cx="60" cy="60" fill="none" r={RADIUS} stroke="currentColor" strokeWidth="12" />
               {segments.map(({ key, stroke, dash, offset }) => (
@@ -238,16 +238,16 @@ export function PortfolioAllocation({ portfolio, hidden, className }: { portfoli
               ))}
             </svg>
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-content-center justify-items-center text-center">
-              <span className="text-2xl font-medium tracking-[-0.03em] font-money tabular-nums">
+              <span className="text-xl font-medium tracking-[-0.03em] font-money tabular-nums">
                 {percent.format((active ? active.value : invested) / total)}
               </span>
               <span className="mt-0.5 max-w-24 truncate text-xs text-muted">{active ? active.label : t("portfolio.invested")}</span>
             </div>
           </div>
-          <ul className="mt-5 mb-2">
+          <ul className="mt-3 mb-1">
             {allocations.map(({ key, label, value, fill }) => (
               <li
-                className={cn("-mx-2 grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-4 rounded-lg px-2 py-2 text-sm transition-colors", focused === key && "bg-panel-subtle")}
+                className={cn("-mx-2 grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-4 rounded-lg px-2 py-1.5 text-sm transition-colors", focused === key && "bg-panel-subtle")}
                 key={key}
                 onPointerEnter={() => setFocused(key)}
                 onPointerLeave={() => setFocused(undefined)}
@@ -263,7 +263,7 @@ export function PortfolioAllocation({ portfolio, hidden, className }: { portfoli
           </ul>
         </>
       )}
-      <dl className="mt-auto grid grid-cols-2 gap-4 border-t border-border pt-4">
+      <dl className="mt-auto grid grid-cols-2 gap-4 border-t border-border pt-3">
         {metrics.map(({ label, value }) => (
           <div className="min-w-0" key={label}>
             <dt className="text-xs text-muted">{label}</dt>

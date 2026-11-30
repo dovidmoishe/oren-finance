@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import type { MarketChartRange } from "@/components/charts/market-chart";
 import { Button, ErrorState, cn } from "@/components/ui";
@@ -15,8 +14,8 @@ import type { PortfolioRange } from "@/types";
 import { PortfolioSkeleton } from "./portfolio-skeleton";
 import { PortfolioAllocation, PortfolioStatTiles, dashboardCard, rise } from "./portfolio-summary-card";
 import { PortfolioTables } from "./portfolio-tables";
+import { PortfolioValueChart } from "./portfolio-value-chart";
 
-const MarketChart = dynamic(() => import("@/components/charts/market-chart").then((mod) => mod.MarketChart));
 const chartRangeToPortfolioRange: Record<MarketChartRange, PortfolioRange> = {
   "24H": "1D",
   "7D": "1W",
@@ -63,7 +62,7 @@ export function PortfolioDashboard() {
 
   const historyMatches = historyKey === `${wallet}:${selectedRange}`;
   const chartData = useMemo(() => (historyMatches ? history : []).map((snapshot) => ({
-    timestamp: snapshot.timestamp,
+    timestamp: Date.parse(snapshot.timestamp),
     value: snapshot.totalValueUsd,
   })), [history, historyMatches]);
 
@@ -108,21 +107,15 @@ export function PortfolioDashboard() {
         portfolio={current}
       />
       <div className="grid gap-3 @lg:gap-4 @5xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <section aria-label={t("portfolio.valueHistory")} className={cn(dashboardCard, "min-w-0 overflow-hidden p-3 @lg:p-5", rise[4])}>
-          {!hidden ? (
-            <MarketChart
-              activeRange={range}
-              className="rounded-none border-0 shadow-none"
-              compact
-              error={history.length === 0 ? historyError : undefined}
-              lineData={chartData}
-              loading={!historyMatches || isHistoryLoading}
-              mode="line"
-              onRangeChange={(next) => selectRange(chartRangeToPortfolioRange[next])}
-              showSummary={false}
-            />
-          ) : <div className="grid min-h-[var(--app-chart-min-height)] place-items-center text-sm text-muted">••••••</div>}
-        </section>
+        <PortfolioValueChart
+          className={rise[4]}
+          data={chartData}
+          error={history.length === 0 ? historyError : undefined}
+          hidden={hidden}
+          loading={!historyMatches || isHistoryLoading}
+          onRangeChange={(next) => selectRange(chartRangeToPortfolioRange[next])}
+          range={range}
+        />
         <PortfolioAllocation className={rise[5]} hidden={hidden} portfolio={current} />
       </div>
       <PortfolioTables
