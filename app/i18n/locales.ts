@@ -66,7 +66,8 @@ export function openGraphLocale(locale: Locale): string {
 
 /** Routes whose layout reads the locale cookie. Everything else stays static English. */
 export function isPersonalizedPath(pathname: string): boolean {
-  return pathname === "/login" || pathname === "/app" || pathname.startsWith("/app/")
+  // /card (not /card/<id>) signs people in, so it gets the app's messages too.
+  return pathname === "/login" || pathname === "/card" || pathname === "/app" || pathname.startsWith("/app/")
     || pathname === "/connect" || pathname.startsWith("/connect/")
     || pathname === "/settings" || pathname.startsWith("/settings/");
 }

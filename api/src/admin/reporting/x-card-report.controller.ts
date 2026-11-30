@@ -1,0 +1,46 @@
+import {
+  Controller,
+  Get,
+  Header,
+  Inject,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { APP_ENV } from '../../config/constants';
+import type { AppEnv } from '../../config/env.schema';
+import { XCreditMonitor } from '../../x-card/x-card.credits';
+import { XCardRepository } from '../../x-card/x-card.repository';
+import { ReportingAuthGuard } from './reporting-auth.guard';
+
+/** X card campaign numbers for the admin dashboard and marketing bot. */
+@Controller('admin/reports/x-cards')
+@UseGuards(ReportingAuthGuard)
+export class XCardReportController {
+  constructor(
+    private readonly cards: XCardRepository,
+    private readonly credits: XCreditMonitor,
+    @Inject(APP_ENV) private readonly env: AppEnv,
+  ) {}
+
+  @Get()
+  @Header('Cache-Control', 'no-store')
+  async report(@Query('days') days?: string) {
+    const span = Math.min(
+      365,
+      Math.max(1, Number.parseInt(days ?? '', 10) || 30),
+    );
+    const since = new Date(Date.now() - span * 24 * 60 * 60_000);
+    const [cards, spent] = await Promise.all([
+      this.cards.report(since),
+      this.credits.spent(),
+    ]);
+    return {
+      days: span,
+      ...cards,
+      xCredits: {
+        spentUsd: Math.round(spent * 100) / 100,
+        loadedUsd: this.env.X_CARD_CREDITS_USD || null,
+      },
+    };
+  }
+}

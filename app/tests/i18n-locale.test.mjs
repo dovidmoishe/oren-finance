@@ -96,6 +96,8 @@ test("only /app, /connect and /settings read the locale cookie", () => {
   assert.equal(locales.isPersonalizedPath("/"), false);
   assert.equal(locales.isPersonalizedPath("/changelog"), false);
   assert.equal(locales.isPersonalizedPath("/agents"), false);
+  assert.equal(locales.isPersonalizedPath("/card"), true);
+  assert.equal(locales.isPersonalizedPath("/card/abcdefghijkl"), false);
 });
 
 test("trading copy keeps its English meaning", () => {

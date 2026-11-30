@@ -39,6 +39,15 @@ export class PreviewGuard implements CanActivate {
         /^\/api\/waitlist\/unsubscribe\/[\w.-]+$/.test(path))
     )
       return true;
+    // X cards read public posts and store picks; they never move money.
+    if (
+      (request.method === 'POST' &&
+        (path === '/api/x-card' ||
+          path === '/api/x-card/interests' ||
+          /^\/api\/x-card\/[\w-]{12}\/action$/.test(path))) ||
+      (request.method === 'DELETE' && /^\/api\/x-card\/[\w-]{12}$/.test(path))
+    )
+      return true;
     if (request.method === 'POST' && path.startsWith('/api/admin/auth/')) {
       return true;
     }

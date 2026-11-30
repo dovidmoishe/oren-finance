@@ -114,6 +114,16 @@ export interface AppEnv {
   DRIP_API_KEY?: string;
   DRIP_API_BASE_URL: string;
   DRIP_REQUEST_TIMEOUT_MS: number;
+  /** Server-only X API bearer (pay-per-use) for X stock cards. Unset turns cards off. */
+  X_API_BEARER_TOKEN?: string;
+  /** Total X credits loaded, in USD. Alerts go out at 50%, 80% and 95% of it; 0 turns those off. */
+  X_CARD_CREDITS_USD: number;
+  /** Count X spend from this date (YYYY-MM-DD) onward; unset counts every read. */
+  X_CARD_CREDITS_SINCE?: Date;
+  /** Where credit alerts are emailed (comma-separated). */
+  X_CARD_ALERT_EMAIL?: string;
+  /** Original posts read per card (5 to 100). About $0.005 each. */
+  X_CARD_POSTS: number;
   SENVIOK_API_KEY?: string;
   SENVIOK_FROM?: string;
   /**
@@ -209,6 +219,23 @@ function readBool(env: EnvSource, key: string, fallback: boolean): boolean {
   if (['1', 'true', 'yes', 'on'].includes(normalized)) return true;
   if (['0', 'false', 'no', 'off'].includes(normalized)) return false;
   return fallback;
+}
+
+function readUsd(env: EnvSource, key: string): number {
+  const raw = readEnv(env, key);
+  if (raw === undefined) return 0;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < 0)
+    throw new Error(`${key} must be a dollar amount of 0 or more`);
+  return value;
+}
+
+function readDay(env: EnvSource, key: string): Date | undefined {
+  const raw = readEnv(env, key);
+  if (raw === undefined) return undefined;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw))
+    throw new Error(`${key} must be YYYY-MM-DD`);
+  return new Date(`${raw}T00:00:00Z`);
 }
 
 function readPositiveInt(
@@ -533,6 +560,14 @@ export function validateEnv(env: EnvSource = process.env): AppEnv {
       false,
     ),
     DRIP_API_KEY: readEnv(env, 'DRIP_API_KEY'),
+    X_API_BEARER_TOKEN: readEnv(env, 'X_API_BEARER_TOKEN'),
+    X_CARD_CREDITS_USD: readUsd(env, 'X_CARD_CREDITS_USD'),
+    X_CARD_CREDITS_SINCE: readDay(env, 'X_CARD_CREDITS_SINCE'),
+    X_CARD_ALERT_EMAIL: readEnv(env, 'X_CARD_ALERT_EMAIL'),
+    X_CARD_POSTS: Math.min(
+      100,
+      Math.max(5, readPositiveInt(env, 'X_CARD_POSTS', 30)),
+    ),
     DRIP_API_BASE_URL: (
       readEnv(env, 'DRIP_API_BASE_URL') ?? DEFAULT_DRIP_API_BASE_URL
     ).replace(/\/$/, ''),

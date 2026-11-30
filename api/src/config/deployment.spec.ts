@@ -72,6 +72,19 @@ describe('preview capabilities', () => {
       '/api/waitlist/unsubscribe/abc.def',
     ])
       expect(guard.canActivate(context('POST', path))).toBe(true);
+    expect(guard.canActivate(context('POST', '/api/x-card'))).toBe(true);
+    expect(guard.canActivate(context('POST', '/api/x-card/interests'))).toBe(
+      true,
+    );
+    expect(
+      guard.canActivate(context('POST', '/api/x-card/abcdefghijkl/action')),
+    ).toBe(true);
+    expect(
+      guard.canActivate(context('DELETE', '/api/x-card/abcdefghijkl')),
+    ).toBe(true);
+    expect(() =>
+      guard.canActivate(context('DELETE', '/api/x-card/../me')),
+    ).toThrow(ForbiddenException);
     expect(guard.canActivate(context('POST', '/api/growth/collect'))).toBe(
       true,
     );

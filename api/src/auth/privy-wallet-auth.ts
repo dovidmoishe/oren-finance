@@ -154,6 +154,36 @@ export class PrivyWalletAuth {
     };
   }
 
+  /**
+   * The signed-in user and the X account linked to them in Privy, read server-side so a
+   * client cannot claim someone else's handle. `x` is undefined until X is linked.
+   */
+  async requireXAccount(authorization: string | undefined): Promise<{
+    userId: string;
+    x?: {
+      subject: string;
+      username?: string;
+      name?: string;
+      pictureUrl?: string;
+    };
+  }> {
+    const { userId, user } = await this.verifiedUser(authorization);
+    const account = user.linked_accounts.find(
+      (item) => item.type === 'twitter_oauth',
+    );
+    if (!account || account.type !== 'twitter_oauth' || !account.subject)
+      return { userId };
+    return {
+      userId,
+      x: {
+        subject: account.subject,
+        username: account.username ?? undefined,
+        name: account.name ?? undefined,
+        pictureUrl: account.profile_picture_url ?? undefined,
+      },
+    };
+  }
+
   async requireMcpUser(authorization: string | undefined): Promise<string> {
     return (await this.verifiedUser(authorization)).userId;
   }

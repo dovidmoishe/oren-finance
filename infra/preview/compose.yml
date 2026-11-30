@@ -125,6 +125,8 @@ services:
 
   app:
     image: ghcr.io/${GHCR_OWNER}/oren-app:${IMAGE_TAG}
+    environment:
+      OREN_CARD_API_URL: http://pr-${PR_NUMBER}-api:3000/api
     networks:
       edge:
         aliases: ["pr-${PR_NUMBER}-app"]

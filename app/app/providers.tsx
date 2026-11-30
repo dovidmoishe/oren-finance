@@ -121,12 +121,18 @@ const unconfiguredModal: WalletModalContextState = {
   setVisible() {},
 };
 
-type ProviderProps = { children?: React.ReactNode; onSignedIn?: (openDeposit: boolean) => void };
+type ProviderProps = {
+  children?: React.ReactNode;
+  onSignedIn?: (openDeposit: boolean) => void;
+  /** Marketing pages: keep the page's own look instead of the product shell and theme. */
+  bare?: boolean;
+};
 
-export function AppProviders({ children, onSignedIn }: ProviderProps) {
+export function AppProviders({ children, onSignedIn, bare = false }: ProviderProps) {
   const t = useT();
+  const shell = !onSignedIn && !bare;
   return (
-    <div className={onSignedIn ? "w-full" : "oren-app min-h-screen bg-background text-foreground"} data-oren-product={onSignedIn ? undefined : ""}>
+    <div className={onSignedIn ? "w-full" : bare ? "contents" : "oren-app min-h-screen bg-background text-foreground"} data-oren-product={shell ? "" : undefined}>
       {appId ? (
         <DeferredPrivy appId={appId} onSignedIn={onSignedIn}>{children}</DeferredPrivy>
       ) : (
@@ -179,6 +185,7 @@ function createLoadingSession(start: (request: AuthRequest) => void) {
     wallets: [],
     linkEmail() {},
     linkWallet() {},
+    linkX: signIn,
     connectWallet() {},
     busy: false,
     walletPreparing: false,
