@@ -26,7 +26,9 @@ jobs:
       # A real code change on every attempt, so the build step cannot hit the
       # layer cache and has to compile.
       - name: Change the landing footer
-        run: sed -i "s/title: \"Project\"/title: \"Project ${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"/" app/components/landing/landing-footer.tsx
+        run: |
+          sed -i "s/title: \"Project\"/title: \"Project ${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\"/" app/components/landing/landing-footer.tsx
+          grep -q "Project ${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" app/components/landing/landing-footer.tsx
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
         id: buildx
         with:
