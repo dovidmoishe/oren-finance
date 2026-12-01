@@ -148,7 +148,12 @@
     "waitlist": "Lista de espera",
     "vault": "Cofre",
     "yourAccount": "Sua conta",
-    "openOren": "Abrir Oren"
+    "openOren": "Abrir Oren",
+    "sectionInvest": "Investir",
+    "sectionEarn": "Ganhar",
+    "autonomousTitle": "Negociação autônoma",
+    "autonomousBody": "Você define as regras. O agente opera dentro delas.",
+    "joinWaitlist": "Entrar na lista de espera"
   },
   "account": {
     "signInUnavailable": "Login indisponível",
@@ -294,7 +299,9 @@
     "noPositionsTitle": "Nenhuma posição ainda",
     "activity": "Atividade",
     "activitySubtitle": "Negociações recentes. A rota aparece quando a Oren a registrou.",
-    "viewAll": "Ver tudo"
+    "viewAll": "Ver tudo",
+    "subtitle": "Suas ações e seu saldo em um só lugar",
+    "invested": "Investido"
   },
   "common": {
     "somethingWrong": "Algo deu errado",
@@ -740,7 +747,18 @@
     "longerTrendRead": "A tendência técnica de prazo mais longo é {trend}, com base nas médias móveis de 20/50 períodos.",
     "longerTrendLabel": "Tendência de prazo mais longo",
     "periodNote": "O momentum compara fechamentos de candles diários; sete candles podem abranger mais de uma semana.",
-    "sourceRetrieved": "Dados de mercado: {source} · Obtidos {time}."
+    "sourceRetrieved": "Dados de mercado: {source} · Obtidos {time}.",
+    "tabOutlook": "Perspectiva",
+    "tabResearch": "Pesquisa",
+    "tabAlerts": "Alertas",
+    "tabAbout": "Sobre",
+    "sections": "Seções da ação",
+    "chartView": "Visualização do gráfico",
+    "chartSimple": "Simples",
+    "chartPro": "Pro",
+    "volume24h": "Volume em 24h",
+    "yourPosition": "Sua posição",
+    "priceTitle": "Preço"
   },
   "research": {
     "signInToLoad": "Entre para carregar a pesquisa.",
@@ -958,7 +976,7 @@
     "connectionN": "Conexão de agente {n}",
     "connectedOn": "Conectado em {date}",
     "localNote": "Conexão de app local. O nome vem do callback registrado; a Oren não consegue verificar o app que recebe.",
-    "chatTradingNote": "Pode solicitar negociações dentro da sua permissão e dos seus limites de negociação pelo chat.",
+    "chatTradingNote": "Esta conexão inclui acesso à negociação no chat e exige uma permissão ativa para a carteira vinculada.",
     "browserReviewNote": "Pode ler dados da conta e preparar negociações para você revisar e assinar na Oren.",
     "readOnlyNote": "Pode ler dados da conta. Não pode executar negociações.",
     "details": "Detalhes da conexão",
@@ -970,7 +988,13 @@
     "agent": "agente",
     "revoking": "Revogando…",
     "revoke": "Revogar acesso",
-    "separateNote": "As conexões de apps e a permissão de negociação pelo chat são separadas. Revogar uma conexão de app mantém sua permissão de negociação; gerencie-a acima."
+    "separateNote": "As conexões de apps e a permissão de negociação pelo chat são separadas. Revogar uma conexão de app mantém sua permissão de negociação; gerencie-a acima.",
+    "chatOn": "Negociação no chat ativada",
+    "chatPaused": "Negociação no chat pausada",
+    "chatReconnect": "Reconectar para negociar",
+    "chatOtherWallet": "Vinculado a outra carteira",
+    "chatUnknown": "Estado da negociação indisponível",
+    "chatReconnectNote": "Reconecte este app para aprovar a negociação no chat com a permissão atual da carteira."
   },
   "grant": {
     "signInAgain": "Entre novamente para gerenciar a negociação pelo chat.",
@@ -990,9 +1014,9 @@
     "gateDisabled": "O gate está desativado. Remova todos os assinantes da wallet na Privy antes de se inscrever novamente.",
     "signersRemoved": "A Privy informou que todos os assinantes da wallet foram removidos.",
     "removalFailed": "Falha ao remover os assinantes Privy.",
-    "title": "Limites de negociação pelo chat",
-    "intro": "Defina limites para todos os apps conectados com acesso à negociação pelo chat. Revise sua permissão antes de ativá-la.",
-    "renew": "Renove sua permissão de negociação pelo chat para usar as novas verificações de segurança. Revogue esta permissão e remova os assinantes da wallet; depois, revise uma nova autorização.",
+    "title": "Negociação no chat",
+    "intro": "Defina uma permissão da carteira e limites de gastos para os apps que você autorizar a negociar no chat.",
+    "renew": "Renove a permissão para revisar e aprovar novos limites de negociação no chat.",
     "allowed": "Permitido: {sides}",
     "sideBuy": "compra",
     "sideSell": "venda",
@@ -1004,7 +1028,7 @@
     "privyRemoves": "A Privy remove todos os assinantes desta wallet quando você revoga.",
     "understand": "Entendo que todos os assinantes da wallet serão removidos.",
     "revoking": "Revogando…",
-    "revokeOld": "Revogar a permissão antiga para definir novos limites",
+    "confirmRenew": "Renovar e definir limites",
     "revokeChat": "Revogar negociação pelo chat",
     "cleanup": "A permissão do gate foi revogada. A Privy precisa remover todos os assinantes da wallet {wallet}.",
     "retryRemoval": "Tentar remover os assinantes Privy novamente",
@@ -1050,7 +1074,17 @@
     "setupUnavailable": "A configuração da negociação pelo chat está temporariamente indisponível. A configuração de assinante confiável da Oren precisa ser atualizada. Você ainda pode revisar negociações na Oren.",
     "reviewNext": "Em seguida, você revisará a permissão exata.",
     "preparing": "Preparando permissão…",
-    "review": "Revisar permissão"
+    "review": "Revisar permissão",
+    "statusOn": "Ativada",
+    "statusOff": "Desativada",
+    "statusRenew": "Renovação necessária",
+    "statusPending": "Aguardando aprovação na carteira",
+    "statusUnavailable": "Indisponível",
+    "statusUnknown": "Estado indisponível",
+    "statusChecking": "Verificando…",
+    "turnOn": "Ativar negociação no chat",
+    "turnOff": "Desativar negociação no chat",
+    "renewAction": "Renovar negociação no chat"
   },
   "agent": {
     "contextGeneral": "Conversa geral",

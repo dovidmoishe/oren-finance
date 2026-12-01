@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Lock as LockIcon, X as XIcon } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Lock as LockIcon, LockOpen as LockOpenIcon, X as XIcon } from "lucide-react";
 
 import { useOrenAuth } from "@/components/auth/auth-context";
-import { Button, formatCurrency } from "@/components/ui";
-import { BalanceColumn } from "./portfolio-summary-card";
+import { Button, cn, formatCurrency } from "@/components/ui";
+import { IconChip, dashboardCard } from "@/components/ui/dashboard-card";
 import { useFunding } from "@/hooks/use-funding";
 import { usePortfolioRefresh } from "@/hooks/use-portfolio-refresh";
 import { MessageKeyError, shownFromUnknown, shownKey, useI18n, useShownMessage, useT, type ShownMessage } from "@/i18n/i18n";
@@ -32,8 +32,11 @@ const masked = "••••";
 const short = (address: string) => `${address.slice(0, 4)}…${address.slice(-4)}`;
 const inputClass = "w-full rounded-xl border border-border bg-background px-3 py-3 text-sm outline-offset-2";
 
-/** The private balance on the portfolio: locked until the wallet signs, then an amount with Add and Cash out. */
-export function PrivateBalanceCard({ hidden }: { hidden: boolean }) {
+/**
+ * The private balance tile on the portfolio: locked until the wallet signs, then an amount
+ * with Add and Cash out. Shows `fallback` instead when the private balance is off for this account.
+ */
+export function PrivateBalanceCard({ hidden, fallback, className }: { hidden: boolean; fallback?: ReactNode; className?: string }) {
   const auth = useOrenAuth();
   const { locale, t } = useI18n();
   const wallet = useWalletStore((state) => state.address);
@@ -52,41 +55,56 @@ export function PrivateBalanceCard({ hidden }: { hidden: boolean }) {
     if (financialExecutionEnabled && authenticated && wallet) void load(wallet, getAccessToken);
   }, [authenticated, wallet, load, getAccessToken]);
 
-  if (!financialExecutionEnabled || !authenticated || !wallet || storeWallet !== wallet) return null;
-  if (phase === "unknown" || phase === "unavailable") return null;
+  if (!financialExecutionEnabled || !authenticated || !wallet || storeWallet !== wallet) return fallback ?? null;
+  if (phase === "unknown" || phase === "unavailable") return fallback ?? null;
 
   const open = phase === "open";
+  const label = t("privateBalance.title");
   return (
-    <BalanceColumn
-      action={open ? (
-        <>
-          <Button onClick={() => setMode("add")} size="sm" variant="secondary">{t("privateBalance.add")}</Button>
-          <Button onClick={() => setMode("cashOut")} size="sm" variant="secondary">{t("privateBalance.cashOut")}</Button>
-          <Button onClick={lock} size="sm" variant="ghost">{t("privateBalance.lock")}</Button>
-        </>
-      ) : (
-        <Button
-          disabled={phase === "opening"}
-          onClick={() => void unlock({ wallet, getToken: getAccessToken, sign: signPrivateAccountMessage })}
-          size="sm"
-          variant="secondary"
-        >
-          {t(phase === "opening" ? "privateBalance.unlocking" : "privateBalance.unlock")}
-        </Button>
-      )}
-      icon={<LockIcon aria-hidden="true" size={14} strokeWidth={1.8} />}
-      label={t("privateBalance.title")}
-      note={t(open ? "privateBalance.note" : "privateBalance.unlockHint")}
-      value={open && !hidden && usdc !== undefined ? formatCurrency(Number(atomicToUsdc(usdc)), locale) : masked}
-    >
+    <section aria-label={label} className={cn(dashboardCard, "flex min-h-44 min-w-0 flex-col p-5", className)} title={t(open ? "privateBalance.note" : "privateBalance.unlockHint")}>
+      <div className="flex items-start justify-between gap-3">
+        <IconChip icon={open ? LockOpenIcon : LockIcon} />
+        {open ? (
+          <button
+            aria-label={t("privateBalance.lock")}
+            className="grid size-10 shrink-0 place-items-center rounded-full border border-border text-foreground transition-[background-color,transform] duration-150 hover:bg-panel-subtle active:scale-95 focus-visible:outline-2 focus-visible:outline-focus pointer-coarse:size-11"
+            onClick={lock}
+            title={t("privateBalance.lock")}
+            type="button"
+          >
+            <LockIcon aria-hidden="true" size={16} strokeWidth={1.5} />
+          </button>
+        ) : (
+          <Button
+            disabled={phase === "opening"}
+            onClick={() => void unlock({ wallet, getToken: getAccessToken, sign: signPrivateAccountMessage })}
+            size="sm"
+            variant="primary"
+          >
+            {t(phase === "opening" ? "privateBalance.unlocking" : "privateBalance.unlock")}
+          </Button>
+        )}
+      </div>
+      <p className="mt-auto break-words pt-6 text-[1.75rem] leading-none font-medium tracking-[-0.035em] font-money tabular-nums">
+        {open && !hidden && usdc !== undefined ? formatCurrency(Number(atomicToUsdc(usdc)), locale) : masked}
+      </p>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h2 className="font-normal! text-sm text-muted">{label}</h2>
+        {open ? (
+          <div className="flex gap-1.5">
+            <Button onClick={() => setMode("add")} size="sm" variant="secondary">{t("privateBalance.add")}</Button>
+            <Button onClick={() => setMode("cashOut")} size="sm" variant="secondary">{t("privateBalance.cashOut")}</Button>
+          </div>
+        ) : null}
+      </div>
       {error ? (
-        <p className="text-sm leading-6 text-error" role="alert">
+        <p className="mt-3 text-xs leading-5 text-error" role="alert">
           {t(error === "mismatch" ? "privateBalance.errorMismatch" : "privateBalance.errorFailed")}
-          {error === "failed" && errorDetail ? <span className="mt-1 block text-xs text-muted">{errorDetail}</span> : null}
+          {error === "failed" && errorDetail ? <span className="mt-1 block text-muted">{errorDetail}</span> : null}
         </p>
       ) : null}
       {mode && open ? <PrivateBalanceDialog key={mode} mode={mode} onClose={() => setMode(undefined)} wallet={wallet} /> : null}
-    </BalanceColumn>
+    </section>
   );
 }
 

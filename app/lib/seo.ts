@@ -117,7 +117,18 @@ export function stockSeo(stock: SeoStock) {
   };
 }
 
-const STATIC_ROUTES = ["/", "/agents", "/autonomous", "/token", "/roadmap", "/changelog", "/app/markets"];
+export const NVIDIA_GUIDE_PATH = "/blog/trade-tokenized-stocks-on-solana";
+
+const BLOG_POST_PATHS = [
+  "/blog/buy-sp500-on-weekend",
+  "/blog/tokenized-stock-split",
+  "/blog/sell-if-nvidia-crashes",
+  "/blog/nvidia-390-billion-supply-commitments",
+  "/blog/send-tokenized-stock-solana",
+  "/blog/jupiter-vs-titan-stock-swap",
+];
+
+const STATIC_ROUTES = ["/", "/agents", "/autonomous", "/token", "/roadmap", "/brand", "/changelog", "/blog", NVIDIA_GUIDE_PATH, ...BLOG_POST_PATHS, "/app/markets"];
 
 export function sitemapEntries({
   changelog,
@@ -147,10 +158,13 @@ export function robotsRules(deploymentEnv?: string): MetadataRoute.Robots {
 
 const ORGANIZATION_ID = `${SITE_URL}/#organization`;
 
+const ALTERNATE_SITE_NAME = "Oren Finance";
+
 const publisher = {
   "@type": "Organization",
   "@id": ORGANIZATION_ID,
   name: SITE_NAME,
+  alternateName: ALTERNATE_SITE_NAME,
   url: absoluteUrl("/"),
   logo: { "@type": "ImageObject", url: absoluteUrl(LOGO.url), width: LOGO.width, height: LOGO.height },
 };
@@ -166,6 +180,7 @@ export function siteJsonLd() {
         "@id": `${SITE_URL}/#website`,
         url: absoluteUrl("/"),
         name: SITE_NAME,
+        alternateName: ALTERNATE_SITE_NAME,
         description: DEFAULT_DESCRIPTION,
         inLanguage: "en",
         publisher: { "@id": ORGANIZATION_ID },
@@ -188,7 +203,11 @@ export function faqJsonLd(items: { question: string; answer: string }[]) {
 }
 
 export function changelogJsonLd(entry: { slug: string; title: string; summary: string; date: string; image?: string }) {
-  const url = absoluteUrl(`/changelog/${entry.slug}`);
+  return blogPostingJsonLd(`/changelog/${entry.slug}`, entry);
+}
+
+export function blogPostingJsonLd(path: string, entry: { title: string; summary: string; date: string; image?: string }) {
+  const url = absoluteUrl(path);
   return {
     "@context": "https://schema.org",
     "@type": "BlogPosting",

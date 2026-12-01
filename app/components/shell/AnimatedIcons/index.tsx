@@ -18,14 +18,14 @@ export function AnimatedSidebarIcon({ icon: Glyph, size = 20 }: { icon: LucideIc
   return (
     <m.span aria-hidden="true" className="inline-flex shrink-0" transition={settle}
       variants={{ rest: { scale: 1 }, hover: { scale: 1.12 } }}>
-      <Glyph size={size} strokeWidth={1.8} />
+      <Glyph size={size} strokeWidth={1.5} />
     </m.span>
   );
 }
 
 /** Original motion behaviours with Lucide geometry. See LICENSE for the SVG shapes. */
 export function AnimatedNavigationIcon({ name }: { name: NavigationIconName }) {
-  const props = { size: 20, strokeWidth: 1.8, "aria-hidden": true, className: "shrink-0" } as const;
+  const props = { size: 20, strokeWidth: 1.5, "aria-hidden": true, className: "shrink-0" } as const;
 
   if (name === "settings") return <MotionSettings {...props} transition={settle} variants={{ rest: { rotate: 0 }, hover: { rotate: 90 } }} />;
   if (name === "explore") return <MotionExplore {...props} transition={settle} variants={{ rest: { rotate: 0 }, hover: { rotate: 90 } }} />;
@@ -35,7 +35,7 @@ export function AnimatedNavigationIcon({ name }: { name: NavigationIconName }) {
   if (name === "leaderboard") return <MotionTrophy {...props} transition={settle} variants={{ rest: { y: 0, rotate: 0 }, hover: { y: -2, rotate: 8 } }} />;
 
   return (
-    <svg aria-hidden="true" className="shrink-0" fill="none" height={20} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} viewBox="0 0 24 24" width={20}>
+    <svg aria-hidden="true" className="shrink-0" fill="none" height={20} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} viewBox="0 0 24 24" width={20}>
       {name === "markets" && <>
         <path d="M3 3v16a2 2 0 0 0 2 2h16" />
         <m.path d="m19 9-5 5-4-4-3 3" variants={stroke} />

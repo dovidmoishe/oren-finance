@@ -148,7 +148,12 @@
     "waitlist": "Warteliste",
     "vault": "Tresor",
     "yourAccount": "Dein Konto",
-    "openOren": "Oren öffnen"
+    "openOren": "Oren öffnen",
+    "sectionInvest": "Investieren",
+    "sectionEarn": "Verdienen",
+    "autonomousTitle": "Autonomes Trading",
+    "autonomousBody": "Du legst die Regeln fest. Der Agent handelt innerhalb dieser Regeln.",
+    "joinWaitlist": "Auf die Warteliste"
   },
   "account": {
     "signInUnavailable": "Anmeldung nicht verfügbar",
@@ -294,7 +299,9 @@
     "noPositionsTitle": "Noch keine Positionen",
     "activity": "Aktivität",
     "activitySubtitle": "Letzte Trades. Die Route erscheint, wenn Oren sie erfasst hat.",
-    "viewAll": "Alle ansehen"
+    "viewAll": "Alle ansehen",
+    "subtitle": "Deine Aktien und dein Guthaben an einem Ort",
+    "invested": "Investiert"
   },
   "common": {
     "somethingWrong": "Etwas ist schiefgelaufen",
@@ -740,7 +747,18 @@
     "longerTrendRead": "Der längerfristige technische Trend ist {trend}, basierend auf den gleitenden Durchschnitten über 20/50 Perioden.",
     "longerTrendLabel": "Längerfristiger Trend",
     "periodNote": "Das Momentum vergleicht Tagesschlusskurse; sieben Tageskerzen können mehr als eine Kalenderwoche umfassen.",
-    "sourceRetrieved": "Marktdaten: {source} · Abgerufen {time}."
+    "sourceRetrieved": "Marktdaten: {source} · Abgerufen {time}.",
+    "tabOutlook": "Ausblick",
+    "tabResearch": "Recherche",
+    "tabAlerts": "Alarme",
+    "tabAbout": "Über",
+    "sections": "Aktienbereiche",
+    "chartView": "Diagrammansicht",
+    "chartSimple": "Einfach",
+    "chartPro": "Pro",
+    "volume24h": "24-Std.-Volumen",
+    "yourPosition": "Deine Position",
+    "priceTitle": "Kurs"
   },
   "research": {
     "signInToLoad": "Melde dich an, um die Recherche zu laden.",
@@ -958,7 +976,7 @@
     "connectionN": "Agent-Verbindung {n}",
     "connectedOn": "Verbunden am {date}",
     "localNote": "Verbindung einer lokalen App. Die Bezeichnung stammt aus ihrem registrierten Callback; Oren kann die empfangende App nicht verifizieren.",
-    "chatTradingNote": "Kann Trades im Rahmen deiner aktiven Chat-Trading-Berechtigung und -Limits anfordern.",
+    "chatTradingNote": "Diese Verbindung umfasst den Handel im Chat und setzt eine aktive Berechtigung für ihre Wallet voraus.",
     "browserReviewNote": "Kann Kontodaten lesen und Trades vorbereiten, die du in Oren prüfst und signierst.",
     "readOnlyNote": "Kann Kontodaten lesen. Kann keine Trades ausführen.",
     "details": "Verbindungsdetails",
@@ -970,7 +988,13 @@
     "agent": "Agent",
     "revoking": "Wird widerrufen…",
     "revoke": "Zugriff widerrufen",
-    "separateNote": "App-Verbindungen und Chat-Trading-Berechtigung sind getrennt. Wenn du eine App-Verbindung widerrufst, bleibt deine Trading-Berechtigung bestehen; verwalte sie oben."
+    "separateNote": "App-Verbindungen und Chat-Trading-Berechtigung sind getrennt. Wenn du eine App-Verbindung widerrufst, bleibt deine Trading-Berechtigung bestehen; verwalte sie oben.",
+    "chatOn": "Handel im Chat aktiv",
+    "chatPaused": "Handel im Chat pausiert",
+    "chatReconnect": "Zum Handeln neu verbinden",
+    "chatOtherWallet": "Mit anderer Wallet verbunden",
+    "chatUnknown": "Handelsstatus nicht verfügbar",
+    "chatReconnectNote": "Verbinde diese App erneut, um den Handel im Chat mit deiner aktuellen Wallet-Berechtigung zu erlauben."
   },
   "grant": {
     "signInAgain": "Melde dich erneut an, um Chat-Trading zu verwalten.",
@@ -990,9 +1014,9 @@
     "gateDisabled": "Das Gate ist deaktiviert. Entferne alle Wallet-Signer in Privy, bevor du dich erneut anmeldest.",
     "signersRemoved": "Privy meldet, dass alle Wallet-Signer entfernt wurden.",
     "removalFailed": "Entfernen der Privy-Signer fehlgeschlagen.",
-    "title": "Chat-Trading-Limits",
-    "intro": "Lege Limits für alle verbundenen Apps mit Chat-Trading-Zugriff fest. Prüfe deine Berechtigung, bevor du sie aktivierst.",
-    "renew": "Erneuere deine Chat-Trading-Berechtigung, um die neuen Sicherheitsprüfungen zu nutzen. Widerrufe diese Berechtigung, entferne ihre Wallet-Signer und prüfe dann eine neue Berechtigung.",
+    "title": "Handel im Chat",
+    "intro": "Lege eine Wallet-Berechtigung und Ausgabenlimits für Apps fest, denen du den Handel im Chat erlaubst.",
+    "renew": "Erneuere die Berechtigung, um neue Limits für den Handel im Chat zu prüfen und zu genehmigen.",
     "allowed": "Erlaubt: {sides}",
     "sideBuy": "Kauf",
     "sideSell": "Verkauf",
@@ -1004,7 +1028,7 @@
     "privyRemoves": "Privy entfernt beim Widerrufen alle Signer dieser Wallet.",
     "understand": "Ich verstehe, dass alle Wallet-Signer entfernt werden.",
     "revoking": "Wird widerrufen…",
-    "revokeOld": "Alte Berechtigung widerrufen, um neue Limits festzulegen",
+    "confirmRenew": "Erneuern und Limits festlegen",
     "revokeChat": "Chat-Trading widerrufen",
     "cleanup": "Die Gate-Berechtigung ist widerrufen. Privy muss alle Signer der Wallet {wallet} entfernen.",
     "retryRemoval": "Entfernen der Privy-Signer erneut versuchen",
@@ -1050,7 +1074,17 @@
     "setupUnavailable": "Die Einrichtung von Chat-Trading ist vorübergehend nicht verfügbar. Orens Konfiguration für vertrauenswürdige Signer muss aktualisiert werden. Du kannst Trades weiterhin in Oren prüfen.",
     "reviewNext": "Als Nächstes prüfst du die genaue Berechtigung.",
     "preparing": "Berechtigung wird vorbereitet…",
-    "review": "Berechtigung prüfen"
+    "review": "Berechtigung prüfen",
+    "statusOn": "An",
+    "statusOff": "Aus",
+    "statusRenew": "Erneuerung erforderlich",
+    "statusPending": "Wallet-Bestätigung ausstehend",
+    "statusUnavailable": "Nicht verfügbar",
+    "statusUnknown": "Status nicht verfügbar",
+    "statusChecking": "Wird geprüft…",
+    "turnOn": "Handel im Chat einschalten",
+    "turnOff": "Handel im Chat ausschalten",
+    "renewAction": "Handel im Chat erneuern"
   },
   "agent": {
     "contextGeneral": "Allgemeines Gespräch",

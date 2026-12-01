@@ -367,7 +367,7 @@ function DeferredPrivy({
         // Shown from the click until Privy's sign-in dialog can take over.
         <div className="fixed inset-0 z-50 grid place-items-center bg-scrim/30 p-4">
           <div aria-live="polite" className="flex w-full max-w-md items-start gap-3 rounded-2xl border border-border bg-panel p-6 text-foreground shadow-xl" role="status">
-            <LoaderCircleIcon aria-hidden="true" className="mt-0.5 shrink-0 text-muted motion-safe:animate-spin" size={18} strokeWidth={1.7} />
+            <LoaderCircleIcon aria-hidden="true" className="mt-0.5 shrink-0 text-muted motion-safe:animate-spin" size={18} strokeWidth={1.5} />
             <div className="min-w-0 flex-1">
               <p className="font-semibold">{t("auth.title")}</p>
               <p className="mt-1 text-sm text-muted">{t("auth.waiting")}</p>

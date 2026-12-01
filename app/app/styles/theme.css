@@ -9,6 +9,10 @@
   --brand-tint: var(--lilac-100);
   --brand-line: var(--lilac-200);
   --nav-active: #eaeaf0;
+  /* App shell: a canvas the sidebar and page float on, and the white pill for the current page. */
+  --canvas: #efefeb;
+  --sidebar: var(--panel-subtle);
+  --nav-pill: #ffffff;
   --foreground: #171717;
   --panel: #ffffff;
   --panel-subtle: #f7f7f5;
@@ -130,6 +134,9 @@
   --border: #ebe6dd;
   --border-strong: #d6cfc3;
   --nav-active: #efebf7;
+  --canvas: #efebe4;
+  --sidebar: #f6f3ee;
+  --nav-pill: #fffefc;
   --accent: #120f0b;
   --primary: #120f0b;
   --primary-foreground: #ffffff;
@@ -158,6 +165,9 @@
   --brand-tint: #352d49;
   --brand-line: #453c5f;
   --nav-active: #2a2436;
+  --canvas: #090909;
+  --sidebar: #141414;
+  --nav-pill: #242424;
   --foreground: #ededed;
   --panel: #141414;
   --panel-subtle: #1b1b1b;
@@ -260,6 +270,9 @@
   --color-valley-muted: var(--valley-muted);
   --color-valley-ink: var(--valley-ink);
   --color-nav-active: var(--nav-active);
+  --color-canvas: var(--canvas);
+  --color-sidebar: var(--sidebar);
+  --color-nav-pill: var(--nav-pill);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-panel: var(--panel);

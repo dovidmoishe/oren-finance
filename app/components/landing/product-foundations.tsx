@@ -168,7 +168,7 @@ function BudgetTile() {
     <div className="mt-auto px-[20px] pb-[20px] pt-[22px] at-most-700:px-[14px] at-most-700:pb-[14px]">
       <div className="rounded-[18px] bg-white p-[18px] shadow-lift at-most-700:p-[15px]" data-active={active}>
         <div className="flex items-center justify-between gap-[12px]">
-          <p className="flex items-center gap-[7px] text-[12.5px] font-medium text-brand-text"><ShieldCheck aria-hidden size={15} strokeWidth={1.8} />Example agent grant</p>
+          <p className="flex items-center gap-[7px] text-[12.5px] font-medium text-brand-text"><ShieldCheck aria-hidden size={15} strokeWidth={1.5} />Example agent grant</p>
           <button aria-checked={active} className="desk-switch group/switch flex items-center gap-[8px] rounded-full py-[2px] pl-[2px] text-[12px] text-valley-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--focus)" onClick={() => setActive((value) => !value)} role="switch" type="button">
             <span className="text-[12px]">{active ? "Active" : "Revoked"}</span>
             <span aria-hidden className="relative h-[20px] w-[34px] rounded-full bg-paper-300 transition-colors duration-200 group-aria-checked/switch:bg-brand"><span className="absolute left-[2px] top-[2px] size-[16px] rounded-full bg-white shadow-[0_1px_3px_rgb(40_30_60/.3)] transition-transform duration-200 group-aria-checked/switch:translate-x-[14px]" /></span>

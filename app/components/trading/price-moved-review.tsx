@@ -84,7 +84,7 @@ export function PriceMovedReview({ details, onAccept, onCancel, disabled }: Pric
               {t("review.cancel")}
             </Button>
             <Button size="xl" disabled={disabled} onClick={() => onAccept(alternative)} variant="primary">
-              <ChevronRightIcon color="currentColor" size={16} strokeWidth={1.8} />
+              <ChevronRightIcon color="currentColor" size={16} strokeWidth={1.5} />
               {t("review.reviewNewQuote")}
             </Button>
           </div>
@@ -92,7 +92,7 @@ export function PriceMovedReview({ details, onAccept, onCancel, disabled }: Pric
       ) : (
         <>
           <div className="flex items-start gap-2 text-sm text-muted">
-            <CircleAlertIcon className="mt-0.5 shrink-0" color="currentColor" size={14} strokeWidth={1.8} />
+            <CircleAlertIcon className="mt-0.5 shrink-0" color="currentColor" size={14} strokeWidth={1.5} />
             <span>{t("review.noAlternative")}</span>
           </div>
           <Button className="w-full" size="xl" disabled={disabled} onClick={onCancel} variant="secondary">

@@ -1,5 +1,6 @@
 "use client";
 
+import { NVIDIA_GUIDE_PATH } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Check, Lock, PenLine, ShieldCheck } from "lucide-react";
@@ -217,7 +218,7 @@ export function TradePath() {
             const ModeIcon = stop.mode === "grant" ? ShieldCheck : PenLine;
             const body = <>
               <span className="flex items-center gap-[6px] font-mono text-[10px] tracking-[.06em] text-paper-400">
-                {stop.mode ? <ModeIcon aria-hidden className="text-brand-text" size={12} strokeWidth={1.9} /> : null}{stop.number}
+                {stop.mode ? <ModeIcon aria-hidden className="text-brand-text" size={12} strokeWidth={1.5} /> : null}{stop.number}
               </span>
               <strong className="mt-[1px] block text-[14.5px] font-medium tracking-[-.02em] text-valley-ink">{stop.title}</strong>
               <span className="mt-[2px] block text-pretty text-[12px] leading-[1.5] text-valley-muted">{stop.copy}</span>
@@ -251,7 +252,8 @@ export function TradePath() {
 
     <div className="mt-[26px] flex flex-wrap items-center justify-between gap-x-[32px] gap-y-[10px]">
       <p className="max-w-[560px] text-pretty text-[13px] leading-[1.6] text-valley-muted">{mode === "grant" ? "Your grant sets a per-trade and a 24-hour limit. Revoke it anytime." : "Without a grant, nothing is signed until you approve it."}</p>
-      <Link className="inline-flex min-h-[40px] items-center gap-[7px] text-[13px] font-medium text-brand-text underline-offset-4 hover:underline focus-visible:rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--focus)" href="/agents">Set up your agent <ArrowUpRight aria-hidden size={15} strokeWidth={1.6} /></Link>
+      <Link className="text-sm text-brand-text underline underline-offset-4" href={NVIDIA_GUIDE_PATH}>Walk through a Nvidia trade</Link>
+      <Link className="inline-flex min-h-[40px] items-center gap-[7px] text-[13px] font-medium text-brand-text underline-offset-4 hover:underline focus-visible:rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--focus)" href="/agents">Set up your agent <ArrowUpRight aria-hidden size={15} strokeWidth={1.5} /></Link>
     </div>
   </section>;
 }

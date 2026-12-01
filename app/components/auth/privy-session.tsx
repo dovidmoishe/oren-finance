@@ -565,7 +565,7 @@ export function PrivySession({ children, onSignedIn }: { children: React.ReactNo
                 onClick={() => login({ loginMethods: ["wallet"] })}
                 className="flex w-full items-center justify-center gap-2 rounded-full border border-border-strong bg-white px-4 py-3.5 text-sm font-medium text-valley-ink transition-colors hover:bg-valley-ground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
               >
-                <Wallet aria-hidden className="size-4" strokeWidth={1.75} />
+                <Wallet aria-hidden className="size-4" strokeWidth={1.5} />
                 {t("walletAuth.continueWallet")}
               </button>
             </>

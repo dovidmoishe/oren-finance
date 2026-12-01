@@ -348,7 +348,7 @@ export function AgentChatDemo() {
                     <>
                       <p className="mt-[10px] text-[11.5px] text-paper-500">{shown === "rejected" ? "Rejected. Nothing moved." : "Review this draft in the demo wallet."}</p>
                       <button className="chat-approve" disabled={shown === "rejected"} onClick={() => setApproval("sheet")} type="button">
-                        <Wallet aria-hidden className="size-[14px]" strokeWidth={1.8} />Approve in wallet
+                        <Wallet aria-hidden className="size-[14px]" strokeWidth={1.5} />Approve in wallet
                       </button>
                     </>
                   ) : null}
@@ -365,7 +365,7 @@ export function AgentChatDemo() {
             {!automatic && stock && order ? (
               <div aria-hidden={!walletOpen} className="chat-wallet" data-open={walletOpen ? "true" : "false"} inert={!walletOpen}>
                 <div className="flex items-center gap-[8px] text-[13px] font-medium text-valley-ink">
-                  <Wallet aria-hidden className="size-[16px]" strokeWidth={1.7} />Your wallet
+                  <Wallet aria-hidden className="size-[16px]" strokeWidth={1.5} />Your wallet
                   <span className="ml-auto text-[11px] font-normal text-paper-500">Demo · nothing is sent</span>
                 </div>
                 <dl className="mt-[12px] grid gap-[6px] text-[12.5px]">

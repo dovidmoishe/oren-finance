@@ -167,34 +167,34 @@ export function QuoteReviewModal({
 
           {refreshFailed && onRefreshQuote ? (
             <Button className="w-full" size="xl" onClick={onRefreshQuote} variant="secondary">
-              <CircleAlertIcon color="currentColor" size={16} strokeWidth={1.8} />
+              <CircleAlertIcon color="currentColor" size={16} strokeWidth={1.5} />
               {t("review.retryRefresh")}
             </Button>
           ) : (
             <Button className="w-full" size="xl" disabled={!financialExecutionEnabled || signDisabled} onClick={() => review.approval && reviewQuote && void onSign(review.approval.id, reviewQuote)} variant="primary">
               {isBusy ? (
                 <>
-                  <ClockIcon className="animate-spin" color="currentColor" size={16} strokeWidth={1.8} />
+                  <ClockIcon className="animate-spin" color="currentColor" size={16} strokeWidth={1.5} />
                   {status === "preparing" ? t("review.preparingShort") : status === "signing" ? t("review.approvingTrade") : t("review.confirming")}
                 </>
               ) : status === "submitted" ? (
                 <>
-                  <CircleCheckIcon color="currentColor" size={16} strokeWidth={1.8} />
+                  <CircleCheckIcon color="currentColor" size={16} strokeWidth={1.5} />
                   {t("review.submittedSyncing")}
                 </>
               ) : confirmed ? (
                 <>
-                  <CircleCheckIcon color="currentColor" size={16} strokeWidth={1.8} />
+                  <CircleCheckIcon color="currentColor" size={16} strokeWidth={1.5} />
                   {t("review.confirmed")}
                 </>
               ) : waitingOnRefresh ? (
                 <>
-                  <LoaderCircleIcon className="animate-spin" color="currentColor" size={16} strokeWidth={1.8} />
+                  <LoaderCircleIcon className="animate-spin" color="currentColor" size={16} strokeWidth={1.5} />
                   {t("review.updatingQuote")}
                 </>
               ) : (
                 <>
-                  <WalletCardsIcon color="currentColor" size={16} strokeWidth={1.8} />
+                  <WalletCardsIcon color="currentColor" size={16} strokeWidth={1.5} />
                   {review.loading ? t("review.preparingTrade") : quote.side === "buy" ? t("review.confirmBuy") : t("review.confirmSell")}
                 </>
               )}

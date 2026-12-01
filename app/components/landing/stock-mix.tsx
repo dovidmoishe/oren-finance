@@ -75,7 +75,7 @@ export function StockMix() {
         <header className="h-[62px] flex items-center justify-between gap-[20px] [padding:0_24px] [border-bottom:1px_solid_var(--border)] at-most-1023:[padding:0_19px] at-most-700:h-[54px] at-most-700:gap-[8px] at-most-700:[padding:0_14px]">
           <span className="flex items-center gap-[8px] font-semibold text-[15px] at-most-700:text-[14px]"><OrenLogo size={26} className="h-[26px] w-[26px]" />Oren</span>
           <span className="text-[#8b8981] text-[11px] at-most-700:hidden">Agent workspace</span>
-          <div className="flex items-center gap-[10px] at-most-700:gap-[4px]"><span className="text-[#959087] text-[10px]">Demo</span><Button aria-label="Reset Stock mix demo" onClick={reset} variant="ghost" size="icon"><RefreshCcwIcon size={16} strokeWidth={1.8} /></Button></div>
+          <div className="flex items-center gap-[10px] at-most-700:gap-[4px]"><span className="text-[#959087] text-[10px]">Demo</span><Button aria-label="Reset Stock mix demo" onClick={reset} variant="ghost" size="icon"><RefreshCcwIcon size={16} strokeWidth={1.5} /></Button></div>
         </header>
         <div className="grid grid-cols-[minmax(0,_1.12fr)_minmax(0,_1fr)] at-most-700:grid-cols-[1fr]">
           <div className="flex flex-col min-w-0 min-h-[558px] at-most-700:min-h-[460px]">

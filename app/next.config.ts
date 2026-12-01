@@ -90,6 +90,11 @@ function hasherWasmFiles(): Record<string, string> {
 const hasherWasm = hasherWasmFiles();
 const fromRoot = (file: string) => `./${relative(process.cwd(), file).split(sep).join("/")}`;
 
+// The production release image sets this. That deploy is gated on master CI,
+// whose App build job type-checks the same commit, so checking again only
+// adds time.
+const skipBuildTypecheck = process.env.OREN_SKIP_BUILD_TYPECHECK === "1";
+
 const nextConfig: NextConfig = {
   output: "standalone",
   turbopack: {
@@ -101,6 +106,7 @@ const nextConfig: NextConfig = {
     return config;
   },
   ...(deploymentId ? { deploymentId } : {}),
+  ...(skipBuildTypecheck ? { typescript: { ignoreBuildErrors: true } } : {}),
   async rewrites() {
     return devApiProxyUrl
       ? [{ source: "/api/:path*", destination: `${devApiProxyUrl}/:path*` }]

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ChevronLeft as ChevronLeftIcon,
   Menu as MenuIcon,
   PanelLeftClose as PanelLeftCloseIcon,
   PanelLeftOpen as PanelLeftOpenIcon,
@@ -11,13 +12,13 @@ import { InterfaceIcon } from "@/components/ui/interface-icon";
 
 import { LazyMotion } from "framer-motion";
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useOrenAuth } from "@/components/auth/auth-context";
 import { OrenLogo } from "@/components/brand/oren-logo";
 import { ThemeMenu } from "@/components/theme/theme-menu";
-import { LanguageMenu } from "@/components/language/language-menu";
 import { PendingApprovalNotice } from "@/components/trading/pending-approval-notice";
 import { cn } from "@/components/ui";
 import { useT, type MessageKey } from "@/i18n/i18n";
@@ -45,20 +46,33 @@ function AgentPanelLoader({ open, controlsContainer }: { open: boolean; controls
 const portfolio = { href: "/app", label: "nav.portfolio", icon: "portfolio" } as const;
 const markets = { href: "/app/markets", label: "nav.markets", icon: "markets" } as const;
 const settings = { href: "/app/settings", label: "nav.settings", icon: "settings" } as const;
-const navigation: { href: string; label: MessageKey; icon: NavigationIconName }[] = [
-  portfolio,
-  markets,
-  { href: "/app/explore", label: "news.nav", icon: "explore" },
-  { href: "/app/vault", label: "nav.vault", icon: "vault" },
-  { href: "/app/calendar", label: "calendar.title", icon: "calendar" },
-  { href: "/app/leaderboard", label: "nav.leaderboard", icon: "leaderboard" },
+type NavigationItem = { href: string; label: MessageKey; icon: NavigationIconName };
+/** The sidebar groups pages under short labels, like "Invest" and "Earn". */
+const navigationGroups: { label: MessageKey; items: NavigationItem[] }[] = [
+  {
+    label: "nav.sectionInvest",
+    items: [
+      portfolio,
+      markets,
+      { href: "/app/explore", label: "news.nav", icon: "explore" },
+      { href: "/app/calendar", label: "calendar.title", icon: "calendar" },
+    ],
+  },
+  {
+    label: "nav.sectionEarn",
+    items: [
+      { href: "/app/vault", label: "nav.vault", icon: "vault" },
+      { href: "/app/leaderboard", label: "nav.leaderboard", icon: "leaderboard" },
+    ],
+  },
 ];
+const navigation = navigationGroups.flatMap(({ items }) => items);
 
-const headerButton = "inline-flex h-10 shrink-0 items-center justify-center rounded-full text-muted hover:bg-panel-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus lg:h-8 pointer-coarse:h-11";
-const iconButton = cn(headerButton, "w-10 lg:w-8 pointer-coarse:w-11");
+const headerButton = "inline-flex h-10 shrink-0 items-center justify-center rounded-full text-muted hover:bg-panel-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus pointer-coarse:h-11";
+const iconButton = cn(headerButton, "w-10 lg:border lg:border-border pointer-coarse:w-11");
 
 function Icon({ icon, size = 18 }: { icon: LucideIcon; size?: number }) {
-  return <InterfaceIcon aria-hidden="true" className="shrink-0" icon={icon} size={size} strokeWidth={1.7} />;
+  return <InterfaceIcon aria-hidden="true" className="shrink-0" icon={icon} size={size} strokeWidth={1.5} />;
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -126,11 +140,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const width = Math.min(copilotWidth, maxCopilotWidth);
   const docked = agentOpen && !agentExpanded;
 
-  function navigationLink(item: (typeof navigation)[number], compact = false) {
+  function navigationLink(item: (typeof navigation)[number], compact = false, highlightId?: string) {
     return (
       <NavigationLink
         active={item.href === active?.href}
         compact={compact}
+        highlightId={highlightId}
         href={item.href}
         icon={item.icon}
         key={item.href}
@@ -158,11 +173,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  const onPortfolio = active === portfolio;
+
   return (
     <LazyMotion features={loadMotionFeatures}>
+    {/* Desktop: the sidebar and page are separate surfaces floating on a warm canvas.
+        The header sits in a canvas strip so scrolled content never shows above it. */}
     <div ref={shell} style={{ "--copilot-preferred-width": width + "px" } as CSSProperties} className={cn(
-      "mx-auto min-h-dvh overflow-x-clip bg-panel-subtle text-foreground [&_h2]:font-medium [&_h2]:tracking-[-0.025em] [&_h3]:font-medium [&_h3]:tracking-[-0.015em] lg:grid lg:grid-cols-[var(--nav-width)_minmax(0,1fr)_var(--copilot-width)] lg:grid-rows-[var(--app-nav-height)_1fr] lg:[--app-shell-inset:0px] motion-reduce:transition-none [--app-header-bottom:calc(var(--app-nav-height)+var(--app-shell-inset,0px))]",
-      collapsed ? "lg:[--nav-width:3.5rem]" : "lg:[--nav-width:12.5rem] xl:[--nav-width:13.5rem]",
+      "mx-auto min-h-dvh overflow-x-clip bg-panel text-foreground [&_h2]:font-medium [&_h2]:tracking-[-0.025em] [&_h3]:font-medium [&_h3]:tracking-[-0.015em] lg:grid lg:grid-cols-[var(--nav-width)_minmax(0,1fr)_var(--copilot-width)] lg:grid-rows-[var(--shell-header)_1fr] lg:bg-canvas lg:pe-3 lg:pb-3 lg:[--app-shell-inset:0px] lg:[--shell-header:calc(var(--app-nav-height)+1.75rem)] motion-reduce:transition-none [--app-header-bottom:calc(var(--app-nav-height)+var(--app-shell-inset,0px))]",
+      collapsed ? "lg:[--nav-width:5.5rem]" : "lg:[--nav-width:15rem] xl:[--nav-width:16rem]",
       agentOpen && agentExpanded ? "lg:[--copilot-width:1fr]" : docked ? "lg:[--copilot-width:var(--copilot-preferred-width)]" : "lg:[--copilot-width:0rem]",
       resizing ? "select-none lg:transition-none" : cn(
         "lg:[transition:grid-template-columns_var(--panel-close-dur)_var(--panel-ease)]",
@@ -170,68 +189,91 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       ),
     )}>
       <a className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-panel focus:p-3" href="#app-content">{t("nav.skipToContent")}</a>
-      <aside ref={sidebar} className="sticky top-0 hidden h-dvh min-h-0 flex-col self-start border-e border-border px-3 pb-3 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:flex">
-        <div className={cn("flex h-[var(--app-nav-height)] shrink-0 items-center", collapsed ? "justify-center" : "justify-between px-1")}>
+      <aside ref={sidebar} className="sticky top-3 m-3 hidden h-[calc(100dvh-1.5rem)] min-h-0 flex-col self-start rounded-[20px] bg-sidebar px-3 pb-3 shadow-ring lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:flex">
+        <div className={cn("flex h-16 shrink-0 items-center", collapsed ? "justify-center" : "justify-between ps-2")}>
           {collapsed ? null : (
-            <Link className="flex items-center gap-2 font-display text-[1.2rem] font-bold tracking-tight" href="/app">
+            <Link className="flex items-center gap-2.5 font-display text-[1.25rem] font-semibold tracking-[-0.02em]" href="/app">
               <OrenLogo className="shrink-0" size={30} />
               Oren
             </Link>
           )}
-          <button aria-expanded={!collapsed} aria-label={t(collapsed ? "nav.expandSidebar" : "nav.collapseSidebar")} className={iconButton} onClick={() => setCollapsed(!collapsed)} title={t(collapsed ? "nav.expandSidebar" : "nav.collapseSidebar")} type="button">
+          <button aria-expanded={!collapsed} aria-label={t(collapsed ? "nav.expandSidebar" : "nav.collapseSidebar")} className={cn(headerButton, "size-8 hover:bg-nav-pill")} onClick={() => setCollapsed(!collapsed)} title={t(collapsed ? "nav.expandSidebar" : "nav.collapseSidebar")} type="button">
             <Icon icon={collapsed ? PanelLeftOpenIcon : PanelLeftCloseIcon} size={17} />
           </button>
         </div>
         <button aria-haspopup="dialog" aria-label={t("markets.searchLabel")} className={cn(
-          "mb-2 flex min-h-9 items-center gap-2 rounded-lg border border-border bg-panel text-start text-sm text-muted hover:border-border-strong hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus pointer-coarse:min-h-11",
-          collapsed ? "justify-center" : "px-2.5",
+          "mt-2 mb-4 flex min-h-10 items-center gap-2.5 rounded-xl bg-nav-pill text-start text-sm text-muted shadow-ring hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus pointer-coarse:min-h-11",
+          collapsed ? "mx-auto size-11 justify-center" : "px-3",
         )} onClick={() => search.current?.showModal()} title={t("markets.searchLabel")} type="button">
           <Icon icon={SearchIcon} size={16} />
-          {!collapsed && <><span className="flex-1">{t("nav.search")}</span><kbd className="rounded bg-panel-subtle px-1.5 font-mono text-xs">/</kbd></>}
+          {!collapsed && <><span className="flex-1">{t("nav.search")}</span><kbd className="rounded-md bg-panel-subtle px-1.5 font-mono text-xs">/</kbd></>}
         </button>
-        <nav aria-label={t("nav.navigation")} className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-0.5">
-          {navigation.map((item) => navigationLink(item, collapsed))}
-          <div className="mt-auto pt-4">
-            {autonomousLink(collapsed)}
-            {navigationLink(settings, collapsed)}
+        <nav aria-label={t("nav.navigation")} className="-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto px-1 py-0.5">
+          {navigationGroups.map((group, index) => (
+            <div className={cn("flex flex-col gap-1", index > 0 && (collapsed ? "mt-3 border-t border-border pt-3" : "mt-5"))} key={group.label}>
+              {collapsed ? null : <p className="mb-1 px-3 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-2">{t(group.label)}</p>}
+              {group.items.map((item) => navigationLink(item, collapsed, "sidebar-highlight"))}
+            </div>
+          ))}
+          <div className="mt-auto flex flex-col gap-1 pt-4">
+            {collapsed ? autonomousLink(true) : <AutonomousCard />}
+            {navigationLink(settings, collapsed, "sidebar-highlight")}
           </div>
         </nav>
       </aside>
 
       <div className="min-h-dvh min-w-0 bg-panel lg:contents">
-        <header ref={header} className="sticky top-0 z-30 flex min-h-[var(--app-nav-height)] items-center gap-1.5 border-b border-border/70 bg-panel px-2.5 sm:gap-2.5 sm:px-5 lg:col-span-2 lg:col-start-2 lg:row-start-1">
-          <button aria-label={t("nav.navigation")} className={cn(iconButton, "lg:hidden")} popoverTarget={menuId} type="button"><Icon icon={MenuIcon} size={20} /></button>
-          <div className="fixed inset-x-2 top-[var(--app-header-bottom)] bottom-auto m-0 max-h-[calc(100dvh-var(--app-nav-height)-1rem)] overflow-y-auto rounded-xl border border-border bg-panel p-2 text-foreground shadow-xl lg:hidden" id={menuId} popover="auto" ref={mobileMenu}>
-            <nav aria-label={t("nav.navigation")} className="grid gap-1">
-              {navigation.map((item) => navigationLink(item))}
-              <div className="mt-1 border-t border-border pt-1">{autonomousLink()}{navigationLink(settings)}</div>
-            </nav>
-          </div>
-          {active === portfolio || pathname === markets.href
-            ? <h1 className="min-w-0 flex-1 truncate font-display text-[1.125rem] font-medium tracking-[-0.025em]">{title}</h1>
-            : <span className="min-w-0 flex-1 truncate font-display text-[1.125rem] font-medium tracking-[-0.025em]">{title}</span>}
-          <div aria-label={t("nav.yourAccount")} className="flex min-w-0 items-center gap-0.5 sm:gap-2">
-            <button aria-haspopup="dialog" aria-label={t("markets.searchLabel")} className={cn(iconButton, "lg:hidden")} onClick={() => search.current?.showModal()} type="button"><Icon icon={SearchIcon} /></button>
-            <div className={cn("flex items-center gap-0.5 sm:gap-2", agentOpen && "max-lg:hidden")}><ThemeMenu /><LanguageMenu /></div>
-            <div hidden={!agentOpen} inert={!agentOpen} ref={setAgentControls} />
-            {!agentOpen ? <button
-              aria-controls="oren-agent-panel"
-              aria-expanded={agentOpen}
-              aria-label={t(agentOpen ? "agent.close" : "agent.ask")}
-              className={cn(headerButton, "gap-1.5 whitespace-nowrap border border-accent-lavender/65 bg-accent-lavender/15 max-sm:w-10 sm:px-3 pointer-coarse:max-sm:w-11", agentOpen && "border-foreground/25 bg-panel-subtle text-foreground")}
-              id="oren-agent-launcher"
-              onClick={() => setPanelOpen(!agentOpen)}
-              title={t(agentOpen ? "agent.close" : "agent.ask")}
-              type="button"
-            >
-              <OrenLogo size={24} />
-              <span className="hidden text-xs font-semibold sm:inline">{t("agent.ask")}</span>
-            </button> : null}
-            <AccountMenu />
+        <header ref={header} className={cn(
+          "sticky top-0 z-30 flex min-h-[var(--app-nav-height)] border-b border-border/70 bg-panel lg:border-0 lg:bg-canvas lg:pt-3 lg:col-start-2 lg:row-start-1",
+          agentOpen && agentExpanded && "lg:col-span-2",
+        )}>
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 px-2.5 sm:gap-2.5 sm:px-5 lg:rounded-t-[20px] lg:bg-panel lg:px-8 lg:pt-2">
+            <button aria-label={t("nav.navigation")} className={cn(iconButton, "lg:hidden")} popoverTarget={menuId} type="button"><Icon icon={MenuIcon} size={20} /></button>
+            <div className="fixed inset-x-2 top-[var(--app-header-bottom)] bottom-auto m-0 max-h-[calc(100dvh-var(--app-nav-height)-1rem)] overflow-y-auto rounded-xl border border-border bg-panel p-2 text-foreground shadow-xl lg:hidden" id={menuId} popover="auto" ref={mobileMenu}>
+              <nav aria-label={t("nav.navigation")} className="grid gap-1">
+                {navigation.map((item) => navigationLink(item))}
+                <div className="mt-1 border-t border-border pt-1">{autonomousLink()}{navigationLink(settings)}</div>
+              </nav>
+            </div>
+            <div className="min-w-0 flex-1">
+              {/* A stock page carries its own large title, so the header offers the way back instead. */}
+              {pathname.startsWith("/app/stocks/")
+                ? <Link className="group inline-flex items-center gap-1 rounded-full py-1 pe-2 font-display text-[1.125rem] font-medium tracking-[-0.03em] text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus" href={markets.href}>
+                    <ChevronLeftIcon aria-hidden="true" className="transition-transform duration-200 group-hover:-translate-x-0.5" size={20} strokeWidth={1.5} />
+                    {title}
+                  </Link>
+                : onPortfolio || pathname === markets.href
+                ? <h1 className="truncate font-display text-[1.125rem] font-medium tracking-[-0.03em] lg:text-[1.625rem]">{title}</h1>
+                : <span className="block truncate font-display text-[1.125rem] font-medium tracking-[-0.03em] lg:text-[1.625rem]">{title}</span>}
+              {onPortfolio ? <p className="hidden truncate text-sm text-muted lg:block">{t("portfolio.subtitle")}</p> : null}
+            </div>
+            <div aria-label={t("nav.yourAccount")} className="flex min-w-0 items-center gap-0.5 sm:gap-2">
+              <button aria-haspopup="dialog" aria-label={t("markets.searchLabel")} className={cn(iconButton, "lg:hidden")} onClick={() => search.current?.showModal()} type="button"><Icon icon={SearchIcon} /></button>
+              <div className={cn("flex items-center", agentOpen && "max-lg:hidden")}><ThemeMenu /></div>
+              <div hidden={!agentOpen} inert={!agentOpen} ref={setAgentControls} />
+              {!agentOpen ? <button
+                aria-controls="oren-agent-panel"
+                aria-expanded={agentOpen}
+                aria-label={t(agentOpen ? "agent.close" : "agent.ask")}
+                className={cn(headerButton, "gap-1.5 whitespace-nowrap border border-brand-line bg-brand-soft max-sm:w-10 sm:px-3 pointer-coarse:max-sm:w-11", agentOpen && "border-foreground/25 bg-panel-subtle text-foreground")}
+                id="oren-agent-launcher"
+                onClick={() => setPanelOpen(!agentOpen)}
+                title={t(agentOpen ? "agent.close" : "agent.ask")}
+                type="button"
+              >
+                <OrenLogo size={24} />
+                <span className="hidden text-xs font-semibold sm:inline">{t("agent.ask")}</span>
+              </button> : null}
+              <AccountMenu />
+            </div>
           </div>
         </header>
         <main
-          className={cn("@container min-w-0 bg-panel px-3 pb-8 pt-3 sm:px-6 sm:pt-6 xl:px-8 xl:pt-8 lg:col-start-2 lg:row-start-2", agentOpen && "max-lg:invisible", agentOpen && agentExpanded && "lg:hidden")}
+          className={cn(
+            "@container min-w-0 bg-panel px-3 pb-8 pt-3 sm:px-6 sm:pt-6 lg:col-start-2 lg:row-start-2 lg:min-h-[calc(100dvh-var(--shell-header)-0.75rem)] lg:rounded-b-[20px] lg:px-8 lg:pt-6",
+            agentOpen && "max-lg:invisible",
+            agentOpen && agentExpanded && "lg:hidden",
+          )}
           id="app-content"
           tabIndex={-1}
         >
@@ -239,7 +281,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
-      <div className={cn("contents lg:sticky lg:top-[var(--app-nav-height)] lg:row-start-2 lg:block lg:min-w-0 lg:self-start", agentExpanded ? "lg:col-span-2 lg:col-start-2" : "lg:col-start-3", docked && "lg:border-s lg:border-border")}>
+      <div className={cn(
+        "contents lg:sticky lg:block lg:min-w-0 lg:self-start lg:overflow-hidden",
+        agentExpanded
+          ? "lg:col-span-2 lg:col-start-2 lg:row-start-2 lg:top-[var(--shell-header)] lg:h-[calc(100dvh-var(--shell-header)-0.75rem)] lg:rounded-b-[20px] lg:bg-panel"
+          : "lg:col-start-3 lg:row-span-2 lg:row-start-1",
+        docked && "lg:top-3 lg:mt-3 lg:ms-3 lg:h-[calc(100dvh-1.5rem)] lg:rounded-[20px] lg:bg-panel lg:shadow-ring",
+      )}>
         {docked && <CopilotResizeHandle
           maxWidth={maxCopilotWidth}
           onDragChange={setResizing}
@@ -252,5 +300,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {depositOpen ? <DepositModal /> : null}
     </div>
     </LazyMotion>
+  );
+}
+
+/** The sidebar's one promotion: autonomous trading is in testing, so it links to the waitlist page. */
+function AutonomousCard() {
+  const t = useT();
+  return (
+    <div className="mb-2 overflow-hidden rounded-[20px] bg-nav-pill shadow-ring">
+      <div aria-hidden="true" className="relative h-16">
+        <Image alt="" className="object-cover object-[center_60%]" fill sizes="240px" src="/oren-editorial-landscape-hero.webp" />
+        <span className="absolute inset-x-0 bottom-0 h-2/3 bg-linear-to-b from-transparent to-nav-pill" />
+      </div>
+      <div className="-mt-4 px-4 pb-4">
+        <span className="relative grid size-9 place-items-center rounded-full bg-nav-pill shadow-ring"><OrenLogo size={24} /></span>
+        <p className="mt-3 text-sm font-medium tracking-[-0.01em]">{t("nav.autonomousTitle")}</p>
+        <p className="mt-1 text-xs leading-5 text-muted">{t("nav.autonomousBody")}</p>
+        <Link className="mt-3 flex min-h-9 items-center justify-center rounded-[10px] bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" href="/autonomous">
+          {t("nav.joinWaitlist")}
+        </Link>
+      </div>
+    </div>
   );
 }

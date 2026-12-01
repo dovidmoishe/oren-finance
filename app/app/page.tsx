@@ -44,7 +44,7 @@ export default async function Home() {
           <Link className="group/soon mb-[22px] inline-flex items-center gap-[8px] rounded-full bg-white py-[4px] pl-[4px] pr-[12px] text-[13px] text-paper-800 shadow-soft transition-shadow hover:shadow-[0_0_0_1px_var(--brand-line),0_10px_24px_-14px_rgb(70_50_90/.5)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--focus) at-most-767:mb-[16px] at-most-767:text-[12px]" href="/autonomous">
             <span className="rounded-full bg-brand-soft px-[8px] py-[2px] text-[11.5px] font-medium text-brand-text">Early access</span>
             Autonomous trading. Join the waitlist
-            <ArrowUpRightIcon aria-hidden className="text-brand-text transition-transform group-hover/soon:-translate-y-px group-hover/soon:translate-x-px" size={14} strokeWidth={1.8} />
+            <ArrowUpRightIcon aria-hidden className="text-brand-text transition-transform group-hover/soon:-translate-y-px group-hover/soon:translate-x-px" size={14} strokeWidth={1.5} />
           </Link>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-[48px] gap-y-[22px] pb-[34px] at-most-767:grid-cols-1 at-most-767:pb-[26px]">
             <h1

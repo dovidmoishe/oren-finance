@@ -148,7 +148,12 @@
     "waitlist": "Liste d'attente",
     "vault": "Coffre",
     "yourAccount": "Votre compte",
-    "openOren": "Ouvrir Oren"
+    "openOren": "Ouvrir Oren",
+    "sectionInvest": "Investir",
+    "sectionEarn": "Gagner",
+    "autonomousTitle": "Trading autonome",
+    "autonomousBody": "Vous fixez les règles. L’agent négocie dans ce cadre.",
+    "joinWaitlist": "Rejoindre la liste d’attente"
   },
   "account": {
     "signInUnavailable": "Connexion indisponible",
@@ -294,7 +299,9 @@
     "noPositionsTitle": "Aucune position pour l’instant",
     "activity": "Activité",
     "activitySubtitle": "Transactions récentes. La route s’affiche lorsqu’Oren l’a enregistrée.",
-    "viewAll": "Tout voir"
+    "viewAll": "Tout voir",
+    "subtitle": "Vos actions et vos liquidités au même endroit",
+    "invested": "Investi"
   },
   "common": {
     "somethingWrong": "Un problème est survenu",
@@ -740,7 +747,18 @@
     "longerTrendRead": "La tendance technique à plus long terme est {trend}, selon les moyennes mobiles sur 20/50 périodes.",
     "longerTrendLabel": "Tendance à plus long terme",
     "periodNote": "Le momentum compare les clôtures des bougies journalières ; sept bougies peuvent couvrir plus d’une semaine calendaire.",
-    "sourceRetrieved": "Données de marché : {source} · Récupérées {time}."
+    "sourceRetrieved": "Données de marché : {source} · Récupérées {time}.",
+    "tabOutlook": "Perspectives",
+    "tabResearch": "Recherche",
+    "tabAlerts": "Alertes",
+    "tabAbout": "À propos",
+    "sections": "Sections de l’action",
+    "chartView": "Vue du graphique",
+    "chartSimple": "Simple",
+    "chartPro": "Pro",
+    "volume24h": "Volume 24 h",
+    "yourPosition": "Votre position",
+    "priceTitle": "Cours"
   },
   "research": {
     "signInToLoad": "Connectez-vous pour charger la recherche.",
@@ -958,7 +976,7 @@
     "connectionN": "Connexion d’agent {n}",
     "connectedOn": "Connecté le {date}",
     "localNote": "Connexion d’une application locale. Le libellé provient de son URL de rappel enregistrée ; Oren ne peut pas vérifier l’application qui la reçoit.",
-    "chatTradingNote": "Peut demander des transactions dans le cadre de votre autorisation et de vos limites de trading par chat.",
+    "chatTradingNote": "Cette connexion inclut le trading dans le chat et nécessite une autorisation active pour son portefeuille.",
     "browserReviewNote": "Peut lire les données du compte et préparer des transactions que vous examinez et signez dans Oren.",
     "readOnlyNote": "Peut lire les données du compte. Ne peut pas exécuter de transactions.",
     "details": "Détails de la connexion",
@@ -970,7 +988,13 @@
     "agent": "agent",
     "revoking": "Révocation…",
     "revoke": "Révoquer l’accès",
-    "separateNote": "Les connexions d’applications et l’autorisation de trading par chat sont distinctes. Révoquer une connexion d’application laisse votre autorisation de trading en place ; gérez-la ci-dessus."
+    "separateNote": "Les connexions d’applications et l’autorisation de trading par chat sont distinctes. Révoquer une connexion d’application laisse votre autorisation de trading en place ; gérez-la ci-dessus.",
+    "chatOn": "Trading dans le chat activé",
+    "chatPaused": "Trading dans le chat suspendu",
+    "chatReconnect": "Reconnecter pour trader",
+    "chatOtherWallet": "Lié à un autre portefeuille",
+    "chatUnknown": "Statut du trading indisponible",
+    "chatReconnectNote": "Reconnectez cette app pour autoriser le trading dans le chat avec votre autorisation de portefeuille actuelle."
   },
   "grant": {
     "signInAgain": "Reconnectez-vous pour gérer le trading par chat.",
@@ -990,9 +1014,9 @@
     "gateDisabled": "La passerelle est désactivée. Supprimez tous les signataires du wallet dans Privy avant de vous réinscrire.",
     "signersRemoved": "Privy a indiqué que tous les signataires du wallet ont été supprimés.",
     "removalFailed": "La suppression des signataires Privy a échoué.",
-    "title": "Limites de trading par chat",
-    "intro": "Définissez des limites pour toutes les applications connectées ayant accès au trading par chat. Examinez votre autorisation avant de l’activer.",
-    "renew": "Renouvelez votre autorisation de trading par chat pour bénéficier des nouveaux contrôles de sécurité. Révoquez cette autorisation et supprimez ses signataires, puis examinez une nouvelle autorisation.",
+    "title": "Trading dans le chat",
+    "intro": "Définissez une autorisation de portefeuille et des limites de dépenses pour les apps autorisées à trader dans le chat.",
+    "renew": "Renouvelez votre autorisation pour vérifier et approuver de nouvelles limites de trading dans le chat.",
     "allowed": "Autorisé : {sides}",
     "sideBuy": "achat",
     "sideSell": "vente",
@@ -1004,7 +1028,7 @@
     "privyRemoves": "Privy supprime tous les signataires de ce wallet lorsque vous révoquez.",
     "understand": "Je comprends que tous les signataires du wallet seront supprimés.",
     "revoking": "Révocation…",
-    "revokeOld": "Révoquer l’ancienne autorisation pour définir de nouvelles limites",
+    "confirmRenew": "Renouveler et définir les limites",
     "revokeChat": "Révoquer le trading par chat",
     "cleanup": "L’autorisation de la passerelle est révoquée. Privy doit supprimer tous les signataires du wallet {wallet}.",
     "retryRemoval": "Relancer la suppression des signataires Privy",
@@ -1050,7 +1074,17 @@
     "setupUnavailable": "La configuration du trading par chat est temporairement indisponible. La configuration du signataire de confiance d’Oren doit être mise à jour. Vous pouvez toujours valider des transactions dans Oren.",
     "reviewNext": "Vous examinerez l’autorisation exacte à l’étape suivante.",
     "preparing": "Préparation de l’autorisation…",
-    "review": "Examiner l’autorisation"
+    "review": "Examiner l’autorisation",
+    "statusOn": "Activé",
+    "statusOff": "Désactivé",
+    "statusRenew": "Renouvellement requis",
+    "statusPending": "En attente de validation du portefeuille",
+    "statusUnavailable": "Indisponible",
+    "statusUnknown": "Statut indisponible",
+    "statusChecking": "Vérification…",
+    "turnOn": "Activer le trading dans le chat",
+    "turnOff": "Désactiver le trading dans le chat",
+    "renewAction": "Renouveler le trading dans le chat"
   },
   "agent": {
     "contextGeneral": "Conversation générale",

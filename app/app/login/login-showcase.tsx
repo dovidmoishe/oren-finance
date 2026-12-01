@@ -36,12 +36,12 @@ export function LoginShowcase() {
                 className="group flex h-full min-h-28 flex-col bg-white/35 p-6 xl:min-h-48 backdrop-blur-[3px] transition-colors hover:bg-white/70 focus-visible:bg-white/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
               >
                 <span className="flex items-center gap-2.5 text-[17px] font-medium tracking-[-0.02em]">
-                  <Icon aria-hidden className="size-[18px] text-brand" strokeWidth={1.75} />
+                  <Icon aria-hidden className="size-[18px] text-brand" strokeWidth={1.5} />
                   {t(title)}
                 </span>
                 <span className="mt-3 hidden text-[13px] leading-relaxed text-valley-ink/70 text-pretty xl:block">{t(body)}</span>
                 <span className="mt-auto pt-4 xl:pt-6">
-                  <ArrowRight aria-hidden className="size-4 text-valley-ink/70 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" strokeWidth={1.75} />
+                  <ArrowRight aria-hidden className="size-4 text-valley-ink/70 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" strokeWidth={1.5} />
                 </span>
               </Link>
             </li>

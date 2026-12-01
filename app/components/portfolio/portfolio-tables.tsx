@@ -13,6 +13,7 @@ import {
 } from "@/components/ui";
 import { useI18n, type MessageKey } from "@/i18n/i18n";
 import type { PortfolioActivityItem, PortfolioPosition } from "@/types";
+import { PillSwitch } from "@/components/ui/pill-switch";
 
 const activityLabels: Record<PortfolioActivityItem["type"], MessageKey> = {
   trade: "common.activityTrade",
@@ -26,7 +27,7 @@ const activityLabels: Record<PortfolioActivityItem["type"], MessageKey> = {
 const headerCell = "px-2.5 py-3 font-medium text-muted sm:px-4";
 const cell = "px-2.5 py-3 sm:px-4 sm:py-3.5";
 const desktopCell = "hidden @2xl:table-cell";
-const toolbarButton = "inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-border px-2.5 text-xs font-semibold text-muted hover:bg-panel-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-50 pointer-coarse:min-h-11";
+const toolbarButton = "inline-flex size-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-border text-xs font-semibold text-muted hover:bg-panel-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-50 pointer-coarse:min-h-11";
 
 function PositionLogo({ position }: { position: PortfolioPosition }) {
   const [failed, setFailed] = useState(false);
@@ -76,7 +77,7 @@ function PositionsTable({ positions, hidden }: { positions: PortfolioPosition[];
           ];
           return (
             <Fragment key={position.assetId}>
-              <TableRow className="hover:bg-accent-lavender/10 focus-within:bg-accent-lavender/10">
+              <TableRow className="transition-colors hover:bg-accent-lavender/10 focus-within:bg-accent-lavender/10">
                 <TableCell className={cell}>
                   <Link className="flex min-w-0 items-center gap-2 rounded focus-visible:outline-2 focus-visible:outline-focus sm:gap-2.5" href={"/app/stocks/" + encodeURIComponent(position.assetId)}>
                     <PositionLogo position={position} />
@@ -99,7 +100,7 @@ function PositionsTable({ positions, hidden }: { positions: PortfolioPosition[];
                     onClick={() => setExpandedAsset(open ? undefined : position.assetId)}
                     type="button"
                   >
-                    <ChevronDownIcon aria-hidden="true" className={open ? "rotate-180" : undefined} size={15} strokeWidth={1.8} />
+                    <ChevronDownIcon aria-hidden="true" className={open ? "rotate-180" : undefined} size={15} strokeWidth={1.5} />
                   </button>
                 </TableCell>
               </TableRow>
@@ -161,12 +162,15 @@ function RecentActivityTable({ activity, hidden }: { activity: PortfolioActivity
   );
 }
 
-export function PortfolioTables({ positions, activity, hidden, isLoading, onRefresh }: {
+/** Positions first, with recent activity one tab away. Allocation and value history have their own cards. */
+export function PortfolioTables({ positions, activity, hidden, isLoading, onRefresh, className, id }: {
   positions: PortfolioPosition[];
   activity: PortfolioActivityItem[];
   hidden: boolean;
   isLoading: boolean;
   onRefresh: () => void;
+  className?: string;
+  id?: string;
 }) {
   const { t } = useI18n();
   const [section, setSection] = useState<"positions" | "activity">("positions");
@@ -176,26 +180,11 @@ export function PortfolioTables({ positions, activity, hidden, isLoading, onRefr
   ] as const;
 
   return (
-    <section aria-label={options.find((option) => option.id === section)?.label}>
-      <div className="mb-4 flex items-center justify-between gap-2 border-b border-border @lg:gap-3">
-        <div aria-label={t("nav.portfolio")} className="flex min-w-0 gap-5 overflow-x-auto" role="group">
-          {options.map(({ id, label }) => (
-            <button
-              aria-pressed={id === section}
-              className={cn(
-                "min-h-11 shrink-0 whitespace-nowrap border-b-2 px-0.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-focus",
-                id === section ? "border-foreground text-foreground" : "border-transparent text-muted hover:text-foreground",
-              )}
-              key={id}
-              onClick={() => setSection(id)}
-              type="button"
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+    <section aria-label={options.find((option) => option.id === section)?.label} className={className} id={id}>
+      <div className="mb-4 flex items-center justify-between gap-2 @lg:gap-3">
+        <PillSwitch id="portfolio-section" label={t("nav.portfolio")} onChange={setSection} options={options} value={section} />
         <button aria-label={t("portfolio.refresh")} className={toolbarButton} disabled={isLoading} onClick={onRefresh} title={t("portfolio.refresh")} type="button">
-          <RefreshCwIcon aria-hidden="true" className={isLoading ? "motion-safe:animate-spin" : undefined} size={15} strokeWidth={1.8} />
+          <RefreshCwIcon aria-hidden="true" className={isLoading ? "motion-safe:animate-spin" : undefined} size={15} strokeWidth={1.5} />
         </button>
       </div>
       {section === "positions" && <PositionsTable hidden={hidden} positions={positions} />}

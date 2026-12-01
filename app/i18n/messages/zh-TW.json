@@ -148,7 +148,12 @@
     "waitlist": "候補名單",
     "vault": "金庫",
     "yourAccount": "你的帳戶",
-    "openOren": "開啟 Oren"
+    "openOren": "開啟 Oren",
+    "sectionInvest": "投資",
+    "sectionEarn": "賺取",
+    "autonomousTitle": "自主交易",
+    "autonomousBody": "規則由你制定，代理在規則內交易。",
+    "joinWaitlist": "加入候補名單"
   },
   "account": {
     "signInUnavailable": "暫時無法登入",
@@ -294,7 +299,9 @@
     "noPositionsTitle": "目前沒有持倉",
     "activity": "活動",
     "activitySubtitle": "近期交易。Oren 記錄了路由時會顯示路由。",
-    "viewAll": "查看全部"
+    "viewAll": "查看全部",
+    "subtitle": "你的股票和現金盡在一處",
+    "invested": "已投資"
   },
   "common": {
     "somethingWrong": "發生問題",
@@ -740,7 +747,18 @@
     "longerTrendRead": "根據 20/50 期移動平均線，較長期技術趨勢為{trend}。",
     "longerTrendLabel": "較長期趨勢",
     "periodNote": "動量比較日線收盤價；七根日線可能跨越超過一個自然週。",
-    "sourceRetrieved": "市場資料：{source} · 取得時間：{time}。"
+    "sourceRetrieved": "市場資料：{source} · 取得時間：{time}。",
+    "tabOutlook": "展望",
+    "tabResearch": "研究",
+    "tabAlerts": "提醒",
+    "tabAbout": "簡介",
+    "sections": "股票區塊",
+    "chartView": "圖表檢視",
+    "chartSimple": "簡潔",
+    "chartPro": "專業",
+    "volume24h": "24小時成交量",
+    "yourPosition": "你的持倉",
+    "priceTitle": "價格"
   },
   "research": {
     "signInToLoad": "登入以載入研究。",
@@ -958,7 +976,7 @@
     "connectionN": "AI 代理連線 {n}",
     "connectedOn": "連線於 {date}",
     "localNote": "本機應用程式連線。名稱來自其註冊的回呼網址；Oren 無法驗證接收端應用程式。",
-    "chatTradingNote": "可在你目前的聊天交易權限和限額內請求交易。",
+    "chatTradingNote": "此連線包含聊天交易存取權，且需要連結的錢包具備有效授權。",
     "browserReviewNote": "可讀取帳戶資料並準備交易，由你在 Oren 中檢視並簽署。",
     "readOnlyNote": "可讀取帳戶資料，無法執行交易。",
     "details": "連線詳情",
@@ -970,7 +988,13 @@
     "agent": "AI 代理",
     "revoking": "正在撤銷…",
     "revoke": "撤銷存取權",
-    "separateNote": "應用程式連線與聊天交易權限彼此獨立。撤銷應用程式連線不會影響你的交易權限；請在上方管理交易權限。"
+    "separateNote": "應用程式連線與聊天交易權限彼此獨立。撤銷應用程式連線不會影響你的交易權限；請在上方管理交易權限。",
+    "chatOn": "聊天交易已開啟",
+    "chatPaused": "聊天交易已暫停",
+    "chatReconnect": "重新連線以交易",
+    "chatOtherWallet": "已連結其他錢包",
+    "chatUnknown": "無法取得交易狀態",
+    "chatReconnectNote": "重新連線此應用程式，以依目前錢包權限授權聊天交易。"
   },
   "grant": {
     "signInAgain": "請重新登入以管理聊天交易。",
@@ -990,9 +1014,9 @@
     "gateDisabled": "閘道已停用。請先在 Privy 中移除錢包的所有簽署者，再重新註冊。",
     "signersRemoved": "Privy 回報已移除錢包的所有簽署者。",
     "removalFailed": "移除 Privy 簽署者失敗。",
-    "title": "聊天交易限額",
-    "intro": "為所有具備聊天交易權限的已連線應用程式設定限額。啟用前請先檢視權限。",
-    "renew": "請續訂聊天交易權限以使用新的安全檢查。先撤銷此權限並移除錢包簽署者，再檢視新的授權。",
+    "title": "聊天交易",
+    "intro": "為獲准在聊天中交易的應用程式設定錢包權限和支出上限。",
+    "renew": "更新權限後即可檢視並核准新的聊天交易上限。",
     "allowed": "允許：{sides}",
     "sideBuy": "買入",
     "sideSell": "賣出",
@@ -1004,7 +1028,7 @@
     "privyRemoves": "撤銷時，Privy 會移除此錢包上的所有簽署者。",
     "understand": "我了解錢包的所有簽署者都會被移除。",
     "revoking": "正在撤銷…",
-    "revokeOld": "撤銷舊權限以設定新限額",
+    "confirmRenew": "更新並設定上限",
     "revokeChat": "撤銷聊天交易",
     "cleanup": "閘道權限已撤銷。Privy 必須移除錢包 {wallet} 上的所有簽署者。",
     "retryRemoval": "重新移除 Privy 簽署者",
@@ -1050,7 +1074,17 @@
     "setupUnavailable": "聊天交易設定暫時無法使用。Oren 的受信任簽署者設定需要更新。你仍可在 Oren 中檢視交易。",
     "reviewNext": "下一步你將檢視確切的權限內容。",
     "preparing": "正在準備權限…",
-    "review": "檢視權限"
+    "review": "檢視權限",
+    "statusOn": "已開啟",
+    "statusOff": "已關閉",
+    "statusRenew": "需要更新",
+    "statusPending": "等待錢包確認",
+    "statusUnavailable": "無法使用",
+    "statusUnknown": "無法取得狀態",
+    "statusChecking": "正在檢查…",
+    "turnOn": "開啟聊天交易",
+    "turnOff": "關閉聊天交易",
+    "renewAction": "更新聊天交易權限"
   },
   "agent": {
     "contextGeneral": "一般對話",
