@@ -113,6 +113,10 @@ async function open(request: Extract<VaultRequest, { type: "open" }>): Promise<V
 
 async function run(request: VaultRequest): Promise<VaultResults[keyof VaultResults]> {
   switch (request.type) {
+    case "warm":
+      // The same modules openSolanaAccount imports, so the open that follows finds them loaded.
+      await Promise.all([import("@heliuslabs/spr"), import("@heliuslabs/spr/client")]);
+      return { warmed: true };
     case "open":
       return open(request);
     case "register":

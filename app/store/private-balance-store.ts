@@ -20,6 +20,17 @@ export type PrivateBalancePhase =
   | "opening"
   | "open";
 
+/** Where an unlock is, so the tile can say what it is waiting for. */
+export type UnlockStep =
+  | "signing"
+  | "opening"
+  /** First unlock only: registering the account on Solana and linking it to Oren. */
+  | "registering"
+  | "reading";
+
+/** How long a warmed worker that was never used stays loaded. */
+const WARM_IDLE_MS = 2 * 60_000;
+
 export type PrivateBalanceError =
   /** The wallet opened a different private account than the one on record. */
   | "mismatch"
@@ -39,10 +50,17 @@ interface PrivateBalanceState {
   /** USDC in base units (6 decimals), as a string. */
   usdc?: string;
   refreshing: boolean;
+  /** Set while `phase` is "opening". */
+  step?: UnlockStep;
   error?: PrivateBalanceError;
   /** A technical reason for `failed`, shown under the plain message. */
   errorDetail?: string;
   load: (wallet: string, getToken: () => Promise<string | null>) => Promise<void>;
+  /**
+   * Starts loading the worker before an unlock, on a sign of intent such as a
+   * hover over Unlock. It holds no key until the unlock hands it a signature.
+   */
+  prewarm: (getToken: () => Promise<string | null>) => void;
   unlock: (input: Unlock) => Promise<void>;
   refresh: () => Promise<void>;
   cashOut: (amountAtomic: string) => Promise<{ state: "landed" | "pending"; signature: string; blockhash?: string }>;
@@ -57,6 +75,25 @@ interface PrivateBalanceState {
 let client: PrivateVaultClient | undefined;
 /** A worker still being unlocked. It already holds the key, so a lock or sign-out must end it too. */
 let opening: PrivateVaultClient | undefined;
+/** A worker loaded ahead of an unlock. No key yet. */
+let warm: PrivateVaultClient | undefined;
+let warmTimer: ReturnType<typeof setTimeout> | undefined;
+
+function dropWarm() {
+  clearTimeout(warmTimer);
+  warmTimer = undefined;
+  warm?.terminate();
+  warm = undefined;
+}
+
+/** The warmed worker, if there is one, handed over so it is not dropped as idle. */
+function takeWarm(): PrivateVaultClient | undefined {
+  const taken = warm;
+  clearTimeout(warmTimer);
+  warmTimer = undefined;
+  warm = undefined;
+  return taken;
+}
 let idleTimer: ReturnType<typeof setTimeout> | undefined;
 /** Bumped whenever the wallet or lock state changes, so a slow step cannot write into a newer session. */
 let generation = 0;
@@ -68,6 +105,7 @@ function closeClient() {
   client = undefined;
   opening?.terminate();
   opening = undefined;
+  dropWarm();
 }
 
 export const usePrivateBalanceStore = create<PrivateBalanceState>((set, get) => {
@@ -99,26 +137,39 @@ export const usePrivateBalanceStore = create<PrivateBalanceState>((set, get) => 
       });
     },
 
+    prewarm(getToken) {
+      if (get().phase !== "locked" || warm || opening || client) return;
+      warm = new PrivateVaultClient(getToken);
+      void warm.request({ type: "warm" }).catch(() => { /* The unlock loads it again if this failed. */ });
+      warmTimer = setTimeout(dropWarm, WARM_IDLE_MS);
+    },
+
     async unlock({ wallet, getToken, sign }) {
       if (get().phase !== "locked" || get().wallet !== wallet) return;
       const mine = ++generation;
       const current = () => mine === generation;
-      set({ phase: "opening", error: undefined, errorDetail: undefined });
-      let worker: PrivateVaultClient | undefined;
+      set({ phase: "opening", step: "signing", error: undefined, errorDetail: undefined });
+      // Load the worker while the wallet asks for the signature, not after it.
+      // It holds no key until open() hands it the signature.
+      const worker = takeWarm() ?? new PrivateVaultClient(getToken);
+      opening = worker;
       // A lock, sign-out or wallet change ends the worker and stops the unlock at the next step.
       const stale = () => {
         if (current()) return false;
-        worker?.terminate();
+        worker.terminate();
         if (opening === worker) opening = undefined;
         return true;
       };
       try {
         const status = await getPrivateBalanceStatus(wallet, await getToken());
         if (!status.enabled || !status.appId || !status.userId) throw new Error("Private balance is not available.");
+        if (stale()) return;
         const signature = await sign(wallet);
-        if (!current()) return;
-        worker = new PrivateVaultClient(getToken);
-        opening = worker;
+        if (stale()) {
+          signature.fill(0);
+          return;
+        }
+        set({ step: "opening" });
         const { address } = await worker.open(signature, wallet);
         if (stale()) return;
         if (status.privateAddress && status.privateAddress !== address) {
@@ -126,28 +177,30 @@ export const usePrivateBalanceStore = create<PrivateBalanceState>((set, get) => 
           // stop before anything is registered or funded under the new one.
           worker.terminate();
           opening = undefined;
-          set({ phase: "locked", error: "mismatch" });
+          set({ phase: "locked", step: undefined, error: "mismatch" });
           return;
         }
         if (!status.privateAddress) {
+          set({ step: "registering" });
           await worker.request({ type: "register" });
           if (stale()) return;
           const proof = await worker.request({ type: "linkProof", appId: status.appId, userId: status.userId });
           if (stale()) return;
           await linkPrivateAccount(wallet, proof, await getToken());
           if (stale()) return;
+          set({ step: "reading" });
         }
         const { usdc } = await worker.request({ type: "balances" });
         if (stale()) return;
         opening = undefined;
         client = worker;
         touch();
-        set({ phase: "open", privateAddress: address, usdc });
+        set({ phase: "open", step: undefined, privateAddress: address, usdc });
       } catch (error) {
-        worker?.terminate();
+        worker.terminate();
         if (opening === worker) opening = undefined;
         if (current())
-          set({ phase: "locked", error: "failed", errorDetail: error instanceof Error ? error.message : undefined });
+          set({ phase: "locked", step: undefined, error: "failed", errorDetail: error instanceof Error ? error.message : undefined });
       }
     },
 
@@ -193,7 +246,7 @@ export const usePrivateBalanceStore = create<PrivateBalanceState>((set, get) => 
       closeClient();
       generation++;
       if (get().phase === "open" || get().phase === "opening")
-        set({ phase: "locked", usdc: undefined, refreshing: false });
+        set({ phase: "locked", step: undefined, usdc: undefined, refreshing: false });
     },
 
     reset() {
@@ -205,6 +258,7 @@ export const usePrivateBalanceStore = create<PrivateBalanceState>((set, get) => 
         privateAddress: undefined,
         usdc: undefined,
         refreshing: false,
+        step: undefined,
         error: undefined,
         errorDetail: undefined,
       });
