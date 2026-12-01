@@ -158,10 +158,13 @@ export function robotsRules(deploymentEnv?: string): MetadataRoute.Robots {
 
 const ORGANIZATION_ID = `${SITE_URL}/#organization`;
 
+const ALTERNATE_SITE_NAME = "Oren Finance";
+
 const publisher = {
   "@type": "Organization",
   "@id": ORGANIZATION_ID,
   name: SITE_NAME,
+  alternateName: ALTERNATE_SITE_NAME,
   url: absoluteUrl("/"),
   logo: { "@type": "ImageObject", url: absoluteUrl(LOGO.url), width: LOGO.width, height: LOGO.height },
 };
@@ -177,6 +180,7 @@ export function siteJsonLd() {
         "@id": `${SITE_URL}/#website`,
         url: absoluteUrl("/"),
         name: SITE_NAME,
+        alternateName: ALTERNATE_SITE_NAME,
         description: DEFAULT_DESCRIPTION,
         inLanguage: "en",
         publisher: { "@id": ORGANIZATION_ID },
