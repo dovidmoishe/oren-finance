@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import * as model from '../content/changelog/model.mjs';
 import { loadSeo } from './support/load-seo.mjs';
-import { draftsEnabled, findEntry, formatReleaseDate, groupEntries, supportedLink, validateEntries, visibleEntries } from '../content/changelog/model.mjs';
+import { draftsEnabled, findEntry, formatReleaseDate, formatReleaseMonth, groupByMonth, groupEntries, neighbours, paginateEntries, parsePageParam, releaseDays, supportedLink, validateEntries, visibleEntries } from '../content/changelog/model.mjs';
 
 const entry = (overrides = {}) => ({slug: 'release', date: '2026-10-31', status: 'published', title: 'Release', summary: 'Something shipped.', ...overrides});
 
@@ -53,7 +53,8 @@ test('uses publication sequence within a day before the slug fallback', () => {
   assert.deepEqual(visibleEntries(entries).map(e => e.slug), ['z-latest', 'a-earlier', 'legacy', 'older-day']);
   const dir = new URL('../content/changelog/', import.meta.url);
   const actual = validateEntries(readdirSync(dir).filter(f => f.endsWith('.json')).map(f => JSON.parse(readFileSync(new URL(f, dir), 'utf8'))));
-  assert.deepEqual(visibleEntries(actual).slice(0, 6).map(({ slug, date }) => [slug, date]), [
+  assert.deepEqual(visibleEntries(actual).slice(0, 7).map(({ slug, date }) => [slug, date]), [
+    ['autonomous-trading-waitlist', '2026-11-29'],
     ['market-calendar', '2026-11-27'],
     ['gas-sponsorship', '2026-11-25'],
     ['grok-bot-mcp', '2026-11-25'],
@@ -146,4 +147,30 @@ test('real loader and route hide drafts from production params, metadata and pag
       await route.default(props('secret'));
     }
   }
+});
+
+test('paginates the feed and rejects pages that do not exist', () => {
+  const entries = visibleEntries(validateEntries(Array.from({length: 12}, (_, i) => entry({slug: `r${i}`, date: `2026-11-${String(i + 1).padStart(2, '0')}`}))));
+  const first = paginateEntries(entries, 1, 5);
+  assert.deepEqual([first.page, first.pageCount, first.total, first.entries.length], [1, 3, 12, 5]);
+  assert.equal(first.entries[0].slug, 'r11');
+  assert.deepEqual(paginateEntries(entries, 3, 5).entries.map(e => e.slug), ['r1', 'r0']);
+  for (const page of [0, 4, -1, 1.5, NaN]) assert.equal(paginateEntries(entries, page, 5), undefined);
+  assert.deepEqual(paginateEntries([], 1, 5), {page: 1, pageCount: 1, total: 0, entries: []});
+  assert.equal(parsePageParam('2'), 2);
+  for (const value of ['0', '02', '2.0', '-1', 'two', '']) assert.equal(parsePageParam(value), undefined);
+});
+
+test('reserves the page slug for feed pagination', () => {
+  assert.throws(() => validateEntries([entry({slug: 'page'})]), /Reserved/);
+});
+
+test('groups by month, finds neighbours and lays out release days', () => {
+  const entries = visibleEntries(validateEntries([entry({slug: 'a', date: '2026-11-02'}), entry({slug: 'b', date: '2026-10-31'}), entry({slug: 'c', date: '2026-11-02', sequence: 1})]));
+  assert.deepEqual(groupByMonth(entries).map(g => [g.month, g.entries.length]), [['2026-11', 2], ['2026-10', 1]]);
+  assert.equal(formatReleaseMonth('2026-11'), 'November 2026');
+  assert.deepEqual(Object.values(neighbours(entries, 'a')).map(e => e?.slug), ['c', 'b']);
+  assert.deepEqual(Object.values(neighbours(entries, 'c')).map(e => e?.slug), [undefined, 'a']);
+  assert.deepEqual(releaseDays(entries).map(d => [d.date, d.entries.length]), [['2026-10-31', 1], ['2026-11-01', 0], ['2026-11-02', 2]]);
+  assert.deepEqual(releaseDays([]), []);
 });

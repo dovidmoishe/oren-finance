@@ -271,6 +271,12 @@ export default function BrandPage() {
             <p className="mt-[10px] text-[14px] leading-[1.6] text-paper-600">Hype words, speed claims and em dashes. Never promise returns or the best price.</p>
           </div>
         </div>
+        <ul className="mt-[16px] grid grid-cols-2 gap-x-[24px] gap-y-[8px] rounded-[20px] bg-white p-[24px] shadow-ring at-most-767:grid-cols-1">
+          <Rule ok>Lead with the headline. A section is two lines and its content.</Rule>
+          <Rule ok>Show it with a painting, a diagram or real UI instead of a paragraph.</Rule>
+          <Rule ok={false}>Put eyebrow labels like &ldquo;How it works&rdquo; or &ldquo;Setup&rdquo; above a headline.</Rule>
+          <Rule ok={false}>Add caption lines inside art, or paragraphs inside cards.</Rule>
+        </ul>
       </Section>
 
       <section aria-labelledby="brand-contact" className="mb-[100px] mt-[8px] flex flex-wrap items-center justify-between gap-[20px] rounded-[24px] bg-[#fdfcfa] px-[26px] py-[22px] shadow-ring at-most-767:mb-[64px]">

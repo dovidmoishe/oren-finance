@@ -1,7 +1,7 @@
 import 'server-only';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { draftsEnabled, findEntry, groupEntries, validateEntries, visibleEntries } from './model.mjs';
+import { draftsEnabled, findEntry, groupEntries, neighbours, paginateEntries, validateEntries, visibleEntries } from './model.mjs';
 
 // Read once per server/build process. New files are picked up by the next deployment.
 const directory = path.join(process.cwd(), 'content/changelog');
@@ -14,3 +14,5 @@ export const previewDrafts = draftsEnabled(process.env.NODE_ENV, process.env.ORE
 export const getChangelog = () => visibleEntries(entries, previewDrafts);
 export const getChangelogGroups = () => groupEntries(getChangelog());
 export const getChangelogEntry = (slug: string) => findEntry(entries, slug, previewDrafts);
+export const getChangelogPage = (page: number) => paginateEntries(getChangelog(), page);
+export const getChangelogNeighbours = (slug: string) => neighbours(getChangelog(), slug);
