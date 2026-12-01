@@ -29,13 +29,13 @@ const entry = (slug, film = true) => ({
   ...(film ? { video: { src: '/videos/' + slug + '.mp4', poster: '/videos/' + slug + '.png', width: 1920, height: 1080, label: slug + ' film', caption: slug + ' caption' } } : {}),
 });
 function feed(groups) {
-  const { default: Page } = load('../app/changelog/page.tsx', {
-    '@/components/changelog/changelog-entry': { ChangelogEntry },
-    '@/content/changelog': { getChangelogGroups: () => groups },
+  const { ChangelogFeed } = load('../components/changelog/changelog-feed.tsx', {
+    './changelog-entry': { ChangelogEntry },
     '@/content/changelog/model.mjs': model,
-    '@/lib/seo': { pageMetadata: value => value },
+    'next/link': { default: ({ children, href }) => createElement('a', { href }, children) },
   });
-  return renderToStaticMarkup(createElement(Page));
+  const entries = groups.flatMap(group => group.entries);
+  return renderToStaticMarkup(createElement(ChangelogFeed, { all: entries, page: model.paginateEntries(entries, 1, 50) }));
 }
 
 test('only the first film across release groups has a server-rendered poster', () => {
@@ -58,7 +58,7 @@ test('only the first film across release groups has a server-rendered poster', (
   }
   for (const slug of ['first', 'second', 'third']) {
     assert.ok(html.includes('src="/videos/' + slug + '.mp4"'));
-    assert.ok(html.includes('<figcaption id="' + slug + '-caption">' + slug + ' caption</figcaption>'));
+    assert.match(html, new RegExp('<figcaption[^>]* id="' + slug + '-caption">' + slug + ' caption</figcaption>'));
   }
   assert.doesNotMatch(feed([{ date: '2026-11-26', entries: [entry('no-film', false)] }]), /<video/);
   assert.doesNotMatch(feed([]), /<video/);
@@ -68,7 +68,8 @@ test('permalinks retain an eager poster and use that poster for social metadata'
   const release = entry('permalink');
   const route = load('../app/changelog/[slug]/page.tsx', {
     '@/components/changelog/changelog-entry': { ChangelogEntry },
-    '@/content/changelog': { getChangelogEntry: () => release },
+    '@/content/changelog': { getChangelogEntry: () => release, getChangelogNeighbours: () => ({}) },
+    '@/content/changelog/model.mjs': model,
     '@/components/seo/json-ld': { JsonLd: () => null },
     '@/lib/seo': { pageMetadata: value => value, changelogJsonLd: value => value },
   });

@@ -36,6 +36,12 @@ function validateMedia(media, fields) {
   }
 }
 
+/** Feed pages live at /changelog/page/<n>, so no entry may use that slug. */
+const RESERVED_SLUGS = new Set(['page']);
+
+/** Entries per feed page. */
+export const CHANGELOG_PAGE_SIZE = 5;
+
 /** Validate the entire collection, including drafts, before rendering or publishing.
  * @param {unknown[]} values @returns {ChangelogEntry[]}
  */
@@ -47,6 +53,7 @@ export function validateEntries(values) {
       if (!text(entry[key])) throw new Error(`Entry needs ${key}`);
     }
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(entry.slug))) throw new Error('Invalid entry slug');
+    if (RESERVED_SLUGS.has(String(entry.slug))) throw new Error(`Reserved entry slug: ${entry.slug}`);
     if (slugs.has(entry.slug)) throw new Error(`Duplicate entry slug: ${entry.slug}`);
     slugs.add(entry.slug);
     const date = String(entry.date);
@@ -108,4 +115,65 @@ export function groupEntries(entries) {
 /** @param {string} date */
 export function formatReleaseDate(date) {
   return new Intl.DateTimeFormat('en-US', {month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC'}).format(new Date(`${date}T12:00:00Z`));
+}
+
+/** One page of the feed. Returns undefined for a page that doesn't exist; page 1 always exists, even when empty.
+ * @param {ChangelogEntry[]} entries @param {number} page @param {number} [size]
+ */
+export function paginateEntries(entries, page, size = CHANGELOG_PAGE_SIZE) {
+  const pageCount = Math.max(1, Math.ceil(entries.length / size));
+  if (!Number.isSafeInteger(page) || page < 1 || page > pageCount) return undefined;
+  return { page, pageCount, total: entries.length, entries: entries.slice((page - 1) * size, page * size) };
+}
+
+/** Parse a page segment strictly: "2" is page 2; "02", "2.0" and "-1" are not pages.
+ * @param {string} value
+ */
+export function parsePageParam(value) {
+  return /^[1-9]\d{0,5}$/.test(value) ? Number(value) : undefined;
+}
+
+/** Group a page of entries by release month, newest first.
+ * @param {ChangelogEntry[]} entries
+ */
+export function groupByMonth(entries) {
+  /** @type {{month: string, entries: ChangelogEntry[]}[]} */
+  const groups = [];
+  for (const entry of entries) {
+    const month = entry.date.slice(0, 7);
+    const last = groups.at(-1);
+    if (last?.month === month) last.entries.push(entry);
+    else groups.push({month, entries: [entry]});
+  }
+  return groups;
+}
+
+/** @param {string} month YYYY-MM */
+export function formatReleaseMonth(month) {
+  return new Intl.DateTimeFormat('en-US', {month: 'long', year: 'numeric', timeZone: 'UTC'}).format(new Date(`${month}-15T12:00:00Z`));
+}
+
+/** The entries before and after this one in feed order (newer first).
+ * @param {ChangelogEntry[]} entries @param {string} slug
+ */
+export function neighbours(entries, slug) {
+  const index = entries.findIndex(entry => entry.slug === slug);
+  return { newer: index > 0 ? entries[index - 1] : undefined, older: index >= 0 ? entries[index + 1] : undefined };
+}
+
+/** Releases per day from the first release to the latest, for the activity strip.
+ * @param {ChangelogEntry[]} entries
+ */
+export function releaseDays(entries) {
+  if (!entries.length) return [];
+  /** @type {Map<string, ChangelogEntry[]>} */
+  const byDate = new Map();
+  for (const entry of entries) byDate.set(entry.date, [...(byDate.get(entry.date) ?? []), entry]);
+  const dates = [...byDate.keys()].sort();
+  const days = [];
+  for (let time = Date.parse(`${dates[0]}T00:00:00Z`), end = Date.parse(`${dates.at(-1)}T00:00:00Z`); time <= end; time += 86_400_000) {
+    const date = new Date(time).toISOString().slice(0, 10);
+    days.push({date, entries: byDate.get(date) ?? []});
+  }
+  return days;
 }
