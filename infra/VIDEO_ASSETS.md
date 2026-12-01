@@ -72,3 +72,11 @@ includes the final closing beat at 7.01 seconds. Editable source and export live
 under `videos/oren-wallet-login/` in the main checkout. Both files are listed in
 `videos.sha256`; upload and verify them before merging this release into the
 production branch. The PR stages the content and hashes, not the media upload.
+
+The November 29 autonomous trading waitlist entry uses
+`/videos/oren-set-the-rules-v4.mp4` (25-second 1080p60 film) and
+`/videos/oren-set-the-rules-v4-poster.jpg` (its end card at 24.5 s). The source
+project is `oren-autonomous-film`, export `renders/oren-set-the-rules-v4.mp4`.
+Both are listed in `videos.sha256` and were uploaded and hash-verified in
+`/opt/oren/media/videos` on December 1. The film labels its rule, limits and
+notifications as examples, and the caption says autonomous trading is in development.
