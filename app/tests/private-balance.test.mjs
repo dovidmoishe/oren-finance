@@ -139,12 +139,12 @@ test('locking ends the worker and fails anything still waiting', async () => {
 
 // ------------------------------------------------------------------ the store
 
-function store({ status, address = 'private-1', linkFails = false, openGate, txState = 'landed' } = {}) {
+function store({ status, address = 'private-1', linkFails = false, openGate, txState = 'landed', workerFails = false } = {}) {
   const calls = [];
   const clients = [];
   const marks = [];
   class PrivateVaultClient {
-    constructor() { this.terminated = false; clients.push(this); }
+    constructor() { if (workerFails) throw new Error('workers blocked'); this.terminated = false; clients.push(this); }
     async open(signature, wallet) { calls.push(['open', wallet, signature.length]); if (openGate) await openGate; return { address }; }
     async request(request) {
       calls.push([request.type]);
@@ -302,6 +302,16 @@ test('an unlock marks the device before the worker can save a snapshot', async (
   await app.unlock();
   assert.equal(app.marks.length, 1);
   app.state().lock();
+});
+
+test('a browser that refuses workers leaves the balance locked with an error, not stuck unlocking', async () => {
+  const app = store({ workerFails: true });
+  await app.state().load('wallet-1', async () => 'token');
+  app.state().prewarm(async () => 'token');
+  await app.unlock();
+  assert.equal(app.state().phase, 'locked');
+  assert.equal(app.state().error, 'failed');
+  assert.equal(app.state().step, undefined);
 });
 
 test('the feature stays hidden when the server reports it off', async () => {

@@ -140,7 +140,11 @@ export const usePrivateBalanceStore = create<PrivateBalanceState>((set, get) => 
 
     prewarm(getToken) {
       if (get().phase !== "locked" || warm || opening || client) return;
-      warm = new PrivateVaultClient(getToken);
+      try {
+        warm = new PrivateVaultClient(getToken);
+      } catch {
+        return; // The unlock tries again and reports the failure.
+      }
       void warm.request({ type: "warm" }).catch(() => { /* The unlock loads it again if this failed. */ });
       warmTimer = setTimeout(dropWarm, WARM_IDLE_MS);
     },
@@ -150,18 +154,20 @@ export const usePrivateBalanceStore = create<PrivateBalanceState>((set, get) => 
       const mine = ++generation;
       const current = () => mine === generation;
       set({ phase: "opening", step: "signing", error: undefined, errorDetail: undefined });
-      // Load the worker while the wallet asks for the signature, not after it.
-      // It holds no key until open() hands it the signature.
-      const worker = takeWarm() ?? new PrivateVaultClient(getToken);
-      opening = worker;
+      let worker: PrivateVaultClient | undefined;
       // A lock, sign-out or wallet change ends the worker and stops the unlock at the next step.
       const stale = () => {
         if (current()) return false;
-        worker.terminate();
+        worker?.terminate();
         if (opening === worker) opening = undefined;
         return true;
       };
       try {
+        // Load the worker while the wallet asks for the signature, not after it.
+        // It holds no key until open() hands it the signature. Created in here
+        // so a browser that refuses workers lands in the error path below.
+        worker = takeWarm() ?? new PrivateVaultClient(getToken);
+        opening = worker;
         const status = await getPrivateBalanceStatus(wallet, await getToken());
         if (!status.enabled || !status.appId || !status.userId) throw new Error("Private balance is not available.");
         if (stale()) return;
@@ -200,7 +206,7 @@ export const usePrivateBalanceStore = create<PrivateBalanceState>((set, get) => 
         touch();
         set({ phase: "open", step: undefined, privateAddress: address, usdc });
       } catch (error) {
-        worker.terminate();
+        worker?.terminate();
         if (opening === worker) opening = undefined;
         if (current())
           set({ phase: "locked", step: undefined, error: "failed", errorDetail: error instanceof Error ? error.message : undefined });
