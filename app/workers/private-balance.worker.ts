@@ -35,6 +35,8 @@ let account: GloamSolanaAccount | undefined;
 let mainWallet: string | undefined;
 let apiOrigin: string | undefined;
 let baseUrl: string | undefined;
+/** Slow calls go to the console only when the page opted in. */
+let debug = false;
 
 // ------------------------------------------------------------------ session token
 
@@ -81,7 +83,7 @@ const SLOW_CALL_MS = 1_000;
 /** Path and timings only: no query, body or token. */
 function logSlow(href: string, started: number, tokenMs: number, response: Response) {
   const totalMs = performance.now() - started;
-  if (totalMs < SLOW_CALL_MS) return;
+  if (!debug || totalMs < SLOW_CALL_MS) return;
   const url = new URL(href);
   const server = response.headers.get("server-timing");
   console.info(
@@ -108,6 +110,7 @@ async function open(request: Extract<VaultRequest, { type: "open" }>): Promise<V
   const signature = request.signature;
   let used = false;
   try {
+    debug = request.debug === true;
     apiOrigin = new URL(request.baseUrl).origin;
     baseUrl = request.baseUrl;
     account = await openSolanaAccount({
@@ -189,6 +192,7 @@ async function run(request: VaultRequest): Promise<VaultResults[keyof VaultResul
       account = undefined;
       mainWallet = undefined;
       baseUrl = undefined;
+      debug = false;
       cachedToken = undefined;
       return { closed: true };
   }

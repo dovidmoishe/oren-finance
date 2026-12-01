@@ -1,4 +1,5 @@
 import { buildApiUrl } from "../api-client";
+import { privateBalanceDebug } from "./debug";
 import type { FromWorker, ToWorker, VaultFailure, VaultRequest, VaultResults } from "./protocol";
 import { startPrivateBalanceWorker } from "./start-worker";
 
@@ -72,7 +73,10 @@ export class PrivateVaultClient {
   open(signature: Uint8Array, wallet: string): Promise<VaultResults["open"]> {
     const owned = signature.slice();
     signature.fill(0);
-    return this.request({ type: "open", signature: owned, wallet, baseUrl: privateBalanceBaseUrl() }, [owned.buffer]);
+    return this.request(
+      { type: "open", signature: owned, wallet, baseUrl: privateBalanceBaseUrl(), debug: privateBalanceDebug() },
+      [owned.buffer],
+    );
   }
 
   /** Ends the worker. Its memory, including the key, goes with it. */

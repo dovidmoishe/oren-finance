@@ -6,6 +6,7 @@ import {
   linkPrivateAccount,
   type PrivateBalanceStatus,
 } from "@/services/private-balance/private-balance-service";
+import { privateBalanceDebug } from "@/services/private-balance/debug";
 import { markSnapshotsSaved } from "@/services/private-balance/snapshot-store";
 import { PrivateVaultClient, PrivateVaultError } from "@/services/private-balance/vault-client";
 
@@ -154,7 +155,8 @@ export const usePrivateBalanceStore = create<PrivateBalanceState>((set, get) => 
       const mine = ++generation;
       const current = () => mine === generation;
       set({ phase: "opening", step: "signing", error: undefined, errorDetail: undefined });
-      // How long each step took, written to the console once the unlock ends.
+      // How long each step took, written to the console once the unlock ends,
+      // only on a device that opted in (see privateBalanceDebug).
       const timings: string[] = [];
       let stepStarted = performance.now();
       const stepTo = (next: UnlockStep) => {
@@ -164,7 +166,7 @@ export const usePrivateBalanceStore = create<PrivateBalanceState>((set, get) => 
       };
       const report = (outcome: string) => {
         timings.push(`${get().step ?? "end"} ${(performance.now() - stepStarted).toFixed(0)}ms`);
-        console.info(`[private balance] unlock ${outcome}: ${timings.join(", ")}`);
+        if (privateBalanceDebug()) console.info(`[private balance] unlock ${outcome}: ${timings.join(", ")}`);
       };
       let worker: PrivateVaultClient | undefined;
       // A lock, sign-out or wallet change ends the worker and stops the unlock at the next step.
