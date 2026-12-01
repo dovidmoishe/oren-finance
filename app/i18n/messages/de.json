@@ -747,7 +747,18 @@
     "longerTrendRead": "Der längerfristige technische Trend ist {trend}, basierend auf den gleitenden Durchschnitten über 20/50 Perioden.",
     "longerTrendLabel": "Längerfristiger Trend",
     "periodNote": "Das Momentum vergleicht Tagesschlusskurse; sieben Tageskerzen können mehr als eine Kalenderwoche umfassen.",
-    "sourceRetrieved": "Marktdaten: {source} · Abgerufen {time}."
+    "sourceRetrieved": "Marktdaten: {source} · Abgerufen {time}.",
+    "tabOutlook": "Ausblick",
+    "tabResearch": "Recherche",
+    "tabAlerts": "Alarme",
+    "tabAbout": "Über",
+    "sections": "Aktienbereiche",
+    "chartView": "Diagrammansicht",
+    "chartSimple": "Einfach",
+    "chartPro": "Pro",
+    "volume24h": "24-Std.-Volumen",
+    "yourPosition": "Deine Position",
+    "priceTitle": "Kurs"
   },
   "research": {
     "signInToLoad": "Melde dich an, um die Recherche zu laden.",

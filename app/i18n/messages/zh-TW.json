@@ -747,7 +747,18 @@
     "longerTrendRead": "根據 20/50 期移動平均線，較長期技術趨勢為{trend}。",
     "longerTrendLabel": "較長期趨勢",
     "periodNote": "動量比較日線收盤價；七根日線可能跨越超過一個自然週。",
-    "sourceRetrieved": "市場資料：{source} · 取得時間：{time}。"
+    "sourceRetrieved": "市場資料：{source} · 取得時間：{time}。",
+    "tabOutlook": "展望",
+    "tabResearch": "研究",
+    "tabAlerts": "提醒",
+    "tabAbout": "簡介",
+    "sections": "股票區塊",
+    "chartView": "圖表檢視",
+    "chartSimple": "簡潔",
+    "chartPro": "專業",
+    "volume24h": "24小時成交量",
+    "yourPosition": "你的持倉",
+    "priceTitle": "價格"
   },
   "research": {
     "signInToLoad": "登入以載入研究。",
