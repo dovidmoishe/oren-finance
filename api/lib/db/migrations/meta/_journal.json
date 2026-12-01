@@ -225,6 +225,13 @@
       "when": 1795910400000,
       "tag": "0031_waitlist",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1795996800000,
+      "tag": "0032_private_accounts",
+      "breakpoints": true
     }
   ]
 }

@@ -1307,3 +1307,31 @@ export const waitlistSignups = pgTable(
     ),
   ],
 );
+
+/**
+ * Which Gloam private account belongs to which user and wallet. App memory
+ * only: the address is public on chain, and no key or balance is stored.
+ */
+export const privateAccounts = pgTable(
+  'private_accounts',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: text('user_id').notNull(),
+    wallet: text('wallet').notNull(),
+    accountIndex: integer('account_index').notNull().default(0),
+    privateAddress: text('private_address').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex('private_accounts_user_wallet_index_idx').on(
+      table.userId,
+      table.wallet,
+      table.accountIndex,
+    ),
+    uniqueIndex('private_accounts_private_address_idx').on(
+      table.privateAddress,
+    ),
+  ],
+);

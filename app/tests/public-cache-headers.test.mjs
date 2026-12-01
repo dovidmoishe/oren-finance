@@ -12,7 +12,7 @@ const code = ts.transpileModule(readFileSync(new URL("../next.config.ts", import
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
 vm.runInNewContext(code, {
-  exports, URL, process: { env: { NODE_ENV: "production" } },
+  exports, URL, process: { env: { NODE_ENV: "production" }, cwd: () => process.cwd() },
   require: (id) => id === "next-intl/plugin" ? { default: () => (config) => config } : require(id),
 });
 const rules = await exports.default.headers();

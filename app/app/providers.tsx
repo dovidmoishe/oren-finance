@@ -206,6 +206,9 @@ function createLoadingSession(start: (request: AuthRequest) => void) {
     async signTradePermission() {
       throw new Error("Sign in before authorizing chat trading.");
     },
+    async signPrivateAccountMessage() {
+      throw new Error("Sign in before opening your private balance.");
+    },
     async addTradeSigner() {
       throw new Error("Sign in before granting a trade signer.");
     },

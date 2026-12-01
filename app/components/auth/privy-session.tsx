@@ -35,6 +35,7 @@ import {
   useExecutionStore,
   useExploreStore,
   usePortfolioStore,
+  usePrivateBalanceStore,
   useSocialStore,
   useVaultStore,
   useWalletStore,
@@ -47,6 +48,7 @@ import { Wallet } from "lucide-react";
 import { useT } from "@/i18n/i18n";
 import { getApprovalAuthorizationRequest } from "@/services/approval-service";
 import { createPrivySigner } from "@/services/privy-signer";
+import { PRIVATE_ACCOUNT_MESSAGE } from "@/services/private-balance/protocol";
 import { signExternalApproval } from "@/services/external-approval";
 import {
   resolveSolanaAccount,
@@ -84,6 +86,8 @@ function clearWalletData() {
   useExploreStore.getState().resetPrivateFeeds();
   useExecutionStore.getState().resetAll();
   useVaultStore.getState().reset();
+  // Ends the worker that holds the private balance key.
+  usePrivateBalanceStore.getState().reset();
   useSocialStore.getState().clearCopy();
   void useAgentStore.getState().initialize();
 }
@@ -440,6 +444,47 @@ export function PrivySession({ children, onSignedIn }: { children: React.ReactNo
           if (!current() || currentUser.current !== userId || currentAddress.current !== wallet)
             throw new Error("Your wallet changed. Review the permission again.");
           return btoa(String.fromCharCode(...result.signature));
+        },
+        async signPrivateAccountMessage(wallet) {
+          const current = walletSessionIsCurrent();
+          const userId = currentUser.current;
+          if (!ready || !authenticated || !userId || userId !== user?.id ||
+              wallet !== address || wallet !== currentAddress.current)
+            throw new Error("Open your private balance with your active wallet.");
+          // The signature over this exact text is the private balance's key,
+          // so this method signs nothing else and takes no message from callers.
+          const bytes = new TextEncoder().encode(PRIVATE_ACCOUNT_MESSAGE);
+          const signerAccount = isEmbedded
+            ? embeddedSigner?.accounts.find((account) => account.address === wallet)
+            : undefined;
+          // Same restore handling as signTradePermission: the linked embedded
+          // account can be known before Privy lists it on the signer.
+          const messageAccount = signerAccount ?? (
+            isEmbedded && embeddedSigner?.accounts.length === 0 && account.active?.address === wallet
+              ? { address: wallet, publicKey: new PublicKey(wallet).toBytes(),
+                  chains: ["solana:mainnet"] as const,
+                  features: ["solana:signMessage"] as const }
+              : undefined
+          );
+          let result: { signature: Uint8Array };
+          if (active?.address === wallet) {
+            result = await signMessage({ message: bytes, wallet: active });
+          } else if (embeddedSigner && messageAccount) {
+            const [signed] = await embeddedSigner.features["solana:signMessage"].signMessage({ account: messageAccount, message: bytes });
+            if (!signed) throw new Error("Your wallet did not return a signature. Try again.");
+            result = signed;
+          } else {
+            throw new Error(isEmbedded
+              ? "Your wallet is still restoring. Wait a moment, then try again."
+              : t('walletAuth.reconnectDetail'));
+          }
+          if (!current() || currentUser.current !== userId || currentAddress.current !== wallet) {
+            result.signature.fill(0);
+            throw new Error("Your wallet changed. Open your private balance again.");
+          }
+          if (result.signature.length !== 64)
+            throw new Error("This wallet can't open a private balance.");
+          return result.signature;
         },
         async removeTradeSigners(wallet) {
           const userId = currentUser.current;

@@ -37,6 +37,12 @@ Do not leave completed work marked `pending` on the board.
 - Users think in **stocks**; Oren resolves tokenized variants + Jupiter under the hood.
 - Intelligence scores are **deterministic**; LLMs explain, they do not invent indicators.
 - Money moves: **propose → prepare → authorize → sign → broadcast**. Authorization is either the user's review and signature for this exact trade, or an explicit, revocable Privy signer grant for bounded quick trades. A delegated trade must be bound to the authenticated user and embedded wallet, allowed asset and route, spend and slippage limits, grant expiry, and an idempotent prepared intent. Enforce these limits server-side immediately before signing; never let an LLM supply a wallet or arbitrary transaction to sign. No signing or broadcast without a valid authorization path.
+- Private balance (Gloam on Solana): **the key never leaves the user's browser.**
+  - A private account's key is derived from the wallet's signature over one fixed text and held in the private balance Web Worker (`app/workers/`). Never send it, the signature, or anything derived from them to a server, a log, or storage.
+  - The page asks a wallet to sign that fixed text and nothing else for this purpose (`signPrivateAccountMessage`), and the worker accepts only its fixed set of requests. Do not add a "sign this message" or "send to this address" request.
+  - Adding money is a reviewed approval (`private_add`): the server builds the deposit to the user's linked private account and the user authorizes that exact transaction. The client never supplies a transaction or a destination.
+  - Cashing out is user-present only and pays the wallet the account was opened with. The server and the agent cannot spend a private balance.
+  - Product copy says what is visible: adding and cashing out are public on Solana.
 - Prefer extending existing Nest modules under `api/src/` and types under `api/types/`.
 - Do not commit secrets (`.env`). Use `api/.env.example` as the template.
 - Do not commit `node_modules/`, `dist/`, `target/`, or `.env`.

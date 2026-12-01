@@ -17,6 +17,8 @@ import { IntelligenceModule } from './intelligence/intelligence.module';
 import { MarketModule } from './market/market.module';
 import { NewsModule } from './news/news.module';
 import { PortfolioModule } from './portfolio/portfolio.module';
+import { GloamPartnerModule } from './private-balance/gloam-partner';
+import { PrivateBalanceModule } from './private-balance/private-balance.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PreferencesModule } from './preferences/preferences.module';
 import { ResearchModule } from './research/research.module';
@@ -53,6 +55,8 @@ import { CommunityModule } from './community/community.module';
     AgentModule,
     SenviokModule,
     VaultModule,
+    GloamPartnerModule,
+    PrivateBalanceModule,
     FeedbackModule,
     AdminModule,
     WaitlistModule,

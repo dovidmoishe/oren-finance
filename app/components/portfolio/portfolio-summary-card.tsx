@@ -18,6 +18,7 @@ import { IconChip, StatTile, dashboardCard, rise } from "@/components/ui/dashboa
 import { useRollingNumber } from "@/hooks/use-rolling-number";
 import { useI18n } from "@/i18n/i18n";
 import type { PortfolioSummary } from "@/types";
+import { PrivateBalanceCard } from "./private-balance";
 
 /** Holdings take the brand lavender, then colors from the valley paintings. Green and red stay reserved for price moves. */
 const allocationColors = [
@@ -62,7 +63,8 @@ function Amount({ value, hidden }: { value: number; hidden: boolean }) {
 }
 
 /**
- * The portfolio's first row: total value, then what is invested, cash and how many stocks.
+ * The portfolio's first row: total value, then what is invested, cash and the private balance
+ * (or how many stocks, when the private balance is off).
  * Only the total value tile carries color, and that color comes from the valley painting.
  */
 export function PortfolioStatTiles({ portfolio, hidden, onToggleHidden, onDeposit }: {
@@ -128,9 +130,16 @@ export function PortfolioStatTiles({ portfolio, hidden, onToggleHidden, onDeposi
       >
         <Amount hidden={hidden} value={portfolio.cashValueUsd} />
       </StatTile>
-      <StatTile action={<ArrowLink href="#portfolio-positions" label={t("portfolio.positions")} />} className={rise[3]} icon={LayersIcon} label={t("trader.holdings")}>
-        {holdings.length}
-      </StatTile>
+      {/* The private balance takes the last slot; the holdings count stands in while it is off. */}
+      <PrivateBalanceCard
+        className={rise[3]}
+        fallback={(
+          <StatTile action={<ArrowLink href="#portfolio-positions" label={t("portfolio.positions")} />} className={rise[3]} icon={LayersIcon} label={t("trader.holdings")}>
+            {holdings.length}
+          </StatTile>
+        )}
+        hidden={hidden}
+      />
     </div>
   );
 }
