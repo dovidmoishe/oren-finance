@@ -139,17 +139,18 @@ test('locking ends the worker and fails anything still waiting', async () => {
 
 // ------------------------------------------------------------------ the store
 
-function store({ status, address = 'private-1', linkFails = false } = {}) {
+function store({ status, address = 'private-1', linkFails = false, openGate, txState = 'landed' } = {}) {
   const calls = [];
   const clients = [];
   class PrivateVaultClient {
     constructor() { this.terminated = false; clients.push(this); }
-    async open(signature, wallet) { calls.push(['open', wallet, signature.length]); return { address }; }
+    async open(signature, wallet) { calls.push(['open', wallet, signature.length]); if (openGate) await openGate; return { address }; }
     async request(request) {
       calls.push([request.type]);
       if (request.type === 'linkProof') return { message: 'm', signature: 's' };
       if (request.type === 'balances') return { usdc: '2500000' };
-      if (request.type === 'cashOut') return { state: 'landed', signature: 'sig' };
+      if (request.type === 'cashOut') return { state: 'pending', signature: 'sig', blockhash: 'hash' };
+      if (request.type === 'txStatus') return { state: txState };
       return { registered: true };
     }
     terminate() { this.terminated = true; }
@@ -226,6 +227,35 @@ test('locking and a wallet change both end the worker and drop the balance', asy
   assert.equal(app.state().phase, 'unknown');
   assert.equal(app.state().wallet, undefined);
   await assert.rejects(app.state().cashOut('1'), /Unlock your private balance first/);
+});
+
+test('signing out mid-unlock ends the worker that already holds the key, and the unlock goes no further', async () => {
+  let release;
+  const app = store({ openGate: new Promise((resolve) => { release = resolve; }) });
+  await app.state().load('wallet-1', async () => 'token');
+  const unlocking = app.unlock();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(app.clients.length, 1);
+  app.state().reset();
+  assert.equal(app.clients[0].terminated, true);
+  release();
+  await unlocking;
+  assert.deepEqual(app.calls.map((call) => call[0]), ['open']);
+  assert.equal(app.state().phase, 'unknown');
+  assert.equal(app.state().usdc, undefined);
+});
+
+test('checking a pending cash out reads its transaction and refreshes once it settles', async () => {
+  const app = store({ status: { enabled: true, network: 'mainnet', appId: 'app', userId: 'user', privateAddress: 'private-1' } });
+  await app.state().load('wallet-1', async () => 'token');
+  await app.unlock();
+  const sent = await app.state().cashOut('1');
+  assert.deepEqual(sent, { state: 'pending', signature: 'sig', blockhash: 'hash' });
+  app.calls.length = 0;
+  assert.equal(await app.state().cashOutStatus('sig', 'hash'), 'landed');
+  assert.deepEqual(app.calls.map((call) => call[0]), ['txStatus', 'balances']);
+  app.state().lock();
+  await assert.rejects(app.state().cashOutStatus('sig', 'hash'), /Unlock your private balance first/);
 });
 
 test('the feature stays hidden when the server reports it off', async () => {

@@ -45,7 +45,9 @@ interface PrivateBalanceState {
   load: (wallet: string, getToken: () => Promise<string | null>) => Promise<void>;
   unlock: (input: Unlock) => Promise<void>;
   refresh: () => Promise<void>;
-  cashOut: (amountAtomic: string) => Promise<{ state: "landed" | "pending"; signature: string }>;
+  cashOut: (amountAtomic: string) => Promise<{ state: "landed" | "pending"; signature: string; blockhash?: string }>;
+  /** Where a sent cash out stands. Refreshes the balance once it has settled. */
+  cashOutStatus: (signature: string, blockhash?: string) => Promise<"landed" | "failed" | "dropped" | "pending">;
   lock: () => void;
   reset: () => void;
 }
@@ -53,6 +55,8 @@ interface PrivateBalanceState {
 // The worker handle and timers live outside the store: nothing here is state a
 // component should render, and the store never holds key material.
 let client: PrivateVaultClient | undefined;
+/** A worker still being unlocked. It already holds the key, so a lock or sign-out must end it too. */
+let opening: PrivateVaultClient | undefined;
 let idleTimer: ReturnType<typeof setTimeout> | undefined;
 /** Bumped whenever the wallet or lock state changes, so a slow step cannot write into a newer session. */
 let generation = 0;
@@ -62,6 +66,8 @@ function closeClient() {
   idleTimer = undefined;
   client?.terminate();
   client = undefined;
+  opening?.terminate();
+  opening = undefined;
 }
 
 export const usePrivateBalanceStore = create<PrivateBalanceState>((set, get) => {
@@ -98,36 +104,48 @@ export const usePrivateBalanceStore = create<PrivateBalanceState>((set, get) => 
       const mine = ++generation;
       const current = () => mine === generation;
       set({ phase: "opening", error: undefined, errorDetail: undefined });
-      let opening: PrivateVaultClient | undefined;
+      let worker: PrivateVaultClient | undefined;
+      // A lock, sign-out or wallet change ends the worker and stops the unlock at the next step.
+      const stale = () => {
+        if (current()) return false;
+        worker?.terminate();
+        if (opening === worker) opening = undefined;
+        return true;
+      };
       try {
         const status = await getPrivateBalanceStatus(wallet, await getToken());
         if (!status.enabled || !status.appId || !status.userId) throw new Error("Private balance is not available.");
         const signature = await sign(wallet);
         if (!current()) return;
-        opening = new PrivateVaultClient(getToken);
-        const { address } = await opening.open(signature, wallet);
+        worker = new PrivateVaultClient(getToken);
+        opening = worker;
+        const { address } = await worker.open(signature, wallet);
+        if (stale()) return;
         if (status.privateAddress && status.privateAddress !== address) {
           // The same wallet must always open the same account. If it did not,
           // stop before anything is registered or funded under the new one.
-          opening.terminate();
-          if (current()) set({ phase: "locked", error: "mismatch" });
+          worker.terminate();
+          opening = undefined;
+          set({ phase: "locked", error: "mismatch" });
           return;
         }
         if (!status.privateAddress) {
-          await opening.request({ type: "register" });
-          const proof = await opening.request({ type: "linkProof", appId: status.appId, userId: status.userId });
+          await worker.request({ type: "register" });
+          if (stale()) return;
+          const proof = await worker.request({ type: "linkProof", appId: status.appId, userId: status.userId });
+          if (stale()) return;
           await linkPrivateAccount(wallet, proof, await getToken());
+          if (stale()) return;
         }
-        const { usdc } = await opening.request({ type: "balances" });
-        if (!current()) {
-          opening.terminate();
-          return;
-        }
-        client = opening;
+        const { usdc } = await worker.request({ type: "balances" });
+        if (stale()) return;
+        opening = undefined;
+        client = worker;
         touch();
         set({ phase: "open", privateAddress: address, usdc });
       } catch (error) {
-        opening?.terminate();
+        worker?.terminate();
+        if (opening === worker) opening = undefined;
         if (current())
           set({ phase: "locked", error: "failed", errorDetail: error instanceof Error ? error.message : undefined });
       }
@@ -160,6 +178,15 @@ export const usePrivateBalanceStore = create<PrivateBalanceState>((set, get) => 
       } finally {
         void get().refresh();
       }
+    },
+
+    async cashOutStatus(signature, blockhash) {
+      const active = client;
+      if (!active || get().phase !== "open") throw new Error("Unlock your private balance first.");
+      touch();
+      const { state } = await active.request({ type: "txStatus", signature, blockhash });
+      if (state !== "pending") void get().refresh();
+      return state;
     },
 
     lock() {

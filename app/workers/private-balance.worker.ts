@@ -11,6 +11,7 @@ import {
   registerSolanaAccount,
   solanaBalances,
   solanaErrorMessage,
+  solanaTxStatus,
   type GloamSolanaAccount,
 } from "@gloamtrade/sdk/solana";
 import {
@@ -32,6 +33,7 @@ const scope = self as unknown as {
 let account: GloamSolanaAccount | undefined;
 let mainWallet: string | undefined;
 let apiOrigin: string | undefined;
+let baseUrl: string | undefined;
 
 // ------------------------------------------------------------------ session token
 
@@ -83,6 +85,7 @@ async function open(request: Extract<VaultRequest, { type: "open" }>): Promise<V
   let used = false;
   try {
     apiOrigin = new URL(request.baseUrl).origin;
+    baseUrl = request.baseUrl;
     account = await openSolanaAccount({
       index: PRIVATE_ACCOUNT_INDEX,
       baseUrl: request.baseUrl,
@@ -141,12 +144,21 @@ async function run(request: VaultRequest): Promise<VaultResults[keyof VaultResul
       const sent = await retryDropped(() =>
         cashOutSolana(opened(), { to, asset: "usdc", amount: BigInt(request.amountAtomic) }),
       );
-      return { state: sent.state, signature: sent.signature };
+      return { state: sent.state, signature: sent.signature, blockhash: sent.blockhash };
+    }
+    case "txStatus": {
+      opened();
+      const status = await solanaTxStatus(
+        { signature: request.signature, blockhash: request.blockhash },
+        { baseUrl, fetch: apiFetch },
+      );
+      return { state: status.state };
     }
     case "close":
       if (account) closeSolanaAccount(account);
       account = undefined;
       mainWallet = undefined;
+      baseUrl = undefined;
       cachedToken = undefined;
       return { closed: true };
   }

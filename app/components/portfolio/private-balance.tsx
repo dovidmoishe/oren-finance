@@ -425,10 +425,15 @@ function CashOutForm({ wallet, onClose }: { wallet: string; onClose: () => void 
   const refreshPortfolio = usePortfolioRefresh();
   const available = usePrivateBalanceStore((state) => state.usdc) ?? "0";
   const cashOut = usePrivateBalanceStore((state) => state.cashOut);
+  const cashOutStatus = usePrivateBalanceStore((state) => state.cashOutStatus);
   const refreshPrivate = usePrivateBalanceStore((state) => state.refresh);
   const [amount, setAmount] = useState("");
   const [stage, setStage] = useState<"edit" | "review" | "sending" | "confirmed" | "pending" | "failed">("edit");
   const [signature, setSignature] = useState<string>();
+  const [blockhash, setBlockhash] = useState<string>();
+  const [checking, setChecking] = useState(false);
+  /** Set once a check found no transaction to read, so the refreshed balance is shown instead. */
+  const [showBalance, setShowBalance] = useState(false);
   const [error, setError] = useState<ShownMessage>();
   const lock = useRef(false);
   const mounted = useRef(true);
@@ -462,6 +467,7 @@ function CashOutForm({ wallet, onClose }: { wallet: string; onClose: () => void 
       const sent = await cashOut(atomic.toString());
       if (!mounted.current) return;
       setSignature(sent.signature);
+      setBlockhash(sent.blockhash);
       setStage(sent.state === "landed" ? "confirmed" : "pending");
       void refreshPortfolio().catch(() => { /* The cash out stands even if the portfolio cannot refresh. */ });
     } catch (cause) {
@@ -476,6 +482,36 @@ function CashOutForm({ wallet, onClose }: { wallet: string; onClose: () => void 
       }
     } finally {
       lock.current = false;
+    }
+  }
+
+  // With a signature, read the transaction itself. Without one (the relay may or may
+  // not have sent it), the balance is the only answer, so refresh it and show it.
+  async function checkStatus() {
+    if (lock.current) return;
+    lock.current = true;
+    setChecking(true);
+    try {
+      if (!signature) {
+        await refreshPrivate();
+        if (mounted.current) setShowBalance(true);
+        return;
+      }
+      const state = await cashOutStatus(signature, blockhash);
+      if (!mounted.current) return;
+      if (state === "landed") {
+        setError(undefined);
+        setStage("confirmed");
+        void refreshPortfolio().catch(() => { /* The cash out stands even if the portfolio cannot refresh. */ });
+      } else if (state === "failed" || state === "dropped") {
+        setStage("failed");
+        setError(shownKey("privateBalance.failed"));
+      }
+    } catch {
+      // Stay pending; the user can check again.
+    } finally {
+      lock.current = false;
+      if (mounted.current) setChecking(false);
     }
   }
 
@@ -519,9 +555,12 @@ function CashOutForm({ wallet, onClose }: { wallet: string; onClose: () => void 
             <>
               {stage === "confirmed" ? <p className="text-sm leading-6" role="status">{t("privateBalance.cashOutConfirmed")}</p> : null}
               {stage === "pending" && !errorText ? <p className="text-sm leading-6" role="status">{t("privateBalance.pending")}</p> : null}
+              {stage === "pending" && showBalance ? (
+                <p className="text-sm leading-6 text-muted" role="status">{t("privateBalance.available", { amount: atomicToUsdc(available) })}</p>
+              ) : null}
               <Receipt signature={signature} />
               {stage === "pending" ? (
-                <Button className="w-full" onClick={() => void refreshPrivate()}>{t("privateBalance.checkStatus")}</Button>
+                <Button className="w-full" disabled={checking} onClick={() => void checkStatus()}>{t(checking ? "transfer.checking" : "privateBalance.checkStatus")}</Button>
               ) : null}
               <Button className="w-full" onClick={onClose} variant={stage === "confirmed" ? "primary" : "secondary"}>{t("privateBalance.done")}</Button>
             </>

@@ -45,6 +45,8 @@ export type VaultRequest =
   | { type: "balances" }
   /** Always pays the wallet the account was opened with; the page cannot name another destination. */
   | { type: "cashOut"; amountAtomic: string }
+  /** Reads where a sent cash out stands on Solana. Read only. */
+  | { type: "txStatus"; signature: string; blockhash?: string }
   | { type: "close" };
 
 export type VaultResults = {
@@ -52,7 +54,9 @@ export type VaultResults = {
   register: { registered: true };
   linkProof: { message: string; signature: string };
   balances: { usdc: string };
-  cashOut: { state: "landed" | "pending"; signature: string };
+  cashOut: { state: "landed" | "pending"; signature: string; blockhash?: string };
+  /** `failed` and `dropped` both mean nothing moved. */
+  txStatus: { state: "landed" | "failed" | "dropped" | "pending" };
   close: { closed: true };
 };
 
