@@ -1290,7 +1290,7 @@
     "stepOpening": "Abrindo seu saldo",
     "stepRegistering": "Configurando, só na primeira vez",
     "stepReading": "Lendo seu saldo",
-    "unlockHint": "Sua carteira assina uma vez para abri-lo. A chave fica neste dispositivo e é apagada quando você bloqueia ou sai.",
+    "unlockHint": "Sua carteira assina uma vez para abri-lo. A chave é apagada quando você bloqueia ou sai. Um registro criptografado do seu saldo fica neste dispositivo até você sair, para desbloquear mais rápido.",
     "lock": "Bloquear",
     "add": "Adicionar",
     "cashOut": "Sacar",

@@ -1290,7 +1290,7 @@
     "stepOpening": "Membuka saldo",
     "stepRegistering": "Menyiapkan, hanya pertama kali",
     "stepReading": "Membaca saldo",
-    "unlockHint": "Dompet Anda menandatangani sekali untuk membukanya. Kunci tetap di perangkat ini dan dihapus saat Anda mengunci atau keluar.",
+    "unlockHint": "Dompet Anda menandatangani sekali untuk membukanya. Kunci dihapus saat Anda mengunci atau keluar. Catatan terenkripsi saldo Anda tetap di perangkat ini sampai Anda keluar, agar membuka kunci lebih cepat.",
     "lock": "Kunci",
     "add": "Tambah",
     "cashOut": "Cairkan",

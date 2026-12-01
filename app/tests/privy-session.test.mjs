@@ -106,6 +106,7 @@ function session(createWallet, { deployment = "production", pathname = "/app", o
       if (id === '@/services/wallet-session') return { invalidateWalletSession() {}, walletSessionIsCurrent: () => () => true };
       if (id === '@/services/approval-service') return { getApprovalAuthorizationRequest: async () => authorizationRequest };
       if (id === '@/services/agent-service') return { setAgentTokenProvider() {} };
+      if (id === '@/services/private-balance/snapshot-store') return { forgetSnapshots() {} };
       if (id === '@/services/privy-signer') return { createPrivySigner: () => ({}) };
       if (id === '@/services/private-balance/protocol') return privateBalanceProtocol;
       if (id === '@/services/wallet-selection') return { resolveSolanaAccount, resolveSolanaWallet };

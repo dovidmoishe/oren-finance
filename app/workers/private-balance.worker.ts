@@ -24,6 +24,7 @@ import {
   type VaultResults,
 } from "../services/private-balance/protocol";
 import { retryDropped } from "../services/private-balance/retry-dropped";
+import { snapshotKey, snapshotStore } from "../services/private-balance/snapshot-store";
 
 const scope = self as unknown as {
   postMessage(message: FromWorker): void;
@@ -90,6 +91,8 @@ async function open(request: Extract<VaultRequest, { type: "open" }>): Promise<V
       index: PRIVATE_ACCOUNT_INDEX,
       baseUrl: request.baseUrl,
       fetch: apiFetch,
+      // The sealed balance snapshot from the last unlock on this device, so the sync only reads what is new.
+      store: snapshotStore(await snapshotKey(request.baseUrl, request.wallet, PRIVATE_ACCOUNT_INDEX)),
       wallet: {
         address: request.wallet,
         // The SDK checks this is a plain Ed25519 signature by `wallet`, then wipes it.

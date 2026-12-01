@@ -1290,7 +1290,7 @@
     "stepOpening": "Opening your balance",
     "stepRegistering": "Setting up, first time only",
     "stepReading": "Reading your balance",
-    "unlockHint": "Your wallet signs once to open it. The key stays on this device and is cleared when you lock or sign out.",
+    "unlockHint": "Your wallet signs once to open it. The key is cleared when you lock or sign out. An encrypted record of your balance stays on this device until you sign out, so unlocking is faster.",
     "lock": "Lock",
     "add": "Add",
     "cashOut": "Cash out",

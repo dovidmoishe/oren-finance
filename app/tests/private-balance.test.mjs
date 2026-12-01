@@ -142,6 +142,7 @@ test('locking ends the worker and fails anything still waiting', async () => {
 function store({ status, address = 'private-1', linkFails = false, openGate, txState = 'landed' } = {}) {
   const calls = [];
   const clients = [];
+  const marks = [];
   class PrivateVaultClient {
     constructor() { this.terminated = false; clients.push(this); }
     async open(signature, wallet) { calls.push(['open', wallet, signature.length]); if (openGate) await openGate; return { address }; }
@@ -163,11 +164,12 @@ function store({ status, address = 'private-1', linkFails = false, openGate, txS
     zustand: require('zustand'),
     '@/services/private-balance/private-balance-service': service,
     '@/services/private-balance/vault-client': { PrivateVaultClient, PrivateVaultError: class extends Error {} },
+    '@/services/private-balance/snapshot-store': { markSnapshotsSaved: () => { marks.push(true); } },
   });
   const unlock = () => loaded.usePrivateBalanceStore.getState().unlock({
     wallet: 'wallet-1', getToken: async () => 'token', sign: async () => new Uint8Array(64).fill(9),
   });
-  return { state: () => loaded.usePrivateBalanceStore.getState(), subscribe: (listener) => loaded.usePrivateBalanceStore.subscribe(listener), calls, clients, unlock };
+  return { state: () => loaded.usePrivateBalanceStore.getState(), subscribe: (listener) => loaded.usePrivateBalanceStore.subscribe(listener), calls, clients, marks, unlock };
 }
 
 test('a first unlock registers, links and reads the balance, in that order', async () => {
@@ -294,6 +296,14 @@ test('the unlock reports each step, and clears it when done', async () => {
   app.state().lock();
 });
 
+test('an unlock marks the device before the worker can save a snapshot', async () => {
+  const app = store();
+  await app.state().load('wallet-1', async () => 'token');
+  await app.unlock();
+  assert.equal(app.marks.length, 1);
+  app.state().lock();
+});
+
 test('the feature stays hidden when the server reports it off', async () => {
   const app = store({ status: { enabled: false, network: 'mainnet', appId: null, userId: null, privateAddress: null } });
   await app.state().load('wallet-1', async () => 'token');
@@ -328,4 +338,63 @@ test('a send Solana dropped is built and sent again; nothing else is retried', a
     await assert.rejects(retryDropped(async () => { calls++; throw error; }));
     assert.equal(calls, 1, `${error.name} ${error.message} is not retried`);
   }
+});
+
+// ------------------------------------------------------------------ snapshots on this device
+
+function snapshotModule({ marker, fail = false } = {}) {
+  const local = new Map(marker ? [['oren.privateBalance.snapshots', '1']] : []);
+  const deleted = [];
+  const window = {
+    localStorage: {
+      getItem: (key) => local.get(key) ?? null,
+      setItem: (key, value) => local.set(key, value),
+      removeItem: (key) => local.delete(key),
+    },
+  };
+  const indexedDB = {
+    open() { throw new Error('storage blocked'); },
+    deleteDatabase(name) {
+      if (fail) throw new Error('storage blocked');
+      deleted.push(name);
+      const request = {};
+      setImmediate(() => request.onsuccess?.());
+      return request;
+    },
+  };
+  const loaded = load('../services/private-balance/snapshot-store.ts', {}, { window, indexedDB, crypto: globalThis.crypto, TextEncoder });
+  return { ...loaded, local, deleted };
+}
+
+test('the snapshot key hashes the wallet, so the address is not stored in plain text', async () => {
+  const { snapshotKey } = snapshotModule();
+  const key = await snapshotKey('https://api.oren.finance/', 'Wallet111', 0);
+  assert.match(key, /^[0-9a-f]{64}$/);
+  assert.equal(key.includes('Wallet111'), false);
+  assert.equal(key, await snapshotKey('https://api.oren.finance', 'Wallet111', 0));
+  assert.notEqual(key, await snapshotKey('https://api.oren.finance', 'Wallet222', 0));
+});
+
+test('a storage failure never breaks an unlock: load finds nothing and save is skipped', async () => {
+  const { snapshotStore } = snapshotModule();
+  const store = snapshotStore('key');
+  assert.equal(await store.load(), undefined);
+  await store.save('sealed');
+});
+
+test('sign-out deletes the snapshots only when this device saved some', async () => {
+  const none = snapshotModule();
+  none.forgetSnapshots();
+  assert.deepEqual(none.deleted, []);
+
+  const saved = snapshotModule();
+  saved.markSnapshotsSaved();
+  saved.forgetSnapshots();
+  assert.deepEqual(saved.deleted, ['oren-private-balance']);
+  await tick();
+  assert.equal(saved.local.has('oren.privateBalance.snapshots'), false);
+
+  const blocked = snapshotModule({ marker: true, fail: true });
+  blocked.forgetSnapshots();
+  assert.equal(blocked.local.get('oren.privateBalance.snapshots'), '1', 'kept, so the next sign-out tries again');
 });

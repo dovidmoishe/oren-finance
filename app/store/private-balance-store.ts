@@ -6,6 +6,7 @@ import {
   linkPrivateAccount,
   type PrivateBalanceStatus,
 } from "@/services/private-balance/private-balance-service";
+import { markSnapshotsSaved } from "@/services/private-balance/snapshot-store";
 import { PrivateVaultClient, PrivateVaultError } from "@/services/private-balance/vault-client";
 
 /** How long an open private balance stays open without being used. */
@@ -170,6 +171,8 @@ export const usePrivateBalanceStore = create<PrivateBalanceState>((set, get) => 
           return;
         }
         set({ step: "opening" });
+        // The worker may save a sealed snapshot from here on, so sign-out knows to delete it.
+        markSnapshotsSaved();
         const { address } = await worker.open(signature, wallet);
         if (stale()) return;
         if (status.privateAddress && status.privateAddress !== address) {

@@ -1290,7 +1290,7 @@
     "stepOpening": "Đang mở số dư",
     "stepRegistering": "Đang thiết lập, chỉ lần đầu",
     "stepReading": "Đang đọc số dư",
-    "unlockHint": "Ví của bạn ký một lần để mở. Khóa nằm trên thiết bị này và bị xóa khi bạn khóa hoặc đăng xuất.",
+    "unlockHint": "Ví của bạn ký một lần để mở. Khóa bị xóa khi bạn khóa hoặc đăng xuất. Một bản ghi mã hóa về số dư của bạn được giữ trên thiết bị này cho đến khi bạn đăng xuất, để mở khóa nhanh hơn.",
     "lock": "Khóa",
     "add": "Nạp",
     "cashOut": "Rút",
