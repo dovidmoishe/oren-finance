@@ -35,6 +35,8 @@ let account: GloamSolanaAccount | undefined;
 let mainWallet: string | undefined;
 let apiOrigin: string | undefined;
 let baseUrl: string | undefined;
+/** Slow calls go to the console only when the page opted in. */
+let debug = false;
 
 // ------------------------------------------------------------------ session token
 
@@ -61,11 +63,34 @@ async function sessionToken(): Promise<string> {
  */
 const apiFetch: typeof fetch = async (input, init) => {
   const href = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-  if (!apiOrigin || new URL(href).origin !== apiOrigin) return fetch(input, init);
+  const started = performance.now();
+  if (!apiOrigin || new URL(href).origin !== apiOrigin) {
+    const response = await fetch(input, init);
+    logSlow(href, started, 0, response);
+    return response;
+  }
   const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
   headers.set("authorization", `Bearer ${await sessionToken()}`);
-  return fetch(input, { ...init, headers });
+  const tokenMs = performance.now() - started;
+  const response = await fetch(input, { ...init, headers });
+  logSlow(href, started, tokenMs, response);
+  return response;
 };
+
+/** Calls slower than this are written to the console with where the time went. */
+const SLOW_CALL_MS = 1_000;
+
+/** Path and timings only: no query, body or token. */
+function logSlow(href: string, started: number, tokenMs: number, response: Response) {
+  const totalMs = performance.now() - started;
+  if (!debug || totalMs < SLOW_CALL_MS) return;
+  const url = new URL(href);
+  const server = response.headers.get("server-timing");
+  console.info(
+    `[private balance] slow call ${url.host}${url.pathname}: ${totalMs.toFixed(0)}ms` +
+      ` (token ${tokenMs.toFixed(0)}ms, status ${response.status}${server ? `, server ${server}` : ""})`,
+  );
+}
 
 // ------------------------------------------------------------------ actions
 
@@ -85,6 +110,7 @@ async function open(request: Extract<VaultRequest, { type: "open" }>): Promise<V
   const signature = request.signature;
   let used = false;
   try {
+    debug = request.debug === true;
     apiOrigin = new URL(request.baseUrl).origin;
     baseUrl = request.baseUrl;
     account = await openSolanaAccount({
@@ -166,6 +192,7 @@ async function run(request: VaultRequest): Promise<VaultResults[keyof VaultResul
       account = undefined;
       mainWallet = undefined;
       baseUrl = undefined;
+      debug = false;
       cachedToken = undefined;
       return { closed: true };
   }

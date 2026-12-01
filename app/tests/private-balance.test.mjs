@@ -26,7 +26,9 @@ function load(path, stubs = {}, globals = {}) {
       if (id.startsWith('.') || id.startsWith('@/')) throw new Error(`unexpected import ${id}`);
       return require(id);
     },
-    BigInt, Error, Map, Promise, Set, Uint8Array, URL, clearTimeout, setTimeout, ...globals,
+    BigInt, Error, Map, Promise, Set, Uint8Array, URL, clearTimeout, setTimeout, performance,
+    console: { ...console, info: () => {} },
+    ...globals,
   });
   return exports;
 }
@@ -84,6 +86,7 @@ function vaultClient(getToken = async () => 'token') {
   const loaded = load('../services/private-balance/vault-client.ts', {
     '../api-client': { buildApiUrl: () => new URL('https://api.oren.test/api/') },
     './start-worker': { startPrivateBalanceWorker: () => worker },
+    './debug': { privateBalanceDebug: () => false },
   });
   return { worker, module: loaded, client: new loaded.PrivateVaultClient(getToken) };
 }
@@ -165,6 +168,7 @@ function store({ status, address = 'private-1', linkFails = false, openGate, txS
     '@/services/private-balance/private-balance-service': service,
     '@/services/private-balance/vault-client': { PrivateVaultClient, PrivateVaultError: class extends Error {} },
     '@/services/private-balance/snapshot-store': { markSnapshotsSaved: () => { marks.push(true); } },
+    '@/services/private-balance/debug': { privateBalanceDebug: () => false },
   });
   const unlock = () => loaded.usePrivateBalanceStore.getState().unlock({
     wallet: 'wallet-1', getToken: async () => 'token', sign: async () => new Uint8Array(64).fill(9),
@@ -292,6 +296,15 @@ test('the unlock reports each step, and clears it when done', async () => {
   await app.unlock();
   stop();
   assert.deepEqual(steps, ['signing', 'opening', 'registering', 'reading']);
+
+  const returning = store({ status: { enabled: true, network: 'mainnet', appId: 'app', userId: 'user', privateAddress: 'private-1' } });
+  await returning.state().load('wallet-1', async () => 'token');
+  const seen = [];
+  const stopReturning = returning.subscribe((state) => { if (state.step && seen.at(-1) !== state.step) seen.push(state.step); });
+  await returning.unlock();
+  stopReturning();
+  assert.deepEqual(seen, ['signing', 'opening', 'reading'], 'a returning account also shows the read');
+  returning.state().lock();
   assert.equal(app.state().step, undefined);
   app.state().lock();
 });
@@ -407,4 +420,18 @@ test('sign-out deletes the snapshots only when this device saved some', async ()
   const blocked = snapshotModule({ marker: true, fail: true });
   blocked.forgetSnapshots();
   assert.equal(blocked.local.get('oren.privateBalance.snapshots'), '1', 'kept, so the next sign-out tries again');
+});
+
+test('unlock timings stay out of the console unless this device opted in', () => {
+  const local = new Map();
+  const { privateBalanceDebug } = load('../services/private-balance/debug.ts', {}, {
+    window: { localStorage: { getItem: (key) => local.get(key) ?? null } },
+  });
+  assert.equal(privateBalanceDebug(), false);
+  local.set('oren.debug.privateBalance', '1');
+  assert.equal(privateBalanceDebug(), true);
+  const blocked = load('../services/private-balance/debug.ts', {}, {
+    window: { get localStorage() { throw new Error('blocked'); } },
+  });
+  assert.equal(blocked.privateBalanceDebug(), false);
 });
