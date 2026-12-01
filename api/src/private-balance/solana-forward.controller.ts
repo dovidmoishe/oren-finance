@@ -4,6 +4,7 @@ import {
   Controller,
   HttpException,
   Inject,
+  Logger,
   NotFoundException,
   Param,
   Req,
@@ -29,6 +30,25 @@ import {
 
 /** How long the relay's fee-payer address is reused before it is read again. */
 const RELAYER_TTL_MS = 5 * 60_000;
+/** Requests slower than this are logged with where the time went. */
+const SLOW_MS = 1_000;
+
+/** The JSON-RPC method names in a body, for logs. Names only, never params. */
+function rpcMethods(body: Buffer | undefined): string {
+  try {
+    const parsed: unknown = JSON.parse(body?.toString('utf8') ?? '');
+    const calls = Array.isArray(parsed) ? parsed : [parsed];
+    return calls
+      .map((call) => (call as { method?: unknown })?.method)
+      .filter(
+        (method): method is string =>
+          typeof method === 'string' && /^[A-Za-z]{1,64}$/.test(method),
+      )
+      .join(',');
+  } catch {
+    return '';
+  }
+}
 
 /**
  * Passes the Gloam SDK's calls on to Gloam's Solana endpoints for signed-in
@@ -43,6 +63,7 @@ const RELAYER_TTL_MS = 5 * 60_000;
  */
 @Controller('solana')
 export class SolanaForwardController {
+  private readonly logger = new Logger(SolanaForwardController.name);
   private relayerCache?: { address: string; at: number };
 
   constructor(
@@ -106,7 +127,9 @@ export class SolanaForwardController {
   ) {
     // 404, not 503: a relay caller treats a 5xx as "may have been sent".
     if (!this.env.PRIVATE_BALANCE_ENABLED) throw new NotFoundException();
+    const started = performance.now();
     await this.auth.requireSession(req.headers.authorization);
+    const authMs = performance.now() - started;
 
     const body = Buffer.isBuffer(req.body) ? req.body : undefined;
     let target: string;
@@ -133,6 +156,7 @@ export class SolanaForwardController {
       throw error;
     }
 
+    const upstreamStarted = performance.now();
     let upstream: globalThis.Response;
     try {
       upstream = await fetch(target, {
@@ -162,9 +186,29 @@ export class SolanaForwardController {
       res.setHeader(name, value);
       exposed.push(name);
     }
+    const payload = Buffer.from(await upstream.arrayBuffer());
+    const upstreamMs = performance.now() - upstreamStarted;
+    const totalMs = performance.now() - started;
+    // Lets the page tell our share of a slow call from Gloam's. Durations only.
+    res.setHeader(
+      'server-timing',
+      `auth;dur=${authMs.toFixed(0)}, gloam;dur=${upstreamMs.toFixed(0)}, total;dur=${totalMs.toFixed(0)}`,
+    );
+    exposed.push('server-timing');
     // A cross-origin page can only read these if they are named here.
     res.setHeader('access-control-expose-headers', exposed.join(', '));
     res.setHeader('cache-control', 'no-store');
-    res.status(upstream.status).send(Buffer.from(await upstream.arrayBuffer()));
+    if (totalMs > SLOW_MS) {
+      const what =
+        route === 'rpc'
+          ? rpcMethods(body)
+          : route === 'spr'
+            ? subPath.slice(0, 80)
+            : req.method;
+      this.logger.warn(
+        `Slow ${route} ${what}: ${totalMs.toFixed(0)}ms (auth ${authMs.toFixed(0)}ms, gloam ${upstreamMs.toFixed(0)}ms, status ${upstream.status})`,
+      );
+    }
+    res.status(upstream.status).send(payload);
   }
 }

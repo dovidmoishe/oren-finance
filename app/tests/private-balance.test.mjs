@@ -26,7 +26,9 @@ function load(path, stubs = {}, globals = {}) {
       if (id.startsWith('.') || id.startsWith('@/')) throw new Error(`unexpected import ${id}`);
       return require(id);
     },
-    BigInt, Error, Map, Promise, Set, Uint8Array, URL, clearTimeout, setTimeout, ...globals,
+    BigInt, Error, Map, Promise, Set, Uint8Array, URL, clearTimeout, setTimeout, performance,
+    console: { ...console, info: () => {} },
+    ...globals,
   });
   return exports;
 }
@@ -292,6 +294,15 @@ test('the unlock reports each step, and clears it when done', async () => {
   await app.unlock();
   stop();
   assert.deepEqual(steps, ['signing', 'opening', 'registering', 'reading']);
+
+  const returning = store({ status: { enabled: true, network: 'mainnet', appId: 'app', userId: 'user', privateAddress: 'private-1' } });
+  await returning.state().load('wallet-1', async () => 'token');
+  const seen = [];
+  const stopReturning = returning.subscribe((state) => { if (state.step && seen.at(-1) !== state.step) seen.push(state.step); });
+  await returning.unlock();
+  stopReturning();
+  assert.deepEqual(seen, ['signing', 'opening', 'reading'], 'a returning account also shows the read');
+  returning.state().lock();
   assert.equal(app.state().step, undefined);
   app.state().lock();
 });
