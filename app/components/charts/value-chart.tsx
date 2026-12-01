@@ -1,7 +1,7 @@
 "use client";
 
 import { ChartLine as ChartLineIcon, type LucideIcon } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import type { MarketChartRange } from "./market-chart";
 import { InterfaceIcon } from "@/components/ui/interface-icon";
 import { cn, formatCurrency, formatPercent } from "@/components/ui";
@@ -36,20 +36,21 @@ export function ValueChart({ data, loading, error, hidden = false, range, onRang
 }) {
   const { locale, timeZone, t } = useI18n();
   const gradientId = useId();
-  const frame = useRef<HTMLDivElement>(null);
+  // The frame is held in state, not a ref, so measuring starts whenever it mounts. A `body`
+  // (such as the pro chart) replaces the frame, and switching back must observe the new one.
+  const [frame, setFrame] = useState<HTMLDivElement | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [hover, setHover] = useState<number>();
 
   useEffect(() => {
-    const element = frame.current;
-    if (!element) return;
+    if (!frame) return;
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
       setSize({ width: Math.round(width), height: Math.round(height) });
     });
-    observer.observe(element);
+    observer.observe(frame);
     return () => observer.disconnect();
-  }, []);
+  }, [frame]);
 
   const points = useMemo(() => [...data].filter(({ value }) => Number.isFinite(value)).sort((a, b) => a.timestamp - b.timestamp), [data]);
   const ready = !loading && !error && !hidden && points.length > 1 && size.width > 0;
@@ -94,8 +95,8 @@ export function ValueChart({ data, loading, error, hidden = false, range, onRang
   const hovered = hover !== undefined && geometry ? { point: points[hover], coord: geometry.coords[hover] } : undefined;
 
   function pointAt(clientX: number) {
-    if (!geometry || !frame.current) return;
-    const left = frame.current.getBoundingClientRect().left;
+    if (!geometry || !frame) return;
+    const left = frame.getBoundingClientRect().left;
     const pointerX = clientX - left;
     let nearest = 0;
     geometry.coords.forEach(([cx], index) => {
@@ -137,7 +138,7 @@ export function ValueChart({ data, loading, error, hidden = false, range, onRang
         className="relative mt-4 min-h-56 flex-1 touch-pan-y select-none"
         onPointerLeave={() => setHover(undefined)}
         onPointerMove={(event) => pointAt(event.clientX)}
-        ref={frame}
+        ref={setFrame}
       >
         {ready && geometry ? (
           <svg aria-label={title} className="absolute inset-0 size-full overflow-visible" role="img">
