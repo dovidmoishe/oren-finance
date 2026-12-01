@@ -113,6 +113,17 @@ The `<Button>` in `app/components/ui/button.tsx` is the only button. It is quiet
 - Text links use `text-brand-text`. Badges use `bg-brand-soft` with a `border-brand-line` ring.
 - Lifted surfaces use one warm plum shadow: `shadow-ring` at rest, `shadow-soft` on hover, `shadow-lift` for floating panels. Panels have 20px corners, cards 24px.
 
+### Page copy
+
+Marketing pages lead with the headline. Keep words to the minimum the page needs.
+
+- No eyebrow or kicker labels: none of the small uppercase or mono lines above a headline, such as "How it works", "Setup", "Your rules", "One connection", "Ask anything", "Questions" or "Oren for AI agents". The headline says it.
+- No decorative caption lines inside art, such as "Your AI app · Your onchain portfolio". Let the picture show it.
+- A section is a two-line headline plus its content. Add one short line or one link beside it only when the reader needs it.
+- Cards get a title and a few words, not a paragraph. A label can be an icon instead.
+- Show, don't explain: a painting, a diagram or a real UI piece beats a paragraph about it.
+- Field labels that name a value, such as "Server URL" or "Address", stay. Write them in sentence case, not uppercase.
+
 ### Color rules
 
 - The paintings carry the color. UI surfaces are white or warm white, with ink text.
@@ -197,6 +208,7 @@ The mascot can look toward the idea by moving its eyes, as the template's `oren-
 - Don't put text on a busy part of a painting.
 - Don't use sky blue, a full-frame gradient, or dark mode in a post.
 - Don't use green or red outside of price moves.
+- Don't put eyebrow or kicker labels above a headline on a page.
 - Don't paint the mascot into a scene or change its colors.
 - Don't add a second idea, a second headline, or a row of benefits.
 - Don't show made-up numbers, prices or tickers.
