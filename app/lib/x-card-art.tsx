@@ -236,7 +236,7 @@ export async function renderVideoOverlays(card: XCard) {
   );
   const caption = new ImageResponse(
     <div style={{ display: "flex", flexDirection: "column", justifyContent: "flex-end", alignItems: "center", width: 1080, height: CAPTION_HEIGHT, fontFamily: "Onest" }}>
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 1080, height: CAPTION_HEIGHT, paddingTop: 40, backgroundImage: `linear-gradient(180deg, rgba(${MIST}, 0) 0%, rgba(${MIST}, 0.94) 26%, rgb(${MIST}) 100%)` }}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 1080, height: CAPTION_HEIGHT, paddingTop: 40, backgroundImage: `linear-gradient(180deg, rgba(${MIST}, 0) 0%, rgb(${MIST}) 28%, rgb(${MIST}) 100%)` }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 34, fontWeight: 600, letterSpacing: -0.8, color: INK }}>
           <div style={{ display: "flex", width: 16, height: 16, borderRadius: 999, backgroundImage: `linear-gradient(135deg, ${foil.from}, ${foil.via}, ${foil.to})`, boxShadow: `0 0 0 2px ${foil.to}` }} />
           {`Pulled ${withArticle(rarity)} · ${cardNumber(card.number)}`}
