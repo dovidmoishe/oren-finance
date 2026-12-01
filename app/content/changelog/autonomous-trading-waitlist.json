@@ -1,0 +1,41 @@
+{
+  "slug": "autonomous-trading-waitlist",
+  "date": "2026-11-29",
+  "sequence": 1,
+  "status": "published",
+  "title": "The autonomous trading waitlist is open",
+  "summary": "Autonomous trading is in development. You write the rules, and your agent trades only within them. Join the waitlist for early access.",
+  "sections": [
+    {
+      "heading": "Added",
+      "items": [
+        {
+          "title": "Join the waitlist",
+          "description": "Add your email on the Autonomous page and confirm it from your inbox. Invites go out in batches, in the order people joined."
+        },
+        {
+          "title": "Your rules, your limits",
+          "description": "You approve rules for the stock, when to act and how much to spend. The agent acts only when a rule matches, within your per-trade and 24-hour limits."
+        },
+        {
+          "title": "You stay in charge",
+          "description": "Pause it, change a rule or revoke access anytime. Every trade will show up in Activity."
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": "Join the waitlist",
+      "href": "/autonomous"
+    }
+  ],
+  "video": {
+    "src": "/videos/oren-set-the-rules-v4.mp4",
+    "poster": "/videos/oren-set-the-rules-v4-poster.jpg",
+    "label": "Set the rules: a 25-second film about autonomous trading on Oren",
+    "caption": "Autonomous trading is in development. The rule, limits and notifications shown are examples.",
+    "width": 1920,
+    "height": 1080
+  }
+}
