@@ -192,22 +192,26 @@ export function StockDetail({ assetId, initialTitle, about }: { assetId: string;
         </div>
       </header>
 
-      <div className={cn("grid gap-3 @lg:grid-cols-2 @lg:gap-4", position ? "@5xl:grid-cols-4" : "@5xl:grid-cols-3")}>
-        <StatTile className={rise[1]} icon={ActivityIcon} label={t("portfolio.col24h")} valueClassName={changeTone}>
+      {/* Tiles share the row evenly at any width, so a narrow page (for example with Ask Oren open)
+          never leaves one tile stranded on its own line. */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10.5rem),1fr))] gap-3 @lg:gap-4">
+        <StatTile className={rise[1]} compact icon={ActivityIcon} label={t("portfolio.col24h")} valueClassName={changeTone}>
           {change === undefined ? t("stock.unavailable") : formatPercent(change, locale)}
         </StatTile>
-        <StatTile className={rise[2]} icon={ChartColumnIcon} label={t("stock.volume24h")}>{compactUsd(stock.volume24hUsd)}</StatTile>
-        <StatTile className={rise[3]} icon={DropletsIcon} label={t("stock.liquidity")}>{compactUsd(stock.liquidityUsd)}</StatTile>
+        <StatTile className={rise[2]} compact icon={ChartColumnIcon} label={t("stock.volume24h")}>{compactUsd(stock.volume24hUsd)}</StatTile>
+        <StatTile className={rise[3]} compact icon={DropletsIcon} label={t("stock.liquidity")}>{compactUsd(stock.liquidityUsd)}</StatTile>
         {position ? (
-          <StatTile className={rise[4]} icon={WalletIcon} label={t("stock.yourPosition")}>
+          <StatTile className={rise[4]} compact icon={WalletIcon} label={t("stock.yourPosition")}>
             {formatCurrency(position.valueUsd, locale)}
-            <span className="ms-2 text-sm font-normal tracking-normal text-muted">{formatNumber(position.quantity, locale)} {stock.ticker}</span>
+            <span className="mt-1 block text-sm font-normal tracking-normal text-muted">{formatNumber(position.quantity, locale)} {stock.ticker}</span>
           </StatTile>
         ) : null}
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-3 @lg:gap-4 @3xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="min-w-0 space-y-3 @lg:space-y-4">
+      {/* Wide: chart and sections on the left, the ticket in view on the right.
+          Narrow (a small window or Ask Oren open): chart, then ticket, then sections, in one column. */}
+      <div className="grid grid-cols-1 items-start gap-3 @lg:gap-4 @4xl:grid-cols-[minmax(0,1fr)_320px] @6xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 @4xl:col-start-1 @4xl:row-start-1">
           <ValueChart
             actions={(
               <PillSwitch
@@ -252,7 +256,18 @@ export function StockDetail({ assetId, initialTitle, about }: { assetId: string;
             rangeSwitchId="stock-range"
             title={t("stock.priceTitle")}
           />
+        </div>
 
+        <div className={cn("min-w-0 @4xl:sticky @4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1 @4xl:self-start @4xl:top-[calc(var(--shell-header,0px)+0.75rem)]", rise[5])}>
+          <StockTradeTicket
+            key={stock.assetId}
+            limitZones={analysis?.technicalBrief?.limitZones}
+            onConfirmed={handleTradeConfirmed}
+            stock={stock}
+          />
+        </div>
+
+        <div className="min-w-0 @4xl:col-start-1 @4xl:row-start-2">
           <section aria-label={t("stock.sections")} className={cn("space-y-3", rise[6])}>
             <PillSwitch id="stock-section" label={t("stock.sections")} onChange={setSection} options={sections} value={section} />
             {/* Every panel stays mounted so loaded research and alert drafts survive switching, and the server-rendered details stay in the page. */}
@@ -269,15 +284,6 @@ export function StockDetail({ assetId, initialTitle, about }: { assetId: string;
             ) : null}
             {!about && stock.marketData ? <p className="text-xs leading-5 text-muted">{t("stock.sourceRetrieved", { source: stock.marketData.source, time: formatRelativeTime(stock.marketData.retrievedAt, locale, { justNow: t("common.justNow"), unknown: t("common.unknown") }) })}</p> : null}
           </section>
-        </div>
-
-        <div className={cn("min-w-0 lg:sticky lg:top-[calc(var(--shell-header,0px)+0.75rem)]", rise[5])}>
-          <StockTradeTicket
-            key={stock.assetId}
-            limitZones={analysis?.technicalBrief?.limitZones}
-            onConfirmed={handleTradeConfirmed}
-            stock={stock}
-          />
         </div>
       </div>
     </div>

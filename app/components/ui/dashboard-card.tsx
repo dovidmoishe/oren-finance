@@ -26,22 +26,26 @@ export function IconChip({ icon }: { icon: LucideIcon }) {
   );
 }
 
-/** A number tile: icon chip and an optional action on top, the value and its label below. */
-export function StatTile({ icon, label, children, action, className, valueClassName }: {
+/**
+ * A number tile: icon chip and an optional action on top, the value and its label below.
+ * `compact` is for supporting figures, such as a stock's volume, that sit under a larger headline.
+ */
+export function StatTile({ icon, label, children, action, className, valueClassName, compact = false }: {
   icon: LucideIcon;
   label: string;
   children: ReactNode;
   action?: ReactNode;
   className?: string;
   valueClassName?: string;
+  compact?: boolean;
 }) {
   return (
-    <section aria-label={label} className={cn(dashboardCard, "flex min-h-44 flex-col p-5", className)}>
+    <section aria-label={label} className={cn(dashboardCard, "flex min-w-0 flex-col p-5", compact ? "min-h-36" : "min-h-44", className)}>
       <div className="flex items-start justify-between gap-3">
         <IconChip icon={icon} />
         {action}
       </div>
-      <p className={cn("mt-auto break-words pt-6 text-[1.75rem] leading-none font-medium tracking-[-0.035em] font-money tabular-nums", valueClassName)}>{children}</p>
+      <p className={cn("mt-auto break-words leading-none font-medium tracking-[-0.035em] font-money tabular-nums", compact ? "pt-4 text-2xl" : "pt-6 text-[1.75rem]", valueClassName)}>{children}</p>
       <h2 className="mt-2 font-normal! text-sm text-muted">{label}</h2>
     </section>
   );
