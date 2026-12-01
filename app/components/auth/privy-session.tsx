@@ -57,6 +57,7 @@ import {
 } from "@/services/wallet-selection";
 import { AuthContext } from "./auth-context";
 import { setAgentTokenProvider } from "@/services/agent-service";
+import { forgetSnapshots } from "@/services/private-balance/snapshot-store";
 import { EmailLogin } from "./email-login";
 import { PersonalizationDialog } from "./personalization-dialog";
 import { WalletModalContext } from "./wallet-modal-context";
@@ -268,6 +269,12 @@ export function PrivySession({ children, onSignedIn }: { children: React.ReactNo
     clearWalletData();
     return clearWalletData;
   }, [identity]);
+
+  // Signed out, here or anywhere else: delete the sealed private balance
+  // snapshots kept on this device. Runs after the worker has ended above.
+  useEffect(() => {
+    if (ready && !authenticated) forgetSnapshots();
+  }, [ready, authenticated]);
 
   useLayoutEffect(() => {
     useWalletStore.getState().setWalletState({

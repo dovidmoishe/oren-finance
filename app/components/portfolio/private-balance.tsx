@@ -21,10 +21,17 @@ import {
 } from "@/services/private-balance/private-add-service";
 import { walletSessionIsCurrent } from "@/services/wallet-session";
 import { solCost } from "@/services/withdrawal-service";
-import { PrivateVaultError, usePrivateBalanceStore } from "@/store/private-balance-store";
+import { PrivateVaultError, usePrivateBalanceStore, type UnlockStep } from "@/store/private-balance-store";
 import { useWalletStore } from "@/store/wallet-store";
 
 type Mode = "add" | "cashOut";
+
+const unlockSteps = {
+  signing: "privateBalance.stepSigning",
+  opening: "privateBalance.stepOpening",
+  registering: "privateBalance.stepRegistering",
+  reading: "privateBalance.stepReading",
+} as const satisfies Record<UnlockStep, string>;
 
 // Read in event handlers only; kept outside the components for the purity lint.
 const currentTime = () => Date.now();
@@ -47,6 +54,8 @@ export function PrivateBalanceCard({ hidden, fallback, className }: { hidden: bo
   const errorDetail = usePrivateBalanceStore((state) => state.errorDetail);
   const load = usePrivateBalanceStore((state) => state.load);
   const unlock = usePrivateBalanceStore((state) => state.unlock);
+  const prewarm = usePrivateBalanceStore((state) => state.prewarm);
+  const step = usePrivateBalanceStore((state) => state.step);
   const lock = usePrivateBalanceStore((state) => state.lock);
   const [mode, setMode] = useState<Mode>();
   const { authenticated, getAccessToken, signPrivateAccountMessage } = auth;
@@ -78,6 +87,10 @@ export function PrivateBalanceCard({ hidden, fallback, className }: { hidden: bo
           <Button
             disabled={phase === "opening"}
             onClick={() => void unlock({ wallet, getToken: getAccessToken, sign: signPrivateAccountMessage })}
+            // Intent to unlock: start loading the worker now. It holds no key until the signature.
+            onFocus={() => prewarm(getAccessToken)}
+            onPointerEnter={() => prewarm(getAccessToken)}
+            onTouchStart={() => prewarm(getAccessToken)}
             size="sm"
             variant="primary"
           >
@@ -85,7 +98,11 @@ export function PrivateBalanceCard({ hidden, fallback, className }: { hidden: bo
           </Button>
         )}
       </div>
-      <p className="mt-auto break-words pt-6 text-[1.75rem] leading-none font-medium tracking-[-0.035em] font-money tabular-nums">
+      <p aria-live="polite" className="mt-3 truncate text-xs leading-5 text-muted empty:hidden" role="status">
+        {phase === "opening" && step ? t(unlockSteps[step]) : null}
+      </p>
+      {/* The step line takes 16px of the amount's top padding, so the tile's height stays the same. */}
+      <p className={cn("mt-auto break-words text-[1.75rem] leading-none font-medium tracking-[-0.035em] font-money tabular-nums", phase === "opening" && step ? "pt-2" : "pt-6")}>
         {open && !hidden && usdc !== undefined ? formatCurrency(Number(atomicToUsdc(usdc)), locale) : masked}
       </p>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">

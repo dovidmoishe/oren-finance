@@ -38,6 +38,8 @@ export function privateAccountLinkMessage(input: {
 }
 
 export type VaultRequest =
+  /** Loads the SDK's proof engine ahead of an unlock. Holds no key and touches no account. */
+  | { type: "warm" }
   /** `signature` is the wallet's signature over PRIVATE_ACCOUNT_MESSAGE, transferred to the worker. */
   | { type: "open"; signature: Uint8Array; wallet: string; baseUrl: string }
   | { type: "register" }
@@ -50,6 +52,7 @@ export type VaultRequest =
   | { type: "close" };
 
 export type VaultResults = {
+  warm: { warmed: true };
   open: { address: string };
   register: { registered: true };
   linkProof: { message: string; signature: string };
