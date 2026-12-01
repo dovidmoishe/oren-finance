@@ -747,7 +747,18 @@
     "longerTrendRead": "La tendance technique à plus long terme est {trend}, selon les moyennes mobiles sur 20/50 périodes.",
     "longerTrendLabel": "Tendance à plus long terme",
     "periodNote": "Le momentum compare les clôtures des bougies journalières ; sept bougies peuvent couvrir plus d’une semaine calendaire.",
-    "sourceRetrieved": "Données de marché : {source} · Récupérées {time}."
+    "sourceRetrieved": "Données de marché : {source} · Récupérées {time}.",
+    "tabOutlook": "Perspectives",
+    "tabResearch": "Recherche",
+    "tabAlerts": "Alertes",
+    "tabAbout": "À propos",
+    "sections": "Sections de l’action",
+    "chartView": "Vue du graphique",
+    "chartSimple": "Simple",
+    "chartPro": "Pro",
+    "volume24h": "Volume 24 h",
+    "yourPosition": "Votre position",
+    "priceTitle": "Cours"
   },
   "research": {
     "signInToLoad": "Connectez-vous pour charger la recherche.",

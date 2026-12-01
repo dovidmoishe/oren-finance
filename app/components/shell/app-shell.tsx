@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ChevronLeft as ChevronLeftIcon,
   Menu as MenuIcon,
   PanelLeftClose as PanelLeftCloseIcon,
   PanelLeftOpen as PanelLeftOpenIcon,
@@ -235,7 +236,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </nav>
             </div>
             <div className="min-w-0 flex-1">
-              {onPortfolio || pathname === markets.href
+              {/* A stock page carries its own large title, so the header offers the way back instead. */}
+              {pathname.startsWith("/app/stocks/")
+                ? <Link className="group inline-flex items-center gap-1 rounded-full py-1 pe-2 font-display text-[1.125rem] font-medium tracking-[-0.03em] text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus" href={markets.href}>
+                    <ChevronLeftIcon aria-hidden="true" className="transition-transform duration-200 group-hover:-translate-x-0.5" size={20} strokeWidth={1.5} />
+                    {title}
+                  </Link>
+                : onPortfolio || pathname === markets.href
                 ? <h1 className="truncate font-display text-[1.125rem] font-medium tracking-[-0.03em] lg:text-[1.625rem]">{title}</h1>
                 : <span className="block truncate font-display text-[1.125rem] font-medium tracking-[-0.03em] lg:text-[1.625rem]">{title}</span>}
               {onPortfolio ? <p className="hidden truncate text-sm text-muted lg:block">{t("portfolio.subtitle")}</p> : null}

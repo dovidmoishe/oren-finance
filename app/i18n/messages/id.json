@@ -747,7 +747,18 @@
     "longerTrendRead": "Tren teknikal jangka panjang adalah {trend}, berdasarkan rata-rata bergerak 20/50 periode.",
     "longerTrendLabel": "Tren jangka panjang",
     "periodNote": "Momentum membandingkan penutupan candle harian; tujuh candle dapat mencakup lebih dari satu minggu kalender.",
-    "sourceRetrieved": "Data pasar: {source} · Diambil {time}."
+    "sourceRetrieved": "Data pasar: {source} · Diambil {time}.",
+    "tabOutlook": "Prospek",
+    "tabResearch": "Riset",
+    "tabAlerts": "Peringatan",
+    "tabAbout": "Tentang",
+    "sections": "Bagian saham",
+    "chartView": "Tampilan grafik",
+    "chartSimple": "Sederhana",
+    "chartPro": "Pro",
+    "volume24h": "Volume 24 jam",
+    "yourPosition": "Posisi Anda",
+    "priceTitle": "Harga"
   },
   "research": {
     "signInToLoad": "Masuk untuk memuat riset.",

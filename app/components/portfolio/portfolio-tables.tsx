@@ -13,7 +13,7 @@ import {
 } from "@/components/ui";
 import { useI18n, type MessageKey } from "@/i18n/i18n";
 import type { PortfolioActivityItem, PortfolioPosition } from "@/types";
-import { PillSwitch } from "./pill-switch";
+import { PillSwitch } from "@/components/ui/pill-switch";
 
 const activityLabels: Record<PortfolioActivityItem["type"], MessageKey> = {
   trade: "common.activityTrade",

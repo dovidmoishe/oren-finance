@@ -747,7 +747,18 @@
     "longerTrendRead": "The longer-term technical trend is {trend}, based on the 20/50-period moving averages.",
     "longerTrendLabel": "Longer-term trend",
     "periodNote": "Momentum compares daily candle closes; seven bars can span more than a calendar week.",
-    "sourceRetrieved": "Market data: {source} · Retrieved {time}."
+    "sourceRetrieved": "Market data: {source} · Retrieved {time}.",
+    "tabOutlook": "Outlook",
+    "tabResearch": "Research",
+    "tabAlerts": "Alerts",
+    "tabAbout": "About",
+    "sections": "Stock sections",
+    "chartView": "Chart view",
+    "chartSimple": "Simple",
+    "chartPro": "Pro",
+    "volume24h": "24h volume",
+    "yourPosition": "Your position",
+    "priceTitle": "Price"
   },
   "research": {
     "signInToLoad": "Sign in to load research.",

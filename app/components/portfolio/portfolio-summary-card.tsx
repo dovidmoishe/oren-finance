@@ -9,12 +9,12 @@ import {
   Layers as LayersIcon,
   Plus as PlusIcon,
   Wallet as WalletIcon,
-  type LucideIcon,
 } from "lucide-react";
 import Image from "next/image";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { InterfaceIcon } from "@/components/ui/interface-icon";
 import { Button, cn, formatCurrency } from "@/components/ui";
+import { IconChip, StatTile, dashboardCard, rise } from "@/components/ui/dashboard-card";
 import { useRollingNumber } from "@/hooks/use-rolling-number";
 import { useI18n } from "@/i18n/i18n";
 import type { PortfolioSummary } from "@/types";
@@ -29,29 +29,9 @@ const allocationColors = [
 ];
 const masked = "••••••";
 
-/** Every dashboard card shares one surface: white, a hairline border and 24px corners. */
-export const dashboardCard = "rounded-[24px] border border-border bg-panel";
-
-/** Cards rise into place once, in reading order. Pick by the card's position on the page. */
-export const rise = [
-  "motion-safe:animate-[dashboard-rise_560ms_cubic-bezier(.22,1,.36,1)_both]",
-  "motion-safe:animate-[dashboard-rise_560ms_cubic-bezier(.22,1,.36,1)_60ms_both]",
-  "motion-safe:animate-[dashboard-rise_560ms_cubic-bezier(.22,1,.36,1)_120ms_both]",
-  "motion-safe:animate-[dashboard-rise_560ms_cubic-bezier(.22,1,.36,1)_180ms_both]",
-  "motion-safe:animate-[dashboard-rise_560ms_cubic-bezier(.22,1,.36,1)_240ms_both]",
-  "motion-safe:animate-[dashboard-rise_560ms_cubic-bezier(.22,1,.36,1)_300ms_both]",
-  "motion-safe:animate-[dashboard-rise_560ms_cubic-bezier(.22,1,.36,1)_360ms_both]",
-] as const;
+export { dashboardCard, rise };
 
 const roundButton = "grid size-10 shrink-0 place-items-center rounded-full border border-border text-foreground transition-[background-color,transform] duration-150 hover:bg-panel-subtle active:scale-95 focus-visible:outline-2 focus-visible:outline-focus pointer-coarse:size-11";
-
-function IconChip({ icon }: { icon: LucideIcon }) {
-  return (
-    <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-panel-subtle text-foreground">
-      <InterfaceIcon icon={icon} size={18} strokeWidth={1.5} />
-    </span>
-  );
-}
 
 /** A round ↗ shortcut to the card that explains a tile. */
 function ArrowLink({ href, label }: { href: string; label: string }) {
@@ -79,25 +59,6 @@ function Amount({ value, hidden }: { value: number; hidden: boolean }) {
   const { locale } = useI18n();
   const shown = useRollingNumber(value);
   return <>{hidden ? masked : formatCurrency(shown, locale)}</>;
-}
-
-function StatTile({ icon, label, children, action, className }: {
-  icon: LucideIcon;
-  label: string;
-  children: ReactNode;
-  action?: ReactNode;
-  className?: string;
-}) {
-  return (
-    <section aria-label={label} className={cn(dashboardCard, "flex min-h-44 flex-col p-5", className)}>
-      <div className="flex items-start justify-between gap-3">
-        <IconChip icon={icon} />
-        {action}
-      </div>
-      <p className="mt-auto break-words pt-6 text-[1.75rem] leading-none font-medium tracking-[-0.035em] font-money tabular-nums">{children}</p>
-      <h2 className="mt-2 font-normal! text-sm text-muted">{label}</h2>
-    </section>
-  );
 }
 
 /**

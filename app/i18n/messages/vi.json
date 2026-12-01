@@ -747,7 +747,18 @@
     "longerTrendRead": "Xu hướng kỹ thuật dài hạn là {trend}, dựa trên đường trung bình động 20/50 kỳ.",
     "longerTrendLabel": "Xu hướng dài hạn",
     "periodNote": "Động lượng so sánh giá đóng cửa nến ngày; bảy nến có thể kéo dài hơn một tuần theo lịch.",
-    "sourceRetrieved": "Dữ liệu thị trường: {source} · Truy xuất {time}."
+    "sourceRetrieved": "Dữ liệu thị trường: {source} · Truy xuất {time}.",
+    "tabOutlook": "Triển vọng",
+    "tabResearch": "Nghiên cứu",
+    "tabAlerts": "Cảnh báo",
+    "tabAbout": "Giới thiệu",
+    "sections": "Các mục cổ phiếu",
+    "chartView": "Chế độ biểu đồ",
+    "chartSimple": "Đơn giản",
+    "chartPro": "Pro",
+    "volume24h": "Khối lượng 24h",
+    "yourPosition": "Vị thế của bạn",
+    "priceTitle": "Giá"
   },
   "research": {
     "signInToLoad": "Đăng nhập để tải nghiên cứu.",

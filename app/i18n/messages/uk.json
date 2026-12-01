@@ -747,7 +747,18 @@
     "longerTrendRead": "Довгостроковий технічний тренд — {trend}, на основі ковзних середніх за 20/50 періодів.",
     "longerTrendLabel": "Довгостроковий тренд",
     "periodNote": "Імпульс порівнює ціни закриття денних свічок; сім свічок можуть охоплювати більше календарного тижня.",
-    "sourceRetrieved": "Ринкові дані: {source} · Отримано {time}."
+    "sourceRetrieved": "Ринкові дані: {source} · Отримано {time}.",
+    "tabOutlook": "Прогноз",
+    "tabResearch": "Дослідження",
+    "tabAlerts": "Сповіщення",
+    "tabAbout": "Про акцію",
+    "sections": "Розділи акції",
+    "chartView": "Вигляд графіка",
+    "chartSimple": "Простий",
+    "chartPro": "Pro",
+    "volume24h": "Обсяг за 24 год",
+    "yourPosition": "Ваша позиція",
+    "priceTitle": "Ціна"
   },
   "research": {
     "signInToLoad": "Увійдіть, щоб завантажити дослідження.",

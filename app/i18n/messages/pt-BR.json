@@ -747,7 +747,18 @@
     "longerTrendRead": "A tendência técnica de prazo mais longo é {trend}, com base nas médias móveis de 20/50 períodos.",
     "longerTrendLabel": "Tendência de prazo mais longo",
     "periodNote": "O momentum compara fechamentos de candles diários; sete candles podem abranger mais de uma semana.",
-    "sourceRetrieved": "Dados de mercado: {source} · Obtidos {time}."
+    "sourceRetrieved": "Dados de mercado: {source} · Obtidos {time}.",
+    "tabOutlook": "Perspectiva",
+    "tabResearch": "Pesquisa",
+    "tabAlerts": "Alertas",
+    "tabAbout": "Sobre",
+    "sections": "Seções da ação",
+    "chartView": "Visualização do gráfico",
+    "chartSimple": "Simples",
+    "chartPro": "Pro",
+    "volume24h": "Volume em 24h",
+    "yourPosition": "Sua posição",
+    "priceTitle": "Preço"
   },
   "research": {
     "signInToLoad": "Entre para carregar a pesquisa.",

@@ -747,7 +747,18 @@
     "longerTrendRead": "根据 20/50 期移动平均线，较长期技术趋势为{trend}。",
     "longerTrendLabel": "较长期趋势",
     "periodNote": "动量比较日线收盘价；七根日线可能跨越超过一个自然周。",
-    "sourceRetrieved": "市场数据：{source} · 获取时间：{time}。"
+    "sourceRetrieved": "市场数据：{source} · 获取时间：{time}。",
+    "tabOutlook": "展望",
+    "tabResearch": "研究",
+    "tabAlerts": "提醒",
+    "tabAbout": "简介",
+    "sections": "股票板块",
+    "chartView": "图表视图",
+    "chartSimple": "简洁",
+    "chartPro": "专业",
+    "volume24h": "24小时成交量",
+    "yourPosition": "你的持仓",
+    "priceTitle": "价格"
   },
   "research": {
     "signInToLoad": "登录以加载研究。",
