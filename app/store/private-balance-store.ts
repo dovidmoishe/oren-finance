@@ -6,7 +6,6 @@ import {
   linkPrivateAccount,
   type PrivateBalanceStatus,
 } from "@/services/private-balance/private-balance-service";
-import { privateBalanceDebug } from "@/services/private-balance/debug";
 import { markSnapshotsSaved } from "@/services/private-balance/snapshot-store";
 import { PrivateVaultClient, PrivateVaultError } from "@/services/private-balance/vault-client";
 
@@ -155,19 +154,6 @@ export const usePrivateBalanceStore = create<PrivateBalanceState>((set, get) => 
       const mine = ++generation;
       const current = () => mine === generation;
       set({ phase: "opening", step: "signing", error: undefined, errorDetail: undefined });
-      // How long each step took, written to the console once the unlock ends,
-      // only on a device that opted in (see privateBalanceDebug).
-      const timings: string[] = [];
-      let stepStarted = performance.now();
-      const stepTo = (next: UnlockStep) => {
-        timings.push(`${get().step} ${(performance.now() - stepStarted).toFixed(0)}ms`);
-        stepStarted = performance.now();
-        set({ step: next });
-      };
-      const report = (outcome: string) => {
-        timings.push(`${get().step ?? "end"} ${(performance.now() - stepStarted).toFixed(0)}ms`);
-        if (privateBalanceDebug()) console.info(`[private balance] unlock ${outcome}: ${timings.join(", ")}`);
-      };
       let worker: PrivateVaultClient | undefined;
       // A lock, sign-out or wallet change ends the worker and stops the unlock at the next step.
       const stale = () => {
@@ -183,8 +169,6 @@ export const usePrivateBalanceStore = create<PrivateBalanceState>((set, get) => 
         worker = takeWarm() ?? new PrivateVaultClient(getToken);
         opening = worker;
         const status = await getPrivateBalanceStatus(wallet, await getToken());
-        timings.push(`status ${(performance.now() - stepStarted).toFixed(0)}ms`);
-        stepStarted = performance.now();
         if (!status.enabled || !status.appId || !status.userId) throw new Error("Private balance is not available.");
         if (stale()) return;
         const signature = await sign(wallet);
@@ -192,7 +176,7 @@ export const usePrivateBalanceStore = create<PrivateBalanceState>((set, get) => 
           signature.fill(0);
           return;
         }
-        stepTo("opening");
+        set({ step: "opening" });
         // The worker may save a sealed snapshot from here on, so sign-out knows to delete it.
         markSnapshotsSaved();
         const { address } = await worker.open(signature, wallet);
@@ -206,7 +190,7 @@ export const usePrivateBalanceStore = create<PrivateBalanceState>((set, get) => 
           return;
         }
         if (!status.privateAddress) {
-          stepTo("registering");
+          set({ step: "registering" });
           await worker.request({ type: "register" });
           if (stale()) return;
           const proof = await worker.request({ type: "linkProof", appId: status.appId, userId: status.userId });
@@ -214,16 +198,14 @@ export const usePrivateBalanceStore = create<PrivateBalanceState>((set, get) => 
           await linkPrivateAccount(wallet, proof, await getToken());
           if (stale()) return;
         }
-        stepTo("reading");
+        set({ step: "reading" });
         const { usdc } = await worker.request({ type: "balances" });
         if (stale()) return;
         opening = undefined;
         client = worker;
         touch();
-        report("done");
         set({ phase: "open", step: undefined, privateAddress: address, usdc });
       } catch (error) {
-        if (current()) report("failed");
         worker?.terminate();
         if (opening === worker) opening = undefined;
         if (current())

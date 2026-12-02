@@ -86,7 +86,6 @@ function vaultClient(getToken = async () => 'token') {
   const loaded = load('../services/private-balance/vault-client.ts', {
     '../api-client': { buildApiUrl: () => new URL('https://api.oren.test/api/') },
     './start-worker': { startPrivateBalanceWorker: () => worker },
-    './debug': { privateBalanceDebug: () => false },
   });
   return { worker, module: loaded, client: new loaded.PrivateVaultClient(getToken) };
 }
@@ -168,7 +167,6 @@ function store({ status, address = 'private-1', linkFails = false, openGate, txS
     '@/services/private-balance/private-balance-service': service,
     '@/services/private-balance/vault-client': { PrivateVaultClient, PrivateVaultError: class extends Error {} },
     '@/services/private-balance/snapshot-store': { markSnapshotsSaved: () => { marks.push(true); } },
-    '@/services/private-balance/debug': { privateBalanceDebug: () => false },
   });
   const unlock = () => loaded.usePrivateBalanceStore.getState().unlock({
     wallet: 'wallet-1', getToken: async () => 'token', sign: async () => new Uint8Array(64).fill(9),
@@ -420,18 +418,4 @@ test('sign-out deletes the snapshots only when this device saved some', async ()
   const blocked = snapshotModule({ marker: true, fail: true });
   blocked.forgetSnapshots();
   assert.equal(blocked.local.get('oren.privateBalance.snapshots'), '1', 'kept, so the next sign-out tries again');
-});
-
-test('unlock timings stay out of the console unless this device opted in', () => {
-  const local = new Map();
-  const { privateBalanceDebug } = load('../services/private-balance/debug.ts', {}, {
-    window: { localStorage: { getItem: (key) => local.get(key) ?? null } },
-  });
-  assert.equal(privateBalanceDebug(), false);
-  local.set('oren.debug.privateBalance', '1');
-  assert.equal(privateBalanceDebug(), true);
-  const blocked = load('../services/private-balance/debug.ts', {}, {
-    window: { get localStorage() { throw new Error('blocked'); } },
-  });
-  assert.equal(blocked.privateBalanceDebug(), false);
 });
