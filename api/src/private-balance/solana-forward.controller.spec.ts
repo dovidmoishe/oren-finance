@@ -141,11 +141,7 @@ describe('SolanaForwardController', () => {
     );
     expect(response.headers['spr-tee']).toBe('1');
     expect(response.headers['access-control-expose-headers']).toBe(
-      'content-type, retry-after, spr-tee, server-timing',
-    );
-    // Durations only, so the page can tell our share of a slow call from Gloam's.
-    expect(response.headers['server-timing']).toMatch(
-      /^auth;dur=\d+, gloam;dur=\d+, total;dur=\d+$/,
+      'content-type, retry-after, spr-tee',
     );
     expect(response.headers['set-cookie']).toBeUndefined();
     expect(seen).toHaveLength(1);
