@@ -80,3 +80,10 @@ project is `oren-autonomous-film`, export `renders/oren-set-the-rules-v4.mp4`.
 Both are listed in `videos.sha256` and were uploaded and hash-verified in
 `/opt/oren/media/videos` on December 1. The film labels its rule, limits and
 notifications as examples, and the caption says autonomous trading is in development.
+
+The private balance changelog entry uses `/videos/oren-private-balance-v1.mp4`
+and `/videos/oren-private-balance-v1-poster.png`. The 10.8-second 1080p60 film
+shows sample balances, which the caption says. Editable source and exports live
+in the `oren-gloam-film` project (`renders/oren-gloam-v4.mp4`). Both files are
+listed in `videos.sha256` and were uploaded and hash-verified on the VPS before
+this entry's PR.
