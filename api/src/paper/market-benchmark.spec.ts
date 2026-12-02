@@ -5,6 +5,7 @@ import type {
   MarketObservation,
   MarketRound,
   ScreenRow,
+  SwitchReading,
 } from '../../types/paper-market';
 import { USDC_MINT } from '../config/constants';
 import { benchmarkAssetIds, MarketBenchmark } from './market-benchmark';
@@ -62,6 +63,7 @@ function setup(
     saleRate?: bigint;
     review?: PaperResearch;
     scan?: ScreenRow[];
+    reading?: SwitchReading | null;
   } = {},
 ) {
   const now = Date.now();
@@ -113,8 +115,19 @@ function setup(
     {} as never,
   );
   const scan = jest
-    .spyOn(bench as unknown as { scan: () => Promise<ScreenRow[]> }, 'scan')
-    .mockResolvedValue(options.scan ?? []);
+    .spyOn(
+      bench as unknown as {
+        scan: () => Promise<{
+          universe: ScreenRow[];
+          market: SwitchReading | null;
+        }>;
+      },
+      'scan',
+    )
+    .mockResolvedValue({
+      universe: options.scan ?? [],
+      market: options.reading ?? null,
+    });
   const evaluate = (account: unknown, epoch: number) =>
     (
       bench as unknown as {
@@ -477,18 +490,62 @@ describe('market benchmark entries', () => {
     });
   });
 
-  it('makes no entries and no model calls while the market switch is off', async () => {
+  const offReading: SwitchReading = {
+    indexClose: 650.99,
+    indexAverage: 707.02,
+    indexAverageDays: 50,
+    breadthPct: 31,
+    minBreadthPct: 50,
+    on: false,
+  };
+
+  it('reviews blocked setups in shadow while the market switch is off, and trades nothing', async () => {
     const off = scan().map((r) =>
       r.setup ? { ...r, setup: { ...r.setup, switchOn: false } } : r,
     );
-    const { agent, evaluate } = setup({ scan: off });
+    const { agent, paper, evaluate } = setup({
+      scan: off,
+      reading: offReading,
+    });
     const acct = account(cashBook());
     const round = await evaluate(acct, 5);
     expect(round.marketSwitch).toBe('off');
+    expect(round.switchReading).toEqual(offReading);
     expect(round.candidates).toEqual(['alpha', 'beta']);
-    expect(round.observations).toEqual([]);
-    expect(agent.review).not.toHaveBeenCalled();
+    expect(
+      round.observations.map((o) => [o.asset, o.shadow, o.filled]),
+    ).toEqual([
+      ['alpha', true, false],
+      ['beta', true, false],
+    ]);
+    expect(round.observations[0]).toMatchObject({
+      signal: 'buy',
+      price: off[0].setup!.price,
+      research: { selected: 'breakout-v1' },
+    });
+    expect(agent.review).toHaveBeenCalledTimes(2);
+    expect(paper.route).not.toHaveBeenCalled();
     expect(acct.state).toEqual(cashBook());
+
+    // The next hour reuses the same candle's review instead of asking again.
+    const again = await evaluate(
+      account(cashBook(), 'v2-trader-1', [round]),
+      6,
+    );
+    expect(agent.review).toHaveBeenCalledTimes(2);
+    expect(again.observations.every((o) => o.shadow && o.repeatedBar)).toBe(
+      true,
+    );
+
+    // The rules baseline records what it would have taken, without a model.
+    const rules = setup({ scan: off, reading: offReading });
+    const baseline = await rules.evaluate(account(cashBook(), 'v2-rules'), 5);
+    expect(rules.agent.review).not.toHaveBeenCalled();
+    expect(baseline.observations[0]).toMatchObject({
+      shadow: true,
+      filled: false,
+      research: { model: 'rules', selected: 'breakout-v1' },
+    });
     const on = scan().map((r) =>
       r.setup ? { ...r, setup: { ...r.setup, switchOn: true } } : r,
     );
@@ -496,6 +553,21 @@ describe('market benchmark entries', () => {
     const entered = await open.evaluate(account(cashBook()), 5);
     expect(entered.marketSwitch).toBe('on');
     expect(entered.observations.every((o) => o.filled)).toBe(true);
+  });
+
+  it('records the switch reading on scanned rounds without setups', async () => {
+    const quiet = scan().map((r) => ({
+      ...r,
+      setup: undefined,
+      skipped: 'no_signal',
+    }));
+    const { agent, evaluate } = setup({ scan: quiet, reading: offReading });
+    const round = await evaluate(account(cashBook()), 5);
+    expect(round.candidates).toEqual([]);
+    expect(round.marketSwitch).toBe('off');
+    expect(round.switchReading).toEqual(offReading);
+    expect(round.observations).toEqual([]);
+    expect(agent.review).not.toHaveBeenCalled();
   });
 
   it('does not scan once the book holds the maximum number of positions', async () => {

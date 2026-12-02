@@ -1,4 +1,5 @@
 import type {
+  PaperLabSwitchReading,
   PaperBenchmarkReport,
   PaperLabAccount,
   PaperLabObservation,
@@ -108,12 +109,35 @@ export function observationOutcome(obs: PaperLabObservation): { label: string; t
     return { label: "Sold", tone: "negative" };
   }
   if (obs.error) return { label: errorLabel(obs.error), tone: "warning" };
+  if (obs.shadow) {
+    const rule = obs.research?.selected;
+    if (obs.research?.error === "research_unavailable") return { label: "Research unavailable", tone: "warning" };
+    return { label: rule && rule !== "cash" ? "Would buy · switch off" : "Would skip · switch off", tone: "muted" };
+  }
   if (obs.marketClosed) return { label: "US market closed", tone: "muted" };
   if (obs.repeatedBar) return { label: "No new candle", tone: "muted" };
   if (obs.research?.error === "research_unavailable") return { label: "Research unavailable", tone: "warning" };
   const rule = obs.research?.selected;
   if (rule) return { label: rule === "cash" ? "Chose cash" : `Chose ${RULE_LABELS[rule] ?? rule} · held`, tone: "neutral" };
   return { label: "Held", tone: "neutral" };
+}
+
+/** Why the market switch is off, from the numbers the scan recorded. */
+export function switchOffReason(reading: PaperLabSwitchReading | undefined, locale: string) {
+  if (!reading) return "Market switch off: QQQ is below its 50-day average or fewer than half the stocks are trending up, so no new entries.";
+  const number = (value: number) => value.toLocaleString(locale, { maximumFractionDigits: 2 });
+  const reasons: string[] = [];
+  if (reading.indexClose === null || reading.indexAverage === null) reasons.push("QQQ's average is unavailable");
+  else if (reading.indexClose < reading.indexAverage)
+    reasons.push(`QQQ closed at ${number(reading.indexClose)}, below its ${reading.indexAverageDays}-day average of ${number(reading.indexAverage)}`);
+  if (reading.breadthPct === null) reasons.push("market breadth is unavailable");
+  else if (reading.breadthPct < reading.minBreadthPct)
+    reasons.push(`${number(reading.breadthPct)}% of stocks are above their 20-day average, under the ${reading.minBreadthPct}% needed`);
+  const turnsOn =
+    reading.minBreadthPct > 0
+      ? `QQQ closes above its ${reading.indexAverageDays}-day average and at least ${reading.minBreadthPct}% of stocks are above their 20-day average`
+      : `QQQ closes above its ${reading.indexAverageDays}-day average`;
+  return `Market switch off: ${reasons.join("; ") || "its conditions are not met"}. No new entries until ${turnsOn}.`;
 }
 
 /** A review with nothing to read: no fills, no model research and no error worth checking. */

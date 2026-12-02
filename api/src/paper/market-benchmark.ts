@@ -30,6 +30,7 @@ import {
   type PaperBarSource,
   type ScanSetup,
   type ScreenRow,
+  type SwitchReading,
 } from '../../types/paper-market';
 import {
   STOCK_FEED_SOURCE,
@@ -50,7 +51,7 @@ import {
   SWING_POLICY,
   analyze,
   marketContext,
-  regimeOn,
+  switchReading,
   entryBudget,
   entrySignal,
   rankSetups,
@@ -248,11 +249,14 @@ export class MarketBenchmark {
    * setups. Scans are keyed by the absolute hour, so they never collide with
    * the first cohort's four-hour screen blocks.
    */
-  private async scan(hour: number, asOf: Date): Promise<ScreenRow[]> {
+  private async scan(
+    hour: number,
+    asOf: Date,
+  ): Promise<{ universe: ScreenRow[]; market: SwitchReading | null }> {
     const read = () =>
       this.db.select().from(screens).where(eq(screens.epoch, hour));
     const [saved] = await read();
-    if (saved) return saved.universe;
+    if (saved) return { universe: saved.universe, market: saved.market };
     const rows = await this.catalogRows();
     const scanned = rows
       .filter((r) => (r.liquidity ?? 0) >= SWING_POLICY.minLiquidityUsd)
@@ -312,18 +316,19 @@ export class MarketBenchmark {
     const setups = rows.filter((r) => r.setup);
     const index = await this.indexDaily(asOf);
     const market = marketContext(index.bars, analyses, setups.length);
-    const switchOn = SWING_POLICY.regime
-      ? regimeOn(index.closes, market.breadthPct, SWING_POLICY.regime)
-      : undefined;
+    const reading = SWING_POLICY.regime
+      ? switchReading(index.closes, market.breadthPct, SWING_POLICY.regime)
+      : null;
     for (const row of setups) {
       row.setup!.market = market;
-      if (switchOn !== undefined) row.setup!.switchOn = switchOn;
+      if (reading) row.setup!.switchOn = reading.on;
     }
     await this.db
       .insert(screens)
-      .values({ epoch: hour, universe: rows })
+      .values({ epoch: hour, universe: rows, market: reading })
       .onConflictDoNothing();
-    return (await read())[0].universe;
+    const [stored] = await read();
+    return { universe: stored.universe, market: stored.market };
   }
 
   /**
@@ -566,6 +571,42 @@ export class MarketBenchmark {
     return undefined;
   }
 
+  /**
+   * The decision an account would make on a setup the market switch blocked,
+   * recorded and never traded. An AI account reuses its earlier review of the
+   * same candle, so a blocked setup costs one model call per account.
+   */
+  private async shadowReview(
+    account: Account,
+    asset: string,
+    setup: ScanSetup,
+    obs: MarketObservation,
+  ) {
+    const { analysis, rows, hourlyRows } = setup;
+    if (accountPolicy(account.accountId) === 'rules') {
+      obs.research = {
+        version: SWING_POLICY.version,
+        model: 'rules',
+        rationale:
+          'Rules baseline: would take the top-ranked setup; the market switch is off, so nothing is bought.',
+        selected: rulesChoice(analysis),
+      };
+    } else {
+      const earlier = this.earlierReview(
+        account,
+        asset,
+        decisionBar(rows, hourlyRows),
+      );
+      if (earlier) obs.repeatedBar = true;
+      obs.research =
+        earlier ??
+        (await this.agent.review(
+          setupEvidence(rows, hourlyRows, analysis, SWING_POLICY, setup.market),
+        ));
+    }
+    obs.signal = entrySignal(analysis, obs.research.selected ?? 'cash');
+  }
+
   private async enter(
     account: Account,
     book: MarketBook,
@@ -695,8 +736,12 @@ export class MarketBenchmark {
       Object.keys(book.positions).length < SWING_POLICY.maxPositions
     ) {
       let universe: ScreenRow[] = [];
+      let reading: SwitchReading | null = null;
       try {
-        universe = await this.scan(Math.floor(+asOf / HOUR), asOf);
+        ({ universe, market: reading } = await this.scan(
+          Math.floor(+asOf / HOUR),
+          asOf,
+        ));
         round.screenEpoch = Math.floor(+asOf / HOUR);
       } catch {
         round.screenError = 'scan_unavailable';
@@ -714,14 +759,40 @@ export class MarketBenchmark {
       round.candidates = ranked.map((s) => s.asset);
       const held = new Set(Object.keys(book.positions));
       const equity = complete ? BigInt(book.cash) + marked : BigInt(book.cash);
-      // The market switch is a property of the scan; every setup carries the same value.
-      const switchOff = ranked.some((s) => s.setup.switchOn === false);
-      if (ranked.length && SWING_POLICY.regime)
+      // The market switch is a property of the scan. Scans before readings were
+      // stored carry it only on their setups.
+      const switchOff = reading
+        ? !reading.on
+        : ranked.some((s) => s.setup.switchOn === false);
+      if (SWING_POLICY.regime && (reading || ranked.length))
         round.marketSwitch = switchOff ? 'off' : 'on';
-      const picks = switchOff
-        ? []
-        : reviewable(ranked, held, held.size, SWING_POLICY);
-      for (const pick of picks) {
+      if (reading) round.switchReading = reading;
+      const picks = reviewable(ranked, held, held.size, SWING_POLICY);
+      // While the switch is off, every account still reviews the setups it
+      // would have, so traders can be compared; nothing is traded.
+      if (switchOff) {
+        for (const pick of picks) {
+          const obs: MarketObservation = {
+            asset: pick.asset,
+            mint: pick.setup.mint,
+            source: pick.setup.source,
+            session: 'regular',
+            rows: pick.setup.rows,
+            hourlyRows: pick.setup.hourlyRows,
+            analysis: pick.setup.analysis,
+            shadow: true,
+            price: pick.setup.price,
+          };
+          round.observations.push(obs);
+          try {
+            await this.shadowReview(account, pick.asset, pick.setup, obs);
+          } catch (err) {
+            obs.error = observationError(err);
+          }
+          obs.filled = false;
+        }
+      }
+      for (const pick of switchOff ? [] : picks) {
         const obs: MarketObservation = {
           asset: pick.asset,
           mint: pick.setup.mint,

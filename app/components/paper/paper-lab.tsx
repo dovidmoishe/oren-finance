@@ -13,6 +13,7 @@ import {
   observationOutcome,
   paperFills,
   sourceLabel,
+  switchOffReason,
   usdc,
   type ObservationTone,
 } from "@/lib/paper-lab";
@@ -274,7 +275,7 @@ function JournalRound({
       ) : null}
       {round.screenError ? <p className="mt-2 text-xs text-warning">The market screen failed, so the previous watchlist was kept.</p> : null}
       {round.marketSwitch === "off" ? (
-        <p className="mt-2 text-xs text-muted">Market switch off: QQQ is below its 50-day average or fewer than half the stocks are trending up, so no new entries.</p>
+        <p className="mt-2 text-xs text-muted">{switchOffReason(round.switchReading, locale)}</p>
       ) : null}
       {observations.length ? (
         <ul className="mt-2 divide-y divide-border/70">

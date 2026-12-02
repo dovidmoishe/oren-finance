@@ -190,6 +190,8 @@ test('each review outcome gets a plain label', () => {
   assert.equal(observationOutcome({ asset: 'a', research: { selected: 'cash', error: 'rule_not_signalling' } }).label, 'Chose cash');
   assert.equal(observationOutcome({ asset: 'a', research: { selected: 'cash', error: 'research_unavailable' } }).label, 'Research unavailable');
   assert.equal(observationOutcome({ asset: 'a', error: 'spread_too_wide' }).label, 'Spread too wide to enter');
+  assert.equal(observationOutcome({ asset: 'a', shadow: true, filled: false, signal: 'buy', research: { selected: 'breakout-v1' } }).label, 'Would buy · switch off');
+  assert.equal(observationOutcome({ asset: 'a', shadow: true, filled: false, research: { selected: 'cash' } }).label, 'Would skip · switch off');
   assert.equal(isQuietRound(report.accounts[0].rounds[0]), true);
   assert.equal(isQuietRound(report.accounts[0].rounds[1]), false);
 });
@@ -214,6 +216,18 @@ function render(props = {}) {
     }),
   );
 }
+
+test('a switch-off round says why from the recorded reading', () => {
+  const { switchOffReason } = loadLib();
+  assert.equal(
+    switchOffReason(
+      { indexClose: 650.99, indexAverage: 707.02, indexAverageDays: 50, breadthPct: 31, minBreadthPct: 50, on: false },
+      'en-US',
+    ),
+    'Market switch off: QQQ closed at 650.99, below its 50-day average of 707.02; 31% of stocks are above their 20-day average, under the 50% needed. No new entries until QQQ closes above its 50-day average and at least 50% of stocks are above their 20-day average.',
+  );
+  assert.match(switchOffReason(undefined, 'en-US'), /^Market switch off: QQQ is below its 50-day average/);
+});
 
 test('the view shows balances, logos and the selected journal with model rationale', () => {
   const html = render();

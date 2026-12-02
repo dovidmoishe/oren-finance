@@ -39,6 +39,19 @@ export interface PaperLabObservation {
   exit?: PaperLabQuote;
   /** The holding's marked value after this review, in USDC smallest units. */
   mark?: string;
+  /** Reviewed while the market switch blocked entries: recorded, never traded. */
+  shadow?: boolean;
+  /** Latest hourly print at the scan behind a shadow review. */
+  price?: number;
+}
+
+export interface PaperLabSwitchReading {
+  indexClose: number | null;
+  indexAverage: number | null;
+  indexAverageDays: number;
+  breadthPct: number | null;
+  minBreadthPct: number;
+  on: boolean;
 }
 
 export interface PaperLabRound {
@@ -51,6 +64,8 @@ export interface PaperLabRound {
   screenError?: string;
   /** v3: market switch state when the round looked for entries. Off means no new entries. */
   marketSwitch?: "on" | "off";
+  /** What the switch read on this round's scan. */
+  switchReading?: PaperLabSwitchReading;
   observations?: PaperLabObservation[];
   /** Cash plus marked holdings after the review; null when a holding had no exit quote. */
   equityRaw: string | null;

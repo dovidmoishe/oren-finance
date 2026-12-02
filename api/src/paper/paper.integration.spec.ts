@@ -155,6 +155,15 @@ const url = process.env.PAPER_TEST_DATABASE_URL;
       });
       expect(Number(migrated.due_hour)).toBe(25);
       await client`delete from paper_ai_accounts where account_id='old'`;
+      await client.unsafe(
+        readFileSync(
+          resolve(
+            __dirname,
+            '../../lib/db/migrations/0031_paper_switch_readings.sql',
+          ),
+          'utf8',
+        ),
+      );
       const module = await Test.createTestingModule({
         controllers: [PaperController],
         providers: [
@@ -284,6 +293,17 @@ const url = process.env.PAPER_TEST_DATABASE_URL;
       expect(
         report.accounts.every((a) => a.rounds[0].marketSwitch === 'on'),
       ).toBe(true);
+      // The scan stores its reading once; every account's round carries it.
+      expect(report.accounts[0].rounds[0].switchReading).toMatchObject({
+        indexAverageDays: 50,
+        breadthPct: 100,
+        on: true,
+      });
+      expect(
+        (
+          await client`select market from paper_ai_screens where epoch >= 400000`
+        )[0].market,
+      ).toEqual(report.accounts[0].rounds[0].switchReading);
       expect(
         (
           await client`select epoch, jsonb_array_length(rounds) as n from paper_ai_accounts where account_id='trader-2'`

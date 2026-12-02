@@ -1,4 +1,5 @@
 import type { PaperBar, PaperBook, PaperSignal } from '../../types/paper';
+import type { SwitchReading } from '../../types/paper-market';
 import { decide } from './strategy';
 
 /**
@@ -66,6 +67,27 @@ export function regimeOn(
     breadthPct !== null &&
     breadthPct >= regime.minBreadthPct
   );
+}
+
+/** The switch with its inputs, so a skipped entry can be explained from the record. */
+export function switchReading(
+  indexCloses: number[],
+  breadthPct: number | null,
+  regime: RegimeSwitch,
+): SwitchReading {
+  const days = regime.indexAverageDays;
+  const prior =
+    indexCloses.length >= days + 1 ? indexCloses.slice(-days - 1, -1) : null;
+  return {
+    indexClose: indexCloses.at(-1) ?? null,
+    indexAverage: prior
+      ? Math.round((100 * prior.reduce((sum, c) => sum + c, 0)) / days) / 100
+      : null,
+    indexAverageDays: days,
+    breadthPct,
+    minBreadthPct: regime.minBreadthPct,
+    on: regimeOn(indexCloses, breadthPct, regime),
+  };
 }
 
 export const HOURLY_POLICY: SwingPolicy = {

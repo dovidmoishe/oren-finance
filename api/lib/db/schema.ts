@@ -29,6 +29,7 @@ import type {
   AiAccountId,
   MarketRound,
   ScreenRow,
+  SwitchReading,
 } from '../../types/paper-market';
 
 const marketScreenColumns = () => ({
@@ -37,6 +38,8 @@ const marketScreenColumns = () => ({
     .defaultNow()
     .notNull(),
   universe: jsonb('universe').$type<ScreenRow[]>().notNull(),
+  /** The scan's market switch reading; null for scans before it was recorded. */
+  market: jsonb('market').$type<SwitchReading>(),
 });
 const marketAccountColumns = () => ({
   startedAt: timestamp('started_at', { withTimezone: true })

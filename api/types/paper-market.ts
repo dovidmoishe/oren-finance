@@ -94,6 +94,19 @@ export interface ScanSetup {
   };
 }
 
+/** The market switch as one scan read it: the inputs, the thresholds and the result. */
+export interface SwitchReading {
+  /** QQQ's latest completed daily close. */
+  indexClose: number | null;
+  /** Mean of the closes before it over `indexAverageDays`; null with too little history. */
+  indexAverage: number | null;
+  indexAverageDays: number;
+  /** Share of scanned stocks at or above their prior 20-day mean. */
+  breadthPct: number | null;
+  minBreadthPct: number;
+  on: boolean;
+}
+
 export interface ScreenRow {
   id: string;
   ticker: string;
@@ -147,6 +160,13 @@ export interface MarketObservation {
   terms?: ObservedPaperQuote;
   exit?: ObservedPaperQuote;
   mark?: string;
+  /**
+   * Reviewed while the market switch blocked entries: the decision is
+   * recorded for comparison and never traded.
+   */
+  shadow?: boolean;
+  /** Latest hourly print at the scan behind a shadow review. */
+  price?: number;
 }
 export interface MarketRound {
   epoch: number;
@@ -154,6 +174,8 @@ export interface MarketRound {
   method?: string;
   /** Market switch state when the round looked for entries. Off means no new entries. */
   marketSwitch?: 'on' | 'off';
+  /** What the switch read, recorded on every scanned round so any hour can be explained. */
+  switchReading?: SwitchReading;
   screenEpoch?: number;
   at: string;
   universeSize: number;
