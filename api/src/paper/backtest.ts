@@ -446,7 +446,9 @@ export function simulate(
       const blocked =
         policy.regime &&
         !regimeOn(
-          indexSeries.recent(120).map((c) => c.close),
+          indexSeries
+            .recent(Math.max(120, policy.regime.indexAverageDays + 1))
+            .map((c) => c.close),
           market.breadthPct,
           policy.regime,
         );
@@ -888,15 +890,34 @@ export function trendHoldTargets(days = 50) {
   };
 }
 
-/** Any targets, but only while the market switch is on; cash otherwise. */
+/**
+ * A market switch for target-weight portfolios. `daily` reads it at every
+ * rebalance; `monthly` reads it at the first rebalance of each calendar month
+ * (from the closes through the prior session) and keeps it for the month.
+ */
+export interface TrendFilter extends RegimeSwitch {
+  check: 'daily' | 'monthly';
+}
+
+/**
+ * Any targets, but only while the market switch is on; cash otherwise. A
+ * monthly check keeps state, so build a fresh one for every run.
+ */
 export function switchedTargets(
-  regime: RegimeSwitch,
+  regime: RegimeSwitch | TrendFilter,
   inner: (ctx: RebalanceContext) => Map<string, number>,
 ) {
-  return (ctx: RebalanceContext) =>
-    regimeOn(ctx.indexCloses, ctx.breadthPct, regime)
-      ? inner(ctx)
-      : new Map<string, number>();
+  const monthly = 'check' in regime && regime.check === 'monthly';
+  let month = '';
+  let on = false;
+  return (ctx: RebalanceContext) => {
+    const current = new Date(ctx.at).toISOString().slice(0, 7);
+    if (!monthly || current !== month) {
+      month = current;
+      on = regimeOn(ctx.indexCloses, ctx.breadthPct, regime);
+    }
+    return on ? inner(ctx) : new Map<string, number>();
+  };
 }
 
 export interface BacktestMetrics {

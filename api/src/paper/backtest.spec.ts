@@ -362,6 +362,37 @@ describe('market switch and portfolio benchmarks', () => {
     expect(switchedTargets(MARKET_SWITCH, inner)(ctx(up, 40)).size).toBe(0);
     expect(switchedTargets(MARKET_SWITCH, inner)(ctx(up, null)).size).toBe(0);
   });
+
+  it('reads a monthly switch once per calendar month and keeps it until the next', () => {
+    const up = Array.from({ length: 201 }, (_, i) => 100 + i);
+    const down = [...up].reverse();
+    const at = (d: string) => Date.parse(d + 'T15:00:00Z');
+    const ctx = (day: string, indexCloses: number[]) => ({
+      at: at(day),
+      closes: new Map([['a', [1]]]),
+      indexCloses,
+      breadthPct: 60,
+    });
+    const inner = () => new Map([['a', 1]]);
+    const filter = {
+      indexAverageDays: 200,
+      minBreadthPct: 0,
+      check: 'monthly' as const,
+    };
+    const monthly = switchedTargets(filter, inner);
+    expect(monthly(ctx('2026-03-02', up)).size).toBe(1);
+    // A mid-month break below the average does not move it.
+    expect(monthly(ctx('2026-03-16', down)).size).toBe(1);
+    // The first rebalance of the next month reads it again.
+    expect(monthly(ctx('2026-04-01', down)).size).toBe(0);
+    expect(monthly(ctx('2026-04-20', up)).size).toBe(0);
+    // A daily check of the same average follows every close.
+    const daily = switchedTargets({ ...filter, check: 'daily' }, inner);
+    expect(daily(ctx('2026-03-02', up)).size).toBe(1);
+    expect(daily(ctx('2026-03-16', down)).size).toBe(0);
+    // Too little index history keeps it off.
+    expect(daily(ctx('2026-03-17', up.slice(-200))).size).toBe(0);
+  });
 });
 
 describe('daily-candle replay', () => {

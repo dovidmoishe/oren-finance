@@ -31,6 +31,7 @@ import {
   equalWeightTargets,
   momentumTargets,
   sessionCandles,
+  type TrendFilter,
   setupOutcome,
   simulateWeights,
   switchedTargets,
@@ -208,8 +209,11 @@ interface UniverseRow {
   liquidity: number;
 }
 
-/** The scan universe: stock-feed assets with a tradable token, most liquid first. */
-async function loadUniverse(): Promise<UniverseRow[]> {
+/**
+ * The scan universe: stock-feed assets with a tradable token, most liquid
+ * first. `everything` keeps every such asset, whatever its listed liquidity.
+ */
+async function loadUniverse(everything = false): Promise<UniverseRow[]> {
   const all = await cached('catalog.json', DAY, async () => {
     const stocks: Equity[] = [];
     for (let offset = 0; ; offset += 50) {
@@ -238,9 +242,12 @@ async function loadUniverse(): Promise<UniverseRow[]> {
         liquidity: variant?.liquidity ?? s.liquidity ?? 0,
       };
     })
-    .filter((r) => r.mint && r.liquidity >= SWING_POLICY.minLiquidityUsd)
+    .filter(
+      (r) =>
+        r.mint && (everything || r.liquidity >= SWING_POLICY.minLiquidityUsd),
+    )
     .sort((a, b) => b.liquidity - a.liquidity || a.asset.localeCompare(b.asset))
-    .slice(0, universeSize);
+    .slice(0, everything ? undefined : universeSize);
 }
 
 const revive = (rows: MarketCandle[]) =>
@@ -572,9 +579,22 @@ async function longHistory(
       'Pass --tiingo-key-file <path> (or TIINGO_TOKEN_FILE) holding a Tiingo API token',
     );
   const token = readFileSync(keyFile, 'utf8').trim();
-  const start = option('history-from', '2008-01-01');
   const end = new Date(to).toISOString().slice(0, 10);
-  const fetchDaily = tiingo(token, start, end);
+  // Year ranges to report, such as 2000-2007; the last one is the full run.
+  // Prices load from --data-from, so long lookbacks are warmed up before the
+  // first reported day instead of sitting in cash while they fill.
+  const periods: [string, string, string][] = option(
+    'periods',
+    '2008-2012,2013-2017,2018-2022,2023-2026,2008-2026',
+  )
+    .split(',')
+    .map((range) => {
+      const [a, b = a] = range.trim().split('-');
+      const last = `${b}-12-31` < end ? `${b}-12-31` : end;
+      return [a === b ? a : `${a}–${b}`, `${a}-01-01`, last];
+    });
+  const start = periods.at(-1)![1];
+  const fetchDaily = tiingo(token, option('data-from', '1998-01-01'), end);
   const assets: BacktestAsset[] = [];
   const missing: { asset: string; reason: string }[] = [];
   // --tickers swaps the hindsight-picked token list for a fixed list, such as the S&P sector funds.
@@ -698,6 +718,17 @@ async function longHistory(
         }),
     ],
     [
+      '12-month momentum',
+      (a, b) =>
+        simulateWeights(assets, {
+          from: a,
+          to: b,
+          index,
+          schedule: 'weekly',
+          targets: momentumTargets(5, 250),
+        }),
+    ],
+    [
       'Trend-filtered hold',
       (a, b) =>
         simulateWeights(assets, {
@@ -709,14 +740,24 @@ async function longHistory(
         }),
     ],
   ];
-  const periods: [string, string, string][] = [
-    ['2008–2012', start, '2013-01-01'],
-    ['2013–2017', '2013-01-01', '2018-01-01'],
-    ['2018–2022', '2018-01-01', '2023-01-01'],
-    ['2023–2026', '2023-01-01', end],
-    ['full', start, end],
-  ];
+  const full = periods.at(-1)![0];
   const at = (d: string) => Date.parse(d + 'T00:00:00Z');
+  const yearlyReturns = (curve: EquityPoint[]) => {
+    const ends = new Map<string, number>();
+    for (const p of curve)
+      ends.set(new Date(p.at).toISOString().slice(0, 4), p.equityUsdc);
+    let previous = 10000;
+    const out: Record<string, number> = {};
+    for (const [year, value] of ends) {
+      out[year] = 100 * (value / previous - 1);
+      previous = value;
+    }
+    return out;
+  };
+  const cell = (m: { cagrPct: number; maxDrawdownPct: number }) =>
+    `${m.cagrPct.toFixed(1).padStart(6)}% ${m.maxDrawdownPct.toFixed(0).padStart(3)}%`.padStart(
+      18,
+    );
   const results: Record<
     string,
     Record<string, ReturnType<typeof metrics> & { fills?: number }>
@@ -731,16 +772,8 @@ async function longHistory(
         ...metrics(r.equity, r.trades ?? []),
         ...(r.fills !== undefined ? { fills: r.fills } : {}),
       };
-      if (label === 'full') {
-        const ends = new Map<string, number>();
-        for (const p of r.equity)
-          ends.set(new Date(p.at).toISOString().slice(0, 4), p.equityUsdc);
-        let previous = 10000;
-        yearly[name] = {};
-        for (const [year, value] of ends) {
-          yearly[name][year] = 100 * (value / previous - 1);
-          previous = value;
-        }
+      if (label === full) {
+        yearly[name] = yearlyReturns(r.equity);
         const weekly = new Map<number, number>();
         for (const p of r.equity)
           weekly.set(Math.floor(p.at / (7 * DAY)), p.equityUsdc);
@@ -758,12 +791,7 @@ async function longHistory(
   for (const [name] of strategies)
     console.log(
       name.padEnd(22),
-      ...periods.map(([l]) => {
-        const m = results[name][l];
-        return `${m.cagrPct.toFixed(1).padStart(6)}% ${m.maxDrawdownPct.toFixed(0).padStart(3)}%`.padStart(
-          18,
-        );
-      }),
+      ...periods.map(([l]) => cell(results[name][l])),
     );
   const years = Object.keys(yearly[`${indexTicker} hold`]);
   console.log(
@@ -777,35 +805,53 @@ async function longHistory(
           .map(([n]) => ((yearly[n][y] ?? 0).toFixed(1) + '%').padStart(12))
           .join(''),
     );
+  // Neighbouring momentum settings in every period. For reading, never for choosing.
   const grid: {
     top: number;
     lookback: number;
+    period: string;
     cagrPct: number;
     maxDrawdownPct: number;
   }[] = [];
   for (const top of [3, 5, 8, 12])
-    for (const lookback of [20, 60, 120, 250]) {
-      const m = metrics(
-        simulateWeights(assets, {
-          from: at(start),
-          to: at(end) + DAY - 1,
-          index,
-          schedule: 'weekly',
-          targets: momentumTargets(top, lookback),
-        }).equity,
+    for (const lookback of [20, 60, 120, 250])
+      for (const [period, a, b] of periods) {
+        const m = metrics(
+          simulateWeights(assets, {
+            from: at(a),
+            to: at(b) + DAY - 1,
+            index,
+            schedule: 'weekly',
+            targets: momentumTargets(top, lookback),
+          }).equity,
+        );
+        grid.push({
+          top,
+          lookback,
+          period,
+          cagrPct: m.cagrPct,
+          maxDrawdownPct: m.maxDrawdownPct,
+        });
+      }
+  console.log('\nmomentum settings · CAGR / worst drop');
+  console.log(''.padEnd(22), ...periods.map(([l]) => l.padStart(18)));
+  for (const top of [3, 5, 8, 12])
+    for (const lookback of [20, 60, 120, 250])
+      console.log(
+        `top ${String(top).padStart(2)} · ${String(lookback).padStart(3)} days`.padEnd(
+          22,
+        ),
+        ...periods.map(([p]) =>
+          cell(
+            grid.find(
+              (g) => g.top === top && g.lookback === lookback && g.period === p,
+            )!,
+          ),
+        ),
       );
-      grid.push({
-        top,
-        lookback,
-        cagrPct: m.cagrPct,
-        maxDrawdownPct: m.maxDrawdownPct,
-      });
-    }
-  console.log('\nmomentum settings, full period CAGR / worst drop');
-  for (const g of grid)
-    console.log(
-      `  top ${String(g.top).padStart(2)} · ${String(g.lookback).padStart(3)} days  ${g.cagrPct.toFixed(1).padStart(6)}%  ${g.maxDrawdownPct.toFixed(0)}%`,
-    );
+  const filters = flag('trend-filters')
+    ? trendFilterStudy(assets, qqqAsset, index, periods, yearlyReturns, cell)
+    : undefined;
   const out = join(
     CACHE,
     custom.length
@@ -816,7 +862,7 @@ async function longHistory(
     out,
     JSON.stringify(
       {
-        start,
+        periods,
         end,
         stocks: assets.map((a) => ({
           asset: a.asset,
@@ -828,6 +874,7 @@ async function longHistory(
         results,
         yearly,
         grid,
+        filters,
         curves,
       },
       null,
@@ -837,7 +884,336 @@ async function longHistory(
   console.log(`\nreport: ${out}`);
 }
 
+/** Market switches to compare: today's live one, and slower, steadier ones. */
+const TREND_FILTERS: [string, TrendFilter | null][] = [
+  ['always in', null],
+  ['50-day + breadth (live)', { ...MARKET_SWITCH, check: 'daily' }],
+  ['50-day', { indexAverageDays: 50, minBreadthPct: 0, check: 'daily' }],
+  ['200-day', { indexAverageDays: 200, minBreadthPct: 0, check: 'daily' }],
+  [
+    '200-day + breadth',
+    { indexAverageDays: 200, minBreadthPct: 50, check: 'daily' },
+  ],
+  [
+    '200-day, monthly',
+    { indexAverageDays: 200, minBreadthPct: 0, check: 'monthly' },
+  ],
+];
+
+/**
+ * Each market switch over the same strategies: holding the index itself,
+ * equal weight, 12-month momentum and the daily breakout. Breakout entries
+ * are checked every session, so it skips the monthly switch.
+ */
+function trendFilterStudy(
+  assets: BacktestAsset[],
+  indexAsset: BacktestAsset,
+  index: MarketCandle[],
+  periods: [string, string, string][],
+  yearlyReturns: (curve: EquityPoint[]) => Record<string, number>,
+  cell: (m: { cagrPct: number; maxDrawdownPct: number }) => string,
+) {
+  const at = (d: string) => Date.parse(d + 'T00:00:00Z');
+  const gate = (
+    f: TrendFilter | null,
+    inner: WeightsOptions['targets'],
+  ): WeightsOptions['targets'] => (f ? switchedTargets(f, inner) : inner);
+  const bases: [
+    string,
+    (
+      f: TrendFilter | null,
+      from: number,
+      to: number,
+    ) => { equity: EquityPoint[] } | null,
+  ][] = [
+    [
+      `${indexAsset.ticker} only`,
+      (f, a, b) =>
+        simulateWeights([...assets, indexAsset], {
+          from: a,
+          to: b,
+          index,
+          schedule: 'daily',
+          targets: gate(f, () => new Map([[indexAsset.asset, 1]])),
+        }),
+    ],
+    [
+      'Equal weight',
+      (f, a, b) =>
+        simulateWeights(assets, {
+          from: a,
+          to: b,
+          index,
+          schedule: 'daily',
+          targets: gate(f, equalWeightTargets()),
+        }),
+    ],
+    [
+      '12-month momentum',
+      (f, a, b) =>
+        simulateWeights(assets, {
+          from: a,
+          to: b,
+          index,
+          schedule: 'weekly',
+          targets: gate(f, momentumTargets(5, 250)),
+        }),
+    ],
+    [
+      'Daily breakout',
+      (f, a, b) =>
+        f?.check === 'monthly'
+          ? null
+          : simulate(assets, {
+              from: a,
+              to: b,
+              arm: 'rules',
+              index,
+              policy: f
+                ? {
+                    ...DAILY_BREAKOUT_POLICY,
+                    version: 'daily-breakout-filter-study',
+                    regime: {
+                      indexAverageDays: f.indexAverageDays,
+                      minBreadthPct: f.minBreadthPct,
+                    },
+                  }
+                : DAILY_BREAKOUT_POLICY,
+            }),
+    ],
+  ];
+  const full = periods.at(-1)!;
+  const rows: {
+    base: string;
+    filter: string;
+    periods: Record<string, { cagrPct: number; maxDrawdownPct: number }>;
+    inMarketPct: number;
+    entries: number;
+    yearly: Record<string, number>;
+  }[] = [];
+  console.log(
+    '\nmarket switches · CAGR / worst drop · time in market and moves into the market over ' +
+      full[0],
+  );
+  for (const [base, run] of bases) {
+    console.log(
+      '\n' + base.padEnd(26),
+      ...periods.map(([l]) => l.padStart(18)),
+      'in market'.padStart(10),
+      'entries'.padStart(8),
+    );
+    for (const [name, filter] of TREND_FILTERS) {
+      const byPeriod: Record<
+        string,
+        { cagrPct: number; maxDrawdownPct: number }
+      > = {};
+      let curve: EquityPoint[] = [];
+      for (const [label, a, b] of periods) {
+        const r = run(filter, at(a), at(b) + DAY - 1);
+        if (!r) break;
+        const m = metrics(r.equity);
+        byPeriod[label] = {
+          cagrPct: m.cagrPct,
+          maxDrawdownPct: m.maxDrawdownPct,
+        };
+        if (label === full[0]) curve = r.equity;
+      }
+      if (!curve.length) continue;
+      let entries = 0;
+      for (let i = 1; i < curve.length; i++)
+        if (curve[i].positions > 0 && curve[i - 1].positions === 0) entries++;
+      const row = {
+        base,
+        filter: name,
+        periods: byPeriod,
+        inMarketPct: metrics(curve).exposurePct,
+        entries,
+        yearly: yearlyReturns(curve),
+      };
+      rows.push(row);
+      console.log(
+        '  ' + name.padEnd(24),
+        ...periods.map(([l]) => cell(byPeriod[l])),
+        `${row.inMarketPct.toFixed(0)}%`.padStart(10),
+        String(entries).padStart(8),
+      );
+    }
+  }
+  const years = [
+    '2000',
+    '2001',
+    '2002',
+    '2008',
+    '2011',
+    '2015',
+    '2018',
+    '2020',
+    '2022',
+    '2025',
+  ].filter((y) => rows[0]?.yearly[y] !== undefined);
+  console.log(
+    `\n${bases[0][0]} by year`.padEnd(27) +
+      years.map((y) => y.padStart(8)).join(''),
+  );
+  for (const row of rows.filter((r) => r.base === bases[0][0]))
+    console.log(
+      '  ' +
+        row.filter.padEnd(24) +
+        years
+          .map((y) => `${(row.yearly[y] ?? 0).toFixed(0)}%`.padStart(8))
+          .join(''),
+    );
+  return rows;
+}
+
+interface BenchmarkFile {
+  experiment: string;
+  accounts: {
+    accountId: string;
+    policy?: 'ai' | 'rules';
+    rounds: {
+      at: string;
+      marketSwitch?: 'on' | 'off';
+      switchReading?: {
+        indexClose: number | null;
+        indexAverage: number | null;
+      };
+      candidates?: string[];
+      observations?: {
+        asset: string;
+        shadow?: boolean;
+        research?: {
+          selected?: string | null;
+          model?: string;
+          rationale?: string;
+        };
+      }[];
+    }[];
+  }[];
+}
+
+/**
+ * Scores the setups the live market switch blocked: what a lone 1,000 USDC
+ * entry at the next open would have earned under the same exits, up to
+ * --to, next to QQQ over the same span and each account's shadow decision.
+ * Reads a saved `GET /api/paper/benchmark` report (--blocked-setups <file>).
+ */
+async function blockedSetups(universe: UniverseRow[], file: string) {
+  const report = JSON.parse(readFileSync(file, 'utf8')) as BenchmarkFile;
+  const day = (t: number) => new Date(t).toISOString().slice(0, 10);
+  const blocked = new Map<string, { asset: string; at: number }>();
+  for (const account of report.accounts)
+    for (const round of account.rounds)
+      if (round.marketSwitch === 'off')
+        for (const asset of round.candidates ?? []) {
+          const at = Date.parse(round.at);
+          const key = asset + '|' + day(at);
+          if (!blocked.has(key) || blocked.get(key)!.at > at)
+            blocked.set(key, { asset, at });
+        }
+  // Each account's first shadow decision per setup day.
+  const decisions = new Map<string, Record<string, string>>();
+  for (const account of report.accounts)
+    for (const round of account.rounds)
+      for (const obs of round.observations ?? []) {
+        if (!obs.shadow || !obs.research) continue;
+        const key = obs.asset + '|' + day(Date.parse(round.at));
+        const row = decisions.get(key) ?? {};
+        row[account.accountId] ??=
+          (obs.research.selected ?? 'cash') === 'cash' ? 'skip' : 'buy';
+        decisions.set(key, row);
+      }
+  const index = mapCandles(
+    extractCandles(
+      await tokens(`/assets/${MARKET_INDEX_ASSET}/price-chart`, {
+        interval: '1H',
+        from: Math.floor(
+          (Math.min(...[...blocked.values()].map((b) => b.at)) - DAY) / 1000,
+        ),
+        to: Math.floor(to / 1000),
+      }),
+    ),
+  ).sort((a, b) => +a.timestamp - +b.timestamp);
+  const qqqAt = (t: number) =>
+    index.filter((c) => +c.timestamp <= t).at(-1)?.close ?? null;
+  const rows: Record<string, unknown>[] = [];
+  for (const [key, { asset, at }] of [...blocked].sort(
+    (a, b) => a[1].at - b[1].at,
+  )) {
+    const row = universe.find((r) => r.asset === asset);
+    const candles = row ? await loadCandles(row) : null;
+    const spread = row ? await measureSpread(row) : null;
+    const outcome =
+      row && candles
+        ? setupOutcome(
+            {
+              asset,
+              ticker: row.ticker,
+              roundTripBps: spread ?? 100,
+              ...candles,
+            },
+            at,
+            SWING_POLICY,
+            to,
+          )
+        : null;
+    const qqqFrom = outcome ? qqqAt(outcome.entryAt) : null;
+    const qqqTo = outcome ? qqqAt(outcome.exitAt) : null;
+    rows.push({
+      asset,
+      ticker: row?.ticker ?? asset,
+      decidedAt: new Date(at).toISOString(),
+      reproduced: !!outcome,
+      inCatalog: !!row,
+      ...(outcome
+        ? {
+            entryAt: new Date(outcome.entryAt).toISOString(),
+            exitAt: new Date(outcome.exitAt).toISOString(),
+            exit: outcome.reason === 'end' ? 'still open' : outcome.reason,
+            returnPct: Math.round(outcome.returnPct * 100) / 100,
+            qqqPct:
+              qqqFrom && qqqTo
+                ? Math.round(10000 * (qqqTo / qqqFrom - 1)) / 100
+                : null,
+            roundTripBps: spread,
+          }
+        : {}),
+      decisions: decisions.get(key) ?? {},
+    });
+  }
+  console.log(
+    `blocked setups in ${report.experiment}, scored to ${new Date(to).toISOString()}:`,
+  );
+  for (const r of rows)
+    console.log(
+      [
+        String(r.ticker).padEnd(6),
+        String(r.decidedAt).slice(0, 16),
+        r.reproduced
+          ? `${(r.returnPct as number) >= 0 ? '+' : ''}${r.returnPct as number}% (${r.exit as string}), QQQ ${typeof r.qqqPct === 'number' ? r.qqqPct : '?'}%`
+          : r.inCatalog
+            ? 'no entry signal in the replayed candles'
+            : 'not in the catalog',
+        Object.entries(r.decisions as Record<string, string>)
+          .map(([id, d]) => `${id.replace(/^v\d-/, '')} ${d}`)
+          .join(', ') || 'no shadow decisions',
+      ].join('  '),
+    );
+  const out = option('out', join(CACHE, `blocked-${report.experiment}.json`));
+  writeFileSync(
+    out,
+    JSON.stringify({ scoredTo: new Date(to).toISOString(), rows }, null, 2),
+  );
+  console.log(`\nreport: ${out}`);
+}
+
 async function main() {
+  const blockedFile = option('blocked-setups', '');
+  if (blockedFile) {
+    // The live scan reads liquidity from another source, so look setups up in the whole catalog.
+    await blockedSetups(await loadUniverse(true), blockedFile);
+    return;
+  }
   const universe = await loadUniverse();
   log(
     `universe: ${universe.length} stock-feed assets with ≥ $${SWING_POLICY.minLiquidityUsd.toLocaleString()} liquidity`,
