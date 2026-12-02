@@ -59,3 +59,6 @@ test-ledger/
 
 # Local agent/build board docs (keep untracked)
 /docs/
+
+# Local git worktrees
+.worktrees/

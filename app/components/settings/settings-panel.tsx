@@ -30,7 +30,7 @@ export function SettingsLinks({ connection }: { connection?: string }) {
           href={href + suffix}
           key={href}
         >
-          <Icon aria-hidden="true" size={17} strokeWidth={1.7} />
+          <Icon aria-hidden="true" size={17} strokeWidth={1.5} />
           <span className="truncate">{t(label)}</span>
         </Link>
       ))}

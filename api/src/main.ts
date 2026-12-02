@@ -20,6 +20,7 @@ import {
   mcpApiTradeAuthorizations,
 } from './database/schema';
 import { MarketService } from './market/market.service';
+import { MarketCalendarService } from './market/calendar/market-calendar.service';
 import { ResearchService } from './research/research.service';
 import { PortfolioService } from './portfolio/portfolio.service';
 import { ExecutionService } from './execution/execution.service';
@@ -47,6 +48,7 @@ import {
 } from './mcp-auth/oauth-runtime';
 import { createRegistrationRateLimit } from './mcp-auth/registration-rate-limit';
 import { SlidingWindowLimiter, clientIp } from './common/rate-limit';
+import { registerSolanaForwardBody } from './private-balance/gloam-forward';
 import { approvalMatchesMcpIntent } from './mcp-auth/intent-approval';
 import { ApiTradeAuthorization } from './mcp-auth/api-trade-authorization';
 import { Connection } from '@solana/web3.js';
@@ -56,6 +58,7 @@ import { ownerProofSchema } from './mcp-auth/grant-owner-proof';
 import {
   DAY_MS,
   MAX_GRANT_HOURS,
+  TRADE_CONNECTION_TTL_MS,
   grantExpired,
 } from './mcp-auth/grant-duration';
 import {
@@ -79,6 +82,8 @@ async function bootstrap() {
     }),
   );
   app.useGlobalFilters(new HttpExceptionFilter());
+  // Must come before Nest adds its JSON parser in listen().
+  registerSolanaForwardBody(expressApp);
   const oauth = await createMcpOAuthRuntime(app.get(DatabaseService).db);
   if (oauth) {
     const growth = app.get(GrowthRecorder, { strict: false });
@@ -120,6 +125,7 @@ async function bootstrap() {
       db,
       auth: identity,
       market: app.get(MarketService, { strict: false }),
+      marketCalendar: app.get(MarketCalendarService, { strict: false }),
       portfolio: app.get(PortfolioService, { strict: false }),
       research: app.get(ResearchService, { strict: false }),
       execution: app.get(ExecutionService, { strict: false }),
@@ -305,6 +311,14 @@ async function bootstrap() {
           sellAvailable: env.MCP_DELEGATED_SELLS_ENABLED,
           delegationId: delegation.id,
           wallet: delegation.wallet,
+          activatedAt: delegation.activatedAt?.toISOString() ?? null,
+          executionAvailable: Boolean(
+            mcpDeps.gate &&
+            (mcpDeps.delegatedSides.buy || mcpDeps.delegatedSides.sell) &&
+            delegation.activatedAt &&
+            delegatedUserAllowed(delegatedAccess, owner.userId) &&
+            !grantExpired(delegation.expiresAt),
+          ),
           perTradeUsd: independent.perTradeLimitUsd,
           dailyUsd: independent.dailyLimitUsd,
           usedTodayUsd:
@@ -918,6 +932,9 @@ async function bootstrap() {
               ).catch(() => undefined);
               return {
                 ...row,
+                tradeConsentExpiresAt: new Date(
+                  row.createdAt.getTime() + TRADE_CONNECTION_TTL_MS,
+                ).toISOString(),
                 clientKind: mcpClientKind(client?.redirectUris) ?? null,
                 nativeClient:
                   client?.redirectUris?.some(

@@ -13,7 +13,7 @@ Produce a product film with the clarity, restraint, momentum, and finish of the 
 - For an existing film, preserve approved work and follow the latest feedback. Identify whether the problem is copy, layout, choreography, pacing, sound, or rendering before changing it.
 - Use the available HyperFrames entry skill for video production. This skill supplies creative direction and quality criteria; the installed framework skills own the current render contract and commands. Honor an explicitly chosen alternative framework.
 - Use stageshow when available for constructed product UI, and media-use for music, effects, icons, and brand assets. Search the available registry before building a named effect. Do not block ordinary work if an optional layout kit is absent.
-- For the first use of this style, read [the benchmark](references/benchmark.md) and view its bundled contact sheet. For animation implementation read [motion recipes](references/motion-recipes.md). Before delivery read [review and delivery](references/review-and-delivery.md).
+- For the first use of this style, read [the benchmark](references/benchmark.md) and view its bundled contact sheet. For animation implementation read [motion recipes](references/motion-recipes.md). For headline typography, word swaps, artifact reveals, and closing lockups, read [kinetic type and reveals](references/kinetic-type-and-reveals.md). Before delivery read [review and delivery](references/review-and-delivery.md).
 
 ## Build a short, visual argument
 
@@ -30,9 +30,9 @@ Write the beat plan before polishing frames: **hook → action → result → me
 Use these as starting values, then adapt to the product's established identity:
 
 - White or quiet off-white canvas; near-black text; fine light-gray borders; soft, diffuse shadows. Large negative space around a substantial focal object.
-- One consistent geometric sans. The benchmark uses local Instrument Sans, restrained medium weights, and tight headline tracking. Preserve legibility before matching its tracking.
+- One consistent geometric sans. Oren now uses Onest for words and Geist for numbers (see the brand guide at `.agents/skills/brand-graphics/brand.md`); the benchmark predates that and used Instrument Sans. Keep restrained medium weights and tight headline tracking. Preserve legibility before matching its tracking.
 - Color comes from content and a restrained accent. Preserve original brand marks and mascot colors. Avoid adding grain, heavy gradients, neon, or decorative texture to this style.
-- Use the product's icon system with consistent stroke weight, optical size, and containers. Oren uses named Hugeicons rendered with HugeiconsIcon. Do not substitute emoji or invented interface glyphs. Brand logos remain original assets.
+- Use the product's icon system with consistent stroke weight, optical size, and containers. Oren uses named `lucide-react` icons. Do not substitute emoji or invented interface glyphs. Brand logos remain original assets.
 - Compose at delivery resolution and inspect at the size people will actually watch. A beautiful full-screen frame can become unreadable inside a social feed or changelog player.
 
 ## Camera and choreography

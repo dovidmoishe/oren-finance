@@ -151,6 +151,8 @@ function mountPrivy({ fail }) {
       }];
     },
     useEffect(effect, deps) { pending.push({ effect, deps }); },
+    // Client snapshot: this window has no storage, so it counts as a saved session.
+    useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot(),
     useContext: (context) => context.value,
     createElement,
   };
@@ -163,12 +165,14 @@ function mountPrivy({ fail }) {
   vm.runInNewContext(transpile("../app/providers.tsx"), {
     exports,
     window,
+    URLSearchParams,
     Date: clock,
     process: { env: { NEXT_PUBLIC_PRIVY_APP_ID: "offline-app" } },
     require(id) {
       if (id === "react") return hooks;
       if (id === "react/jsx-runtime") return require("react/jsx-runtime");
       if (id === "next/dynamic") return { default: (load) => { bridge.load = load; return (props) => { bridge.publish = props.onSession; return null; }; } };
+      if (id === "next/navigation") return { usePathname: () => "/app" };
       if (id === "@/components/auth/wallet-context") return { WalletContext: createContext({}) };
       if (id === "@/components/auth/auth-context") return { AuthContext };
       if (id === "@/components/auth/wallet-modal-context") return { WalletModalContext: createContext({}) };
@@ -177,6 +181,12 @@ function mountPrivy({ fail }) {
         return { PrivyAuth() { return null; } };
       }
       if (id === "@/lib/performance-client") return { recordPerformanceMetric() {} };
+      // No document or storage here, so the hint counts as a saved session: restore on load.
+      if (id === "@/components/auth/privy-session-hint") {
+        const loaded = {};
+        vm.runInNewContext(transpile("../components/auth/privy-session-hint.ts"), { exports: loaded, window });
+        return loaded;
+      }
       if (id === "@/lib/chunk-reload") {
         const loaded = {};
         vm.runInNewContext(transpile("../lib/chunk-reload.ts"), {
@@ -396,6 +406,7 @@ function dashboardRequire(auth) {
     if (id === "@/i18n/i18n") return require(id);
     if (id === "@/components/ui") return ui;
     if (id === "@/components/brand/oren-logo") return { OrenLogo: () => null };
+    if (id === "@/components/brand/valley-panel") return { ValleyPanel: ({ title, description, action }) => createElement("section", null, createElement("h2", null, title), description, action) };
     if (id === "@/hooks/use-anchored-popover") return loadModule("../hooks/use-anchored-popover.ts", sandboxRequire);
     if (id === "@/components/auth/auth-context" || id === "./auth-context") return { useOrenAuth: () => auth };
     if (id === "@/components/auth/restore-actions") {
@@ -406,11 +417,13 @@ function dashboardRequire(auth) {
       useWalletStore: (select) => select(storeState),
       usePortfolioStore: (select) => select(storeState),
       useVaultStore: (select) => select(storeState),
+      useAgentStore: (select) => select({ isSending: false, setPanelOpen() {}, newChat() {}, sendMessage() {} }),
     };
     if (id === "@/hooks/use-portfolio-refresh") return { usePortfolioRefresh: () => async () => {} };
     if (id === "./portfolio-skeleton") return { PortfolioSkeleton: () => null };
-    if (id === "./portfolio-summary-card") return { PortfolioSummaryCard: () => null };
+    if (id === "./portfolio-summary-card") return { PortfolioStatTiles: () => null, PortfolioAllocation: () => null, dashboardCard: "" };
     if (id === "./portfolio-tables") return { PortfolioTables: () => null };
+    if (id === "./portfolio-value-chart") return { PortfolioValueChart: () => null };
     if (id === "@/components/portfolio/activity-list") return { ActivityList: () => null };
     if (id === "@/services/environment") return { financialExecutionEnabled: false };
     if (id === "./vault-review-modal") return { VaultReviewModal: () => null };
@@ -418,6 +431,18 @@ function dashboardRequire(auth) {
     if (id === "next/dynamic") return { default: () => () => null };
     if (id === "lucide-react") return new Proxy({}, { get: () => () => null });
     if (id === "@/components/ui/interface-icon") return { InterfaceIcon: () => null };
+    if (id === "./market-layer") return loadModule("../components/calendar/market-layer.ts", sandboxRequire);
+    // Server render: the calendar body waits for hydration, the sign-in gate does not.
+    if (id === "./use-market-calendar") return {
+      useHydrated: () => false,
+      useMarketCalendar: () => ({ isLoading: true, retry() {} }),
+      useMarketHours: () => ({ isLoading: false, failed: false }),
+      useMarketDayRecap: () => ({ isLoading: false, failed: false }),
+    };
+    if (id === "./day-panel") return { DayPanel: () => null, MarketSources: () => null };
+    if (id === "./month-grid") return { MonthGrid: () => null };
+    if (id === "./day-recap") return { DayRecap: () => null };
+    if (id === "./release-reminder") return { ReleaseReminderButton: () => null };
     throw new Error(`unexpected import ${id}`);
   }
   return sandboxRequire;

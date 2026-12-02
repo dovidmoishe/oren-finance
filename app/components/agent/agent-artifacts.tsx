@@ -160,7 +160,7 @@ function AgentArtifactCard({
             href={`/app/stocks/${stock.assetId}`}
             onClick={onNavigate}
           >
-            Open stock <ArrowUpRightIcon size={13} strokeWidth={1.8} />
+            Open stock <ArrowUpRightIcon size={13} strokeWidth={1.5} />
           </Link>
         </ArtifactShell>
       );
@@ -337,7 +337,7 @@ function AgentArtifactCard({
             </p>
           ) : null}
           <Button
-            className="mt-4 h-10 w-full rounded-[14px]"
+            className="mt-4 w-full"
             onClick={() => onReviewLimitOrder(artifact.data)}
             variant="primary"
           >
@@ -393,7 +393,7 @@ function AgentArtifactCard({
           </div>
           <p className="mt-3 text-xs leading-5 text-muted">{artifact.data.riskCopy}</p>
           <MarketSessionNotice session={artifact.data.basket.marketSession} variant="note" />
-          <Button className="mt-4 h-10 w-full rounded-[14px]" onClick={() => onReviewBasket(artifact.data.basket)} variant="primary">
+          <Button className="mt-4 w-full" onClick={() => onReviewBasket(artifact.data.basket)} variant="primary">
             Review copy basket
           </Button>
         </ArtifactShell>
@@ -413,7 +413,7 @@ function AgentArtifactCard({
             </span>
           </div>
           <Link className="mt-4 inline-flex items-center gap-1 text-xs font-semibold" href="/app/calendar">
-            Open calendar <ArrowUpRightIcon size={13} strokeWidth={1.8} />
+            Open calendar <ArrowUpRightIcon size={13} strokeWidth={1.5} />
           </Link>
         </ArtifactShell>
       );
@@ -543,16 +543,16 @@ function QuoteArtifact({
       </p>
       {refreshFailed ? (
         <Button
-          className="mt-4 h-10 w-full rounded-[14px]"
+          className="mt-4 w-full"
           onClick={() => void refreshQuote()}
           variant="secondary"
         >
-          <ClockIcon size={15} strokeWidth={1.8} />
+          <ClockIcon size={15} strokeWidth={1.5} />
           Retry quote refresh
         </Button>
       ) : (
         <Button
-          className="mt-4 h-10 w-full rounded-[14px]"
+          className="mt-4 w-full"
           disabled={isRefreshingQuote || expired}
           onClick={() => onReview(liveQuote)}
           variant="primary"
@@ -560,7 +560,7 @@ function QuoteArtifact({
           <InterfaceIcon
             icon={isRefreshingQuote || expired ? ClockIcon : ArrowLeftRightIcon}
             size={15}
-            strokeWidth={1.8}
+            strokeWidth={1.5}
           />
           {isRefreshingQuote || expired ? 'Updating quote…' : 'Review quote'}
         </Button>
@@ -583,7 +583,7 @@ function ArtifactShell({
   return (
     <section
       className={cn(
-        'rounded-[20px] border border-foreground/8 p-4 shadow-[0_12px_34px_rgba(23,23,23,0.05)]',
+        'rounded-[20px] border border-foreground/8 p-4 shadow-[0_12px_34px_rgb(18_15_11/0.05)]',
         tone === 'plain' && 'bg-panel',
         tone === 'pink' && 'bg-accent-pink-soft',
         tone === 'yellow' && 'bg-tone-yellow',
@@ -591,7 +591,7 @@ function ArtifactShell({
       )}
     >
       <div className="mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
-        <InterfaceIcon icon={icon} size={13} strokeWidth={1.8} />
+        <InterfaceIcon icon={icon} size={13} strokeWidth={1.5} />
         {label}
       </div>
       {children}

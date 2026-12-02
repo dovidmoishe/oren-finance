@@ -13,13 +13,12 @@
 @import "./styles/product.css";
 @import "./styles/motion.css";
 @import "./styles/oren-logo.css";
-@import "./styles/token.css";
-@import "./styles/changelog.css";
 @import "./styles/stock-mix.css";
-@import "./styles/walkthrough.css";
 @import "./styles/foundations.css";
 @import "./styles/reveal.css";
 @import "./styles/landing.css";
+@import "./styles/ridgeline.css";
+@import "./styles/agent-chat.css";
 @import "./styles/landing-faq-cta.css";
 @import "./styles/roadmap.css";
 

@@ -190,7 +190,7 @@ export function MarketChart({
     {(drawing || indicators.some(name => { const item = INDICATORS.find(i => i.name === name); return item && name !== "VOL" && bars.length < Math.max(item.minimum, name === "MA" ? 50 : 0); })) && <p className="border-t border-border px-3 py-1 text-[10px] leading-4" role="status">{drawing ? t("chart.drawHint") : t("chart.historyHint")}</p>}
   </section>;
 
-  return <section className={cn("flex flex-col rounded-[24px] border border-border bg-panel shadow-[0_18px_60px_rgba(23,23,23,0.025)]", compact ? "p-3" : "p-[var(--app-card-padding,1.5rem)]", className)}>
+  return <section className={cn("flex flex-col rounded-[24px] border border-border bg-panel shadow-[0_18px_60px_rgb(18_15_11/0.025)]", compact ? "p-3" : "p-[var(--app-card-padding,1.5rem)]", className)}>
     {showSummary && <div><p className={cn("font-money font-semibold tabular-nums", compact ? "text-3xl" : "text-6xl")}>{formatCurrency(value, locale)}</p><div className="mt-1 flex items-center gap-3 text-xs"><span className={cn((changePct ?? 0) < 0 ? "text-negative" : "text-positive")}>{formatPercent(changePct, locale)}</span><span className="text-muted">{formattedDate}</span></div></div>}
     <div className={cn("relative min-w-0", compact ? "mt-4 h-[220px] min-h-[200px] flex-1 sm:h-[260px] sm:min-h-[240px]" : "mt-[var(--app-chart-gap,2rem)] h-[var(--app-chart-height,430px)] min-h-[var(--app-chart-min-height,340px)]")}>
       {chartCanvas}

@@ -31,7 +31,7 @@ import { AgentWorkspace } from './agent-workspace';
 import { useT } from "@/i18n/i18n";
 
 function Icon({ icon, size = 18, className }: { icon: LucideIcon; size?: number; className?: string }) {
-  return <InterfaceIcon className={className} color="currentColor" icon={icon} size={size} strokeWidth={1.8} />;
+  return <InterfaceIcon className={className} color="currentColor" icon={icon} size={size} strokeWidth={1.5} />;
 }
 
 function ExpandIcon({ size = 17 }: { size?: number }) {
@@ -238,7 +238,7 @@ export function AgentPanel({ controlsContainer }: { controlsContainer?: HTMLElem
         aria-busy={isSending}
         aria-hidden={!visible}
         className={cn(
-          't-panel-slide fixed inset-x-0 bottom-0 top-[var(--app-header-bottom,var(--app-nav-height))] z-20 flex min-h-0 min-w-0 flex-col overflow-hidden border-t border-border bg-panel lg:relative lg:inset-auto lg:h-[calc(100dvh-var(--app-nav-height))] lg:border-t-0',
+          't-panel-slide fixed inset-x-0 bottom-0 top-[var(--app-header-bottom,var(--app-nav-height))] z-20 flex min-h-0 min-w-0 flex-col overflow-hidden border-t border-border bg-panel lg:relative lg:inset-auto lg:h-full lg:border-t-0',
           !expanded && hasReviewOpen ? 'opacity-40' : '',
         )}
         data-open={visible}

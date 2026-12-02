@@ -15,6 +15,7 @@ import type {
   StockResearch,
 } from "@/types";
 import { MessageKeyError, useI18n, useShownMessage, shownFromUnknown, type MessageKey, type ShownMessage, type Translate } from "@/i18n/i18n";
+import { OrenLogo } from "@/components/brand/oren-logo";
 
 const researchFeatures = [
   { icon: FileText, label: "research.filings" },
@@ -93,7 +94,7 @@ export function StockResearchPanel({ assetId }: { assetId: string }) {
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-lavender/35 text-foreground"><BookOpen aria-hidden="true" size={18} strokeWidth={1.7} /></span>
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-lavender/35 text-foreground"><BookOpen aria-hidden="true" size={18} strokeWidth={1.5} /></span>
           <div>
             <h2 id="stock-research-title" className="font-display text-base font-semibold">
               {t("research.title")}
@@ -109,7 +110,7 @@ export function StockResearchPanel({ assetId }: { assetId: string }) {
           onClick={() => void refresh()}
           type="button"
         >
-          <RefreshCw aria-hidden="true" className={loading ? "animate-spin motion-reduce:animate-none" : undefined} size={13} strokeWidth={1.7} />{loading ? t("research.refreshing") : t("research.refresh")}
+          <RefreshCw aria-hidden="true" className={loading ? "animate-spin motion-reduce:animate-none" : undefined} size={13} strokeWidth={1.5} />{loading ? t("research.refreshing") : t("research.refresh")}
         </button>}
       </div>
       {!wallet && (auth.ready === false || auth.authenticated) ? <p className="mt-5 text-sm text-muted" role="status">{t(auth.ready === false ? "account.loading" : "portfolio.preparingDescription")}</p> : !wallet ? (
@@ -117,13 +118,13 @@ export function StockResearchPanel({ assetId }: { assetId: string }) {
           <div className="min-w-0">
             <p className="text-sm leading-6">{t("research.signedOut")}</p>
             <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-muted">
-              {researchFeatures.map(({ icon: Icon, label }) => <li className="flex items-center gap-1.5" key={label}><Icon aria-hidden="true" size={13} strokeWidth={1.6} />{t(label)}</li>)}
+              {researchFeatures.map(({ icon: Icon, label }) => <li className="flex items-center gap-1.5" key={label}><Icon aria-hidden="true" size={13} strokeWidth={1.5} />{t(label)}</li>)}
             </ul>
           </div>
-          <button className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-foreground px-4 text-xs font-semibold text-panel hover:bg-foreground/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50" disabled={auth.configured === false} onClick={auth.open} type="button">{t("account.signIn")}<ArrowRight aria-hidden="true" size={14} strokeWidth={1.7} /></button>
+          <button className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-foreground px-4 text-xs font-semibold text-panel hover:bg-foreground/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50" disabled={auth.configured === false} onClick={auth.open} type="button">{t("account.signIn")}<ArrowRight aria-hidden="true" size={14} strokeWidth={1.5} /></button>
         </div>
       ) : null}
-      {loading && !report && <div className="mt-5 rounded-xl bg-panel-subtle p-4 text-sm text-muted" role="status">{t("research.loading")}</div>}
+      {loading && !report && <div className="mt-5 flex items-center gap-2.5 rounded-xl bg-panel-subtle p-4 text-sm text-muted" role="status"><OrenLogo className="shrink-0" size={22} state="processing" />{t("research.loading")}</div>}
       {errorText ? (
         <p role="alert" className="mt-4 text-sm text-negative">
           {errorText}

@@ -14,6 +14,7 @@ function loadLocal(file) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   }).outputText, { exports, URL, require(id) {
     if (id === './agent-markdown') return loadLocal('../components/agent/agent-markdown.ts');
+    if (id === '@/components/brand/oren-logo') return { OrenLogo: () => null };
     if (id === 'react/jsx-runtime') return require('react/jsx-runtime');
     return require(id);
   } });
@@ -37,6 +38,7 @@ function loadComponent(file) {
     if (id === '@/components/auth/auth-context') return {};
     if (id === 'lucide-react') return new Proxy({}, { get: () => () => null });
     if (id === '@/components/ui/interface-icon') return { InterfaceIcon: () => null };
+    if (id === '@/components/brand/oren-logo') return { OrenLogo: () => null };
     if (id === 'react/jsx-runtime') return require('react/jsx-runtime');
     return require(id);
   } });

@@ -66,6 +66,12 @@ describe('preview capabilities', () => {
       guard.canActivate(context('POST', '/api/agent/message/stream')),
     ).toBe(true);
     expect(guard.canActivate(context('POST', '/api/feedback'))).toBe(true);
+    for (const path of [
+      '/api/waitlist',
+      '/api/waitlist/confirm',
+      '/api/waitlist/unsubscribe/abc.def',
+    ])
+      expect(guard.canActivate(context('POST', path))).toBe(true);
     expect(guard.canActivate(context('POST', '/api/growth/collect'))).toBe(
       true,
     );

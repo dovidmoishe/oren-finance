@@ -72,7 +72,7 @@ function PositionLogo({ position }: { position: PortfolioPosition }) {
 
 function DetailMetric({ label, value, detail, className }: { label: string; value: string; detail: string; className: string }) {
   return (
-    <section className={cn("rounded-[24px] p-4 text-foreground shadow-[0_18px_60px_rgba(23,23,23,0.05)]", className)}>
+    <section className={cn("rounded-[24px] p-4 text-foreground shadow-[0_18px_60px_rgb(18_15_11/0.05)]", className)}>
       <p className="text-base font-semibold">{label}</p>
       <p className="mt-1 text-xs text-foreground/65">{detail}</p>
       <p className="mt-7 font-display text-3xl font-semibold tracking-normal">{value}</p>
@@ -115,7 +115,7 @@ function CopyPortfolioDrawer({ slug }: { slug: string }) {
   return (
     <>
       <Button onClick={() => setOpen(true)} variant="primary">
-        <ArrowLeftRightIcon color="currentColor" size={16} strokeWidth={1.8} />
+        <ArrowLeftRightIcon color="currentColor" size={16} strokeWidth={1.5} />
         {t("trader.copyPortfolio")}
       </Button>
       <Modal onClose={close} open={open} side="right" title={t("trader.copyPortfolio")}>
@@ -164,7 +164,7 @@ function CopyPortfolioDrawer({ slug }: { slug: string }) {
                 variant="secondary"
               >
                 {executionLoading ? (
-                  <LoaderCircleIcon className="animate-spin" color="currentColor" size={15} strokeWidth={1.8} />
+                  <LoaderCircleIcon className="animate-spin" color="currentColor" size={15} strokeWidth={1.5} />
                 ) : null}
                 {t("trader.prepareQuotes")}
               </Button>
@@ -225,11 +225,11 @@ export function TraderProfile({ slug }: { slug: string }) {
   return (
     <div className="mx-auto max-w-[1540px] space-y-6 pb-20">
       <Link className="inline-flex items-center gap-2 text-sm text-muted hover:text-foreground" href="/app/leaderboard">
-        <ChevronLeftIcon color="currentColor" size={16} strokeWidth={1.8} />
+        <ChevronLeftIcon color="currentColor" size={16} strokeWidth={1.5} />
         {t("trader.back")}
       </Link>
 
-      <section className="flex flex-wrap items-end justify-between gap-4 rounded-[24px] border border-border bg-panel p-4 shadow-[0_18px_60px_rgba(23,23,23,0.04)]">
+      <section className="flex flex-wrap items-end justify-between gap-4 rounded-[24px] border border-border bg-panel p-4 shadow-[0_18px_60px_rgb(18_15_11/0.04)]">
         <div className="flex min-w-0 items-center gap-4">
           <TraderAvatar avatarUrl={trader.profile.avatarUrl} name={trader.profile.displayName} />
           <div className="min-w-0">

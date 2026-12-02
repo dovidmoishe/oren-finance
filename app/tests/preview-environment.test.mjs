@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
 import vm from 'node:vm';
 import ts from 'typescript';
 
@@ -19,11 +20,14 @@ test('production absolute API origins remain unchanged',()=>{
   assert.equal(loadApi('https://api.oren.finance/api').buildApiUrl('/stocks').href,'https://api.oren.finance/api/stocks');
 });
 
+const nodeRequire = createRequire(import.meta.url);
 function loadConfig(env) {
   const exports = {};
   vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../next.config.ts', import.meta.url), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText, { exports, URL, process: { env }, require(id) {
+  }).outputText, { exports, URL, process: { env, cwd: () => process.cwd() }, require(id) {
+    // The config also reads the private balance WebAssembly files from disk.
+    if (id === 'node:fs' || id === 'node:path') return nodeRequire(id);
     assert.equal(id, 'next-intl/plugin');
     return { default: () => config => config };
   } });

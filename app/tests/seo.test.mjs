@@ -92,7 +92,7 @@ test("the sitemap lists public pages, published releases and each catalog stock 
     stockIds: ["tesla", "nvidia", "tesla"],
   }));
   const urls = entries.map((entry) => entry.url);
-  for (const path of ["/", "/agents", "/token", "/roadmap", "/changelog", "/app/markets"]) {
+  for (const path of ["/", "/agents", "/autonomous", "/token", "/roadmap", "/changelog", "/blog", "/blog/trade-tokenized-stocks-on-solana", "/blog/buy-sp500-on-weekend", "/blog/tokenized-stock-split", "/blog/sell-if-nvidia-crashes", "/blog/nvidia-390-billion-supply-commitments", "/blog/send-tokenized-stock-solana", "/blog/jupiter-vs-titan-stock-swap", "/app/markets"]) {
     assert.ok(urls.includes(`https://oren.finance${path}`), path);
   }
   assert.equal(entries.find((entry) => entry.url === "https://oren.finance/changelog").lastModified, "2026-11-20");

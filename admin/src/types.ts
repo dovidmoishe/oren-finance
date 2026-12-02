@@ -157,6 +157,22 @@ export interface TradeRow {
   createdAt: string;
   expiresAt: string;
 }
+export interface WaitlistRow {
+  id: string;
+  email: string;
+  status: "pending" | "confirmed" | "unsubscribed";
+  source: string;
+  createdAt: string;
+  confirmedAt: string | null;
+  unsubscribedAt: string | null;
+}
+export interface WaitlistSummary {
+  total: number;
+  pending: number;
+  confirmed: number;
+  unsubscribed: number;
+  sources: { source: string; count: number }[];
+}
 export interface AuditRow {
   id: string;
   actorId: string | null;

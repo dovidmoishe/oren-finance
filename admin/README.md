@@ -1,6 +1,10 @@
 # Oren Admin
 
-Independent React + TypeScript + Vite admin app, built on PR #87 (`afc015b`). TanStack Router handles routes and TanStack Query handles server state. The admin and consumer app share animated sidebar icons. The admin uses Oren?s light and dark palettes and Onest type. The appearance menu follows your system by default and saves your choice on this browser. The overview shows verified stock trading volume, on-chain transactions, chats with a user message in the selected period, and recorded pageviews. Detailed analytics are under **Reports**. **Operations** and **Settings** expand when you need them.
+Independent React + TypeScript + Vite admin app, built on PR #87 (`afc015b`). TanStack Router handles routes and TanStack Query handles server state. The admin and consumer app share animated sidebar icons. The admin uses Oren’s light and dark palettes and Inter (with optical sizes), with white cards on a soft canvas. The appearance switch at the bottom of the sidebar follows your system by default and saves your choice on this browser. The overview shows verified stock trading volume, on-chain transactions, chats with a user message in the selected period, and recorded pageviews, then daily pageviews, top countries, referrers and, with `dashboard.access`, recent agent trades. Reports share one filter row: a date range button, whose panel lists the 7, 14, 30 and 90 day presets above a custom range, then a WAT or UTC switch. A new range keeps the last report on screen, dimmed, until it loads. Detailed analytics are under **Reports** and **Operations**, which expand when you need them; **Settings** has its own section.
+
+Country flags are emoji drawn with the Twemoji Country Flags font from `country-flag-emoji-polyfill`, bundled with the app (Windows has no flag emoji). The flags are Twemoji graphics under CC BY 4.0, credited in the Countries panel.
+
+Referrers show a brand logo for common sites (X, Google, Gmail, YouTube, Telegram, GitHub, Reddit, Hacker News and others), Oren’s mark for its own sites, and a tinted initial for the rest. The logos are bundled in `src/brand-icons.ts`, generated from simple-icons 16.37.0. Nothing is fetched, so no favicon service learns which sites send visits and the CSP stays closed to third parties.
 
 ## Local development
 
@@ -74,4 +78,14 @@ docker build -f admin/Dockerfile -t oren-admin:local .
 
 The runtime is static Caddy on port 8080, with `ADMIN_API_UPSTREAM` defaulting to the pinned production API container name `oren-api-1:3000`. Put it on the appropriate API network and publish it through the existing TLS edge on the chosen admin host. The runtime proxies only `/api/admin/*`; other `/api/*` paths return 404. SPA routes fall back to `index.html`; hashed assets are immutable and HTML revalidates. CSP blocks third-party scripts and framing.
 
-There are no automatic deployment changes, DNS changes, production accounts, permission grants, historical imports, or financial actions in this implementation. Production deployment must use the API containing these additions and the two existing #87 migrations (`0025_growth_reporting`, `0026_admin_auth`).
+## Deployment
+
+Production deploys itself. `.github/workflows/deploy-admin.yml` runs on every master change to `admin/`, the shared icons or `infra/admin/`:
+
+1. **Build.** Runs the dashboard tests and `infra/admin` tests, builds `ghcr.io/<owner>/oren-admin:<sha>`, checks the real container (page, headers, cached assets, SPA routes, `/api/*` 404), validates `compose.yml` and the edge route against the production Caddyfile, then publishes the image.
+2. **Gate.** Waits for the production release of the same commit (`deploy-production.yml`) to succeed, so the dashboard never ships ahead of the API it calls.
+3. **Deploy.** Shares the `production-deploy` queue with the other releases. `infra/admin/deploy.sh` activates the digest-pinned image as `oren-admin-web` (Compose project `oren-admin-release`) on `oren_oren` (files in `/opt/oren/admin-release`) and checks that the dashboard serves its page and reaches the API. It then points `/opt/oren/preview/sites/production-admin.caddy` at the new container and confirms that `https://admin.oren.finance` serves this release through Caddy. Any failure restores the previous route and release. The workflow then verifies the public page and API proxy again.
+
+The first automated release replaces the hand-run dashboard, `oren-admin-dashboard` in Compose project `oren-admin`. It never reuses that name, and it refuses to touch any container under its own name that it did not create. The hand-run container keeps serving until the new release passes the edge check. It is then stopped, with its restart policy set to `no`, and never removed. `docker start <name>` brings it back if needed.
+
+Roll back by running the workflow on master with a previously published full SHA.

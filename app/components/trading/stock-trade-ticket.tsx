@@ -607,7 +607,7 @@ export function StockTradeTicket({ stock, limitZones, onConfirmed }: StockTradeT
 
           {blockingError || displayedError || limitError ? (
             <div className="mt-3 flex gap-2 rounded-[16px] border border-error-border bg-error-surface p-3 text-xs leading-5 text-error">
-              <CircleAlertIcon className="mt-0.5 shrink-0" color="currentColor" size={14} strokeWidth={1.8} />
+              <CircleAlertIcon className="mt-0.5 shrink-0" color="currentColor" size={14} strokeWidth={1.5} />
               <span>
                 {liveRouteUnavailable && orderMode === "market"
                   ? t("ticket.noLiveRouteDetail", { ticker: stock.ticker })
@@ -673,17 +673,17 @@ export function StockTradeTicket({ stock, limitZones, onConfirmed }: StockTradeT
           >
             {isLoading || isRefreshingQuote || limitBusy ? (
               <>
-                <LoaderCircleIcon className="animate-spin" color="currentColor" size={16} strokeWidth={1.8} />
+                <LoaderCircleIcon className="animate-spin" color="currentColor" size={16} strokeWidth={1.5} />
                 {limitBusy ? t("ticket.buildingLimit") : isRefreshingQuote ? t("ticket.updatingQuote") : t("ticket.loadingQuote")}
               </>
             ) : !connected ? (
               <>
-                <WalletCardsIcon color="currentColor" size={16} strokeWidth={1.8} />
+                <WalletCardsIcon color="currentColor" size={16} strokeWidth={1.5} />
                 {ctaLabel}
               </>
             ) : (
               <>
-                <ArrowLeftRightIcon color="currentColor" size={16} strokeWidth={1.8} />
+                <ArrowLeftRightIcon color="currentColor" size={16} strokeWidth={1.5} />
                 {ctaLabel}
               </>
             )}

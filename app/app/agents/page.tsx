@@ -1,25 +1,29 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import {
-  ArrowRight as ArrowRightIcon,
-  ChevronDown as ChevronDownIcon,
-  Search as SearchIcon,
-  BriefcaseBusiness as BriefcaseBusinessIcon,
-  Check as CheckIcon,
-  RefreshCcw as RefreshCcwIcon,
-} from "lucide-react";
-import { InterfaceIcon } from "@/components/ui/interface-icon";
+  ArrowRight,
+  ArrowUpRight,
+  BriefcaseBusiness,
+  ChevronDown,
+  Gauge,
+  KeyRound,
+  Power,
+  Search,
+  ShieldCheck,
+} from 'lucide-react';
 
 import { OrenLogo } from '@/components/brand/oren-logo';
-import { LandingHeader } from '@/components/landing/landing-header';
 import { LandingFooter } from '@/components/landing/landing-footer';
+import { PageFaq } from '@/components/landing/page-faq';
+import { PageSection, panelClass, textLinkClass } from '@/components/landing/page-section';
+import { SiteNav } from '@/components/landing/site-nav';
 import { ButtonLink } from '@/components/ui';
-import { AgentClientLinks, AgentLogo } from './agent-clients';
+import { NVIDIA_GUIDE_PATH, pageMetadata } from '@/lib/seo';
+import { AgentLogo } from './agent-clients';
 import { AGENT_CLIENTS } from './agent-client-data';
-import { AgentSetup } from './agent-setup';
 import { AgentConversationDemo } from './agent-conversation-demo';
-import { JsonLd } from '@/components/seo/json-ld';
-import { faqJsonLd, pageMetadata } from '@/lib/seo';
+import { AgentSetup } from './agent-setup';
 
 const description = 'Research stocks, understand your portfolio, and trade from Claude, Cursor, Codex or Grok Bot. Inside limits you set.';
 
@@ -27,65 +31,145 @@ const description = 'Research stocks, understand your portfolio, and trade from 
 export const metadata: Metadata = pageMetadata({ title: 'Connect your agent', description, path: '/agents', image: 'segment' });
 
 const STEPS = [
-  { title: 'Sign in to Oren', body: 'Use your email. Oren creates a Solana wallet for your account.', link: { href: '/app', label: 'Sign in' } },
-  { title: 'Add money', body: 'Deposit USDC from the account menu. Your agent can only use what’s in your wallet.' },
-  { title: 'Set your limits', body: 'In Agent connections, choose a per-trade and daily limit and approve them with your wallet. Skip this and your agent can still prepare trades for you to review.', link: { href: '/settings/mcp', label: 'Agent connections' } },
-  { title: 'Add Oren to your agent', body: 'Pick your app below and follow the steps. It takes about a minute.', link: { href: '#setup', label: 'Setup steps' } },
-  { title: 'Ask it to trade', body: 'Under your limit, it trades. Above it, the trade waits for you to review in Oren.' },
+  { title: 'Sign in', body: 'Email sign-in. Your wallet is ready.', href: '/app' },
+  { title: 'Add USDC', body: 'Your agent only uses what’s in it.' },
+  { title: 'Set limits', body: 'Per trade and per day, signed by you.', href: '/settings/mcp' },
+  { title: 'Add Oren', body: 'Pick your app. About a minute.', href: '#setup' },
+  { title: 'Ask it to trade', body: 'Over your limit, you review it.' },
 ];
 
 const SAFEGUARDS = [
-  { title: 'Your limits are signed', body: 'Per-trade and daily limits are approved with your wallet, and Oren checks them again before every trade.' },
-  { title: 'Your spending limits', body: 'Choose how much your agent can trade at once and in any rolling 24-hour period. Revoke your trading permission anytime.' },
-  { title: 'Two keys to sign', body: 'Every chat trade needs two independent approvals before it reaches your wallet.' },
-  { title: 'Off in one click', body: 'Revoke an app or your limits anytime in Agent connections. It stops immediately.' },
+  { title: 'Signed limits', body: 'Rechecked before every trade.', icon: ShieldCheck },
+  { title: 'Spending caps', body: 'Per trade and per 24 hours.', icon: Gauge },
+  { title: 'Two approvals', body: 'Every chat trade needs both.', icon: KeyRound },
+  { title: 'Off in one click', body: 'Revoke anytime. It stops.', icon: Power },
 ];
 
 const FAQ = [
-  { q: 'Do I give my agent a key or password?', a: 'No. Your app opens Oren’s sign-in page, you sign in with your email and approve what it can do. Oren never asks for your seed phrase or private key.' },
-  { q: 'What can my agent do without limits set?', a: 'It can read your portfolio, look up stocks and prepare buys or sells. You review and confirm each one in Oren before anything is sent.' },
-  { q: 'Can it trade more than my limit?', a: 'No. Trades above your per-trade or daily limit wait for you to review in Oren instead.' },
-  { q: 'Which stocks can it trade?', a: 'Any tokenized stock you can trade in Oren, buying or selling against USDC.' },
-  { q: 'How do I disconnect?', a: 'Open Agent connections and revoke the app. You can also turn off chat trading there.' },
+  { question: 'Do I give my agent a key or password?', answer: 'No. Your app opens Oren’s sign-in page, you sign in with your email and approve what it can do. Oren never asks for your seed phrase or private key.' },
+  { question: 'What can my agent do without limits set?', answer: 'It can read your portfolio, look up stocks and prepare buys or sells. You review and confirm each one in Oren before anything is sent.' },
+  { question: 'Can it trade more than my limit?', answer: 'No. Trades above your per-trade or daily limit wait for you to review in Oren instead.' },
+  { question: 'Which stocks can it trade?', answer: 'Any tokenized stock you can trade in Oren, buying or selling against USDC.' },
+  { question: 'How do I disconnect?', answer: 'Open Agent connections and revoke the app. You can also turn off chat trading there.' },
 ];
 
 const USE_CASES = [
-  { label: 'Research', icon: SearchIcon, prompt: 'What’s happening with NVIDIA?', body: 'Explore stock signals, market context and the news behind a move.' },
-  { label: 'Portfolio', icon: BriefcaseBusinessIcon, prompt: 'How is my portfolio doing?', body: 'Bring your holdings into the conversation, without switching apps.' },
-  { label: 'Trading', icon: ArrowRightIcon, prompt: 'Buy $5 of NVIDIA.', body: 'Turn a decision into a trade, with limits and approvals in place.' },
+  { label: 'Research', icon: Search, prompt: 'What’s happening with NVIDIA?' },
+  { label: 'Portfolio', icon: BriefcaseBusiness, prompt: 'How is my portfolio doing?' },
+  { label: 'Trade', icon: ArrowRight, prompt: 'Buy $5 of NVIDIA.' },
 ];
 
+const iconChipClass = 'grid size-[36px] place-items-center rounded-full bg-brand-soft text-brand ring-1 ring-brand-line';
+const pillClass = 'flex items-center justify-center gap-[7px] rounded-full bg-white/90 px-[10px] py-[9px] text-[12.5px] text-paper-800 shadow-ring backdrop-blur-sm at-most-767:gap-[5px] at-most-767:px-[6px] at-most-767:text-[11px]';
+
+/** Apps on the left, Oren in the middle, what it can do on the right, on the Garden painting. */
+function ConnectionArt() {
+  return <div aria-label="Claude, Cursor, Codex and Grok Bot connect through Oren to research, portfolio and trades" className="relative isolate grid min-h-[380px] grid-cols-3 items-center gap-[18px] overflow-hidden rounded-[28px] bg-valley-sky px-[28px] py-[44px] at-most-767:min-h-[320px] at-most-767:gap-[8px] at-most-767:rounded-[22px] at-most-767:px-[12px]" role="img">
+    <Image alt="" className="-z-2 object-cover object-[74%_65%]" fill sizes="(max-width: 900px) 100vw, 640px" src="/agents-coastal-garden-hero.webp" />
+    <span aria-hidden className="pointer-events-none absolute inset-0 -z-1 bg-valley-mist/45" />
+    <span aria-hidden className="absolute left-[14%] right-[14%] top-1/2 -z-1 border-t border-dashed border-paper-600/40" />
+    <div className="grid gap-[8px]">
+      {AGENT_CLIENTS.map(client => <span className={pillClass} key={client.id}><AgentLogo src={client.logo} />{client.label}</span>)}
+    </div>
+    <div className="flex flex-col items-center gap-[8px] rounded-[22px] bg-white px-[8px] py-[26px] shadow-lift">
+      <OrenLogo size={44} />
+      <strong className="text-[16px] font-medium">Oren</strong>
+    </div>
+    <div className="grid gap-[8px]">
+      {['Research', 'Portfolio', 'Trades'].map(tool => <span className={pillClass} key={tool}>{tool}</span>)}
+    </div>
+  </div>;
+}
+
 export default function AgentsPage() {
-  return <div className="agents-page" id="top">
-    <LandingHeader><nav className="agents-nav" aria-label="Main navigation">
-      <Link className="agents-brand" href="/" aria-label="Oren home"><OrenLogo size={28} /><span>OREN</span></Link>
-      <div className="agents-nav-links"><Link href="/app/markets">Markets</Link><Link href="/agents" aria-current="page">Agents</Link><Link href="/roadmap">Roadmap</Link><Link href="/changelog">Changelog</Link></div>
-      <div className="agents-nav-right"><AgentClientLinks /><ButtonLink className="h-10 rounded-full px-4 text-sm font-medium" href="/app" variant="primary">Launch App <ArrowRightIcon size={16} /></ButtonLink></div>
-    </nav></LandingHeader>
-    <main className="relative">
-      <section className="agents-hero" aria-labelledby="hero-title">
-        <div className="agents-eyebrow"><OrenLogo size={20} /> Oren for AI agents</div>
-        <h1 id="hero-title">Your next trade.<br /><span>Starts with a conversation.</span></h1>
-        <p className="agents-lede">Research stocks, understand your portfolio and trade from Claude, Cursor, Codex or Grok Bot. Connected through Oren. Controlled by you.</p>
-        <div className="agents-hero-actions"><ButtonLink className="h-11 rounded-full px-5 text-sm font-medium" href="#setup" variant="primary">Connect your agent <ArrowRightIcon size={16} /></ButtonLink><Link className="agents-text-link" href="#how">See how it works <ChevronDownIcon size={15} /></Link></div>
+  return <div className="relative min-h-screen overflow-x-clip bg-paper-50 text-valley-ink" id="top">
+    <SiteNav current="/agents" />
+
+    <main className="mx-auto max-w-[1280px] px-[48px] at-most-1023:px-[32px] at-most-767:px-[16px]">
+      <section aria-labelledby="hero-title" className="pb-[56px] pt-[30px] at-most-767:pb-[40px] at-most-767:pt-[22px]">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-[48px] gap-y-[22px] pb-[34px] at-most-767:grid-cols-1 at-most-767:pb-[26px]">
+          <div>
+            <h1 className="max-w-[820px] text-balance text-[clamp(2.5rem,4.6vw,4.25rem)] font-medium leading-[.98] tracking-[-.06em]" id="hero-title">Your next trade.<span className="block text-paper-600">Starts with a conversation.</span></h1>
+          </div>
+          <div className="w-[340px] pb-[6px] at-most-767:w-auto at-most-767:pb-0">
+            <p className="text-pretty text-[15px] leading-[1.65] tracking-[-.015em] text-paper-600 at-most-767:text-[14px]">Research, check your portfolio and trade from the AI app you already use. Inside limits you set.</p>
+            <div className="mt-[20px] flex flex-wrap items-center gap-[22px]">
+              <ButtonLink href="#setup" size="xl" variant="primary">Connect your agent <ArrowRight aria-hidden size={16} strokeWidth={1.5} /></ButtonLink>
+              <Link className="inline-flex min-h-[44px] items-center gap-[6px] text-[13px] font-medium text-paper-800 underline-offset-4 hover:underline focus-visible:rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus" href="#how">See how it works <ChevronDown aria-hidden size={15} strokeWidth={1.6} /></Link>
+            </div>
+          </div>
+        </div>
+
+        {/* The Garden painting is the Agents page's scene. The chat sits on its quiet lower mist. */}
+        <div className="relative isolate overflow-hidden rounded-[28px] bg-valley-sky px-[32px] pb-[40px] pt-[120px] at-most-767:rounded-[22px] at-most-767:px-[10px] at-most-767:pb-[10px] at-most-767:pt-[72px]">
+          <Image alt="" className="-z-2 object-cover object-[70%_40%]" fill priority sizes="(max-width: 1280px) 100vw, 1184px" src="/agents-coastal-garden-hero.webp" />
+          <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 -z-1 h-3/4 bg-linear-to-t from-valley-mist/90 to-transparent" />
+          <h2 className="sr-only" id="ask-title">See a conversation become a trade</h2>
+          <AgentConversationDemo />
+        </div>
+
+        <div className="mt-[28px] flex flex-wrap items-center justify-center gap-x-[22px] gap-y-[12px]">
+          <ul className="flex flex-wrap justify-center gap-[8px]">
+            {AGENT_CLIENTS.map(client => <li key={client.id}><Link className="inline-flex min-h-[36px] items-center gap-[8px] rounded-full bg-white px-[14px] text-[13.5px] text-paper-800 shadow-ring transition-shadow hover:shadow-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" href={`#${client.id}`}><AgentLogo src={client.logo} />{client.label}</Link></li>)}
+          </ul>
+        </div>
       </section>
-      <section className="agents-demo-section" aria-labelledby="ask-title">
-        <div className="agents-demo-stage"><h2 className="agents-screen-reader-only" id="ask-title">See a conversation become a trade</h2><AgentConversationDemo /></div>
-        <div className="agents-compatibility"><p>AT HOME IN THE APPS YOU ALREADY USE</p><div>{AGENT_CLIENTS.map(client => <Link key={client.id} href={'#'+client.id}><AgentLogo src={client.logo} /><span>{client.label}</span></Link>)}</div></div>
+
+      <section aria-labelledby="connection-heading" className="grid scroll-mt-[96px] grid-cols-[.8fr_1.2fr] items-center gap-[64px] border-t border-valley-line py-[72px] at-most-900:grid-cols-1 at-most-900:gap-[32px] at-most-767:py-[48px]" id="connection">
+        <div>
+          <h2 className="text-balance text-[clamp(1.75rem,3vw,2.5rem)] font-medium leading-[1.08] tracking-[-.05em]" id="connection-heading">Keep the conversation.<span className="block text-paper-600">Add the ability to act.</span></h2>
+          <p className="mt-[16px] max-w-[340px] text-pretty text-[15px] leading-[1.6] text-valley-muted">Ask in your own words. Oren handles the rest.</p>
+          <Link className={`${textLinkClass} mt-[14px]`} href="#setup">Find your app <ArrowRight aria-hidden size={14} /></Link>
+        </div>
+        <ConnectionArt />
       </section>
-      <section className="[background:#f6f4ef]" aria-labelledby="connection-title"><div className="agents-split">
-        <div className="agents-editorial-copy"><p className="agents-kicker">A familiar place to invest</p><h2 id="connection-title">Keep the conversation.<br />Add the ability to act.</h2><p>Your AI app already knows how you think. Oren connects it to your portfolio, stock research and trading on Solana.</p><p>Ask in your own words. Review each trade yourself, or approve bounded trading limits for your agent.</p><Link className="agents-text-link" href="#setup">Find your app <ArrowRightIcon size={16} /></Link></div>
-        <div className="agents-connection-art" role="img" aria-label="Claude, Cursor, Codex and Grok Bot connect through Oren to research, portfolio and trades"><div className="agents-connection-apps">{AGENT_CLIENTS.map(client => <span key={client.id}><AgentLogo src={client.logo} />{client.label}</span>)}</div><div className="agents-connection-hub"><OrenLogo size={44} /><strong>Oren</strong><small>One connection</small></div><div className="agents-connection-tools"><span>Research</span><span>Portfolio</span><span>Trades</span></div><p className="agents-art-caption">Your AI app. Your onchain portfolio.</p></div>
-      </div></section>
-      <section className="agents-how-band" id="how" aria-labelledby="how-title"><div className="agents-split">
-        <div className="agents-editorial-copy"><p className="agents-kicker">How it works</p><h2 id="how-title">A few steps.<br />Then you’re connected.</h2><p>Start with your Oren account. Choose what your agent can do, then bring it into your favorite app.</p><ButtonLink className="h-10 rounded-full px-5 text-sm" href="#setup" variant="primary">Get connected <ArrowRightIcon size={15} /></ButtonLink></div>
-        <ol className="list-none [margin:0] [padding:0_0_0_14px] [border-left:1px_solid_#b8bfaa] grid [gap:8px]">{STEPS.map((step,index)=><li className="agents-step" key={step.title}><span className="agents-step-number">{String(index+1).padStart(2,'0')}</span><div><h3>{step.title}</h3><p>{step.body}</p>{step.link && <Link className="agents-step-link" href={step.link.href}>{step.link.label}<ArrowRightIcon size={14} /></Link>}</div></li>)}</ol>
-      </div></section>
-      <section className="agents-section" aria-labelledby="use-title"><div className="agents-section-heading"><p className="agents-kicker">A place to start</p><h2 id="use-title">Less switching tabs.<br />More moving forward.</h2><p>A question, a portfolio check, a decision. Start wherever you are.</p></div><div className="agents-use-cases">{USE_CASES.map(item=><article className="agents-use-case" key={item.label}><span className="agents-use-case-label"><InterfaceIcon icon={item.icon} size={18} />{item.label}</span><h3>“{item.prompt}”</h3><p>{item.body}</p><Link className="agents-step-link" href="#setup">Connect to try it <ArrowRightIcon size={14} /></Link></article>)}</div></section>
-      <section className="[background:#f3f4ee]" aria-labelledby="safe-title"><div className="agents-section-inner"><div className="agents-section-heading"><p className="agents-kicker">The boundaries are yours</p><h2 id="safe-title">More capability.<br />The same control.</h2><p>You decide what’s allowed. Oren checks before it acts.</p></div><div className="agents-safeguards">{SAFEGUARDS.map((item,index)=><article className="agents-safeguard" key={item.title}><span className="agents-control-icon">{index===2 ? <OrenLogo size={22} /> : <InterfaceIcon icon={[CheckIcon,BriefcaseBusinessIcon,CheckIcon,RefreshCcwIcon][index]} size={22} />}</span><h3>{item.title}</h3><p>{item.body}</p></article>)}</div><Link className="agents-control-link" href="/settings/mcp">Manage agent connections <ArrowRightIcon size={15} /></Link></div></section>
-      <section className="agents-section" id="setup" aria-labelledby="setup-title"><div className="agents-section-heading"><p className="agents-kicker">Make it yours</p><h2 id="setup-title">Choose your app.<br />We’ll meet you there.</h2><p>Follow the setup below, then sign in to connect your account.</p></div><AgentSetup /></section>
-      <section className="agents-faq-section" aria-labelledby="faq-title"><div className="agents-section-heading"><p className="agents-kicker">Before you begin</p><h2 id="faq-title">A little more clarity.</h2></div><div className="agents-faq">{FAQ.map(item=><details key={item.q}><summary>{item.q}<ChevronDownIcon size={17} aria-hidden="true" /></summary><p>{item.a}</p></details>)}</div><JsonLd data={faqJsonLd(FAQ.map(item => ({ question: item.q, answer: item.a })))} /></section>
-      <section className="agents-cta"><p className="agents-kicker">Your next move</p><h2>A familiar app.<br />A new way to invest.</h2><p>Bring Oren into your next conversation.</p><ButtonLink className="h-11 rounded-full px-5 text-sm font-medium" href="#setup" variant="primary">Connect your agent <ArrowRightIcon size={16} /></ButtonLink></section>
-    </main><LandingFooter />
+
+      <PageSection id="setup" title={<>Choose your app.<span className="block text-paper-600">We’ll meet you there.</span></>}>
+        <AgentSetup />
+        <p className="mt-[20px] text-center"><Link className={textLinkClass} href={NVIDIA_GUIDE_PATH}>See how to review a Nvidia trade <ArrowRight aria-hidden size={14} /></Link></p>
+      </PageSection>
+
+      <PageSection id="use" title={<>Less switching tabs.<span className="block text-paper-600">More moving forward.</span></>}>
+        <div className="grid grid-cols-3 gap-[16px] at-most-900:grid-cols-1">
+          {USE_CASES.map(({ label, icon: Icon, prompt }) => <Link className={`${panelClass} group flex min-h-[200px] flex-col justify-between p-[24px] transition-shadow hover:shadow-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`} href="#setup" key={label}>
+            <span className="flex items-center justify-between"><span className={iconChipClass}><Icon aria-hidden size={16} strokeWidth={1.75} /></span><ArrowUpRight aria-hidden className="text-paper-400 transition-[color,transform] group-hover:-translate-y-px group-hover:translate-x-px group-hover:text-brand-text" size={16} /></span>
+            <span className="ml-auto w-fit max-w-[90%] rounded-[18px] rounded-br-[5px] bg-valley-ink px-[16px] py-[11px] text-[16px] leading-[1.45] tracking-[-.02em] text-white">{prompt}</span>
+          </Link>)}
+        </div>
+      </PageSection>
+
+      <PageSection aside={<ButtonLink href="#setup" size="md" variant="secondary">Get connected <ArrowRight aria-hidden size={15} strokeWidth={1.5} /></ButtonLink>} id="how" title={<>A few steps.<span className="block text-paper-600">Then you’re connected.</span></>}>
+        <ol className="grid grid-cols-5 gap-[12px] at-most-1023:grid-cols-3 at-most-640:grid-cols-1">
+          {STEPS.map((step, index) => {
+            const body = <>
+              <span className="font-mono text-[11px] tabular-nums text-brand-text">{String(index + 1).padStart(2, '0')}</span>
+              <span className="mt-[28px] block text-[16px] font-medium tracking-[-.02em] at-most-640:mt-[14px]">{step.title}</span>
+              <span className="mt-[4px] block text-[13.5px] leading-[1.5] text-valley-muted">{step.body}</span>
+            </>;
+            const card = `${panelClass} block h-full p-[20px]`;
+            return <li key={step.title}>{step.href ? <Link className={`${card} transition-shadow hover:shadow-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`} href={step.href}>{body}</Link> : <div className={card}>{body}</div>}</li>;
+          })}
+        </ol>
+      </PageSection>
+
+      <PageSection aside={<Link className={textLinkClass} href="/settings/mcp">Manage connections <ArrowUpRight aria-hidden size={14} /></Link>} id="safeguards" title={<>More capability.<span className="block text-paper-600">The same control.</span></>}>
+        <div className="grid grid-cols-4 gap-[12px] at-most-1023:grid-cols-2 at-most-480:grid-cols-1">
+          {SAFEGUARDS.map(({ title, body, icon: Icon }) => <article className={`${panelClass} p-[20px]`} key={title}>
+            <span className={iconChipClass}><Icon aria-hidden size={17} strokeWidth={1.75} /></span>
+            <h3 className="mt-[28px] text-[16px] font-medium tracking-[-.02em]">{title}</h3>
+            <p className="mt-[4px] text-[13.5px] leading-[1.5] text-valley-muted">{body}</p>
+          </article>)}
+        </div>
+      </PageSection>
+
+      <PageFaq id="faq" questions={FAQ} title="A little more clarity." />
+
+      <section aria-labelledby="agents-cta-heading" className="mb-[96px] mt-[24px] flex flex-col items-center rounded-[28px] bg-white px-[24px] py-[64px] text-center shadow-ring at-most-767:mb-[64px] at-most-767:py-[48px]">
+        <OrenLogo size={52} />
+        <h2 className="mt-[20px] text-balance text-[clamp(2rem,4vw,3.25rem)] font-medium leading-[1] tracking-[-.055em]" id="agents-cta-heading">A familiar app.<span className="block text-paper-600">A new way to invest.</span></h2>
+        <div className="mt-[28px]"><ButtonLink href="#setup" size="xl" variant="primary">Connect your agent <ArrowRight aria-hidden size={16} strokeWidth={1.5} /></ButtonLink></div>
+      </section>
+    </main>
+    <LandingFooter />
   </div>;
 }

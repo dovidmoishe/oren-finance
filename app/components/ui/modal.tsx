@@ -31,7 +31,7 @@ export function Modal({ open, title, children, onClose, side = "center" }: Modal
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <h2 className="font-display text-lg font-semibold">{title}</h2>
           <Button aria-label={t("common.close")} onClick={onClose} size="icon" variant="ghost">
-            <XIcon color="currentColor" size={18} strokeWidth={1.8} />
+            <XIcon color="currentColor" size={18} strokeWidth={1.5} />
           </Button>
         </div>
         <div className="p-[var(--app-card-padding,1.25rem)]">{children}</div>

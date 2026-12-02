@@ -6,6 +6,7 @@ import { EmailChoices, SectorChoices } from "@/components/settings/preference-fi
 import { Button } from "@/components/ui";
 import { useT } from "@/i18n/i18n";
 import { defaultPreferences, requestPreferences, sectorIds, type InterestId, type Preferences } from "@/services/preferences-service";
+import { LevelSteps } from "@/components/brand/level-steps";
 
 export function PersonalizationDialog({ getAccessToken, onFinish }: {
   getAccessToken: () => Promise<string | null>;
@@ -74,6 +75,8 @@ export function PersonalizationDialog({ getAccessToken, onFinish }: {
       }}
       ref={dialog}
     >
+      {/* Sectors, emails, then the first deposit that opens after this dialog. */}
+      <LevelSteps className="mb-4" current={step === "sectors" ? 0 : 1} label={t("preferences.stepOf", { current: step === "sectors" ? 1 : 2, total: 3 })} total={3} />
       <div className="mb-4 flex items-start justify-between gap-3">
         <h2 ref={heading} tabIndex={-1} id="personalization-title" className="font-display text-xl font-semibold">
           {t(step === "sectors" ? "preferences.followTitle" : "preferences.emailTitle")}

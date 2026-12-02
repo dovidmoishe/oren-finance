@@ -35,6 +35,7 @@ import {
   useExecutionStore,
   useExploreStore,
   usePortfolioStore,
+  usePrivateBalanceStore,
   useSocialStore,
   useVaultStore,
   useWalletStore,
@@ -43,9 +44,11 @@ import {
   invalidateWalletSession,
   walletSessionIsCurrent,
 } from "@/services/wallet-session";
+import { Wallet } from "lucide-react";
 import { useT } from "@/i18n/i18n";
 import { getApprovalAuthorizationRequest } from "@/services/approval-service";
 import { createPrivySigner } from "@/services/privy-signer";
+import { PRIVATE_ACCOUNT_MESSAGE } from "@/services/private-balance/protocol";
 import { signExternalApproval } from "@/services/external-approval";
 import {
   resolveSolanaAccount,
@@ -54,6 +57,7 @@ import {
 } from "@/services/wallet-selection";
 import { AuthContext } from "./auth-context";
 import { setAgentTokenProvider } from "@/services/agent-service";
+import { forgetSnapshots } from "@/services/private-balance/snapshot-store";
 import { EmailLogin } from "./email-login";
 import { PersonalizationDialog } from "./personalization-dialog";
 import { WalletModalContext } from "./wallet-modal-context";
@@ -83,11 +87,13 @@ function clearWalletData() {
   useExploreStore.getState().resetPrivateFeeds();
   useExecutionStore.getState().resetAll();
   useVaultStore.getState().reset();
+  // Ends the worker that holds the private balance key.
+  usePrivateBalanceStore.getState().reset();
   useSocialStore.getState().clearCopy();
   void useAgentStore.getState().initialize();
 }
 
-export function PrivySession({ children }: { children: React.ReactNode }) {
+export function PrivySession({ children, onSignedIn }: { children: React.ReactNode; onSignedIn?: (openDeposit: boolean) => void }) {
   const t = useT();
   const { ready, authenticated, user, logout, getAccessToken, connectWallet } = usePrivy();
   useEffect(() => {
@@ -99,7 +105,7 @@ export function PrivySession({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [depositOpen, setDepositOpen] = useState(false);
   const [onboardingUserId, setOnboardingUserId] = useState<string>();
-  const inApp = pathname === "/app" || pathname.startsWith("/app/");
+  const inApp = Boolean(onSignedIn) || pathname === "/app" || pathname.startsWith("/app/");
   const onboardingEnabled =
     process.env.NEXT_PUBLIC_DEPLOYMENT_ENV === "preview" ||
     process.env.NODE_ENV === "development";
@@ -122,7 +128,11 @@ export function PrivySession({ children }: { children: React.ReactNode }) {
   const [signingOut, setSigningOut] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const lastPersonalizedSignup = useRef<string>(undefined);
+  // On /login, hold the redirect from the moment a code is submitted until Privy reports
+  // the login, so a new user's onboarding is set before the page leaves.
+  const [loggingIn, setLoggingIn] = useState(false);
   const onLoginComplete: NonNullable<PrivyEvents['login']['onComplete']> = ({ user: signedInUser, isNewUser, wasAlreadyAuthenticated, loginMethod, loginAccount }) => {
+      setLoggingIn(false);
       dialog.current?.close();
       setVisible(false);
       if (loginAccount?.type === 'wallet' && loginAccount.chainType === 'solana') {
@@ -138,7 +148,16 @@ export function PrivySession({ children }: { children: React.ReactNode }) {
       }
       if (loginMethod === 'email') setDepositOpen(true);
   };
-  const { sendCode, loginWithCode } = useLoginWithEmail({ onComplete: onLoginComplete });
+  const { sendCode, loginWithCode: privyLoginWithCode } = useLoginWithEmail({ onComplete: onLoginComplete });
+  const loginWithCode = useCallback<typeof privyLoginWithCode>(async (input) => {
+    if (onSignedIn) setLoggingIn(true);
+    try {
+      return await privyLoginWithCode(input);
+    } finally {
+      // onComplete normally clears this first; never leave the page stuck if it does not.
+      if (onSignedIn) setTimeout(() => setLoggingIn(false), 1500);
+    }
+  }, [privyLoginWithCode, onSignedIn]);
   const { login } = useLogin({ onComplete: onLoginComplete });
   const { linkEmail, linkWallet } = useLinkAccount({
     onError: () => setError(t('walletAuth.linkError')),
@@ -223,8 +242,12 @@ export function PrivySession({ children }: { children: React.ReactNode }) {
   }, [ready, authenticated, user, signingOut, hasLinkedWallet, createWallet]);
 
   useEffect(() => {
-    if (user && !setupAttempted.current.has(user.id)) void setupWallet();
-  }, [user, setupWallet]);
+    if (!onSignedIn && user && !setupAttempted.current.has(user.id)) void setupWallet();
+  }, [user, setupWallet, onSignedIn]);
+
+  useEffect(() => {
+    if (ready && authenticated && !onboardingUserId && !loggingIn) onSignedIn?.(depositOpen);
+  }, [ready, authenticated, onboardingUserId, onSignedIn, depositOpen, loggingIn]);
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -246,6 +269,12 @@ export function PrivySession({ children }: { children: React.ReactNode }) {
     clearWalletData();
     return clearWalletData;
   }, [identity]);
+
+  // Signed out, here or anywhere else: delete the sealed private balance
+  // snapshots kept on this device. Runs after the worker has ended above.
+  useEffect(() => {
+    if (ready && !authenticated) forgetSnapshots();
+  }, [ready, authenticated]);
 
   useLayoutEffect(() => {
     useWalletStore.getState().setWalletState({
@@ -423,6 +452,47 @@ export function PrivySession({ children }: { children: React.ReactNode }) {
             throw new Error("Your wallet changed. Review the permission again.");
           return btoa(String.fromCharCode(...result.signature));
         },
+        async signPrivateAccountMessage(wallet) {
+          const current = walletSessionIsCurrent();
+          const userId = currentUser.current;
+          if (!ready || !authenticated || !userId || userId !== user?.id ||
+              wallet !== address || wallet !== currentAddress.current)
+            throw new Error("Open your private balance with your active wallet.");
+          // The signature over this exact text is the private balance's key,
+          // so this method signs nothing else and takes no message from callers.
+          const bytes = new TextEncoder().encode(PRIVATE_ACCOUNT_MESSAGE);
+          const signerAccount = isEmbedded
+            ? embeddedSigner?.accounts.find((account) => account.address === wallet)
+            : undefined;
+          // Same restore handling as signTradePermission: the linked embedded
+          // account can be known before Privy lists it on the signer.
+          const messageAccount = signerAccount ?? (
+            isEmbedded && embeddedSigner?.accounts.length === 0 && account.active?.address === wallet
+              ? { address: wallet, publicKey: new PublicKey(wallet).toBytes(),
+                  chains: ["solana:mainnet"] as const,
+                  features: ["solana:signMessage"] as const }
+              : undefined
+          );
+          let result: { signature: Uint8Array };
+          if (active?.address === wallet) {
+            result = await signMessage({ message: bytes, wallet: active });
+          } else if (embeddedSigner && messageAccount) {
+            const [signed] = await embeddedSigner.features["solana:signMessage"].signMessage({ account: messageAccount, message: bytes });
+            if (!signed) throw new Error("Your wallet did not return a signature. Try again.");
+            result = signed;
+          } else {
+            throw new Error(isEmbedded
+              ? "Your wallet is still restoring. Wait a moment, then try again."
+              : t('walletAuth.reconnectDetail'));
+          }
+          if (!current() || currentUser.current !== userId || currentAddress.current !== wallet) {
+            result.signature.fill(0);
+            throw new Error("Your wallet changed. Open your private balance again.");
+          }
+          if (result.signature.length !== 64)
+            throw new Error("This wallet can't open a private balance.");
+          return result.signature;
+        },
         async removeTradeSigners(wallet) {
           const userId = currentUser.current;
           if (!ready || !authenticated || !isEmbedded || !userId || wallet !== address || wallet !== currentAddress.current)
@@ -490,6 +560,23 @@ export function PrivySession({ children }: { children: React.ReactNode }) {
           }}
         >
           {children}
+          {onSignedIn && !authenticated && (
+            <>
+              <EmailLogin standalone ready={ready} sendCode={sendCode} loginWithCode={loginWithCode} />
+              <p className="my-5 flex items-center gap-3 text-xs text-muted before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+                {t("walletAuth.or")}
+              </p>
+              <button
+                type="button"
+                disabled={!ready}
+                onClick={() => login({ loginMethods: ["wallet"] })}
+                className="flex w-full items-center justify-center gap-2 rounded-full border border-border-strong bg-white px-4 py-3.5 text-sm font-medium text-valley-ink transition-colors hover:bg-valley-ground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+              >
+                <Wallet aria-hidden className="size-4" strokeWidth={1.5} />
+                {t("walletAuth.continueWallet")}
+              </button>
+            </>
+          )}
           <dialog
             ref={dialog}
             aria-label={t("auth.title")}
@@ -505,8 +592,8 @@ export function PrivySession({ children }: { children: React.ReactNode }) {
             >
               {t("auth.close")}
             </button>
-            {visible && <EmailLogin sendCode={sendCode} loginWithCode={loginWithCode} />}
-            {visible && <><div className="my-4 flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-border" />{t('walletAuth.or')}<span className="h-px flex-1 bg-border" /></div><button type="button" className="w-full rounded-xl border border-border px-4 py-3 text-sm font-semibold hover:bg-panel-subtle focus-visible:outline-2 focus-visible:outline-offset-2" onClick={() => { dialog.current?.close(); setVisible(false); login({ loginMethods: ['wallet'] }); }}>{t('walletAuth.continueWallet')}</button><p className="mt-3 text-center text-xs leading-5 text-muted">{t('walletAuth.optionalEmail')}</p></>}
+            {visible && <EmailLogin ready={ready} sendCode={sendCode} loginWithCode={loginWithCode} />}
+            {visible && <><div className="my-4 flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-border" />{t('walletAuth.or')}<span className="h-px flex-1 bg-border" /></div><button type="button" disabled={!ready} className="w-full rounded-xl border border-border px-4 py-3 text-sm font-semibold hover:bg-panel-subtle focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50" onClick={() => { dialog.current?.close(); setVisible(false); login({ loginMethods: ['wallet'] }); }}>{t('walletAuth.continueWallet')}</button><p className="mt-3 text-center text-xs leading-5 text-muted">{t('walletAuth.optionalEmail')}</p></>}
           </dialog>
           {onboardingUserId && authenticated && !signingOut && !visible && inApp &&
             user?.id === onboardingUserId && (

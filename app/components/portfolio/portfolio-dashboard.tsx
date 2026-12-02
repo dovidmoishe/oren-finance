@@ -1,10 +1,9 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import type { MarketChartRange } from "@/components/charts/market-chart";
-import { Button, EmptyState, ErrorState } from "@/components/ui";
-import { OrenLogo } from "@/components/brand/oren-logo";
+import { Button, ErrorState, cn } from "@/components/ui";
+import { ValleyPanel } from "@/components/brand/valley-panel";
 import { usePortfolioRefresh } from "@/hooks/use-portfolio-refresh";
 import { useOrenAuth } from "@/components/auth/auth-context";
 import { RestoreActions, restoreBlocked } from "@/components/auth/restore-actions";
@@ -13,10 +12,10 @@ import { usePortfolioStore } from "@/store/portfolio-store";
 import { useWalletStore } from "@/store/wallet-store";
 import type { PortfolioRange } from "@/types";
 import { PortfolioSkeleton } from "./portfolio-skeleton";
-import { PortfolioAllocation, PortfolioSummaryCard } from "./portfolio-summary-card";
+import { PortfolioAllocation, PortfolioStatTiles, dashboardCard, rise } from "./portfolio-summary-card";
 import { PortfolioTables } from "./portfolio-tables";
+import { PortfolioValueChart } from "./portfolio-value-chart";
 
-const MarketChart = dynamic(() => import("@/components/charts/market-chart").then((mod) => mod.MarketChart));
 const chartRangeToPortfolioRange: Record<MarketChartRange, PortfolioRange> = {
   "24H": "1D",
   "7D": "1W",
@@ -63,7 +62,7 @@ export function PortfolioDashboard() {
 
   const historyMatches = historyKey === `${wallet}:${selectedRange}`;
   const chartData = useMemo(() => (historyMatches ? history : []).map((snapshot) => ({
-    timestamp: snapshot.timestamp,
+    timestamp: Date.parse(snapshot.timestamp),
     value: snapshot.totalValueUsd,
   })), [history, historyMatches]);
 
@@ -77,14 +76,14 @@ export function PortfolioDashboard() {
       );
     }
     return (
-      <EmptyState
-        className="min-h-[55dvh] border-solid border-accent-lavender/40 bg-linear-to-b from-accent-lavender/20 via-panel to-panel shadow-none [&>h3]:mt-4 [&>h3]:text-2xl [&>h3]:font-medium [&>h3]:tracking-tight [&>p]:mt-3 [&>p]:leading-6 [&>div]:mt-6"
-        icon={<OrenLogo size={40} />}
+      <ValleyPanel
+        className="mx-auto max-w-[90rem]"
+        mascot={auth.authenticated && !auth.error ? "processing" : "idle"}
         action={
           restoreBlocked(auth) ? <RestoreActions signInLabel={t("portfolio.signIn")} />
             : auth.authenticated
-              ? auth.error && <Button disabled={auth.busy} onClick={() => void auth.createWallet()}>{t("portfolio.retryWallet")}</Button>
-              : <Button disabled={auth.configured === false} onClick={auth.open}>{t("portfolio.signIn")}</Button>
+              ? auth.error && <Button disabled={auth.busy} onClick={() => void auth.createWallet()} variant="primary">{t("portfolio.retryWallet")}</Button>
+              : <Button disabled={auth.configured === false} onClick={auth.open} onFocus={auth.prefetch} onPointerEnter={auth.prefetch} onTouchStart={auth.prefetch} variant="primary">{t("portfolio.signIn")}</Button>
         }
         description={restoreBlocked(auth) ? t("auth.restoreSlow") : auth.authenticated ? auth.error || t("portfolio.preparingDescription") : auth.configured === false ? t("account.signInUnavailable") : t("portfolio.signedOutDescription")}
         title={restoreBlocked(auth) ? t("auth.restoreSlowTitle") : auth.authenticated ? auth.error ? t("portfolio.walletRetryTitle") : t("portfolio.preparingTitle") : t("portfolio.signedOutTitle")}
@@ -98,32 +97,32 @@ export function PortfolioDashboard() {
   }
 
   return (
-    <div className="mx-auto max-w-[75rem] space-y-5 @lg:space-y-7">
+    <div className="mx-auto max-w-[90rem] space-y-3 @lg:space-y-4">
       {error ? <ErrorState description={error} onRetry={() => void refresh()} /> : null}
       {historyError && history.length > 0 ? <p className="text-sm text-muted" role="status">{t("common.chartUnavailable")}: {historyError}</p> : null}
-      <PortfolioSummaryCard
+      <PortfolioStatTiles
         hidden={hidden}
         onDeposit={auth.openDeposit}
         onToggleHidden={() => setHidden(!hidden)}
         portfolio={current}
       />
+      <div className="grid gap-3 @lg:gap-4 @5xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <PortfolioValueChart
+          className={rise[4]}
+          data={chartData}
+          error={history.length === 0 ? historyError : undefined}
+          hidden={hidden}
+          loading={!historyMatches || isHistoryLoading}
+          onRangeChange={(next) => selectRange(chartRangeToPortfolioRange[next])}
+          range={range}
+        />
+        <PortfolioAllocation className={rise[5]} hidden={hidden} portfolio={current} />
+      </div>
       <PortfolioTables
         activity={activity}
-        allocation={<PortfolioAllocation hidden={hidden} portfolio={current} />}
+        className={cn(dashboardCard, "scroll-mt-28 p-3 @lg:p-5", rise[6])}
+        id="portfolio-positions"
         hidden={hidden}
-        history={!hidden ? (
-          <MarketChart
-            activeRange={range}
-            className="rounded-none border-0 shadow-none"
-            compact
-            error={history.length === 0 ? historyError : undefined}
-            lineData={chartData}
-            loading={!historyMatches || isHistoryLoading}
-            mode="line"
-            onRangeChange={(next) => selectRange(chartRangeToPortfolioRange[next])}
-            showSummary={false}
-          />
-        ) : undefined}
         isLoading={isLoading}
         onRefresh={() => void refresh()}
         positions={current.positions}

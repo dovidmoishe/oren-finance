@@ -96,7 +96,7 @@ export function VaultReviewModal({
           {!programLive ? (
             <div className="rounded-xl border border-warning-border bg-warning-surface p-4 text-sm text-warning">
               <div className="flex gap-3">
-                <VaultIcon className="mt-0.5 shrink-0" color="currentColor" size={16} strokeWidth={1.8} />
+                <VaultIcon className="mt-0.5 shrink-0" color="currentColor" size={16} strokeWidth={1.5} />
                 <div>
                   <p className="font-semibold">{t("vaultReview.offlineTitle")}</p>
                   <p className="mt-1 text-warning/80">
@@ -110,18 +110,18 @@ export function VaultReviewModal({
           {error ? <Toast title={t("vaultReview.error")} description={error} tone="error" /> : null}
 
           <Button className="w-full" disabled variant="primary">
-            <InterfaceIcon color="currentColor" icon={programLive ? WalletCardsIcon : ClockIcon} size={16} strokeWidth={1.8} />
+            <InterfaceIcon color="currentColor" icon={programLive ? WalletCardsIcon : ClockIcon} size={16} strokeWidth={1.5} />
             {programLive ? t("vaultReview.reviewSign") : t("vaultReview.signingUnavailable")}
           </Button>
 
           {!programLive ? (
             <p className="flex items-start gap-2 text-xs leading-5 text-muted">
-              <CircleAlertIcon className="mt-0.5 shrink-0" color="currentColor" size={14} strokeWidth={1.8} />
+              <CircleAlertIcon className="mt-0.5 shrink-0" color="currentColor" size={14} strokeWidth={1.5} />
               {t("vaultReview.offlineFooter")}
             </p>
           ) : (
             <p className="flex items-start gap-2 text-xs leading-5 text-muted">
-              <CircleCheckIcon className="mt-0.5 shrink-0" color="currentColor" size={14} strokeWidth={1.8} />
+              <CircleCheckIcon className="mt-0.5 shrink-0" color="currentColor" size={14} strokeWidth={1.5} />
               {t("vaultReview.liveFooter")}
             </p>
           )}

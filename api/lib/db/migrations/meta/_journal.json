@@ -232,6 +232,41 @@
       "when": 1795478400007,
       "tag": "0031_paper_switch_readings",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1795651200000,
+      "tag": "0028_market_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1795737600000,
+      "tag": "0029_release_reminders",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1795824000000,
+      "tag": "0030_market_release_identity",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1795910400000,
+      "tag": "0031_waitlist",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1795996800000,
+      "tag": "0032_private_accounts",
+      "breakpoints": true
     }
   ]
 }

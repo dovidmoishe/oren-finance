@@ -108,6 +108,19 @@ export function defaultRateRules(): RateRule[] {
       limiter: new SlidingWindowLimiter(PROVIDER_REQUESTS_PER_MINUTE, MINUTE),
     },
     {
+      // Each sign-up can send an email, so keep it well below the default.
+      name: 'waitlist',
+      matches: post(['/api/waitlist', '/api/waitlist/confirm']),
+      limiter: new SlidingWindowLimiter(5, 10 * MINUTE),
+    },
+    {
+      // Forwarded to Gloam's endpoints on their Helius key. One balance sync
+      // is about ten calls, so this leaves room for normal use only.
+      name: 'private-balance',
+      matches: (_method, path) => path.startsWith('/api/solana/'),
+      limiter: new SlidingWindowLimiter(240, MINUTE),
+    },
+    {
       name: 'default',
       matches: (_method, path) => path.startsWith('/api/'),
       limiter: new SlidingWindowLimiter(600, MINUTE),

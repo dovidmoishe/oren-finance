@@ -38,7 +38,7 @@ export function ThemeMenu() {
         title={t("theme.title")}
         type="button"
       >
-        <ThemeIcon aria-hidden="true" size={18} strokeWidth={1.6} />
+        <ThemeIcon aria-hidden="true" size={18} strokeWidth={1.5} />
       </button>
       <div className="oren-account-menu" id={id} onBeforeToggle={onBeforeToggle} onToggle={onToggle} popover="auto" ref={popover}>
         <div aria-label={t("theme.title")} className="oren-account-menu-surface w-48 overflow-hidden rounded-2xl border border-border bg-panel p-1.5 text-foreground shadow-xl" role="group">
@@ -62,7 +62,7 @@ export function ThemeMenu() {
                 }}
                 type="button"
               >
-                <Icon aria-hidden="true" size={18} strokeWidth={1.6} />
+                <Icon aria-hidden="true" size={18} strokeWidth={1.5} />
                 <span className="flex-1">{t(option.label)}</span>
                 {selected ? <Check aria-hidden="true" size={16} strokeWidth={2} /> : null}
               </button>

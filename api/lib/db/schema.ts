@@ -1012,12 +1012,8 @@ export const growthAccessGrants = pgTable(
   'growth_access_grants',
   {
     id: uuid('id').defaultRandom().primaryKey(),
-    permission: text('permission')
-      .$type<'marketing.bot.read'>()
-      .notNull(),
-    principalKind: text('principal_kind')
-      .$type<'marketing_bot'>()
-      .notNull(),
+    permission: text('permission').$type<'marketing.bot.read'>().notNull(),
+    principalKind: text('principal_kind').$type<'marketing_bot'>().notNull(),
     tokenHash: text('token_hash').notNull(),
     label: text('label').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true })
@@ -1026,9 +1022,7 @@ export const growthAccessGrants = pgTable(
     expiresAt: timestamp('expires_at', { withTimezone: true }),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
   },
-  (table) => [
-    uniqueIndex('growth_access_token_hash_idx').on(table.tokenHash),
-  ],
+  (table) => [uniqueIndex('growth_access_token_hash_idx').on(table.tokenHash)],
 );
 
 /** Short-lived page requests. Reports do not read this table's identifiers. */
@@ -1076,7 +1070,9 @@ export const growthDailyMetrics = pgTable(
     sessions: integer('sessions').notNull(),
     dailyUniques: integer('daily_uniques').notNull(),
     frozen: boolean('frozen').notNull().default(false),
-    rolledAt: timestamp('rolled_at', { withTimezone: true }).notNull().defaultNow(),
+    rolledAt: timestamp('rolled_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
   (table) => [
     uniqueIndex('growth_daily_metrics_pk').on(
@@ -1235,9 +1231,7 @@ export const adminAccounts = pgTable(
     email: text('email').notNull(),
     passwordHash: text('password_hash').notNull(),
     isMaster: boolean('is_master').notNull().default(false),
-    status: text('status')
-      .$type<'invited' | 'active' | 'revoked'>()
-      .notNull(),
+    status: text('status').$type<'invited' | 'active' | 'revoked'>().notNull(),
     mustChangePassword: boolean('must_change_password').notNull().default(true),
     tempPasswordExpiresAt: timestamp('temp_password_expires_at', {
       withTimezone: true,
@@ -1274,7 +1268,9 @@ export const adminSessions = pgTable('admin_sessions', {
     .notNull()
     .references(() => adminAccounts.id, { onDelete: 'cascade' }),
   csrfHash: text('csrf_hash').notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   revokedAt: timestamp('revoked_at', { withTimezone: true }),
 });
@@ -1302,8 +1298,70 @@ export const adminAuditEvents = pgTable('admin_audit_events', {
   actorId: uuid('actor_id'),
   action: text('action').notNull(),
   targetId: uuid('target_id'),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  metadata: jsonb('metadata').$type<Record<string, string>>().notNull().default({}),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  metadata: jsonb('metadata')
+    .$type<Record<string, string>>()
+    .notNull()
+    .default({}),
+});
+
+/**
+ * Official market events. Phase 1 holds US macro releases (family 'macro');
+ * company events come later. App memory only: the publishing agencies stay
+ * the record. There is deliberately no consensus column.
+ */
+export const marketEvents = pgTable(
+  'market_events',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    family: text('family')
+      .$type<'macro' | 'company'>()
+      .notNull()
+      .default('macro'),
+    kind: text('kind').notNull(),
+    title: text('title').notNull(),
+    country: text('country').notNull().default('US'),
+    scheduledAt: timestamp('scheduled_at', { withTimezone: true }).notNull(),
+    timePrecision: text('time_precision')
+      .$type<'date' | 'datetime'>()
+      .notNull(),
+    dateStatus: text('date_status')
+      .$type<'scheduled' | 'released' | 'cancelled'>()
+      .notNull()
+      .default('scheduled'),
+    previous: numeric('previous'),
+    actual: numeric('actual'),
+    unit: text('unit'),
+    source: text('source').notNull(),
+    sourceEventId: text('source_event_id').notNull(),
+    sourceUrl: text('source_url').notNull(),
+    fetchedAt: timestamp('fetched_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    raw: jsonb('raw').$type<Record<string, unknown>>().notNull().default({}),
+  },
+  (table) => [
+    uniqueIndex('market_events_source_event_idx').on(
+      table.source,
+      table.sourceEventId,
+    ),
+    index('market_events_scheduled_at_idx').on(table.scheduledAt),
+  ],
+);
+
+/** One row per sync job: a lease so a second API process skips, plus last results. */
+export const marketEventSyncState = pgTable('market_event_sync_state', {
+  job: text('job').primaryKey(),
+  leaseOwner: text('lease_owner'),
+  leaseUntil: timestamp('lease_until', { withTimezone: true }),
+  lastAttemptAt: timestamp('last_attempt_at', { withTimezone: true }),
+  lastSuccessAt: timestamp('last_success_at', { withTimezone: true }),
+  lastErrorCode: text('last_error_code'),
 });
 
 export const agentThreadsRelations = relations(agentThreads, ({ many }) => ({
@@ -1316,3 +1374,63 @@ export const agentMessagesRelations = relations(agentMessages, ({ one }) => ({
     references: [agentThreads.id],
   }),
 }));
+
+/**
+ * Email waitlist for upcoming features. A sign-up counts only once the email is confirmed;
+ * early access goes out in batches by `createdAt`.
+ */
+export const waitlistSignups = pgTable(
+  'waitlist_signups',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    list: text('list').notNull().default('autonomous'),
+    email: text('email').notNull(),
+    source: text('source').notNull().default('web'),
+    consentVersion: text('consent_version').notNull(),
+    status: text('status').notNull().default('pending'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    confirmationSentAt: timestamp('confirmation_sent_at', {
+      withTimezone: true,
+    }),
+    confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+    unsubscribedAt: timestamp('unsubscribed_at', { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex('waitlist_signups_list_email_idx').on(table.list, table.email),
+    index('waitlist_signups_list_status_created_idx').on(
+      table.list,
+      table.status,
+      table.createdAt,
+    ),
+  ],
+);
+
+/**
+ * Which Gloam private account belongs to which user and wallet. App memory
+ * only: the address is public on chain, and no key or balance is stored.
+ */
+export const privateAccounts = pgTable(
+  'private_accounts',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: text('user_id').notNull(),
+    wallet: text('wallet').notNull(),
+    accountIndex: integer('account_index').notNull().default(0),
+    privateAddress: text('private_address').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex('private_accounts_user_wallet_index_idx').on(
+      table.userId,
+      table.wallet,
+      table.accountIndex,
+    ),
+    uniqueIndex('private_accounts_private_address_idx').on(
+      table.privateAddress,
+    ),
+  ],
+);

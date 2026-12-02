@@ -14,7 +14,8 @@ import { ReportPage } from "./reports";
 import { OperationsPage } from "./operations";
 import { AccountsPage, SecurityPage } from "./accounts";
 import { Empty } from "./ui";
-import "@fontsource-variable/onest/wght.css";
+// Inter with optical sizes, so large figures use its display cut.
+import "@fontsource-variable/inter/opsz.css";
 import "./styles.css";
 
 const root = createRootRoute({
@@ -37,7 +38,7 @@ const reports = [
   "campaigns",
   "coverage",
 ] as const;
-const operations = ["users", "connections", "trades", "audit"] as const;
+const operations = ["users", "connections", "trades", "waitlist", "audit"] as const;
 const routeTree = root.addChildren([
   overview,
   ...reports.map((view) =>

@@ -69,6 +69,13 @@ import { OnchainTransactions } from './onchain-transaction';
     LimitOrderFillPoller,
     OnchainTransactions,
   ],
-  exports: [ExecutionService, JupiterService, SwapRouter],
+  exports: [
+    ExecutionService,
+    JupiterService,
+    SwapRouter,
+    // The private balance module prepares its own reviewed approvals.
+    ApprovalRepository,
+    ApprovalRpc,
+  ],
 })
 export class ExecutionModule {}

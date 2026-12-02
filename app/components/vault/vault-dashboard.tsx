@@ -34,6 +34,7 @@ import { usePortfolioStore, useVaultStore, useWalletStore } from "@/store";
 import type { VaultPosition } from "@/types";
 import { useI18n } from "@/i18n/i18n";
 import { VaultReviewModal, type VaultReviewDetails } from "./vault-review-modal";
+import { ValleyPanel } from "@/components/brand/valley-panel";
 
 function defaultUnlockDate() {
   const date = new Date();
@@ -178,10 +179,10 @@ export function VaultDashboard() {
         <header>
           <h1 className="text-2xl font-medium tracking-tight">{t("vault.title")}</h1>
         </header>
-        <EmptyState
-          className="min-h-[45dvh] rounded-xl border-solid shadow-none"
-          icon={<VaultIcon className="mb-3 text-muted" size={28} strokeWidth={1.5} />}
-          action={restoreBlocked(auth) ? <RestoreActions signInLabel={t("common.signIn")} /> : !auth.authenticated && auth.ready ? <Button disabled={auth.configured === false} onClick={auth.open}>{t("common.signIn")}</Button> : undefined}
+        <ValleyPanel
+          mascot={!auth.ready || auth.authenticated ? "processing" : "idle"}
+          painting="/landing/valley-fork.webp"
+          action={restoreBlocked(auth) ? <RestoreActions signInLabel={t("common.signIn")} /> : !auth.authenticated && auth.ready ? <Button disabled={auth.configured === false} onClick={auth.open} variant="primary">{t("common.signIn")}</Button> : undefined}
           description={restoreBlocked(auth) ? t("auth.restoreSlow") : auth.authenticated ? auth.error || t("vault.preparingDescription") : t("vault.signInDescription")}
           title={restoreBlocked(auth) ? t("auth.restoreSlowTitle") : !auth.ready ? t("vault.restoring") : auth.authenticated ? t("vault.preparing") : t("vault.signInTitle")}
         />
@@ -211,7 +212,7 @@ export function VaultDashboard() {
             className={cn(isLoading && "animate-spin")}
             color="currentColor"
             size={16}
-            strokeWidth={1.8}
+            strokeWidth={1.5}
           />
           {t("vault.refresh")}
         </Button>
@@ -220,7 +221,7 @@ export function VaultDashboard() {
       {!programLive ? (
         <div className="rounded-xl border border-border bg-panel-subtle px-4 py-3 text-sm text-muted">
           <div className="flex gap-3">
-            <VaultIcon className="mt-0.5 shrink-0" color="currentColor" size={18} strokeWidth={1.8} />
+            <VaultIcon className="mt-0.5 shrink-0" color="currentColor" size={18} strokeWidth={1.5} />
             <div>
               <p className="font-medium">{t("vault.offlineTitle")}</p>
               <p className="mt-1 text-xs leading-5">
@@ -242,7 +243,7 @@ export function VaultDashboard() {
       {formError ? (
         <div role="alert" className="rounded-xl border border-error-border bg-error-surface p-4 text-sm text-error">
           <div className="flex gap-3">
-            <CircleAlertIcon className="mt-0.5 shrink-0" color="currentColor" size={16} strokeWidth={1.8} />
+            <CircleAlertIcon className="mt-0.5 shrink-0" color="currentColor" size={16} strokeWidth={1.5} />
             <p>{formError}</p>
           </div>
         </div>
@@ -346,7 +347,7 @@ export function VaultDashboard() {
                 </div>
 
                 <Button className="w-full" disabled={!financialExecutionEnabled} onClick={openLockReview} variant="primary">
-                  <VaultIcon color="currentColor" size={16} strokeWidth={1.8} />
+                  <VaultIcon color="currentColor" size={16} strokeWidth={1.5} />
                   {t("vault.reviewLock")}
                 </Button>
               </>
