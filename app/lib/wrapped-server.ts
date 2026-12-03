@@ -1,5 +1,5 @@
 import "server-only";
-import type { Wrapped, WrappedKind, WrappedPrivateStats, WrappedStats } from "@/types/wrapped";
+import type { Wrapped, WrappedFeaturedResponse, WrappedKind, WrappedPrivateStats, WrappedStats } from "@/types/wrapped";
 import { serverApiBase } from "./seo-data";
 import { isWrappedId } from "./wrapped";
 
@@ -47,5 +47,22 @@ export async function fetchOwnerWrapped(
     return { stats: body.stats, amounts: body.private };
   } catch {
     return "unavailable";
+  }
+}
+
+/**
+ * The cards featured on the Wrapped page this year, cached for a minute. Empty when there
+ * are none or the API can't answer: the page simply leaves the section out.
+ */
+export async function fetchFeatured(): Promise<WrappedFeaturedResponse["features"]> {
+  const base = serverApiBase();
+  if (!base) return [];
+  try {
+    const response = await fetch(`${base}/wrapped/featured`, { next: { revalidate: 60 }, signal: AbortSignal.timeout(3_000) });
+    if (!response.ok) return [];
+    const body = (await response.json()) as WrappedFeaturedResponse;
+    return Array.isArray(body.features) ? body.features : [];
+  } catch {
+    return [];
   }
 }

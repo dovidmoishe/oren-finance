@@ -72,6 +72,7 @@ function row(overrides: Partial<WrappedRow> = {}): WrappedRow {
     cryptoStats: null,
     cryptoPrivate: null,
     shareAmounts: false,
+    allowFeaturing: false,
     name: 'Dave',
     username: 'dave',
     avatarUrl: 'https://pbs.twimg.com/p/abc_400x400.jpg',
@@ -143,6 +144,7 @@ function setup(options: { existing?: WrappedRow; x?: boolean } = {}) {
         Promise.resolve(row({ ...options.existing, ...changes })),
     ),
     deleteOwned: jest.fn().mockResolvedValue(true),
+    featured: jest.fn().mockResolvedValue([]),
     rankCounts: jest
       .fn()
       .mockResolvedValue({ above: 0, total: 1, topAbove: 0, topFans: 1 }),
@@ -639,6 +641,58 @@ describe('WrappedService reads', () => {
     await expect(service.get('abcdefghijkl')).rejects.toThrow(
       NotFoundException,
     );
+  });
+});
+
+describe('WrappedService.featured', () => {
+  const crypto = {
+    ...row().stats!,
+    kind: 'crypto' as const,
+    trades: 47,
+  };
+
+  it('shows each pick in the view it names, never the private amounts', async () => {
+    const { service, cards } = setup();
+    const card = row({
+      kind: 'stocks',
+      shareAmounts: true,
+      cryptoStats: crypto,
+      cryptoPrivate: { volumeUsd: 900, biggestTradeUsd: 300 },
+    });
+    cards.featured.mockResolvedValue([
+      { section: 'featured', title: 'Up all night', kind: 'crypto', card },
+    ]);
+    const result = await service.featured('2026');
+    expect(cards.featured).toHaveBeenCalledWith(2026);
+    expect(result.year).toBe(2026);
+    expect(result.features).toHaveLength(1);
+    const [feature] = result.features;
+    expect(feature).toMatchObject({
+      section: 'featured',
+      title: 'Up all night',
+    });
+    expect(feature.wrapped.stats.kind).toBe('crypto');
+    expect(feature.wrapped.stats.trades).toBe(47);
+    // Shared amounts follow the public rules: rounded, no exact figures leak.
+    expect(feature.wrapped.amounts?.volumeUsd).toBe(900);
+    expect(JSON.stringify(feature)).not.toContain('did:privy');
+    expect(JSON.stringify(feature)).not.toContain(WALLET);
+  });
+
+  it('skips a pick whose card no longer has that view', async () => {
+    const { service, cards } = setup();
+    cards.featured.mockResolvedValue([
+      { section: 'featured', title: null, kind: 'crypto', card: row() },
+    ]);
+    expect((await service.featured()).features).toEqual([]);
+  });
+
+  it('defaults to this year and rejects a bad one', async () => {
+    const { service, cards } = setup();
+    await service.featured();
+    expect(cards.featured).toHaveBeenCalledWith(new Date().getUTCFullYear());
+    await expect(service.featured('soon')).rejects.toThrow('year');
+    await expect(service.featured('1999')).rejects.toThrow('year');
   });
 });
 

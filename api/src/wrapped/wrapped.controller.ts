@@ -54,6 +54,13 @@ export class WrappedController {
     return this.wrapped.privateView(authorization, id, kind);
   }
 
+  /** Public: the cards featured on the Wrapped page. Declared before `:id` on purpose. */
+  @Get('featured')
+  @Header('Cache-Control', 'public, max-age=60')
+  featured(@Query('year') year?: string) {
+    return this.wrapped.featured(year);
+  }
+
   /** Public, for the share page and its image. */
   @Get(':id')
   // Short, with no stale copies: turning off shared amounts or deleting must take hold fast.

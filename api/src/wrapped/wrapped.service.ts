@@ -9,6 +9,8 @@ import {
 import type {
   Wrapped,
   WrappedChoices,
+  WrappedFeature,
+  WrappedFeaturedResponse,
   WrappedFees,
   WrappedHolding,
   WrappedKind,
@@ -151,6 +153,31 @@ export class WrappedService {
   }
 
   /** Public, for the share page. A rebuilding card keeps showing its last stats. */
+  /**
+   * The Wrapped page's featured cards for a year (this year by default). Each pick shows
+   * the view it names; a pick whose card no longer has that view is skipped.
+   */
+  async featured(year?: unknown): Promise<WrappedFeaturedResponse> {
+    const wanted =
+      year === undefined || year === ''
+        ? new Date().getUTCFullYear()
+        : Number(year);
+    if (!Number.isInteger(wanted) || wanted < 2020 || wanted > 2100)
+      throw new BadRequestException('year must be a year such as 2026');
+    const picks = await this.cards.featured(wanted);
+    const features: WrappedFeature[] = [];
+    for (const pick of picks) {
+      if (!views(pick.card)[pick.kind]) continue;
+      features.push({
+        section: pick.section,
+        ...(pick.title ? { title: pick.title } : {}),
+        // The pick's kind, not the owner's last choice; never the private amounts.
+        wrapped: toWrapped({ ...pick.card, kind: pick.kind }),
+      });
+    }
+    return { year: wanted, features };
+  }
+
   async get(id: string): Promise<Wrapped> {
     const row = ID_PATTERN.test(id)
       ? await this.cards.findActive(id)

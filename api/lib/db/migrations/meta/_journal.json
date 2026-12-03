@@ -239,6 +239,13 @@
       "when": 1796083200000,
       "tag": "0033_wrapped",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796342400000,
+      "tag": "0034_wrapped_featured",
+      "breakpoints": true
     }
   ]
 }

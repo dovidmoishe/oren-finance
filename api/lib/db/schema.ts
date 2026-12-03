@@ -1373,6 +1373,8 @@ export const wrappedCards = pgTable(
     cryptoStats: jsonb('crypto_stats').$type<WrappedStats>(),
     cryptoPrivate: jsonb('crypto_private').$type<WrappedPrivateStats>(),
     shareAmounts: boolean('share_amounts').notNull().default(false),
+    /** The owner agreed to this card being featured on the Wrapped page. Off until they do. */
+    allowFeaturing: boolean('allow_featuring').notNull().default(false),
     name: text('name'),
     username: text('username'),
     avatarUrl: text('avatar_url'),
@@ -1395,5 +1397,50 @@ export const wrappedCards = pgTable(
     index('wrapped_cards_ready_year_idx')
       .on(table.year)
       .where(sql`${table.status} = 'ready' AND ${table.deletedAt} IS NULL`),
+  ],
+);
+
+/**
+ * Wrapped cards picked for the Wrapped page, by hand or later by analysis. A pick names
+ * the view to show, a section to group it in, its order, an optional public headline and
+ * an internal note on why. Only cards whose owner allowed featuring are ever shown, and a
+ * pick can be time-boxed. Deleting a card removes its picks.
+ */
+export const wrappedFeatured = pgTable(
+  'wrapped_featured',
+  {
+    id: integer('id').generatedAlwaysAsIdentity().primaryKey(),
+    cardId: text('card_id')
+      .notNull()
+      .references(() => wrappedCards.id, { onDelete: 'cascade' }),
+    kind: text('kind').$type<WrappedKind>().notNull(),
+    year: integer('year').notNull(),
+    section: text('section').notNull().default('featured'),
+    position: integer('position').notNull().default(0),
+    /** Public headline, e.g. "Never sold a share". */
+    title: text('title'),
+    /** Internal: why it was picked, or the analysis that picked it. Never served. */
+    note: text('note'),
+    startsAt: timestamp('starts_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }),
+    /** Who picked it: an admin id, or the name of the analysis job. */
+    createdBy: text('created_by').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex('wrapped_featured_card_kind_section_idx').on(
+      table.cardId,
+      table.kind,
+      table.section,
+    ),
+    index('wrapped_featured_year_section_idx').on(
+      table.year,
+      table.section,
+      table.position,
+    ),
   ],
 );

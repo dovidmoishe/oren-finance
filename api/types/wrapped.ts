@@ -192,14 +192,38 @@ export interface Wrapped {
 }
 
 /** What the owner can choose between: trade and asset counts per kind, null when none. */
-export type WrappedChoices = Record<WrappedKind, { trades: number; assets: number } | null>;
+export type WrappedChoices = Record<
+  WrappedKind,
+  { trades: number; assets: number } | null
+>;
 
 export type WrappedStatusResponse =
   | { status: 'none' }
   /** The scan is running: `scanned` of up to `total` transactions read so far. */
   | { status: 'building'; scanned: number; total: number | null }
   /** `wrapped` is the kind the owner last chose (stocks first when both exist). */
-  | { status: 'ready'; wrapped: Wrapped; private: WrappedPrivateStats; shareAmounts: boolean; choices: WrappedChoices }
+  | {
+      status: 'ready';
+      wrapped: Wrapped;
+      private: WrappedPrivateStats;
+      shareAmounts: boolean;
+      choices: WrappedChoices;
+    }
   /** The wallet has no stock or crypto trades this year. */
   | { status: 'empty'; year: number }
   | { status: 'failed' };
+
+/**
+ * A Wrapped picked to show on the Wrapped page. `section` groups them ("featured" for the
+ * main row; later ones such as "loyal" or "night_owls"), `title` is an optional headline.
+ */
+export interface WrappedFeature {
+  section: string;
+  title?: string;
+  wrapped: Wrapped;
+}
+
+export interface WrappedFeaturedResponse {
+  year: number;
+  features: WrappedFeature[];
+}

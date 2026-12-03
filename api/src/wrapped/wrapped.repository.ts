@@ -1,6 +1,17 @@
 import { randomBytes } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, isNotNull, isNull, sql, type AnyColumn } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  eq,
+  gt,
+  isNotNull,
+  isNull,
+  lte,
+  or,
+  sql,
+  type AnyColumn,
+} from 'drizzle-orm';
 import type {
   WrappedKind,
   WrappedPrivateStats,
@@ -8,7 +19,7 @@ import type {
 } from '../../types/wrapped';
 import { DRIZZLE } from '../config/constants';
 import type { Database } from '../database/database.provider';
-import { wrappedCards } from '../database/schema';
+import { wrappedCards, wrappedFeatured } from '../database/schema';
 
 export type WrappedRow = typeof wrappedCards.$inferSelect;
 export type NewWrappedRow = typeof wrappedCards.$inferInsert;
@@ -46,6 +57,50 @@ function scrubbed() {
 @Injectable()
 export class WrappedRepository {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+
+  /**
+   * The live picks for a year, in section and position order, with their cards. Only
+   * ready, undeleted cards whose owner allowed featuring, inside each pick's time window.
+   */
+  async featured(
+    year: number,
+    now = new Date(),
+    limit = 48,
+  ): Promise<
+    {
+      section: string;
+      title: string | null;
+      kind: WrappedKind;
+      card: WrappedRow;
+    }[]
+  > {
+    const rows = await this.db
+      .select({
+        section: wrappedFeatured.section,
+        title: wrappedFeatured.title,
+        kind: wrappedFeatured.kind,
+        card: wrappedCards,
+      })
+      .from(wrappedFeatured)
+      .innerJoin(wrappedCards, eq(wrappedCards.id, wrappedFeatured.cardId))
+      .where(
+        and(
+          eq(wrappedFeatured.year, year),
+          lte(wrappedFeatured.startsAt, now),
+          or(isNull(wrappedFeatured.endsAt), gt(wrappedFeatured.endsAt, now)),
+          eq(wrappedCards.status, 'ready'),
+          eq(wrappedCards.allowFeaturing, true),
+          isNull(wrappedCards.deletedAt),
+        ),
+      )
+      .orderBy(
+        asc(wrappedFeatured.section),
+        asc(wrappedFeatured.position),
+        asc(wrappedFeatured.id),
+      )
+      .limit(limit);
+    return rows;
+  }
 
   async findActive(id: string): Promise<WrappedRow | undefined> {
     const [row] = await this.db

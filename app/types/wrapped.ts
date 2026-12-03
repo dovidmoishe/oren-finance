@@ -203,3 +203,18 @@ export type WrappedStatusResponse =
   /** The wallet has no stock or crypto trades this year. */
   | { status: 'empty'; year: number }
   | { status: 'failed' };
+
+/**
+ * A Wrapped picked to show on the Wrapped page. `section` groups them ("featured" for the
+ * main row; later ones such as "loyal" or "night_owls"), `title` is an optional headline.
+ */
+export interface WrappedFeature {
+  section: string;
+  title?: string;
+  wrapped: Wrapped;
+}
+
+export interface WrappedFeaturedResponse {
+  year: number;
+  features: WrappedFeature[];
+}

@@ -233,6 +233,65 @@ databaseSuite('Wrapped cards in Postgres', () => {
     expect(await cards.insertBuilding(newCard({ wallet }))).toBeDefined();
   });
 
+  it('features only allowed, ready, live picks, in section and position order', async () => {
+    // A year no other test uses, so their cards never mix with these.
+    const year = 2041;
+    const ready = async (allow: boolean) => {
+      const card = (await cards.insertBuilding(newCard({ year })))!;
+      await cards.finish(card.id, card.buildId!, {
+        status: 'ready',
+        stats,
+        private: { volumeUsd: 1, biggestTradeUsd: 1 },
+        ...noCrypto,
+      });
+      await client`UPDATE wrapped_cards SET allow_featuring = ${allow} WHERE id = ${card.id}`;
+      return card.id;
+    };
+    const second = await ready(true);
+    const first = await ready(true);
+    const notAllowed = await ready(false);
+    const expired = await ready(true);
+    const pick = (
+      cardId: string,
+      position: number,
+      endsAt: Date | null = null,
+    ) =>
+      client`
+        INSERT INTO wrapped_featured (card_id, kind, year, position, title, created_by, starts_at, ends_at)
+        VALUES (${cardId}, 'stocks', ${year}, ${position}, ${'Pick ' + position}, 'test',
+                now() - interval '1 day', ${endsAt?.toISOString() ?? null})`;
+    await pick(second, 2);
+    await pick(first, 1);
+    await pick(notAllowed, 0);
+    await pick(expired, 3, new Date(Date.now() - 60_000));
+
+    const live = await cards.featured(year);
+    expect(live.map((row) => row.card.id)).toEqual([first, second]);
+    expect(live[0]).toMatchObject({
+      section: 'featured',
+      title: 'Pick 1',
+      kind: 'stocks',
+    });
+
+    // A deleted card's picks go with it.
+    await client`DELETE FROM wrapped_cards WHERE id = ${first}`;
+    expect((await cards.featured(year)).map((row) => row.card.id)).toEqual([
+      second,
+    ]);
+  });
+
+  it('rejects malformed featured picks at the database', async () => {
+    const card = (await cards.insertBuilding(newCard({ year: 2042 })))!;
+    await expect(
+      client`INSERT INTO wrapped_featured (card_id, kind, year, section, created_by)
+             VALUES (${card.id}, 'stocks', 2042, ${'Bad Section!'}, 'test')`,
+    ).rejects.toThrow();
+    await expect(
+      client`INSERT INTO wrapped_featured (card_id, kind, year, created_by, starts_at, ends_at)
+             VALUES (${card.id}, 'stocks', 2042, 'test', now(), now() - interval '1 hour')`,
+    ).rejects.toThrow();
+  });
+
   it('rejects malformed ids and unknown statuses at the database', async () => {
     await expect(
       cards.insertBuilding(newCard({ id: 'not-twelve' })),

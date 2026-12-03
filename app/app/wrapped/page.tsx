@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
+import { WrappedCard } from "@/components/wrapped/wrapped-card";
 import { WrappedNav } from "@/components/wrapped/wrapped-nav";
+import { fetchFeatured } from "@/lib/wrapped-server";
+import { wrappedPath } from "@/lib/wrapped";
 import { ChunkLoadRecovery } from "@/components/chunk-load-recovery";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { WrappedExperience } from "@/components/wrapped/wrapped-experience";
@@ -36,7 +40,8 @@ const QUESTIONS = [
   { question: "What does Oren read?", answer: "The public transaction history of the wallet you connect, from January 1. Nothing is signed or sent." },
 ];
 
-export default function WrappedPage() {
+export default async function WrappedPage() {
+  const featured = await fetchFeatured();
   return (
     <PersonalizedIntl>
       <ChunkLoadRecovery />
@@ -71,6 +76,27 @@ export default function WrappedPage() {
               ))}
             </ul>
           </section>
+
+          {featured.length ? (
+            <section aria-labelledby="wrapped-featured" className="pb-[100px] at-most-767:pb-[64px]">
+              <div className="mx-auto max-w-[1280px] px-[48px] at-most-1023:px-[32px] at-most-767:px-[20px]">
+                <h2 className="text-[clamp(1.75rem,3vw,2.5rem)] font-medium leading-[1.15] tracking-[-.045em]" id="wrapped-featured">
+                  Featured wraps.
+                  <span className="block text-[#8a867e]">A few of this year&apos;s cards, shown with their owners&apos; OK.</span>
+                </h2>
+              </div>
+              <ul className="mt-[40px] flex snap-x snap-mandatory gap-[20px] overflow-x-auto px-[max(48px,calc((100vw_-_1184px)/2))] pb-[24px] [scrollbar-width:none] at-most-1023:px-[32px] at-most-767:px-[20px] [&::-webkit-scrollbar]:hidden">
+                {featured.map((feature) => (
+                  <li className="w-[280px] shrink-0 snap-start at-most-767:w-[240px]" key={`${feature.section}-${feature.wrapped.id}-${feature.wrapped.stats.kind}`}>
+                    <Link className="block rounded-[24px] transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)] hover:-translate-y-1.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand" href={wrappedPath(feature.wrapped.id)}>
+                      <WrappedCard wrapped={feature.wrapped} />
+                    </Link>
+                    {feature.title ? <p className="mt-[12px] text-[14px] tracking-[-.01em] text-valley-muted">{feature.title}</p> : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
 
           <section aria-labelledby="wrapped-faq" className="mx-auto grid max-w-[1280px] grid-cols-[.8fr_1.4fr] gap-[80px] px-[48px] pb-[110px] at-most-1023:gap-[40px] at-most-1023:px-[32px] at-most-767:grid-cols-1 at-most-767:px-[20px] at-most-767:pb-[70px]">
             <h2 className="text-[clamp(1.75rem,3vw,2.5rem)] font-medium leading-[1.15] tracking-[-.045em]" id="wrapped-faq">
