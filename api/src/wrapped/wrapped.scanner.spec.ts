@@ -74,7 +74,7 @@ function setup(options: {
       const tx = options.txs?.[signature];
       if (tx instanceof Error) return Promise.reject(tx);
       return Promise.resolve(
-        tx === undefined ? (options.fallback ?? null) : tx,
+        tx === undefined ? (options.fallback ?? EMPTY_TX) : tx,
       );
     }),
   };
@@ -95,6 +95,9 @@ function setup(options: {
   );
   return { scanner, alchemy, tokens };
 }
+
+/** A readable transaction that moved nothing for the wallet. */
+const EMPTY_TX = parsedTx({});
 
 const scan = (scanner: WrappedScanner, onProgress?: jest.Mock) =>
   scanner.scan(WALLET, { since: YEAR_START, onProgress, retryDelayMs: 0 });
@@ -221,6 +224,21 @@ describe('WrappedScanner', () => {
       .mockResolvedValueOnce(usdcBuy);
     expect((await scan(scanner)).trades).toHaveLength(1);
     expect(alchemy.getParsedTransaction).toHaveBeenCalledTimes(2);
+  });
+
+  it('retries a transaction the node returned as null', async () => {
+    const { scanner, alchemy } = setup({ history: sigs(1) });
+    alchemy.getParsedTransaction
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(usdcBuy);
+    expect((await scan(scanner)).trades).toHaveLength(1);
+    expect(alchemy.getParsedTransaction).toHaveBeenCalledTimes(2);
+  });
+
+  it('fails instead of reporting an empty year when no transaction comes back', async () => {
+    const { scanner, alchemy } = setup({ history: sigs(5) });
+    alchemy.getParsedTransaction.mockResolvedValue(null);
+    await expect(scan(scanner)).rejects.toThrow(WrappedScanError);
   });
 
   it('tolerates a few unreadable transactions', async () => {

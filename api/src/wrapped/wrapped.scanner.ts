@@ -102,11 +102,10 @@ export class WrappedScanner {
         scanned += 1;
         if (scanned % PROGRESS_EVERY === 0)
           await options.onProgress?.(scanned, signatures.length);
-        if (tx === undefined) {
+        if (!tx) {
           failed += 1;
           return null;
         }
-        if (!tx) return null;
         const fee = feePaid(tx, wallet);
         if (fee !== null)
           fees.push({ at, lamports: fee, failed: !!tx.meta?.err });
@@ -216,15 +215,20 @@ export class WrappedScanner {
     signature: string,
     retryDelayMs: number,
     onError: (error: unknown) => void,
-  ): Promise<AlchemyParsedTransaction | null | undefined> {
+  ): Promise<AlchemyParsedTransaction | undefined> {
     for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
-        return await this.alchemy.getParsedTransaction(signature);
+        // The signature came from this wallet's history, so the transaction exists: a null
+        // answer means the node couldn't serve it, not that there's nothing to read.
+        const tx = await this.alchemy.getParsedTransaction(signature);
+        if (tx) return tx;
+        if (attempt === 1)
+          onError(new Error(`No transaction returned for ${signature}`));
       } catch (error) {
-        if (attempt === 0)
-          await new Promise((done) => setTimeout(done, retryDelayMs));
-        else onError(error);
+        if (attempt === 1) onError(error);
       }
+      if (attempt === 0)
+        await new Promise((done) => setTimeout(done, retryDelayMs));
     }
     return undefined;
   }
