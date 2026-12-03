@@ -6,6 +6,7 @@ import {
   type PaperResearch,
   type PaperQuoteTerms,
 } from '../../types/paper';
+import { FIRST_SUPPORTED_YEAR } from '../market/calendar/us-equity-calendar';
 import { usMarketSession } from '../market/us-market-session';
 import {
   DAY,
@@ -301,6 +302,31 @@ export function reviewKey(model: string, evidence: SetupEvidence) {
     .digest('hex');
 }
 
+const newYorkClock = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/New_York',
+  hourCycle: 'h23',
+  weekday: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+/**
+ * Whether `at` is in the regular session. Long replays reach back to 1998,
+ * before the market calendar's first year (2010). Those years only have
+ * candles on real trading days, so the New York clock alone decides: a
+ * weekday from 9:30 to 16:00.
+ */
+export function regularSession(at: number): boolean {
+  if (new Date(at).getUTCFullYear() >= FIRST_SUPPORTED_YEAR)
+    return usMarketSession(new Date(at)).regular;
+  const parts = Object.fromEntries(
+    newYorkClock.formatToParts(at).map((p) => [p.type, p.value]),
+  );
+  if (parts.weekday === 'Sat' || parts.weekday === 'Sun') return false;
+  const minute = Number(parts.hour) * 60 + Number(parts.minute);
+  return minute >= 9 * 60 + 30 && minute < 16 * 60;
+}
+
 /** Decision times: the end of every hourly candle in the window, across all assets. */
 export function decisionTimes(
   assets: BacktestAsset[],
@@ -394,7 +420,7 @@ export function simulate(
       s.hourly.advance(at);
       s.daily.advance(at);
     }
-    const regular = usMarketSession(new Date(at)).regular;
+    const regular = regularSession(at);
 
     // Holdings first: deterministic exits, then the hourly stop and target guard.
     for (const h of [...holdings.values()]) {
@@ -618,7 +644,7 @@ export function setupOutcome(
     if (t > to) break;
     s.hourly.advance(t);
     s.daily.advance(t);
-    exit = holdingStep(h, s, t, usMarketSession(new Date(t)).regular, policy);
+    exit = holdingStep(h, s, t, regularSession(t), policy);
     if (exit) break;
   }
   if (!exit) {
@@ -651,7 +677,7 @@ export function buyAndHold(
   to: number,
 ): EquityPoint[] {
   const times = decisionTimes(assets, from, to);
-  const start = times.find((t) => usMarketSession(new Date(t)).regular);
+  const start = times.find((t) => regularSession(t));
   if (start === undefined) return [];
   const series = assets.map((a) => ({
     meta: a,
@@ -759,7 +785,7 @@ export function simulateWeights(
       s.daily.advance(at);
     }
     index.advance(at);
-    const regular = usMarketSession(new Date(at)).regular;
+    const regular = regularSession(at);
     const day = Math.floor(at / DAY);
     const key =
       options.schedule === 'daily'

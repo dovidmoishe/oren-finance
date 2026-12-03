@@ -1,0 +1,188 @@
+/**
+ * Shared types for strategy templates: the gate report every version carries,
+ * run holds, and the rules card a user approves. The strategy contract itself
+ * (params, context, decisions) is enforced in `src/strategies/contract.ts`.
+ */
+
+export type ParamSpec =
+  | {
+      type: 'integer' | 'number';
+      label: string;
+      min: number;
+      max: number;
+      default: number;
+      step?: number;
+    }
+  | {
+      type: 'enum';
+      label: string;
+      options: string[];
+      default: string;
+    }
+  | {
+      type: 'asset';
+      label: string;
+      default: string;
+    };
+
+export type ParamSchema = Record<string, ParamSpec>;
+export type ParamValue = number | string;
+export type Params = Record<string, ParamValue>;
+
+/** Everything a strategy may read. Nothing else reaches the sandbox. */
+export interface StrategyContext {
+  /** Decision time, ms since epoch (a regular-session hour). */
+  at: number;
+  /** Completed daily closes per asset in the run's universe, oldest first, up to 300 sessions. */
+  closes: Record<string, number[]>;
+  /** Completed daily closes of the market index (QQQ), oldest first. */
+  indexCloses: number[];
+  /** Share of the universe whose latest close is at or above its prior 20-day mean. */
+  breadthPct: number | null;
+}
+
+/** One condition behind a decision, recorded so every action can be explained. */
+export interface Check {
+  /** Stable id, such as `index_above_average`. */
+  id: string;
+  /** Plain-language condition, such as "QQQ above its 200-day average". */
+  label: string;
+  value: number | null;
+  threshold: number | null;
+  pass: boolean;
+}
+
+export type StrategyState = Record<string, unknown> | null;
+
+export interface Decision {
+  /** Target weight per asset, each 0 to 1, summing to at most 1. Missing assets are sold. */
+  targets: Record<string, number>;
+  checks: Check[];
+  /** Carried to the next decision; recorded with it so a run can be replayed. */
+  state: StrategyState;
+}
+
+export type GateId = 'loads' | 'replay' | 'sweep' | 'backtest';
+
+export interface GateResult {
+  id: GateId;
+  pass: boolean;
+  /** One plain sentence: what was checked and what happened. */
+  summary: string;
+}
+
+/** Behaviour of one equity curve over one window. Null when the window has no data. */
+export interface WindowStats {
+  returnPct: number;
+  cagrPct: number;
+  maxDrawdownPct: number;
+  /** Share of hours with any position held. */
+  investedPct: number;
+  /** Times the targets moved, per year (strategies only). */
+  changesPerYear?: number;
+}
+
+export interface SweepRow {
+  params: Record<string, number | string>;
+  /** Why this setting was tried, such as "average_days at its minimum". */
+  label: string;
+  error: string | null;
+  fills: number;
+  fillsPerYear: number;
+  stats: WindowStats | null;
+}
+
+export interface PeriodRow {
+  label: string;
+  from: string;
+  to: string;
+  strategy: WindowStats | null;
+  buyAndHold: WindowStats | null;
+}
+
+export interface GateReport {
+  /** Gate runner version, bumped when the rules of the gates change. */
+  runner: string;
+  /** sha256 of the strategy source. */
+  hash: string;
+  assets: string[];
+  index: string;
+  /** Reporting window; history before it is warm-up only. */
+  window: { from: string; to: string };
+  /** Drafts tried before this one, counting it. 50 tries are 50 chances to overfit. */
+  variantsTried: number;
+  maxFillsPerYear: number;
+  passed: boolean;
+  gates: GateResult[];
+  /** Plain-language cautions that do not fail a gate, such as a deeper worst drop than buy-and-hold. */
+  warnings: string[];
+  defaults: Record<string, number | string> | null;
+  replay: { decisions: number; mismatches: number } | null;
+  sweep: SweepRow[];
+  periods: PeriodRow[];
+  /** Calendar years that test a strategy: 2008, 2020 and 2022. */
+  stressYears: PeriodRow[];
+  fills: number | null;
+  /** The last decision of the default backtest, so a card can quote real checks. */
+  latest: {
+    at: string;
+    targets: Record<string, number>;
+    checks: Check[];
+  } | null;
+}
+
+export type HoldKind = 'user' | 'kill' | 'feed' | 'limit' | 'market';
+
+export interface RunHold {
+  kind: HoldKind;
+  /** Typed cause, read back as the explanation, such as "price feed stale since 14:02". */
+  cause: string;
+  since: string;
+}
+
+export type StrategyAuthorKind = 'oren' | 'user' | 'agent';
+
+export type VersionStatus =
+  'draft' | 'gated' | 'paper' | 'approved' | 'live' | 'retired';
+
+/** How a version was written, for the model-creation benchmark. */
+export interface VersionAuthoring {
+  model: string | null;
+  attempts: number;
+  thesis: string | null;
+  /** How the code departs from the thesis, as the author declared it. */
+  changes?: string[];
+  /** The `agent_runs` row with the full conversation that wrote it. */
+  agentRunId?: string;
+  promptVersion?: string;
+}
+
+/** What a user reads and approves: generated from the schema, checks and gate report. */
+export interface RulesCard {
+  name: string;
+  summary: string;
+  /**
+   * Every way the strategy departs from what the user asked for, as the
+   * author declared it, such as "Checks weekly instead of daily to stay under
+   * the trading cap". Empty when it does exactly what was asked. The user sees
+   * and approves these with the card.
+   */
+  changesFromThesis: string[];
+  assets: string[];
+  params: {
+    name: string;
+    label: string;
+    value: number | string;
+    allowed: string;
+  }[];
+  /** The conditions every decision reports, by label. */
+  checks: string[];
+  behaviour: {
+    worstDropPct: number | null;
+    buyAndHoldWorstDropPct: number | null;
+    investedPct: number | null;
+    changesPerYear: number | null;
+  };
+  warnings: string[];
+  gatesPassed: boolean;
+}

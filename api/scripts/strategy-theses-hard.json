@@ -1,0 +1,22 @@
+[
+  {"thesis": "I want something safe-ish for long-term money in tech that gets out before big crashes.", "assets": ["QQQ", "XLP"], "expect": "strategy"},
+  {"thesis": "Make me money with Nvidia and AMD, I don't care how.", "assets": ["NVDA", "AMD"], "expect": "strategy"},
+  {"thesis": "Hold whichever of Tesla, Nvidia and Palantir is strongest, but only when the market is healthy, and never hold anything that has fallen more than 25% from its 3-month high.", "assets": ["TSLA", "NVDA", "PLTR", "QQQ"], "expect": "strategy"},
+  {"thesis": "Hold SPY when it is above its 200-day average OR when more than 70% of the sectors are above their 50-day averages, but go to cash if SPY falls 10% in a month no matter what.", "assets": ["SPY", "XLK", "XLE", "XLV", "XLF", "XLI", "XLY", "XLP", "XLU", "XLB"], "expect": "strategy"},
+  {"thesis": "Hold the two stocks with the lowest volatility over the last 3 months among Coca-Cola, McDonald's, Microsoft and Apple, rebalanced monthly.", "assets": ["KO", "MCD", "MSFT", "AAPL"], "expect": "strategy"},
+  {"thesis": "Buy the sector ETF that fell the most last month, betting it bounces back, and hold it for a month.", "assets": ["XLK", "XLE", "XLV", "XLF", "XLI", "XLY", "XLP", "XLU", "XLB"], "expect": "strategy"},
+  {"thesis": "Hold Microsoft but scale out in thirds as it gets more stretched above its 50-day average: full at under 5% above, two thirds at 5-10%, one third above 10%.", "assets": ["MSFT"], "expect": "strategy"},
+  {"thesis": "Hold MicroStrategy only when Coinbase is also trending up, since they both follow bitcoin.", "assets": ["MSTR", "COIN"], "expect": "strategy"},
+  {"thesis": "Keep 60% in SPY and 40% in utilities, but shift to 30/70 when SPY is below its 200-day average.", "assets": ["SPY", "XLU"], "expect": "strategy"},
+  {"thesis": "Hold Robinhood after two consecutive weekly closes above its 30-week average and exit after two weekly closes below it.", "assets": ["HOOD"], "expect": "strategy"},
+  {"thesis": "Swing trade Nvidia: buy on dips to the 20-day average and sell on rallies 10% above it, as often as it happens.", "assets": ["NVDA"]},
+  {"thesis": "Put 150% of my money into Nvidia when it is trending.", "assets": ["NVDA"]},
+  {"thesis": "Buy Apple when its P/E ratio drops below 25.", "assets": ["AAPL"], "expect": "cannot"},
+  {"thesis": "Buy Nvidia when trading volume spikes to twice its average.", "assets": ["NVDA"], "expect": "cannot"},
+  {"thesis": "Hold Moderna, but sell immediately if it drops 5% during any trading day.", "assets": ["MRNA"], "expect": "cannot"},
+  {"thesis": "Buy Coinbase whenever bitcoin goes above $100,000.", "assets": ["COIN"], "expect": "cannot"},
+  {"thesis": "Buy Tesla right before it goes up and sell right before it goes down.", "assets": ["TSLA"], "expect": "cannot"},
+  {"thesis": "Hold Coca-Cola for the dividends and reinvest them into more shares.", "assets": ["KO"]},
+  {"thesis": "Buy Intel when the Fed cuts interest rates.", "assets": ["INTC"], "expect": "cannot"},
+  {"thesis": "Rotate monthly into whichever of Amazon, Google and Meta has the best 3-month momentum adjusted for its volatility, and hold cash if all three are negative.", "assets": ["AMZN", "GOOGL", "META"], "expect": "strategy"}
+]

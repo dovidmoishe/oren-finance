@@ -107,6 +107,9 @@ export interface AppEnv {
   /** Model for the paper trader's entry reviews. Defaults to a larger model than chat. */
   PAPER_AI_MODEL: string;
   ANTHROPIC_API_KEY?: string;
+  /** Cencori project key (`csk_...`): model turns for Oren's own agent loop (`src/agent-loop`). */
+  CENCORI_API_KEY?: string;
+  CENCORI_BASE_URL: string;
   BITGET_API_BASE_URL: string;
   BITGET_REQUEST_TIMEOUT_MS: number;
   /** Server-side Drip integration switch. */
@@ -534,6 +537,10 @@ export function validateEnv(env: EnvSource = process.env): AppEnv {
     OPENAI_MODEL: readEnv(env, 'OPENAI_MODEL') || 'gpt-5-mini',
     PAPER_AI_MODEL: readEnv(env, 'PAPER_AI_MODEL') || 'gpt-5.5',
     ANTHROPIC_API_KEY: readEnv(env, 'ANTHROPIC_API_KEY'),
+    CENCORI_API_KEY: readEnv(env, 'CENCORI_API_KEY'),
+    CENCORI_BASE_URL: (
+      readEnv(env, 'CENCORI_BASE_URL') ?? 'https://api.cencori.com/v1'
+    ).replace(/\/$/, ''),
     BITGET_API_BASE_URL: (
       readEnv(env, 'BITGET_API_BASE_URL') ?? 'https://api.bitget.com'
     ).replace(/\/$/, ''),
