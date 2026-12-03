@@ -217,6 +217,11 @@ export function WrappedExperience() {
     }
   };
 
+  const ownerHeaders = useCallback(async (): Promise<HeadersInit | undefined> => {
+    const token = await getAccessToken();
+    return token ? { Authorization: `Bearer ${token}` } : undefined;
+  }, [getAccessToken]);
+
   const closeStory = () => {
     track.current?.pause();
     setStory(null);
@@ -276,6 +281,7 @@ export function WrappedExperience() {
                 setStory(null);
                 void play(story, kind);
               }}
+              authHeaders={ownerHeaders}
               owner
               wrapped={story.wrapped}
             />
@@ -283,10 +289,7 @@ export function WrappedExperience() {
           key={`${story.wrapped.stats.kind}-${story.wrapped.id}-${replays}`}
           onClose={closeStory}
           owner
-          authHeaders={async () => {
-            const token = await getAccessToken();
-            return token ? { Authorization: `Bearer ${token}` } : undefined;
-          }}
+          authHeaders={ownerHeaders}
           shareId={story.wrapped.id}
           timeZone={timeZone()}
           track={trackReady}
@@ -460,12 +463,15 @@ export function Finale({
   choices,
   onSwitch,
   onReplay,
+  authHeaders,
 }: {
   wrapped: Wrapped;
   owner: boolean;
   choices?: WrappedChoices;
   onSwitch?: (kind: WrappedKind) => void;
   onReplay?: () => void;
+  /** The owner's sign-in, so their card reads the view they're on, even just after a switch. */
+  authHeaders?: () => Promise<HeadersInit | undefined>;
 }) {
   const reduce = useReducedMotion();
   const [copied, setCopied] = useState(false);
@@ -483,9 +489,11 @@ export function Finale({
   const [card, setCard] = useState<File | null>(null);
   useEffect(() => {
     const controller = new AbortController();
-    fetchImage(cardUrl, cardName, undefined, controller.signal).then(setCard, () => {});
+    void (async () => (owner ? await authHeaders?.() : undefined))()
+      .then((headers) => fetchImage(cardUrl, cardName, headers, controller.signal))
+      .then(setCard, () => {});
     return () => controller.abort();
-  }, [cardUrl, cardName]);
+  }, [cardUrl, cardName, owner, authHeaders]);
 
   const saveCard = async () => {
     try {
@@ -494,7 +502,7 @@ export function Finale({
         setSaved("saved");
         return;
       }
-      const file = await fetchImage(cardUrl, cardName);
+      const file = await fetchImage(cardUrl, cardName, owner ? await authHeaders?.() : undefined);
       // Keep it, so a second tap shares at once if this one lost the share sheet.
       setCard(file);
       setSaved((await deliverFetched(file, wrappedShareText(wrapped))) === "again" ? "again" : "saved");

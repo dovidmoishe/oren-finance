@@ -498,14 +498,15 @@ function paintingSrc(painting: string, wide: boolean) {
   return wide ? `/wrapped/scenes/wide/${painting}.webp` : `/wrapped/scenes/${painting}.webp`;
 }
 
-const preloaded = new Set<string>();
+// Kept, not just started: a browser may drop the download of an image nothing refers to.
+const preloaded = new Map<string, HTMLImageElement>();
 
 function preload(src: string) {
   if (preloaded.has(src)) return;
-  preloaded.add(src);
   const image = new window.Image();
   image.decoding = "async";
   image.src = src;
+  preloaded.set(src, image);
 }
 
 /** Every token logo a Wrapped's scenes can show, wherever it sits in the stats. */
@@ -573,21 +574,28 @@ export async function fetchImage(url: string, fileName: string, headers?: Header
  */
 export function deliverImage(file: File, text: string) {
   if (navigator.canShare?.({ files: [file] })) {
-    void navigator.share({ files: [file], text }).catch(() => {});
+    // A share sheet that won't open for this file (not a cancel) still gets the image saved.
+    void navigator.share({ files: [file], text }).catch((error: unknown) => {
+      if (!(error instanceof DOMException && error.name === "AbortError")) download(file);
+    });
     return "shared" as const;
   }
+  download(file);
+  return "saved" as const;
+}
+
+function download(file: File) {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(file);
   link.download = file.name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 5_000);
-  return "saved" as const;
 }
 
 /**
  * Delivers a file fetched after the tap. The fetch may have outlasted the tap's permission to
  * open the share sheet; then the browser refuses ("again"), and a second tap, with the file
- * already in hand, works.
+ * already in hand, works. Any other refusal saves the file instead, so Share never dead-ends.
  */
 export async function deliverFetched(file: File, text: string) {
   if (navigator.canShare?.({ files: [file] })) {
@@ -596,14 +604,10 @@ export async function deliverFetched(file: File, text: string) {
       return "shared" as const;
     } catch (error) {
       if (error instanceof DOMException && error.name === "NotAllowedError") return "again" as const;
-      throw error;
+      if (error instanceof DOMException && error.name === "AbortError") throw error;
     }
   }
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(file);
-  link.download = file.name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 5_000);
+  download(file);
   return "saved" as const;
 }
 
@@ -737,7 +741,9 @@ export function WrappedStory({ wrapped, amounts, owner, track, timeZone, finale,
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const headers = privateScene ? await authHeaders?.() : undefined;
+        // The owner always signs the request: right after a switch of kind, the public copy
+        // can still be the other one, and only the owner's request reads past it.
+        const headers = owner ? await authHeaders?.() : undefined;
         ready.current = { url: imageUrl, file: await fetchImage(imageUrl, fileName, headers, controller.signal) };
       } catch {
         /* The tap falls back to fetching. */
@@ -747,7 +753,7 @@ export function WrappedStory({ wrapped, amounts, owner, track, timeZone, finale,
       clearTimeout(timer);
       controller.abort();
     };
-  }, [imageUrl, fileName, shareable, privateScene, authHeaders, track]);
+  }, [imageUrl, fileName, shareable, owner, authHeaders, track]);
 
   const shareScene = async () => {
     if (ready.current?.url === imageUrl) {
@@ -756,7 +762,7 @@ export function WrappedStory({ wrapped, amounts, owner, track, timeZone, finale,
     }
     setSharing("busy");
     try {
-      const file = await fetchImage(imageUrl, fileName, privateScene ? await authHeaders?.() : undefined);
+      const file = await fetchImage(imageUrl, fileName, owner ? await authHeaders?.() : undefined);
       // Keep it, so a second tap shares at once if this one lost the share sheet.
       ready.current = { url: imageUrl, file };
       setSharing(await deliverFetched(file, shareText));

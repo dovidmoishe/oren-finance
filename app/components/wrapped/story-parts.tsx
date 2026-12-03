@@ -3,7 +3,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { cn } from "@/components/ui/utils";
-import { logoOf } from "@/lib/wrapped";
+import { logoOf, SOL_LOGO } from "@/lib/wrapped";
 import type { WrappedStock } from "@/types/wrapped";
 
 export const EASE = [0.22, 1, 0.36, 1] as const;
@@ -165,7 +165,7 @@ export function StockLogo({ stock, size = 44, className }: { stock: Pick<Wrapped
   if (logo && failed !== logo)
     return (
       // eslint-disable-next-line @next/next/no-img-element -- Logos come from the token catalog's hosts.
-      <img alt="" className={cn("shrink-0 rounded-full bg-white object-contain", className)} decoding="async" height={size} onError={() => setFailed(logo)} src={logoSrc(logo)} style={{ width: size, height: size, padding: size * 0.14 }} width={size} />
+      <img alt="" className={cn("shrink-0 rounded-full bg-white object-contain", className)} decoding="async" height={size} onError={() => setFailed(logo)} src={logoSrc(logo)} style={{ width: size, height: size, padding: logo === SOL_LOGO ? 0 : size * 0.14 }} width={size} />
     );
   return (
     <span aria-hidden className={cn("grid shrink-0 place-items-center rounded-full bg-[#f4f1fd] font-semibold text-[#5d4b89]", className)} style={{ width: size, height: size, fontSize: size * 0.4 }}>

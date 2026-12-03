@@ -140,10 +140,13 @@ export function wrappedShareText(wrapped: Pick<Wrapped, "stats">) {
 /** Wrapped SOL's mint: the API files native and wrapped SOL under it. */
 const WSOL_MINT = "So11111111111111111111111111111111111111112";
 
+/** SOL's token icon, as Jupiter's token list shows it: the bars on their own black square. */
+export const SOL_LOGO = "/wrapped/sol.png";
+
 /**
- * A token's logo, or our own Solana mark for SOL: SOL is native, so the token metadata
- * the API reads has no picture for it.
+ * A token's logo, or SOL's icon for SOL: SOL is native, so the token metadata the API
+ * reads has no picture for it.
  */
 export function logoOf(stock: { assetId?: string; logo?: string }): string | undefined {
-  return stock.logo ?? (stock.assetId === WSOL_MINT ? "/integrations/solana.svg" : undefined);
+  return stock.logo ?? (stock.assetId === WSOL_MINT ? SOL_LOGO : undefined);
 }
