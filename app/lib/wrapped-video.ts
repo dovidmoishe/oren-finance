@@ -12,6 +12,10 @@ const BAR = 2;
 const DROP = 0.104 + 8 * BAR;
 const FADE = 0.45;
 const TRACK = join(process.cwd(), "public", "wrapped", "golden-hour.mp3");
+/** 720 × 1280: stories and posts take it at full screen, and it encodes in well under a minute on one core. */
+const OUT_W = 720;
+const OUT_H = 1280;
+const FPS = 30;
 
 /** Bars each frame holds: the opening and the last two get room, the middle ones move on the bar. */
 function barsFor(index: number, count: number) {
@@ -19,7 +23,7 @@ function barsFor(index: number, count: number) {
 }
 
 /**
- * Turns the story frames (1080 × 1920 PNGs) into an MP4 for stories and posts: a slow
+ * Turns the story frames (1080 × 1920 PNGs) into a 720 × 1280 MP4 for stories and posts: a slow
  * push on each frame, soft cross-fades on the bar line, and the soundtrack with the cut to
  * the trade count on its drop.
  */
@@ -36,10 +40,13 @@ export async function encodeWrappedVideo(frames: ArrayBuffer[]) {
       const file = join(dir, `frame-${index}.png`);
       await writeFile(file, new Uint8Array(frame));
       const last = index === frames.length - 1;
-      inputs.push("-loop", "1", "-framerate", "30", "-t", (durations[index] + (last ? FADE / 2 : FADE)).toFixed(2), "-i", file);
-      // Upscaled first so the push moves in sub-pixel steps instead of jittering.
+      inputs.push("-i", file);
+      // One still in, scaled once; zoompan then makes every frame of the push from it. Scaling a
+      // looped input per frame instead cost minutes on a half-CPU replica and hit the timeout.
+      // Twice the output size, so the push moves in sub-pixel steps instead of jittering.
+      const count = Math.round((durations[index] + (last ? FADE / 2 : FADE)) * FPS);
       filters.push(
-        `[${index}:v]scale=2160:3840:flags=lanczos,zoompan=z='1+0.0006*on':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1080x1920:fps=30,setsar=1,format=yuv420p[b${index}]`,
+        `[${index}:v]scale=${OUT_W * 2}:${OUT_H * 2}:flags=lanczos,zoompan=z='1+0.0006*on':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${count}:s=${OUT_W}x${OUT_H}:fps=${FPS},setsar=1,format=yuv420p[b${index}]`,
       );
     }
     let previous = "b0";
@@ -59,11 +66,11 @@ export async function encodeWrappedVideo(frames: ArrayBuffer[]) {
         "-nostdin", "-hide_banner", "-loglevel", "error", "-filter_complex_threads", "1",
         ...inputs, "-ss", audioStart.toFixed(3), "-i", TRACK,
         "-filter_complex", filters.join(";"), "-map", "[video]", "-map", "[audio]",
-        "-t", String(seconds), "-r", "30",
+        "-t", String(seconds), "-r", String(FPS),
         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-threads", "1", "-preset", "veryfast", "-crf", "19",
         "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", output,
       ],
-      { timeout: 60_000, killSignal: "SIGKILL" },
+      { timeout: 120_000, killSignal: "SIGKILL" },
     );
     return await readFile(output);
   } finally {
