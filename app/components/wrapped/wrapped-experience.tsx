@@ -91,7 +91,20 @@ function timeZone() {
 }
 
 
-export function WrappedExperience() {
+export type WrappedHero = {
+  /** The page's h1, in two lines: the second sits muted under the first. */
+  heading: [string, string];
+  lead: string;
+  /** Five example cards fanned beside the heading; the last sits on top. */
+  hand?: HandCard[];
+};
+
+const DEFAULT_HERO: WrappedHero = {
+  heading: ["Your year in trading,", "wrapped."],
+  lead: "Your trades, your number one, your best call and the kind of trader you are. Stocks or crypto, set to an original track.",
+};
+
+export function WrappedExperience({ hero = DEFAULT_HERO }: { hero?: WrappedHero }) {
   const auth = useOrenAuth();
   const sessionHint = useSyncExternalStore(noop, browserHasPrivySession, () => false);
   const [phase, setPhase] = useState<Phase>({ kind: "landing" });
@@ -235,12 +248,10 @@ export function WrappedExperience() {
       <div className="grid items-center gap-14 pb-[40px] pt-[56px] lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)] lg:gap-10 lg:pt-[72px] at-most-767:pt-[32px]">
         <div className="max-w-[540px] at-most-1023:mx-auto at-most-1023:text-center">
           <h1 className="text-[clamp(2.8rem,6vw,5rem)] font-medium leading-[1] tracking-[-.06em] text-balance" id="wrapped-heading">
-            Your year in trading,
-            <span className="block text-valley-muted">wrapped.</span>
+            {hero.heading[0]}
+            <span className="block text-valley-muted">{hero.heading[1]}</span>
           </h1>
-          <p className="mt-6 max-w-[440px] text-pretty text-[17px] leading-[1.6] text-[#474139] at-most-1023:mx-auto">
-            Your trades, your number one, your best call and the kind of trader you are. Stocks or crypto, set to an original track.
-          </p>
+          <p className="mt-6 max-w-[440px] text-pretty text-[17px] leading-[1.6] text-[#474139] at-most-1023:mx-auto">{hero.lead}</p>
 
           <div aria-live="polite" className="mt-9">
             {phase.kind === "landing" ? (
@@ -262,7 +273,7 @@ export function WrappedExperience() {
           </div>
         </div>
 
-        <HandOfScenes />
+        <HandOfScenes cards={hero.hand} />
       </div>
 
       {phase.kind === "ready" && !story ? <ReadyScreen busy={switching} onClose={() => setPhase({ kind: "landing" })} onPlay={(kind) => void play(phase, kind)} ready={phase} /> : null}
@@ -365,26 +376,37 @@ function ReadyScreen({ ready, busy, onPlay, onClose }: { ready: Ready; busy: Wra
 }
 
 /** Example share images, held like a hand of cards. Hovering fans them out; nothing loops. */
-const HAND = [
-  { src: "/wrapped/examples/top.jpg", alt: "Number one: NVIDIA", place: "-translate-x-[146%] rotate-[-13deg] group-hover:-translate-x-[160%] group-hover:rotate-[-16deg]" },
-  { src: "/wrapped/examples/month.jpg", alt: "Busiest month: April", place: "-translate-x-[100%] rotate-[-6deg] group-hover:-translate-x-[108%] group-hover:rotate-[-8deg]" },
-  { src: "/wrapped/examples/persona.jpg", alt: "Trader type: Swing Trader", place: "translate-x-0 rotate-[6deg] group-hover:translate-x-[8%] group-hover:rotate-[8deg]" },
-  { src: "/wrapped/examples/trades.jpg", alt: "128 trades this year", place: "translate-x-[46%] rotate-[13deg] group-hover:translate-x-[60%] group-hover:rotate-[16deg]" },
-  { src: "/wrapped/examples/card.jpg", alt: "The Wrapped card", place: "-translate-x-1/2 -translate-y-[4%] rotate-0 group-hover:-translate-y-[9%]" },
+/** Where each of the five example cards sits in the fan; the last one is on top. */
+const HAND_PLACES = [
+  "-translate-x-[146%] rotate-[-13deg] group-hover:-translate-x-[160%] group-hover:rotate-[-16deg]",
+  "-translate-x-[100%] rotate-[-6deg] group-hover:-translate-x-[108%] group-hover:rotate-[-8deg]",
+  "translate-x-0 rotate-[6deg] group-hover:translate-x-[8%] group-hover:rotate-[8deg]",
+  "translate-x-[46%] rotate-[13deg] group-hover:translate-x-[60%] group-hover:rotate-[16deg]",
+  "-translate-x-1/2 -translate-y-[4%] rotate-0 group-hover:-translate-y-[9%]",
+];
+
+export type HandCard = { src: string; alt: string };
+
+const HAND: HandCard[] = [
+  { src: "/wrapped/examples/top.jpg", alt: "Number one: NVIDIA" },
+  { src: "/wrapped/examples/month.jpg", alt: "Busiest month: April" },
+  { src: "/wrapped/examples/persona.jpg", alt: "Trader type: Swing Trader" },
+  { src: "/wrapped/examples/trades.jpg", alt: "128 trades this year" },
+  { src: "/wrapped/examples/card.jpg", alt: "The Wrapped card" },
 ];
 
 /**
  * Rendered on the server too, so the entrance can't depend on useReducedMotion (unknown on
  * the server). MotionConfig drops the movement for reduced motion and keeps the fade.
  */
-function HandOfScenes() {
+function HandOfScenes({ cards = HAND }: { cards?: HandCard[] }) {
   return (
     <MotionConfig reducedMotion="user">
     <div aria-label="Example share images" className="group relative mx-auto h-[clamp(340px,40vw,500px)] w-full max-w-[540px]" role="img">
-      {HAND.map((card, index) => (
+      {cards.slice(0, HAND_PLACES.length).map((card, index) => (
         <motion.div
           animate={{ opacity: 1, y: 0 }}
-          className={`absolute bottom-[6%] left-1/2 w-[31%] origin-bottom transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none ${card.place}`}
+          className={`absolute bottom-[6%] left-1/2 w-[31%] origin-bottom transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none ${HAND_PLACES[index]}`}
           initial={{ opacity: 0, y: 30 }}
           key={card.src}
           transition={{ delay: 0.1 + index * 0.07, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
@@ -393,7 +415,7 @@ function HandOfScenes() {
             alt={card.alt}
             className="aspect-[9/16] w-full rounded-[18px] object-cover shadow-[0_0_0_1px_rgb(20_16_28/.08),0_30px_60px_-24px_rgb(20_16_28/.55)]"
             height={1280}
-            priority={index === HAND.length - 1}
+            priority={index === HAND_PLACES.length - 1}
             sizes="220px"
             src={card.src}
             width={720}
