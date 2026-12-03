@@ -1,12 +1,12 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Check, ChevronLeft, ChevronRight, LoaderCircle, Lock, Pause, Play, Share, Volume2, VolumeX, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, LoaderCircle, Lock, Pause, Play, RotateCcw, Share, Volume2, VolumeX, X } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { MONTHS, PRIVATE_SCENES, formatDay, formatPct, formatSignedUsd, formatSol, formatUsd, holdText, kindWords, personaCopy, sceneImagePath, scenesFor, shortName, type WrappedSceneKey } from "@/lib/wrapped";
+import { MONTHS, PRIVATE_SCENES, formatDay, formatPct, formatSignedUsd, formatSol, formatUsd, holdText, kindWords, logoOf, personaCopy, sceneImagePath, scenesFor, shortName, type WrappedSceneKey } from "@/lib/wrapped";
 import type { Wrapped, WrappedPlay, WrappedPrivateStats } from "@/types/wrapped";
-import { Decode, EASE, FadeUp, Kicker, Kinetic, Odometer, StockLogo } from "./story-parts";
+import { Decode, EASE, FadeUp, Kicker, Kinetic, logoSrc, Odometer, StockLogo } from "./story-parts";
 import { BAR, DROP, type Track } from "./track";
 import { useDialog } from "./use-dialog";
 
@@ -259,6 +259,9 @@ function buildScenes(wrapped: Wrapped, amounts: WrappedPrivateStats | undefined,
     pnl: () => {
       const pnl = amounts!.pnl!;
       const up = pnl.totalUsd >= 0;
+      const volume = amounts!.volumeUsd ?? null;
+      // Most of the volume was the same money traded again: say so, or the two figures clash.
+      const recycled = volume != null && pnl.costUsd > 0 && volume > pnl.costUsd * 2;
       return {
         key: "pnl",
         bars: 2,
@@ -266,16 +269,17 @@ function buildScenes(wrapped: Wrapped, amounts: WrappedPrivateStats | undefined,
         text: () => (
           <>
             <Kicker className={up ? "text-[#fdd793]" : "text-[#f4bfae]"}>Profit and loss</Kicker>
-            <Kinetic className={`mt-4 ${SUB}`} text={up ? "Your year came out" : "Your year came out at"} />
+            <Kinetic className={`mt-4 ${SUB}`} text={volume != null ? `You traded ${formatUsd(volume)} and ended the year` : "You ended the year"} />
             <p className={`mt-2 flex whitespace-nowrap text-[clamp(3.6rem,11vw,9rem)] ${GIANT} ${up ? "text-[#fff6e2]" : "text-[#ffd9cf]"}`}>
               {up ? "+" : "−"}$<Odometer value={Math.round(Math.abs(pnl.totalUsd))} />
             </p>
-            {pnl.returnPct != null ? <Kinetic className={`mt-3 ${HEADLINE}`} delay={0.5} text={`${formatPct(pnl.returnPct)} on what you put in.`} /> : null}
+            {/* Name the base: "on what you put in" next to a much larger traded figure reads as a contradiction. */}
+            {pnl.returnPct != null && pnl.costUsd > 0 ? <Kinetic className={`mt-3 ${HEADLINE}`} delay={0.5} text={`${formatPct(pnl.returnPct)} on the ${formatUsd(pnl.costUsd)} you put in.`} /> : null}
             <FadeUp className="mt-8 flex flex-wrap gap-x-10 gap-y-4 text-white/70" delay={1}>
               {[
-                ["realized", formatSignedUsd(pnl.realizedUsd)],
-                ["still open", formatSignedUsd(pnl.unrealizedUsd)],
-                ...(amounts!.volumeUsd != null ? [["traded", formatUsd(amounts!.volumeUsd)]] : []),
+                ["on what you sold", formatSignedUsd(pnl.realizedUsd)],
+                // Nothing left open: a "+$0.00" here only raises a question.
+                ...(Math.abs(pnl.unrealizedUsd) >= 0.005 ? [["on what you still hold", formatSignedUsd(pnl.unrealizedUsd)]] : []),
               ].map(([label, value]) => (
                 <p className="text-[15px]" key={label}>
                   <span className="block text-[clamp(1.4rem,2.2vw,1.9rem)] font-semibold tabular-nums tracking-[-.03em] text-white">{value}</span>
@@ -285,7 +289,7 @@ function buildScenes(wrapped: Wrapped, amounts: WrappedPrivateStats | undefined,
             </FadeUp>
             <FadeUp className="mt-6 flex items-center gap-1.5 text-[13px] text-white/50" delay={1.3}>
               {owner && !wrapped.amounts ? <Lock aria-hidden size={13} /> : null}
-              {owner && !wrapped.amounts ? "Only you can see this. " : ""}By average cost{pnl.coverage < 0.98 ? `, from the ${Math.round(pnl.coverage * 100)}% of trades Oren could price` : ""}.
+              {owner && !wrapped.amounts ? "Only you can see this. " : ""}By average cost{pnl.coverage < 0.98 ? `, from the ${Math.round(pnl.coverage * 100)}% of trades Oren could price` : ""}.{recycled ? " Money from a sale that went back into a buy counts once." : ""}
             </FadeUp>
           </>
         ),
@@ -486,6 +490,70 @@ function Orbit({ stocks }: { stocks: Array<{ ticker: string; name: string; logo?
 }
 
 /** Fetches one share image as a file. */
+/** Every painting a story can show. */
+const PAINTINGS = ["intro", "rhythm", "trades", "crypto", "top", "persona", "night", "finale"] as const;
+
+/** The painting's file for this screen: portrait under 768px, wide from there (Tailwind's md). */
+function paintingSrc(painting: string, wide: boolean) {
+  return wide ? `/wrapped/scenes/wide/${painting}.webp` : `/wrapped/scenes/${painting}.webp`;
+}
+
+const preloaded = new Set<string>();
+
+function preload(src: string) {
+  if (preloaded.has(src)) return;
+  preloaded.add(src);
+  const image = new window.Image();
+  image.decoding = "async";
+  image.src = src;
+}
+
+/** Every token logo a Wrapped's scenes can show, wherever it sits in the stats. */
+function logosIn(value: unknown, found = new Set<string>()): Set<string> {
+  if (Array.isArray(value)) for (const item of value) logosIn(item, found);
+  else if (value && typeof value === "object")
+    for (const [key, item] of Object.entries(value)) {
+      if (key === "logo" && typeof item === "string" && item) found.add(item);
+      else logosIn(item, found);
+    }
+  // SOL's mark is our own file, not in the data.
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    const logo = logoOf(value as { assetId?: string; logo?: string });
+    if (logo) found.add(logo);
+  }
+  return found;
+}
+
+/**
+ * Starts downloading every painting for this screen size, and the Wrapped's token logos,
+ * so each scene is complete when the music gets to it. About a megabyte of paintings;
+ * safe to call often.
+ */
+export function preloadPaintings(wrapped?: Pick<Wrapped, "stats" | "amounts">) {
+  if (typeof window === "undefined") return;
+  const wide = window.matchMedia("(min-width: 768px)").matches;
+  for (const painting of PAINTINGS) preload(paintingSrc(painting, wide));
+  if (wrapped) for (const logo of logosIn([wrapped.stats, wrapped.amounts])) preload(logoSrc(logo));
+}
+
+/** A painting that fades in once it has fully loaded, never drawn half downloaded. */
+function Painting({ painting }: { painting: string }) {
+  const [loaded, setLoaded] = useState<string | null>(null);
+  const shown = loaded === painting;
+  // Both sizes are in the page; only the one this screen shows decides when to fade in.
+  const onLoad = (event: React.SyntheticEvent<HTMLImageElement>) => {
+    const image = event.currentTarget;
+    if (image.checkVisibility ? image.checkVisibility() : image.offsetParent !== null) setLoaded(painting);
+  };
+  return (
+    <div className={`absolute inset-0 transition-opacity duration-700 ease-out motion-reduce:transition-none ${shown ? "opacity-100" : "opacity-0"}`}>
+      {/* Already sized WebPs, preloaded by these exact URLs, so no resizing round trip. */}
+      <Image alt="" aria-hidden className="object-cover md:hidden" fill onLoad={onLoad} priority sizes="100vw" src={paintingSrc(painting, false)} unoptimized />
+      <Image alt="" aria-hidden className="hidden object-cover md:block" fill onLoad={onLoad} priority sizes="100vw" src={paintingSrc(painting, true)} unoptimized />
+    </div>
+  );
+}
+
 export async function fetchImage(url: string, fileName: string, headers?: HeadersInit, signal?: AbortSignal) {
   const response = await fetch(url, { headers, cache: "no-store", signal });
   if (!response.ok || !response.headers.get("content-type")?.startsWith("image/")) throw new Error("image");
@@ -540,14 +608,17 @@ export async function deliverFetched(file: File, text: string) {
  */
 export function WrappedStory({ wrapped, amounts, owner, track, timeZone, finale, shareId, shareKind, authHeaders, onClose }: StoryProps) {
   const reduce = useReducedMotion();
+  useEffect(() => preloadPaintings(wrapped), [wrapped]);
   const scenes = useMemo(() => buildScenes(wrapped, amounts, owner, timeZone, !!reduce), [wrapped, amounts, owner, timeZone, reduce]);
   const { starts, finale: finaleAt } = useMemo(() => timeline(scenes), [scenes]);
   const total = scenes.length + 1;
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const waitingNow = useRef(false);
   const [muted, setMuted] = useState(track.muted);
   const [drops, setDrops] = useState(0);
-  const [sharing, setSharing] = useState<"busy" | "shared" | "saved" | "again" | null>(null);
+  const [sharing, setSharing] = useState<"busy" | "shared" | "saved" | "again" | "failed" | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   useDialog(stage);
   const bars = useRef<HTMLDivElement>(null);
@@ -597,6 +668,12 @@ export function WrappedStory({ wrapped, amounts, owner, track, timeZone, finale,
           }
           (fills[i].firstElementChild as HTMLElement).style.transform = `scaleX(${progress})`;
         }
+      // Only a change re-renders; the frame loop itself never sets state.
+      const buffering = track.buffering();
+      if (buffering !== waitingNow.current) {
+        waitingNow.current = buffering;
+        setWaiting(buffering);
+      }
       stage.current?.style.setProperty("--pulse", reduce ? "0" : track.level().toFixed(3));
       frame = requestAnimationFrame(loop);
     };
@@ -637,6 +714,7 @@ export function WrappedStory({ wrapped, amounts, owner, track, timeZone, finale,
   const shareable = !privateScene || (owner && !!authHeaders);
   const painting = scene?.painting ?? "finale";
 
+  const shareLabel = sharing === "failed" ? "Couldn't make the image. Try again" : sharing === "again" ? "Tap again to share" : sharing === "saved" ? "Saved" : "Share this scene";
   const shareText = `My ${wrapped.stats.year} in ${kindWords(wrapped.stats.kind).market}, wrapped by Oren.`;
   const fileName = `oren-wrapped-${wrapped.stats.year}-${sceneKey}.png`;
   // The kind is always in the URL, so a switch between stocks and crypto can't serve the other's image.
@@ -672,8 +750,9 @@ export function WrappedStory({ wrapped, amounts, owner, track, timeZone, finale,
       // Keep it, so a second tap shares at once if this one lost the share sheet.
       ready.current = { url: imageUrl, file };
       setSharing(await deliverFetched(file, shareText));
-    } catch {
-      setSharing(null);
+    } catch (error) {
+      // Closing the share sheet isn't a failure; an image that couldn't be made is.
+      setSharing(error instanceof DOMException && error.name === "AbortError" ? null : "failed");
     }
   };
 
@@ -691,8 +770,7 @@ export function WrappedStory({ wrapped, amounts, owner, track, timeZone, finale,
         >
           <motion.div animate={reduce ? undefined : { scale: 1.06 }} className="absolute inset-0" initial={false} transition={{ duration: 12, ease: "linear" }}>
             <div className="absolute inset-0 [filter:brightness(calc(1+var(--pulse,0)*.08))]">
-              <Image alt="" aria-hidden className="object-cover md:hidden" fill priority sizes="100vw" src={`/wrapped/scenes/${painting}.webp`} />
-              <Image alt="" aria-hidden className="hidden object-cover md:block" fill priority sizes="100vw" src={`/wrapped/scenes/wide/${painting}.webp`} />
+              <Painting painting={painting} />
             </div>
           </motion.div>
         </motion.div>
@@ -735,7 +813,7 @@ export function WrappedStory({ wrapped, amounts, owner, track, timeZone, finale,
       </AnimatePresence>
 
       <header className="absolute inset-x-0 top-0 z-20 px-5 pt-4 md:px-10 md:pt-6">
-        <div className="flex gap-1.5" ref={bars}>
+        <div aria-busy={waiting} className={`flex gap-1.5 ${waiting ? "animate-pulse motion-reduce:animate-none" : ""}`} ref={bars}>
           {Array.from({ length: total }, (_, slide) => (
             <span className="h-[2px] flex-1 overflow-hidden rounded-full bg-white/22" key={slide}>
               <span className="block h-full origin-left scale-x-0 rounded-full bg-white" />
@@ -750,9 +828,9 @@ export function WrappedStory({ wrapped, amounts, owner, track, timeZone, finale,
           </p>
           <div className="flex items-center gap-1.5">
             {shareable ? (
-              <IconButton label={sharing === "saved" ? "Saved" : sharing === "again" ? "Tap again to share" : "Share this scene"} onClick={() => void shareScene()} wide>
-                {sharing === "busy" ? <LoaderCircle aria-hidden className="animate-spin" size={16} /> : sharing === "saved" || sharing === "shared" ? <Check aria-hidden size={16} /> : <Share aria-hidden size={16} />}
-                <span className={sharing === "again" ? "inline" : "hidden sm:inline"}>{sharing === "saved" ? "Saved" : sharing === "again" ? "Tap again to share" : "Share"}</span>
+              <IconButton label={shareLabel} onClick={() => void shareScene()} wide>
+                {sharing === "busy" ? <LoaderCircle aria-hidden className="animate-spin motion-reduce:animate-none" size={16} /> : sharing === "saved" || sharing === "shared" ? <Check aria-hidden size={16} /> : sharing === "failed" ? <RotateCcw aria-hidden size={16} /> : <Share aria-hidden size={16} />}
+                <span className={sharing === "again" || sharing === "failed" ? "inline" : "hidden sm:inline"}>{sharing === "saved" ? "Saved" : sharing === "again" ? "Tap again to share" : sharing === "failed" ? "Try again" : "Share"}</span>
               </IconButton>
             ) : null}
             <IconButton
@@ -792,8 +870,20 @@ export function WrappedStory({ wrapped, amounts, owner, track, timeZone, finale,
 
       {paused ? (
         <div className="pointer-events-none absolute inset-0 z-[15] grid place-items-center">
-          <span className="grid size-16 place-items-center rounded-full bg-black/30 backdrop-blur-md">
+          <button
+            aria-label="Play"
+            className="pointer-events-auto grid size-16 place-items-center rounded-full bg-black/30 backdrop-blur-md transition-[background-color,transform] duration-200 hover:bg-black/45 focus-visible:outline-2 focus-visible:outline-white active:scale-95"
+            onClick={togglePause}
+            type="button"
+          >
             <Play aria-hidden className="translate-x-px" size={22} />
+          </button>
+        </div>
+      ) : waiting ? (
+        <div aria-live="polite" className="pointer-events-none absolute inset-0 z-[15] grid place-items-center">
+          <span className="grid size-16 place-items-center rounded-full bg-black/30 backdrop-blur-md">
+            <LoaderCircle aria-hidden className="animate-spin motion-reduce:animate-none" size={22} />
+            <span className="sr-only">Loading the music</span>
           </span>
         </div>
       ) : null}

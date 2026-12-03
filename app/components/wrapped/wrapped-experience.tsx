@@ -17,7 +17,7 @@ import { createTrack, type Track } from "./track";
 import { WrappedCard } from "./wrapped-card";
 import { FadeUp, EASE, Kinetic } from "./story-parts";
 import { useDialog } from "./use-dialog";
-import { deliverFetched, deliverImage, fetchImage, WrappedStory } from "./wrapped-story";
+import { deliverFetched, deliverImage, fetchImage, preloadPaintings, WrappedStory } from "./wrapped-story";
 
 type Ready = { wrapped: Wrapped; amounts: WrappedPrivateStats; choices: WrappedChoices };
 
@@ -113,6 +113,15 @@ export function WrappedExperience() {
 
   useEffect(() => () => track.current?.destroy(), []);
 
+  // As soon as there's a Wrapped to play, start downloading the music and the paintings, so
+  // Play starts at once instead of waiting on a megabyte of audio.
+  const readyWrapped = phase.kind === "ready" ? phase.wrapped : null;
+  useEffect(() => {
+    if (!readyWrapped) return;
+    track.current ??= createTrack();
+    preloadPaintings(readyWrapped);
+  }, [readyWrapped]);
+
   const apply = useCallback((status: WrappedStatusResponse) => {
     if (status.status === "ready")
       setPhase({ kind: "ready", wrapped: status.wrapped, amounts: status.private, choices: status.choices });
@@ -184,18 +193,22 @@ export function WrappedExperience() {
 
   /** Plays the chosen kind, switching the saved Wrapped first when it's the other one. */
   const play = async (ready: Ready, kind: WrappedKind) => {
-    startTrack();
     if (ready.wrapped.stats.kind === kind) {
+      startTrack();
       setStory(ready);
       return;
     }
+    // Switching takes a request first. Unlock the audio on this tap, but start the music
+    // only with the story, so it doesn't play over the wait.
+    track.current ??= createTrack();
+    track.current.unlock();
     setSwitching(kind);
     try {
       const status = await setWrappedKind(getAccessToken, ready.wrapped.id, kind);
       if (status.status !== "ready") throw new Error("not ready");
       const next: Ready = { wrapped: status.wrapped, amounts: status.private, choices: status.choices };
       setPhase({ kind: "ready", ...next });
-      track.current?.seek(0);
+      startTrack();
       setStory(next);
     } catch {
       track.current?.pause();

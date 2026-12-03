@@ -125,6 +125,8 @@ const nextConfig: NextConfig = {
         "/file.svg", "/globe.svg", "/next.svg", "/vercel.svg", "/window.svg",
         "/oren-editorial-landscape-hero.webp", "/oren-market-landscape-hero.webp", "/agents-coastal-garden-hero.webp",
         "/landing/:path*",
+        // Wrapped's story assets: fetched on every play, so let browsers keep them.
+        "/wrapped/scenes/:path*", "/wrapped/grain/:path*", "/wrapped/examples/:path*", "/wrapped/golden-hour.mp3",
         // Only screenshot files: /changelog and its HTML entries keep Next's cache policy.
         "/changelog/:file([^/]+\\.webp)",
       ].map((source) => ({

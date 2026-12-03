@@ -22,6 +22,13 @@ const LOOP_LENGTH = LOOP_END - (FIRST_BEAT + 8 * BAR);
 
 export type Track = {
   play(): Promise<void>;
+  /**
+   * Called from a tap that will start the story a moment later (after a request): lets
+   * the browser play this audio from code later, without making a sound now.
+   */
+  unlock(): void;
+  /** True while playing but the audio is still downloading, so the story's clock waits. */
+  buffering(): boolean;
   pause(): void;
   seek(seconds: number): void;
   /** Seconds into the timeline. */
@@ -40,6 +47,9 @@ export function createTrack(): Track {
   let analyser: AnalyserNode | undefined;
   let bins: Uint8Array<ArrayBuffer> | undefined;
   let failed = !audio;
+  // The browser refused to start audio this time (no tap behind it). Unlike `failed`, the
+  // next play() tries the audio again; until then the silent clock keeps time.
+  let blocked = false;
   let playing = false;
   let muted = false;
   // The silent clock, used when the audio can't play.
@@ -89,18 +99,42 @@ export function createTrack(): Track {
       base = at;
       startedAt = now();
       if (failed || !audio) return;
+      if (blocked) {
+        // Pick the music up where the silent clock got to.
+        blocked = false;
+        this.seek(at);
+      }
       connect();
+      // Start the audio first, still inside the tap: awaiting anything before play() can
+      // lose the tap, and Safari then refuses to play.
+      const started = audio.play();
+      const resumed = ctx?.resume().catch(() => {});
       try {
-        await ctx?.resume();
-        await audio.play();
+        await started;
+        await resumed;
       } catch (error) {
         // A pause during buffering aborts play(); that's not a failure, the next play() retries.
         if (error instanceof DOMException && error.name === "AbortError" && !audio.error) return;
-        // Autoplay blocked or decoding failed: the silent clock carries the story.
-        failed = true;
         base = at;
         startedAt = now();
+        // No tap behind this play: keep time silently and try the audio on the next one.
+        if (error instanceof DOMException && error.name === "NotAllowedError") blocked = true;
+        // Decoding or network failed for good: the silent clock carries the story.
+        else failed = true;
       }
+    },
+    unlock() {
+      if (!audio || failed || playing) return;
+      connect();
+      void ctx?.resume().catch(() => {});
+      // Starting and stopping inside the tap is what unlocks the element (iOS included).
+      const started = audio.play();
+      audio.pause();
+      started.catch(() => {});
+    },
+    buffering() {
+      // HAVE_FUTURE_DATA: enough to move forward. Below it the music, and so the story, waits.
+      return playing && !!audio && !failed && !blocked && audio.readyState < 3;
     },
     pause() {
       base = this.time();
@@ -111,10 +145,10 @@ export function createTrack(): Track {
       base = Math.max(0, seconds);
       startedAt = now();
       loops = base < LOOP_END ? 0 : Math.floor((base - LOOP_END) / LOOP_LENGTH) + 1;
-      if (audio && !failed) audio.currentTime = base - loops * LOOP_LENGTH;
+      if (audio && !failed && !blocked) audio.currentTime = base - loops * LOOP_LENGTH;
     },
     time() {
-      if (!audio || failed) return silentTime();
+      if (!audio || failed || blocked) return silentTime();
       wrap();
       return audio.currentTime + loops * LOOP_LENGTH;
     },
@@ -130,7 +164,7 @@ export function createTrack(): Track {
     },
     level() {
       if (!playing) return 0;
-      if (analyser && bins && !muted && !failed) {
+      if (analyser && bins && !muted && !failed && !blocked) {
         analyser.getByteFrequencyData(bins);
         // The kick lives in the first few bins (under ~250 Hz).
         let sum = 0;

@@ -9,7 +9,7 @@ import type { Wrapped } from "@/types/wrapped";
 import { createTrack, type Track } from "./track";
 import { WrappedCard } from "./wrapped-card";
 import { Finale } from "./wrapped-experience";
-import { WrappedStory } from "./wrapped-story";
+import { preloadPaintings, WrappedStory } from "./wrapped-story";
 
 /** A shared Wrapped as visitors see it: the card, their story with music, and a way to get one. */
 export function SharedWrapped({ wrapped }: { wrapped: Wrapped }) {
@@ -18,6 +18,11 @@ export function SharedWrapped({ wrapped }: { wrapped: Wrapped }) {
   const [trackReady, setTrackReady] = useState<Track | null>(null);
   const persona = personaCopy(wrapped.stats);
   useEffect(() => () => track.current?.destroy(), []);
+  // Download the music and paintings while the visitor reads the card, so Play is instant.
+  useEffect(() => {
+    track.current ??= createTrack();
+    preloadPaintings(wrapped);
+  }, [wrapped]);
 
   const play = useCallback(() => {
     track.current ??= createTrack();
