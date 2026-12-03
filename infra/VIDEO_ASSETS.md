@@ -87,3 +87,13 @@ shows sample balances, which the caption says. Editable source and exports live
 in the `oren-gloam-film` project (`renders/oren-gloam-v4.mp4`). Both files are
 listed in `videos.sha256` and were uploaded and hash-verified on the VPS before
 this entry's PR.
+
+The Oren Wrapped teaser uses `/videos/oren-wrapped-teaser-v3.mp4` and
+`/videos/oren-wrapped-teaser-v3-poster.jpg`: a 22-second 1080p60 film for the
+Wrapped launch (PR 191). Its share cards use illustrative example numbers, not
+real users. Unlike earlier films, the motion project is in Git under
+`videos/oren-wrapped-teaser/` (render code, assets, SFX recipe, research and
+storyboard), and its README rebuilds this film: the same picture and score (the published file's noise SFX were unseeded, so rebuilt audio isn't byte-identical). The MP4 and poster stay
+out of Git. Both are listed in `videos.sha256`; upload and hash-verify them on
+the VPS before merging anything that ships this manifest line, or the deploy
+gate will stop the release.
