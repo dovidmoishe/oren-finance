@@ -256,45 +256,6 @@ function buildScenes(wrapped: Wrapped, amounts: WrappedPrivateStats | undefined,
         </>
       ),
     }),
-    pnl: () => {
-      const pnl = amounts!.pnl!;
-      const up = pnl.totalUsd >= 0;
-      const volume = amounts!.volumeUsd ?? null;
-      // Most of the volume was the same money traded again: say so, or the two figures clash.
-      const recycled = volume != null && pnl.costUsd > 0 && volume > pnl.costUsd * 2;
-      return {
-        key: "pnl",
-        bars: 2,
-        painting: "top",
-        text: () => (
-          <>
-            <Kicker className={up ? "text-[#fdd793]" : "text-[#f4bfae]"}>Profit and loss</Kicker>
-            <Kinetic className={`mt-4 ${SUB}`} text={volume != null ? `You traded ${formatUsd(volume)} and ended the year` : "You ended the year"} />
-            <p className={`mt-2 flex whitespace-nowrap text-[clamp(3.6rem,11vw,9rem)] ${GIANT} ${up ? "text-[#fff6e2]" : "text-[#ffd9cf]"}`}>
-              {up ? "+" : "−"}$<Odometer value={Math.round(Math.abs(pnl.totalUsd))} />
-            </p>
-            {/* Name the base: "on what you put in" next to a much larger traded figure reads as a contradiction. */}
-            {pnl.returnPct != null && pnl.costUsd > 0 ? <Kinetic className={`mt-3 ${HEADLINE}`} delay={0.5} text={`${formatPct(pnl.returnPct)} on the ${formatUsd(pnl.costUsd)} you put in.`} /> : null}
-            <FadeUp className="mt-8 flex flex-wrap gap-x-10 gap-y-4 text-white/70" delay={1}>
-              {[
-                ["on what you sold", formatSignedUsd(pnl.realizedUsd)],
-                // Nothing left open: a "+$0.00" here only raises a question.
-                ...(Math.abs(pnl.unrealizedUsd) >= 0.005 ? [["on what you still hold", formatSignedUsd(pnl.unrealizedUsd)]] : []),
-              ].map(([label, value]) => (
-                <p className="text-[15px]" key={label}>
-                  <span className="block text-[clamp(1.4rem,2.2vw,1.9rem)] font-semibold tabular-nums tracking-[-.03em] text-white">{value}</span>
-                  {label}
-                </p>
-              ))}
-            </FadeUp>
-            <FadeUp className="mt-6 flex items-center gap-1.5 text-[13px] text-white/50" delay={1.3}>
-              {owner && !wrapped.amounts ? <Lock aria-hidden size={13} /> : null}
-              {owner && !wrapped.amounts ? "Only you can see this. " : ""}By average cost{pnl.coverage < 0.98 ? `, from the ${Math.round(pnl.coverage * 100)}% of trades Oren could price` : ""}.{recycled ? " Money from a sale that went back into a buy counts once." : ""}
-            </FadeUp>
-          </>
-        ),
-      };
-    },
     plays: () => {
       const order = ["degen", "best_call", "investment", "worst"] as const;
       const plays = [...amounts!.plays!].sort((a, b) => order.indexOf(a.play) - order.indexOf(b.play));

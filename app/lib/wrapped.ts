@@ -12,7 +12,7 @@ export const wrappedImagePath = (id: string) => `/wrapped/${id}/image`;
 export const wrappedVideoPath = (id: string) => `/wrapped/${id}/video`;
 
 /** Every scene of the story, in order. Each one can be shared as its own image. */
-export const SCENE_KEYS = ["intro", "first", "trades", "range", "top", "month", "clock", "fees", "volume", "pnl", "plays", "rank", "persona", "card"] as const;
+export const SCENE_KEYS = ["intro", "first", "trades", "range", "top", "month", "clock", "fees", "volume", "plays", "rank", "persona", "card"] as const;
 export type WrappedSceneKey = (typeof SCENE_KEYS)[number];
 
 export function isSceneKey(value: string): value is WrappedSceneKey {
@@ -20,7 +20,7 @@ export function isSceneKey(value: string): value is WrappedSceneKey {
 }
 
 /** Scenes with dollar figures or profit: shown to the owner, public only when they share amounts. */
-export const PRIVATE_SCENES: readonly WrappedSceneKey[] = ["volume", "pnl", "plays"];
+export const PRIVATE_SCENES: readonly WrappedSceneKey[] = ["volume", "plays"];
 
 /** The scenes this Wrapped has, given the figures that can be shown. */
 export function scenesFor(stats: WrappedStats, amounts?: WrappedPrivateStats | null, ranks?: WrappedRanks | null): WrappedSceneKey[] {
@@ -29,9 +29,8 @@ export function scenesFor(stats: WrappedStats, amounts?: WrappedPrivateStats | n
     if (key === "fees") return (stats.fees?.transactions ?? 0) > 0;
     if (key === "top") return stats.topStocks.length > 0;
     if (key === "month") return !!stats.busiestMonth;
-    // With profit to show, the volume rides along on the profit scene.
-    if (key === "volume") return amounts?.volumeUsd != null && !amounts.pnl;
-    if (key === "pnl") return !!amounts?.pnl;
+    // No profit-and-loss scene: the volume stands in, and stays the owner's to share.
+    if (key === "volume") return amounts?.volumeUsd != null;
     if (key === "plays") return !!amounts?.plays?.length;
     if (key === "rank") return ranks?.tradesTopPct != null || (ranks?.topAssetTopPct != null && (ranks?.topAssetFans ?? 0) >= 10);
     return true;

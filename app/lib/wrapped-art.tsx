@@ -10,7 +10,6 @@ import {
   MONTHS,
   formatDay,
   formatPct,
-  formatSignedUsd,
   formatSol,
   formatUsd,
   kindWords,
@@ -335,15 +334,6 @@ async function sceneArt(art: Art, key: WrappedSceneKey): Promise<ReactNode> {
           <Hero big={formatUsd(amounts!.volumeUsd!)} color={GOLD} label="Volume" line={`traded in ${words.market}.`} size={190} />
         </Frame>
       );
-    case "pnl": {
-      const pnl = amounts!.pnl!;
-      const up = pnl.totalUsd >= 0;
-      return (
-        <Frame art={art} src={await grain(up ? "gold" : "rose")}>
-          <Hero big={formatSignedUsd(pnl.totalUsd)} color={up ? GOLD : ROSE} label="Profit and loss" line={pnl.returnPct != null && pnl.costUsd > 0 ? `${formatPct(pnl.returnPct)} on ${formatUsd(pnl.costUsd)} put in` : undefined} size={190} />
-        </Frame>
-      );
-    }
     case "plays": {
       const order = ["degen", "best_call", "investment", "worst"] as const;
       const lead = [...amounts!.plays!].sort((a, b) => order.indexOf(a.play) - order.indexOf(b.play))[0];
