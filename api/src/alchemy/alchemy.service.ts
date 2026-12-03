@@ -167,7 +167,9 @@ export class AlchemyService implements AlchemyProvider {
       {
         encoding: 'jsonParsed',
         commitment: 'finalized',
-        maxSupportedTransactionVersion: 0,
+        // Reading other people's history: accept every version the network now produces,
+        // or newer transactions come back as errors.
+        maxSupportedTransactionVersion: 1,
       },
     ]);
   }
