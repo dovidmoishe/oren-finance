@@ -17,6 +17,7 @@ import { createTrack, type Track } from "./track";
 import { WrappedCard } from "./wrapped-card";
 import { FadeUp, EASE, Kinetic } from "./story-parts";
 import { useDialog } from "./use-dialog";
+import { AllCards } from "./all-cards";
 import { deliverFetched, deliverImage, fetchImage, preloadPaintings, WrappedStory } from "./wrapped-story";
 
 type Ready = { wrapped: Wrapped; amounts: WrappedPrivateStats; choices: WrappedChoices };
@@ -281,6 +282,7 @@ export function WrappedExperience() {
                 setStory(null);
                 void play(story, kind);
               }}
+              amounts={story.amounts}
               authHeaders={ownerHeaders}
               owner
               wrapped={story.wrapped}
@@ -464,9 +466,12 @@ export function Finale({
   onSwitch,
   onReplay,
   authHeaders,
+  amounts,
 }: {
   wrapped: Wrapped;
   owner: boolean;
+  /** The owner's own figures, so their private cards join the rest. */
+  amounts?: WrappedPrivateStats | null;
   choices?: WrappedChoices;
   onSwitch?: (kind: WrappedKind) => void;
   onReplay?: () => void;
@@ -633,6 +638,11 @@ export function Finale({
             </>
           ) : null}
         </FadeUp>
+        {owner ? (
+          <FadeUp delay={0.7}>
+            <AllCards amounts={amounts} authHeaders={authHeaders} owner shareText={`${wrappedShareText(wrapped)}\n${wrappedShareUrl(wrapped.id)}`} wrapped={wrapped} />
+          </FadeUp>
+        ) : null}
         {canSwitch || onReplay ? (
           <FadeUp className="mt-8 flex items-center gap-6 text-[14px]" delay={0.8}>
             {onReplay ? (

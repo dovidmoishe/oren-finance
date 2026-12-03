@@ -465,7 +465,17 @@ function paintingSrc(painting: string, wide: boolean) {
  */
 const shareFiles = new Map<string, File>();
 
-function rememberShareFile(key: string, file: File) {
+/** The cache key for a share image: who asks is part of it (an owner's copy carries their figures). */
+export function shareFileKey(owner: boolean, url: string) {
+  return `${owner ? "owner" : "visitor"}:${url}`;
+}
+
+/** A share image already fetched this visit, if there is one. */
+export function cachedShareFile(key: string) {
+  return shareFiles.get(key);
+}
+
+export function rememberShareFile(key: string, file: File) {
   shareFiles.delete(key);
   shareFiles.set(key, file);
   for (const oldest of shareFiles.keys()) {
@@ -709,7 +719,7 @@ export function WrappedStory({ wrapped, amounts, owner, track, timeZone, finale,
 
   // Fetch this scene's image while it's on screen, so a tap can share it at once.
   // Who's asking is part of the key: the owner's copy of a private scene carries their figures.
-  const cacheKey = `${owner ? "owner" : "visitor"}:${imageUrl}`;
+  const cacheKey = shareFileKey(owner, imageUrl);
   useEffect(() => {
     if (!shareable || shareFiles.has(cacheKey)) return;
     // Share images are optional; the music isn't. On a slow connection, fetching one ahead
@@ -790,7 +800,7 @@ export function WrappedStory({ wrapped, amounts, owner, track, timeZone, finale,
         <motion.main
           animate={{ opacity: 1 }}
           aria-live="polite"
-          className={`relative z-[11] mx-auto flex h-dvh w-full max-w-[1440px] flex-col px-6 pb-12 pt-28 md:px-16 md:pb-20 lg:px-24 ${scene ? "pointer-events-none" : ""}`}
+          className={`relative z-[11] mx-auto flex h-dvh w-full max-w-[1440px] flex-col px-6 pb-12 pt-28 md:px-16 md:pb-20 lg:px-24 ${scene ? "pointer-events-none" : "overflow-y-auto overscroll-contain"}`}
           exit={{ opacity: 0, y: -12, filter: reduce ? "none" : "blur(6px)", transition: { duration: 0.35, ease: "easeIn" } }}
           initial={{ opacity: 1 }}
           key={index}
