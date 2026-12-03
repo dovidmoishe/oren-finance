@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { openAiClientProvider } from '../agent/openai.provider';
 import { AlchemyModule } from '../alchemy/alchemy.module';
 import { AuthModule } from '../auth/auth.module';
+import { ExecutionModule } from '../execution/execution.module';
 import { PortfolioModule } from '../portfolio/portfolio.module';
 import { TokensModule } from '../tokens/tokens.module';
 import { WrappedController } from './wrapped.controller';
@@ -12,7 +13,13 @@ import { WrappedScanner } from './wrapped.scanner';
 import { WrappedService } from './wrapped.service';
 
 @Module({
-  imports: [AuthModule, AlchemyModule, TokensModule, PortfolioModule],
+  imports: [
+    AuthModule,
+    AlchemyModule,
+    TokensModule,
+    PortfolioModule,
+    ExecutionModule,
+  ],
   controllers: [WrappedController],
   providers: [
     openAiClientProvider,

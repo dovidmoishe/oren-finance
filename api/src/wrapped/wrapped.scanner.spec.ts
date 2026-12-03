@@ -4,7 +4,9 @@ import type {
   AlchemyDasAsset,
   AlchemyParsedTransaction,
 } from '../alchemy/alchemy.types';
+import type { JupiterGateway } from '../execution/jupiter/jupiter-gateway';
 import type { TokensService } from '../tokens/tokens.service';
+import type { JupiterToken } from './wrapped.tokens';
 import {
   AAPLX,
   balance,
@@ -52,6 +54,8 @@ function setup(options: {
   resolveError?: boolean;
   assets?: Record<string, AlchemyDasAsset>;
   dasError?: boolean;
+  /** Jupiter's token list; without it, Jupiter is down and DAS answers. */
+  jupiterTokens?: Record<string, JupiterToken>;
 }) {
   const alchemy = {
     getTransactionHistory: jest.fn(
@@ -89,11 +93,24 @@ function setup(options: {
         : Promise.resolve(equities[mint] ?? null),
     ),
   };
+  const jupiter = {
+    fetch: jest.fn((url: string) => {
+      if (!options.jupiterTokens)
+        return Promise.resolve(new Response('down', { status: 503 }));
+      const mints = new URL(url).searchParams.get('query')?.split(',') ?? [];
+      const found = mints.flatMap((mint) => {
+        const entry = options.jupiterTokens?.[mint];
+        return entry ? [entry] : [];
+      });
+      return Promise.resolve(Response.json(found));
+    }),
+  };
   const scanner = new WrappedScanner(
     alchemy as unknown as AlchemyService,
     tokens as unknown as TokensService,
+    jupiter as unknown as JupiterGateway,
   );
-  return { scanner, alchemy, tokens };
+  return { scanner, alchemy, tokens, jupiter };
 }
 
 /** A readable transaction that moved nothing for the wallet. */
@@ -376,7 +393,7 @@ describe('WrappedScanner', () => {
       [SPAM]: { id: SPAM, content: { metadata: {} } },
     };
 
-    it('finds crypto trades alongside stocks and names them through DAS', async () => {
+    it('falls back to DAS to name crypto trades when Jupiter is down', async () => {
       const { scanner, alchemy } = setup({
         history: sigs(4),
         txs: { s0: bonkBuy, s1: spamBuy, s2: solSale, s3: usdcBuy },
@@ -419,7 +436,7 @@ describe('WrappedScanner', () => {
       );
     });
 
-    it('fails the scan when DAS is down, so the last card is kept', async () => {
+    it('fails the scan when Jupiter and DAS are both down, so the last card is kept', async () => {
       const { scanner } = setup({
         history: sigs(2),
         txs: { s0: bonkBuy, s1: usdcBuy },
@@ -428,13 +445,41 @@ describe('WrappedScanner', () => {
       await expect(scan(scanner)).rejects.toBeInstanceOf(WrappedScanError);
     });
 
-    it('does not call DAS when there are no crypto trades', async () => {
-      const { scanner, alchemy } = setup({
+    it('names crypto trades through Jupiter without calling DAS', async () => {
+      const { scanner, alchemy, jupiter } = setup({
+        history: sigs(3),
+        txs: { s0: bonkBuy, s1: spamBuy, s2: usdcBuy },
+        jupiterTokens: {
+          [BONK]: {
+            id: BONK,
+            name: 'Bonk',
+            symbol: 'Bonk',
+            icon: 'https://static.jup.ag/bonk.webp',
+          },
+          [SPAM]: { id: SPAM },
+        },
+      });
+      const result = await scan(scanner);
+      expect(result.cryptoTrades.map((trade) => trade.stock)).toEqual([
+        {
+          assetId: BONK,
+          ticker: 'Bonk',
+          name: 'Bonk',
+          logo: 'https://static.jup.ag/bonk.webp',
+        },
+      ]);
+      expect(jupiter.fetch).toHaveBeenCalledTimes(1);
+      expect(alchemy.getAssetBatch).not.toHaveBeenCalled();
+    });
+
+    it('does not look tokens up when there are no crypto trades', async () => {
+      const { scanner, alchemy, jupiter } = setup({
         history: sigs(1),
         txs: { s0: usdcBuy },
       });
       await scan(scanner);
       expect(alchemy.getAssetBatch).not.toHaveBeenCalled();
+      expect(jupiter.fetch).not.toHaveBeenCalled();
     });
   });
 });

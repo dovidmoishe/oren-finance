@@ -4,9 +4,20 @@ import type { WrappedStock } from '../../types/wrapped';
 import { AlchemyService } from '../alchemy/alchemy.service';
 import type { AlchemyParsedTransaction } from '../alchemy/alchemy.types';
 import { USD_ASSET_ID } from '../config/constants';
+import { JupiterGateway } from '../execution/jupiter/jupiter-gateway';
 import { TokensService } from '../tokens/tokens.service';
 import type { StockTrade } from './wrapped.stats';
-import { DAS_BATCH, SOL_TOKEN, tokenFromAsset } from './wrapped.tokens';
+import {
+  DAS_BATCH,
+  JUPITER_TOKEN_BATCH,
+  type JupiterToken,
+  SOL_TOKEN,
+  tokenFromAsset,
+  tokenFromJupiter,
+} from './wrapped.tokens';
+
+/** Jupiter's token list, searched by mint. */
+const JUPITER_TOKEN_SEARCH = 'https://api.jup.ag/tokens/v2/search';
 import {
   candidateMints,
   classifyCryptoTrades,
@@ -73,6 +84,7 @@ export class WrappedScanner {
   constructor(
     private readonly alchemy: AlchemyService,
     private readonly tokens: TokensService,
+    private readonly jupiter: JupiterGateway,
   ) {}
 
   async scan(wallet: string, options: ScanOptions): Promise<ScanResult> {
@@ -147,42 +159,95 @@ export class WrappedScanner {
   }
 
   /**
-   * Names each crypto trade's token through DAS. Unnamed tokens (likely spam) are left
-   * out. If DAS can't answer, the scan fails: a card missing its crypto trades would
-   * replace a good one, and a failed build keeps the last stats.
+   * Names each crypto trade's token through Jupiter's token list, or DAS when Jupiter
+   * can't answer. Unnamed tokens (likely spam) are left out. If neither can answer, the
+   * scan fails: a card missing its crypto trades would replace a good one, and a failed
+   * build keeps the last stats.
    */
   private async nameCrypto(trades: ClassifiedTrade[]): Promise<StockTrade[]> {
     const mints = [...new Set(trades.map((trade) => trade.mint))].filter(
       (mint) => mint !== WSOL_MINT,
     );
     const tokens = new Map<string, WrappedStock>([[WSOL_MINT, SOL_TOKEN]]);
-    try {
-      for (let start = 0; start < mints.length; start += DAS_BATCH) {
-        const batch = mints.slice(start, start + DAS_BATCH);
-        const assets = await this.alchemy.getAssetBatch(batch);
-        // Results come back in request order; match by id when DAS includes it.
-        const byId = new Map(
-          assets.flatMap((asset) => (asset?.id ? [[asset.id, asset]] : [])),
+    if (mints.length) {
+      let named: Map<string, WrappedStock>;
+      try {
+        named = await this.nameFromJupiter(mints);
+      } catch (jupiterError) {
+        this.logger.warn(
+          `Jupiter token list unavailable, trying DAS: ${describe(jupiterError)}`,
         );
-        batch.forEach((mint, index) => {
-          const positional = assets[index];
-          const token = tokenFromAsset(
-            mint,
-            byId.get(mint) ??
-              (positional && !positional.id ? positional : undefined),
+        try {
+          named = await this.nameFromDas(mints);
+        } catch (error) {
+          throw new WrappedScanError(
+            `Wrapped could not name ${mints.length} crypto tokens: ${describe(jupiterError)}; ${describe(error)}`,
           );
-          if (token) tokens.set(mint, token);
-        });
+        }
       }
-    } catch (error) {
-      throw new WrappedScanError(
-        `Wrapped could not name ${mints.length} crypto tokens: ${describe(error)}`,
-      );
+      for (const [mint, token] of named) tokens.set(mint, token);
     }
     return trades.flatMap((trade) => {
       const stock = tokens.get(trade.mint);
       return stock ? [{ ...trade, stock }] : [];
     });
+  }
+
+  private async nameFromJupiter(
+    mints: string[],
+  ): Promise<Map<string, WrappedStock>> {
+    const named = new Map<string, WrappedStock>();
+    for (let start = 0; start < mints.length; start += JUPITER_TOKEN_BATCH) {
+      const batch = mints.slice(start, start + JUPITER_TOKEN_BATCH);
+      const url = new URL(JUPITER_TOKEN_SEARCH);
+      url.searchParams.set('query', batch.join(','));
+      const response = await this.jupiter.fetch(
+        url.href,
+        { method: 'GET', headers: { accept: 'application/json' } },
+        'Jupiter token search',
+        'background',
+      );
+      if (!response.ok) {
+        await response.body?.cancel().catch(() => undefined);
+        throw new Error(`Jupiter token search HTTP ${response.status}`);
+      }
+      const entries = (await response.json()) as unknown;
+      if (!Array.isArray(entries))
+        throw new Error('Jupiter token search returned no list');
+      // Search can also match on text, so only exact mint hits count.
+      const byMint = new Map<string, JupiterToken>();
+      for (const entry of entries as JupiterToken[])
+        if (entry && typeof entry.id === 'string') byMint.set(entry.id, entry);
+      for (const mint of batch) {
+        const token = tokenFromJupiter(mint, byMint.get(mint));
+        if (token) named.set(mint, token);
+      }
+    }
+    return named;
+  }
+
+  private async nameFromDas(
+    mints: string[],
+  ): Promise<Map<string, WrappedStock>> {
+    const named = new Map<string, WrappedStock>();
+    for (let start = 0; start < mints.length; start += DAS_BATCH) {
+      const batch = mints.slice(start, start + DAS_BATCH);
+      const assets = await this.alchemy.getAssetBatch(batch);
+      // Results come back in request order; match by id when DAS includes it.
+      const byId = new Map(
+        assets.flatMap((asset) => (asset?.id ? [[asset.id, asset]] : [])),
+      );
+      batch.forEach((mint, index) => {
+        const positional = assets[index];
+        const token = tokenFromAsset(
+          mint,
+          byId.get(mint) ??
+            (positional && !positional.id ? positional : undefined),
+        );
+        if (token) named.set(mint, token);
+      });
+    }
+    return named;
   }
 
   /** Successful signatures since `since`, newest first, up to the cap. */

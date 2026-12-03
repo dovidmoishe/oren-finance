@@ -5,6 +5,17 @@ import { WSOL_MINT } from './wrapped.trades';
 /** DAS takes up to 1,000 ids per `getAssetBatch`. */
 export const DAS_BATCH = 1000;
 
+/** Jupiter's token search takes up to 100 comma-separated mints per call. */
+export const JUPITER_TOKEN_BATCH = 100;
+
+/** The parts of a Jupiter token list entry that name and picture a token. */
+export interface JupiterToken {
+  id?: string;
+  name?: string;
+  symbol?: string;
+  icon?: string;
+}
+
 /** SOL is native, so DAS has nothing for it; this entry stands in. */
 export const SOL_TOKEN: WrappedStock = {
   assetId: WSOL_MINT,
@@ -60,6 +71,27 @@ export function tokenFromAsset(
       asset?.content?.files?.[0]?.cdn_uri ??
       asset?.content?.files?.[0]?.uri,
   );
+  return {
+    assetId: mint,
+    ticker: symbol ?? shortMint(mint),
+    name: name ?? symbol ?? shortMint(mint),
+    ...(logo ? { logo } : {}),
+  };
+}
+
+/**
+ * A crypto token's name, ticker and logo from Jupiter's token list, by the same rules as
+ * DAS: a token with neither a symbol nor a name is dropped as likely spam.
+ */
+export function tokenFromJupiter(
+  mint: string,
+  entry: JupiterToken | undefined,
+): WrappedStock | null {
+  if (mint === WSOL_MINT) return SOL_TOKEN;
+  const symbol = clean(entry?.symbol);
+  const name = clean(entry?.name);
+  if (!symbol && !name) return null;
+  const logo = httpsUrl(entry?.icon);
   return {
     assetId: mint,
     ticker: symbol ?? shortMint(mint),
