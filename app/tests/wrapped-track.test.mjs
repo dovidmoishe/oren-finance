@@ -13,6 +13,8 @@ class FakeAudio {
     this.paused = true;
     this.error = null;
     this.plays = 0;
+    this.duration = NaN;
+    this.buffered = { length: 0, end: () => 0 };
   }
   addEventListener() {}
   play() {
@@ -91,4 +93,15 @@ test("unlock starts and stops the audio inside the tap without playing", () => {
   assert.equal(audios[0].plays, 1);
   assert.equal(audios[0].paused, true);
   assert.equal(track.playing, false);
+});
+
+test("loaded waits for the whole song, so other downloads don't starve it", () => {
+  const { createTrack, audios } = loadTrack();
+  const track = createTrack();
+  assert.equal(track.loaded(), false, "nothing downloaded yet");
+  audios[0].duration = 60;
+  audios[0].buffered = { length: 1, end: () => 20 };
+  assert.equal(track.loaded(), false, "a third of the song");
+  audios[0].buffered = { length: 1, end: () => 60 };
+  assert.equal(track.loaded(), true);
 });

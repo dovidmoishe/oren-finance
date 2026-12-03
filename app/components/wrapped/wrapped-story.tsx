@@ -541,23 +541,30 @@ function Painting({ painting }: { painting: string }) {
   const [loaded, setLoaded] = useState<string | null>(null);
   const shown = loaded === painting;
   // Both sizes are in the page; only the one this screen shows decides when to fade in.
-  const onLoad = (event: React.SyntheticEvent<HTMLImageElement>) => {
-    const image = event.currentTarget;
-    if (image.checkVisibility ? image.checkVisibility() : image.offsetParent !== null) setLoaded(painting);
+  const showIfReady = (image: HTMLImageElement | null) => {
+    if (image?.complete && image.naturalWidth && (image.checkVisibility ? image.checkVisibility() : image.offsetParent !== null)) setLoaded(painting);
   };
+  const onLoad = (event: React.SyntheticEvent<HTMLImageElement>) => showIfReady(event.currentTarget);
   return (
     <div className={`absolute inset-0 transition-opacity duration-700 ease-out motion-reduce:transition-none ${shown ? "opacity-100" : "opacity-0"}`}>
-      {/* Already sized WebPs, preloaded by these exact URLs, so no resizing round trip. */}
-      <Image alt="" aria-hidden className="object-cover md:hidden" fill onLoad={onLoad} priority sizes="100vw" src={paintingSrc(painting, false)} unoptimized />
-      <Image alt="" aria-hidden className="hidden object-cover md:block" fill onLoad={onLoad} priority sizes="100vw" src={paintingSrc(painting, true)} unoptimized />
+      {/* Plain images: already-sized WebPs at exactly the URLs preloadPaintings fetched, so
+          the browser reuses those downloads (next/image would add a ?dpl= and fetch again).
+          The ref catches an image already in the cache, which loads before onLoad is attached. */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- see above */}
+      <img alt="" aria-hidden className="absolute inset-0 size-full object-cover md:hidden" decoding="async" onLoad={onLoad} ref={showIfReady} src={paintingSrc(painting, false)} />
+      {/* eslint-disable-next-line @next/next/no-img-element -- see above */}
+      <img alt="" aria-hidden className="absolute inset-0 hidden size-full object-cover md:block" decoding="async" onLoad={onLoad} ref={showIfReady} src={paintingSrc(painting, true)} />
     </div>
   );
 }
 
 export async function fetchImage(url: string, fileName: string, headers?: HeadersInit, signal?: AbortSignal) {
   const response = await fetch(url, { headers, cache: "no-store", signal });
-  if (!response.ok || !response.headers.get("content-type")?.startsWith("image/")) throw new Error("image");
-  return new File([await response.blob()], fileName, { type: "image/png" });
+  const type = response.headers.get("content-type")?.split(";")[0]?.trim() ?? "";
+  if (!response.ok || !type.startsWith("image/")) throw new Error("image");
+  // Share images are JPEGs now; keep the file name's extension true to what came back.
+  const name = fileName.replace(/\.(png|jpe?g)$/i, type === "image/jpeg" ? ".jpg" : ".png");
+  return new File([await response.blob()], name, { type });
 }
 
 /**
@@ -724,6 +731,9 @@ export function WrappedStory({ wrapped, amounts, owner, track, timeZone, finale,
   const ready = useRef<{ url: string; file: File } | null>(null);
   useEffect(() => {
     if (!shareable) return;
+    // Share images are optional; the music isn't. On a slow connection, fetching one ahead
+    // would starve the song, so wait until it's fully downloaded (a tap still fetches).
+    if (!track.loaded()) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
@@ -737,7 +747,7 @@ export function WrappedStory({ wrapped, amounts, owner, track, timeZone, finale,
       clearTimeout(timer);
       controller.abort();
     };
-  }, [imageUrl, fileName, shareable, privateScene, authHeaders]);
+  }, [imageUrl, fileName, shareable, privateScene, authHeaders, track]);
 
   const shareScene = async () => {
     if (ready.current?.url === imageUrl) {

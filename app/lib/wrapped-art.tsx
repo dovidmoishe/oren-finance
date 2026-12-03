@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ReactNode } from "react";
 import { ImageResponse } from "next/og";
+import sharp from "sharp";
 import { fetchRemoteImage } from "@/lib/wrapped-fetch";
 import type { Wrapped, WrappedPlay, WrappedStock } from "@/types/wrapped";
 import {
@@ -387,18 +388,28 @@ async function sceneArt(art: Art, key: WrappedSceneKey): Promise<ReactNode> {
 const CACHE = { "Cache-Control": "public, max-age=60, s-maxage=120" };
 
 /**
- * One scene as a 1080 × 1920 PNG, the shape of a story on X, Instagram or TikTok.
+ * The rendered art as a JPEG. Satori only draws PNGs, and a full-bleed painting makes a
+ * PNG about 3 MB; as a JPEG it's a tenth of that, which is what a phone on a slow network
+ * can actually download and share. Falls back to the PNG if encoding fails.
+ */
+async function asJpeg(image: ImageResponse, headers: Record<string, string>): Promise<Response> {
+  const png = Buffer.from(await image.arrayBuffer());
+  try {
+    const jpeg = await sharp(png).jpeg({ quality: 86, mozjpeg: true, chromaSubsampling: "4:4:4" }).toBuffer();
+    return new Response(new Uint8Array(jpeg), { headers: { "Content-Type": "image/jpeg", ...headers } });
+  } catch {
+    return new Response(new Uint8Array(png), { headers: { "Content-Type": "image/png", ...headers } });
+  }
+}
+
+/**
+ * One scene as a 1080 × 1920 JPEG, the shape of a story on X, Instagram or TikTok.
  * `private` images (the owner's own figures) are never cached.
  */
 export async function renderWrappedScene(wrapped: Wrapped, key: WrappedSceneKey, options: { private?: boolean } = {}) {
   if (!scenesFor(wrapped.stats, wrapped.amounts, wrapped.ranks).includes(key)) return null;
   const { art, fonts: loadedFonts } = await loadArt(wrapped);
-  return new ImageResponse(<>{await sceneArt(art, key)}</>, {
-    width: W,
-    height: H,
-    fonts: loadedFonts,
-    headers: options.private ? { "Cache-Control": "private, no-store" } : CACHE,
-  });
+  return asJpeg(new ImageResponse(<>{await sceneArt(art, key)}</>, { width: W, height: H, fonts: loadedFonts }), options.private ? { "Cache-Control": "private, no-store" } : CACHE);
 }
 
 /** The link preview (1200 × 630). */
@@ -409,7 +420,7 @@ export async function renderWrappedImage(wrapped: Wrapped) {
   const persona = personaCopy(stats);
   const [brand, ground] = await Promise.all([loadBrandFonts(), valley()]);
   const titleSize = persona.title.length > 18 ? 68 : 84;
-  return new ImageResponse(
+  return asJpeg(new ImageResponse(
     <BrandGround ground={ground} mark={art.mark}>
       <div style={{ display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", fontSize: 30, color: BRAND_MUTED, letterSpacing: -0.6 }}>{`${possessive(shortName(wrapped))} ${stats.year} in ${kindWords(stats.kind).market}`}</div>
@@ -419,8 +430,8 @@ export async function renderWrappedImage(wrapped: Wrapped) {
         <CardArt art={art} src={cardSrc} width={392} />
       </div>
     </BrandGround>,
-    { width: 1200, height: 630, fonts: [...loadedFonts, ...brand], headers: CACHE },
-  );
+    { width: 1200, height: 630, fonts: [...loadedFonts, ...brand] },
+  ), CACHE);
 }
 
 // The link previews wear the site's look: warm white over the painted valley, ink type in
@@ -480,7 +491,7 @@ export async function renderWrappedLandingImage() {
       <img alt="" height={391} src={src} width={220} />
     </div>
   );
-  return new ImageResponse(
+  return asJpeg(new ImageResponse(
     <BrandGround ground={ground} mark={loadedMark}>
       <div style={{ display: "flex", flexDirection: "column", fontSize: 80, fontWeight: 500, lineHeight: 1, letterSpacing: -4.2 }}>
         <div style={{ display: "flex", color: BRAND_INK }}>Your year</div>
@@ -491,8 +502,8 @@ export async function renderWrappedLandingImage() {
       {story(persona, { right: 50, top: 150, transform: "rotate(10deg)" })}
       {story(card, { right: 172, top: 110 })}
     </BrandGround>,
-    { width: 1200, height: 630, fonts: brand, headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" } },
-  );
+    { width: 1200, height: 630, fonts: brand },
+  ), { "Cache-Control": "public, max-age=3600, s-maxage=86400" });
 }
 
 /** The video's scenes, in order: the opening, the drop on the trade count, the number one, the persona and the card. */

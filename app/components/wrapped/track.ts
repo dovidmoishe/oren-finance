@@ -29,6 +29,11 @@ export type Track = {
   unlock(): void;
   /** True while playing but the audio is still downloading, so the story's clock waits. */
   buffering(): boolean;
+  /**
+   * True once the whole song is downloaded (or there's no audio to wait for). Until then,
+   * other downloads would compete with it on a slow connection.
+   */
+  loaded(): boolean;
   pause(): void;
   seek(seconds: number): void;
   /** Seconds into the timeline. */
@@ -135,6 +140,12 @@ export function createTrack(): Track {
     buffering() {
       // HAVE_FUTURE_DATA: enough to move forward. Below it the music, and so the story, waits.
       return playing && !!audio && !failed && !blocked && audio.readyState < 3;
+    },
+    loaded() {
+      if (!audio || failed || blocked) return true;
+      const { buffered, duration } = audio;
+      if (!buffered.length || !Number.isFinite(duration)) return false;
+      return buffered.end(buffered.length - 1) >= duration - 0.5;
     },
     pause() {
       base = this.time();
