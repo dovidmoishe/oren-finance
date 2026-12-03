@@ -490,29 +490,57 @@ export function Finale({
     }
   };
 
-  // Share sheets only open straight from a tap, so the video is fetched as soon as the
-  // finale shows and handed over on the tap itself.
-  const [video, setVideo] = useState<File | null>(null);
-  useEffect(() => {
-    if (!owner) return;
+  // A video costs a server encode, so it's only made when the owner asks for it. Share
+  // sheets open only straight from a tap, so the tap that finishes making it can't also
+  // share it: the button turns into "Share the video" with the file in hand.
+  type VideoState = { status: "idle" | "making" | "failed" } | { status: "ready"; file: File };
+  // Tagged with the Wrapped it was made for, so switching views reads as idle again.
+  const videoFor = `${wrapped.id}:${wrapped.stats.kind}`;
+  const [videoState, setVideoState] = useState<{ for: string; state: VideoState } | null>(null);
+  const video: VideoState = videoState?.for === videoFor ? videoState.state : { status: "idle" };
+  const setVideo = (state: VideoState) => setVideoState({ for: videoFor, state });
+  const making = useRef<AbortController | null>(null);
+  useEffect(() => () => making.current?.abort(), [videoFor]);
+
+  const makeVideo = async () => {
     const controller = new AbortController();
-    fetch(wrappedVideoPath(wrapped.id), { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok || !response.headers.get("content-type")?.startsWith("video/")) return;
-        setVideo(new File([await response.blob()], `oren-wrapped-${wrapped.stats.year}.mp4`, { type: "video/mp4" }));
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [owner, wrapped.id, wrapped.stats.year]);
+    making.current = controller;
+    setVideo({ status: "making" });
+    try {
+      const response = await fetch(wrappedVideoPath(wrapped.id), { signal: controller.signal });
+      if (!response.ok || !response.headers.get("content-type")?.startsWith("video/")) throw new Error("No video");
+      const file = new File([await response.blob()], `oren-wrapped-${wrapped.stats.year}.mp4`, { type: "video/mp4" });
+      if (!controller.signal.aborted) setVideo({ status: "ready", file });
+    } catch {
+      if (!controller.signal.aborted) setVideo({ status: "failed" });
+    }
+  };
+
+  const shareText = `${wrappedShareText(wrapped)}\n${wrappedShareUrl(wrapped.id)}`;
+  const onVideo = () => {
+    if (video.status === "ready") deliverImage(video.file, shareText);
+    else if (video.status !== "making") void makeVideo();
+  };
 
   const share = () => {
-    if (video && navigator.canShare?.({ files: [video] })) {
-      navigator.share({ files: [video], text: `${wrappedShareText(wrapped)}\n${wrappedShareUrl(wrapped.id)}` }).catch(() => {});
+    // The best thing in hand: the video if it's made, else the card (fetched ahead).
+    const file = video.status === "ready" ? video.file : card;
+    if (file && navigator.canShare?.({ files: [file] })) {
+      navigator.share({ files: [file], text: shareText }).catch(() => {});
       return;
     }
-    // No share sheet (or the video isn't ready yet): post the link on X.
+    // No share sheet: post the link on X.
     window.open(intent.href, "_blank", "noopener,noreferrer");
   };
+
+  const videoLabel =
+    video.status === "ready"
+      ? "Share the video"
+      : video.status === "making"
+        ? "Making your video"
+        : video.status === "failed"
+          ? "The video didn't finish. Try again"
+          : "Make a video of your year";
 
   const small = "flex size-12 items-center justify-center rounded-full bg-white/10 backdrop-blur-xl transition-[background-color,transform] hover:bg-white/20 active:scale-95";
 
@@ -549,11 +577,25 @@ export function Finale({
           </button>
           {owner ? (
             <>
-              {video ? (
-                <a aria-label="Download the video" className={small} download href={wrappedVideoPath(wrapped.id)}>
+              <button
+                aria-busy={video.status === "making"}
+                aria-label={videoLabel}
+                className={small}
+                disabled={video.status === "making"}
+                onClick={onVideo}
+                title={videoLabel}
+                type="button"
+              >
+                {video.status === "making" ? (
+                  <LoaderCircle aria-hidden className="size-[18px] animate-spin motion-reduce:animate-none" />
+                ) : video.status === "ready" ? (
+                  <Share2 aria-hidden className="size-[18px]" />
+                ) : video.status === "failed" ? (
+                  <RotateCcw aria-hidden className="size-[18px]" />
+                ) : (
                   <Film aria-hidden className="size-[18px]" />
-                </a>
-              ) : null}
+                )}
+              </button>
               <button
                 aria-label={copied ? "Link copied" : "Copy link"}
                 className={small}
