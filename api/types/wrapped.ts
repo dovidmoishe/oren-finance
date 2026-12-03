@@ -75,6 +75,12 @@ export interface WrappedStats {
   weekendShare: number;
   /** Share of trades between 00:00 and 05:59, 0 to 1. */
   nightShare: number;
+  /** Trades in each month, January first, in the owner's time zone. Absent on older cards. */
+  monthly?: number[];
+  /** Trades in each hour of the day, midnight first, in the owner's time zone. Absent on older cards. */
+  hourly?: number[];
+  /** Trades on each day of the week, Monday first, in the owner's time zone. Absent on older cards. */
+  weekly?: number[];
   /** Up to three current holdings by value. Tokenized stocks only; empty for crypto. */
   holdings: WrappedHolding[];
   persona: WrappedPersona;

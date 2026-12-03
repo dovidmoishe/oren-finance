@@ -20,6 +20,7 @@ import {
   type WrappedSceneKey,
   logoOf,
 } from "@/lib/wrapped";
+import { PERSONA_GLYPH, WEEKDAY_LETTERS, clockMode, crowd, feeDots, galaxy, gridColumns, monthBars } from "@/lib/wrapped-viz";
 
 // Satori draws these images and only understands inline style objects, so this file is
 // the one place Wrapped uses them. Shared images sit on grainy gradients (public/wrapped/
@@ -203,12 +204,17 @@ function CardArt({ art, src, width }: { art: Art; src: string; width: number }) 
   );
 }
 
-/** One 1080 × 1920 story image on a grainy gradient, with the Oren footer. */
-function Frame({ art, src, children }: { art: Art; src: string; children: ReactNode }) {
+/** Where the data art sits: the top of the frame, above the words. */
+const TOP_Y = 190;
+const TOP_H = 880;
+
+/** One 1080 × 1920 story image on a grainy gradient, with the Oren footer and data art up top. */
+function Frame({ art, src, top, children }: { art: Art; src: string; top?: ReactNode; children: ReactNode }) {
   const { stats } = art.wrapped;
   return (
-    <div style={{ display: "flex", position: "relative", width: W, height: H, background: INK, color: "#fff", fontFamily: "Inter" }}>
+    <div style={{ display: "flex", position: "relative", width: W, height: H, overflow: "hidden", background: INK, color: "#fff", fontFamily: "Inter" }}>
       <Background height={H} src={src} width={W} />
+      {top ? <div style={{ display: "flex", position: "absolute", top: TOP_Y, left: 0, width: W, height: TOP_H }}>{top}</div> : null}
       <div style={{ display: "flex", position: "absolute", top: 96, left: 0, right: 0, justifyContent: "center", fontSize: 32, fontWeight: 600, letterSpacing: -0.5, color: DIM }}>
         {`My ${stats.year} in ${kindWords(stats.kind).market}`}
       </div>
@@ -217,6 +223,300 @@ function Frame({ art, src, children }: { art: Art; src: string; children: ReactN
         {/* eslint-disable-next-line @next/next/no-img-element -- Satori image, not a page element. */}
         <img alt="" height={64} src={art.mark} width={64} />
         <div style={{ display: "flex", fontSize: 38, fontWeight: 700, letterSpacing: 1, color: DIM }}>OREN.FINANCE/WRAPPED</div>
+      </div>
+    </div>
+  );
+}
+
+/** `#rrggbb` at an alpha, for gradients. */
+function tint(hex: string, alpha: number) {
+  const n = Number.parseInt(hex.slice(1), 16);
+  return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
+function Glow({ color, x, y, size, strength = 0.5 }: { color: string; x: number; y: number; size: number; strength?: number }) {
+  return <div style={{ display: "flex", position: "absolute", left: x - size / 2, top: y - size / 2, width: size, height: size, borderRadius: 999, backgroundImage: `radial-gradient(circle, ${tint(color, strength)} 0%, ${tint(color, 0)} 62%)` }} />;
+}
+
+/** A small legend line under the art: coloured dots and what they count. */
+function Legend({ items, note }: { items: Array<[string, string]>; note?: string }) {
+  return (
+    <div style={{ display: "flex", position: "absolute", left: 104, bottom: 0, alignItems: "center", gap: 38, fontSize: 30, fontWeight: 600, color: DIM }}>
+      {items.map(([color, label]) => (
+        <div key={label} style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <div style={{ display: "flex", width: 22, height: 22, borderRadius: 999, background: color }} />
+          {label}
+        </div>
+      ))}
+      {note ? <div style={{ display: "flex", color: "rgba(255,255,255,0.45)" }}>{note}</div> : null}
+    </div>
+  );
+}
+
+/** A logo, huge and cropped by the right edge, glowing; a faint word on the left. */
+function BigLogo({ art, stock, color, word }: { art: Art; stock: WrappedStock; color: string; word?: string }) {
+  const size = 620;
+  const left = W - 460;
+  return (
+    <div style={{ display: "flex", position: "relative", width: W, height: TOP_H }}>
+      <Glow color={color} size={1150} strength={0.55} x={left + size / 2} y={30 + size / 2} />
+      {word ? <div style={{ display: "flex", position: "absolute", left: 96, top: 680, fontSize: 170, fontWeight: 700, letterSpacing: -8, color: "rgba(255,255,255,0.16)" }}>{word}</div> : null}
+      <div style={{ display: "flex", position: "absolute", left, top: 30 }}>
+        <Logo art={art} ring size={size} stock={stock} />
+      </div>
+    </div>
+  );
+}
+
+/** Up to three logos, large and overlapping, the first on top. */
+function Cluster({ art, stocks, color }: { art: Art; stocks: WrappedStock[]; color: string }) {
+  const unique = stocks.filter((stock, index) => stocks.findIndex((other) => other.ticker === stock.ticker) === index).slice(0, 3);
+  if (!unique.length) return null;
+  const spots = [
+    { x: 540, y: 330, size: 460 },
+    { x: 290, y: 520, size: 340 },
+    { x: 800, y: 560, size: 300 },
+  ];
+  const placed = unique.map((stock, index) => ({ stock, ...spots[index] }));
+  return (
+    <div style={{ display: "flex", position: "relative", width: W, height: TOP_H }}>
+      <Glow color={color} size={1100} x={540} y={420} />
+      {[...placed].reverse().map(({ stock, x, y, size }) => (
+        <div key={stock.ticker} style={{ display: "flex", position: "absolute", left: x - size / 2, top: y - size / 2 }}>
+          <Logo art={art} ring size={size} stock={stock} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** One dot per trade, buys gold and sells white. */
+function TradesArt({ art }: { art: Art }) {
+  const { stats } = art.wrapped;
+  const { dots, perDot } = galaxy(stats, art.wrapped.id);
+  const radius = 370;
+  const circles = (glow: boolean) =>
+    dots.map((dot, index) => (
+      <circle cx={540 + dot.x * radius} cy={390 + dot.y * radius} fill={dot.buy ? GOLD : "#ffffff"} fillOpacity={dot.buy ? 0.95 : 0.6} key={`${glow ? "g" : "d"}${index}`} r={Math.max(3, dot.r * radius) * (glow ? 1.8 : 1)} />
+    ));
+  return (
+    <div style={{ display: "flex", position: "relative", width: W, height: TOP_H }}>
+      <svg height={800} viewBox={`0 0 ${W} 800`} width={W}>
+        <g opacity={0.18}>{circles(true)}</g>
+        {circles(false)}
+      </svg>
+      <Legend
+        items={[
+          [GOLD, `${stats.buys.toLocaleString("en-US")} ${stats.buys === 1 ? "buy" : "buys"}`],
+          ["rgba(255,255,255,0.7)", `${stats.sells.toLocaleString("en-US")} ${stats.sells === 1 ? "sell" : "sells"}`],
+        ]}
+        note={perDot > 1 ? `1 dot = ${perDot} trades` : undefined}
+      />
+    </div>
+  );
+}
+
+/** The logos traded, on two rings around the number one. */
+function RangeArt({ art, color }: { art: Art; color: string }) {
+  const { stats } = art.wrapped;
+  const all = [...stats.topStocks, ...stats.holdings];
+  const unique = all.filter((stock, index) => all.findIndex((other) => other.ticker === stock.ticker) === index).slice(0, 7);
+  if (!unique.length) return null;
+  const [center, ...around] = unique;
+  const cx = 540;
+  const cy = 430;
+  return (
+    <div style={{ display: "flex", position: "relative", width: W, height: TOP_H }}>
+      <Glow color={color} size={1000} x={cx} y={cy} />
+      <div style={{ display: "flex", position: "absolute", left: cx - 340, top: cy - 340, width: 680, height: 680, borderRadius: 999, border: "2px solid rgba(255,255,255,0.14)" }} />
+      <div style={{ display: "flex", position: "absolute", left: cx - 200, top: cy - 200, width: 400, height: 400, borderRadius: 999, border: "2px solid rgba(255,255,255,0.09)" }} />
+      {around.map((stock, index) => {
+        const angle = (index / around.length) * Math.PI * 2 - Math.PI / 2 + 0.4;
+        const size = 170;
+        return (
+          <div key={stock.ticker} style={{ display: "flex", position: "absolute", left: cx + Math.cos(angle) * 340 - size / 2, top: cy + Math.sin(angle) * 340 - size / 2 }}>
+            <Logo art={art} ring size={size} stock={stock} />
+          </div>
+        );
+      })}
+      <div style={{ display: "flex", position: "absolute", left: cx - 140, top: cy - 140 }}>
+        <Logo art={art} ring size={280} stock={center} />
+      </div>
+    </div>
+  );
+}
+
+/** Twelve months, the busiest lit with its count. */
+function MonthArt({ art }: { art: Art }) {
+  const bars = monthBars(art.wrapped.stats);
+  return (
+    <div style={{ display: "flex", position: "absolute", left: 104, right: 104, bottom: 0, height: TOP_H - 40, alignItems: "flex-end", gap: 18 }}>
+      {bars.map((bar, index) => (
+        <div key={MONTHS[index]} style={{ display: "flex", flex: 1, flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: 18 }}>
+          {bar.lit && bar.count != null ? <div style={{ display: "flex", fontSize: 36, fontWeight: 700, color: GOLD }}>{String(bar.count)}</div> : null}
+          <div
+            style={{
+              display: "flex",
+              width: "100%",
+              height: Math.max(14, Math.round(bar.height * 640)),
+              borderRadius: 999,
+              ...(bar.lit ? { backgroundImage: `linear-gradient(180deg, #fff6e2, ${GOLD})`, boxShadow: `0 0 80px ${tint(GOLD, 0.55)}` } : { background: "rgba(255,255,255,0.17)" }),
+            }}
+          />
+          <div style={{ display: "flex", fontSize: 26, fontWeight: 600, color: bar.lit ? "#fff" : "rgba(255,255,255,0.45)" }}>{MONTHS[index].slice(0, 1)}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Bars for each day of the week, the weekend lit. */
+function WeekArt({ weekly }: { weekly: number[] }) {
+  const max = Math.max(1, ...weekly);
+  return (
+    <div style={{ display: "flex", position: "absolute", left: 140, right: 140, bottom: 0, height: TOP_H - 60, alignItems: "flex-end", gap: 30 }}>
+      {weekly.map((count, index) => {
+        const lit = index >= 5;
+        return (
+          <div key={index} style={{ display: "flex", flex: 1, flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: 18 }}>
+            {lit ? <div style={{ display: "flex", fontSize: 34, fontWeight: 700, color: TEAL }}>{String(count)}</div> : null}
+            <div style={{ display: "flex", width: "100%", height: Math.max(16, Math.round((count / max) * 620)), borderRadius: 999, ...(lit ? { backgroundImage: `linear-gradient(180deg, #e8fffb, ${TEAL})`, boxShadow: `0 0 80px ${tint(TEAL, 0.5)}` } : { background: "rgba(255,255,255,0.17)" }) }} />
+            <div style={{ display: "flex", fontSize: 28, fontWeight: 600, color: lit ? "#fff" : "rgba(255,255,255,0.45)" }}>{WEEKDAY_LETTERS[index]}</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A 24-hour dial: a bar per hour, the hours after midnight lit. */
+function DialArt({ hourly }: { hourly: number[] }) {
+  const max = Math.max(1, ...hourly);
+  const cx = 540;
+  const cy = 420;
+  const radius = 360;
+  const at = (hour: number, r: number) => {
+    const angle = (hour / 24) * Math.PI * 2 - Math.PI / 2;
+    return { x: cx + Math.cos(angle) * r, y: cy + Math.sin(angle) * r };
+  };
+  const arcEnd = at(6, radius);
+  return (
+    <div style={{ display: "flex", position: "relative", width: W, height: TOP_H }}>
+      <Glow color={TEAL} size={900} strength={0.3} x={cx} y={cy} />
+      <svg height={TOP_H} viewBox={`0 0 ${W} ${TOP_H}`} width={W}>
+        <circle cx={cx} cy={cy} fill="none" r={radius} stroke="rgba(255,255,255,0.13)" strokeWidth={3} />
+        <path d={`M ${cx} ${cy - radius} A ${radius} ${radius} 0 0 1 ${arcEnd.x} ${arcEnd.y}`} fill="none" stroke={TEAL} strokeLinecap="round" strokeWidth={10} />
+        {hourly.map((count, hour) => {
+          const outer = at(hour + 0.5, radius - 40);
+          const inner = at(hour + 0.5, radius - 40 - 18 - (count / max) * 210);
+          return <line key={hour} stroke={hour < 6 ? TEAL : "rgba(255,255,255,0.32)"} strokeLinecap="round" strokeWidth={24} x1={outer.x} x2={inner.x} y1={outer.y} y2={inner.y} />;
+        })}
+      </svg>
+      {[0, 6, 12, 18].map((hour) => {
+        const spot = at(hour, radius + 50);
+        return <div key={hour} style={{ display: "flex", position: "absolute", left: spot.x - 40, top: spot.y - 20, width: 80, justifyContent: "center", fontSize: 30, fontWeight: 600, color: "rgba(255,255,255,0.55)" }}>{String(hour).padStart(2, "0")}</div>;
+      })}
+      <div style={{ display: "flex", position: "absolute", left: cx - 150, top: cy - 30, width: 300, justifyContent: "center", fontSize: 54, fontWeight: 700, color: TEAL }}>00–06</div>
+    </div>
+  );
+}
+
+/** Two rings, for cards made before the hour and weekday counts. */
+function RingsArt({ stats }: { stats: Wrapped["stats"] }) {
+  const ring = (value: number, label: string) => {
+    const r = 150;
+    const c = 2 * Math.PI * r;
+    return (
+      <div key={label} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 30 }}>
+        <div style={{ display: "flex", position: "relative", width: 360, height: 360 }}>
+          <svg height={360} viewBox="0 0 360 360" width={360}>
+            <circle cx={180} cy={180} fill="none" r={r} stroke="rgba(255,255,255,0.14)" strokeWidth={16} />
+            <circle cx={180} cy={180} fill="none" r={r} stroke={TEAL} strokeDasharray={`${c * value} ${c}`} strokeLinecap="round" strokeWidth={16} transform="rotate(-90 180 180)" />
+          </svg>
+          <div style={{ display: "flex", position: "absolute", left: 0, top: 0, width: 360, height: 360, alignItems: "center", justifyContent: "center", fontSize: 76, fontWeight: 700, letterSpacing: -3 }}>{`${Math.round(value * 100)}%`}</div>
+        </div>
+        <div style={{ display: "flex", fontSize: 30, fontWeight: 600, color: DIM }}>{label}</div>
+      </div>
+    );
+  };
+  return (
+    <div style={{ display: "flex", width: W, height: TOP_H, alignItems: "center", justifyContent: "center", gap: 90 }}>
+      {ring(stats.weekendShare, "on a weekend")}
+      {ring(stats.nightShare, "after midnight")}
+    </div>
+  );
+}
+
+function ClockArt({ art }: { art: Art }) {
+  const { stats } = art.wrapped;
+  if (clockMode(stats) === "night") return stats.hourly?.length === 24 ? <DialArt hourly={stats.hourly} /> : <RingsArt stats={stats} />;
+  return stats.weekly?.length === 7 ? <WeekArt weekly={stats.weekly} /> : <RingsArt stats={stats} />;
+}
+
+/** One dot per transaction paid for, the failed ones rose. */
+function FeesArt({ art }: { art: Art }) {
+  const fees = art.wrapped.stats.fees!;
+  const { dots, perDot } = feeDots(fees);
+  const columns = gridColumns(dots.length);
+  const rows = Math.ceil(dots.length / columns);
+  const cell = Math.min(120, Math.floor(Math.min(872 / columns, 760 / rows)));
+  const size = Math.round(cell * 0.62);
+  return (
+    <div style={{ display: "flex", position: "relative", width: W, height: TOP_H }}>
+      <div style={{ display: "flex", flexWrap: "wrap", position: "absolute", left: (W - columns * cell) / 2, top: Math.max(0, (780 - rows * cell) / 2), width: columns * cell }}>
+        {dots.map((dot, index) => (
+          <div key={index} style={{ display: "flex", width: cell, height: cell, alignItems: "center", justifyContent: "center" }}>
+            <div style={{ display: "flex", width: size, height: size, borderRadius: 999, background: dot.failed ? ROSE : tint(TEAL, 0.85) }} />
+          </div>
+        ))}
+      </div>
+      <Legend
+        items={[[tint(TEAL, 0.85), "went through"], ...(fees.failed ? [[ROSE, "failed, paid anyway"] as [string, string]] : [])]}
+        note={perDot > 1 ? `1 dot = ${perDot} transactions` : undefined}
+      />
+    </div>
+  );
+}
+
+/** A crowd of 100 with the top X% lit and this wallet ringed. */
+function RankArt({ pct, caption }: { pct: number; caption: string }) {
+  const people = crowd(pct);
+  const dot = 58;
+  const gap = 24;
+  const width = dot * 10 + gap * 9;
+  return (
+    <div style={{ display: "flex", position: "relative", width: W, height: TOP_H }}>
+      <div style={{ display: "flex", flexWrap: "wrap", position: "absolute", left: (W - width) / 2, top: 10, width, gap }}>
+        {people.map((person, index) => (
+          <div
+            key={index}
+            style={{
+              display: "flex",
+              width: dot,
+              height: dot,
+              borderRadius: 999,
+              background: person.lit ? LILAC : "rgba(255,255,255,0.14)",
+              ...(person.me ? { boxShadow: `0 0 0 8px rgba(255,255,255,0.92), 0 0 60px ${LILAC}` } : {}),
+            }}
+          />
+        ))}
+      </div>
+      <Legend items={[["rgba(255,255,255,0.92)", caption]]} />
+    </div>
+  );
+}
+
+/** The persona's emblem, drawn large from its Lucide icon. */
+function PersonaArt({ art }: { art: Art }) {
+  const parts = PERSONA_GLYPH[art.wrapped.stats.persona];
+  const size = 460;
+  return (
+    <div style={{ display: "flex", position: "relative", width: W, height: TOP_H }}>
+      <Glow color={LILAC} size={1000} strength={0.45} x={540} y={420} />
+      <div style={{ display: "flex", position: "absolute", left: 540 - size / 2, top: 420 - size / 2 }}>
+        <svg fill="none" height={size} stroke={LILAC} strokeLinecap="round" strokeLinejoin="round" strokeWidth={0.5} viewBox="0 0 24 24" width={size}>
+          {parts.map(([tag, attributes], index) => (tag === "path" ? <path key={index} {...attributes} /> : tag === "circle" ? <circle key={index} {...attributes} /> : <rect key={index} {...attributes} />))}
+        </svg>
       </div>
     </div>
   );
@@ -255,67 +555,51 @@ async function sceneArt(art: Art, key: WrappedSceneKey): Promise<ReactNode> {
   switch (key) {
     case "intro":
       return (
-        <Frame art={art} src={await grain("dusk")}>
+        <Frame art={art} src={await grain("dusk")} top={<Cluster art={art} color={LILAC} stocks={stats.topStocks} />}>
           <Hero big={String(stats.year)} color={LILAC} label="Oren Wrapped" line={`${possessive(shortName(wrapped))} year in ${words.market}.`} size={250} />
         </Frame>
       );
     case "first": {
       const first = stats.firstTrade!;
       return (
-        <Frame art={art} src={await grain("rose")}>
-          <Hero big={formatDay(first.at)} color={ROSE} label={`First ${first.side}`} line={first.name} size={130}>
-            <Logo art={art} ring size={170} stock={first} />
-          </Hero>
+        <Frame art={art} src={await grain("rose")} top={<BigLogo art={art} color={ROSE} stock={first} word="Day one" />}>
+          <Hero big={formatDay(first.at)} color={ROSE} label={`First ${first.side}`} line={first.name} size={130} />
         </Frame>
       );
     }
     case "trades":
       return (
-        <Frame art={art} src={await grain("gold")}>
+        <Frame art={art} src={await grain("gold")} top={<TradesArt art={art} />}>
           <Hero big={stats.trades.toLocaleString("en-US")} color={GOLD} label="Trades" line="trades this year." size={250} />
         </Frame>
       );
     case "range": {
-      const logos = [...stats.topStocks, ...stats.holdings].filter((stock, index, all) => all.findIndex((other) => other.ticker === stock.ticker) === index).slice(0, 4);
+      const color = crypto ? TEAL : LILAC;
       return (
-        <Frame art={art} src={await grain(crypto ? "teal" : "lilac")}>
-          <Hero big={String(stats.stocks)} color={crypto ? TEAL : LILAC} label="Range" line={`different ${stats.stocks === 1 ? words.one : words.many}.`} size={250}>
-            <div style={{ display: "flex", gap: 18 }}>
-              {logos.map((stock) => (
-                <Logo art={art} key={stock.ticker} size={96} stock={stock} />
-              ))}
-            </div>
-          </Hero>
+        <Frame art={art} src={await grain(crypto ? "teal" : "lilac")} top={<RangeArt art={art} color={color} />}>
+          <Hero big={String(stats.stocks)} color={color} label="Range" line={`different ${stats.stocks === 1 ? words.one : words.many}.`} size={250} />
         </Frame>
       );
     }
     case "top":
       return (
-        <Frame art={art} src={await grain("gold")}>
-          <Hero big={top!.name} color={GOLD} label="Number one" line={`${top!.trades} trades`} size={130}>
-            <Logo art={art} ring size={190} stock={top!} />
-          </Hero>
+        <Frame art={art} src={await grain("gold")} top={<BigLogo art={art} color={GOLD} stock={top!} word="#1" />}>
+          <Hero big={top!.name} color={GOLD} label="Number one" line={`${top!.trades} trades`} size={130} />
         </Frame>
       );
     case "month": {
       const busiest = stats.busiestMonth!;
       return (
-        <Frame art={art} src={await grain("gold")}>
-          <Hero big={MONTHS[busiest.month - 1]} color={GOLD} label="Busiest month" line={`${busiest.trades} trades`} size={170}>
-            <div style={{ display: "flex", alignItems: "flex-end", gap: 14, height: 260, width: 820 }}>
-              {MONTHS.map((name, index) => (
-                <div key={name} style={{ display: "flex", flex: 1, height: index + 1 === busiest.month ? 260 : 52, borderRadius: 999, background: index + 1 === busiest.month ? `linear-gradient(180deg, #fff6e2, ${GOLD})` : "rgba(255,255,255,0.16)" }} />
-              ))}
-            </div>
-          </Hero>
+        <Frame art={art} src={await grain("gold")} top={<MonthArt art={art} />}>
+          <Hero big={MONTHS[busiest.month - 1]} color={GOLD} label="Busiest month" line={`${busiest.trades} trades`} size={170} />
         </Frame>
       );
     }
     case "clock": {
-      const night = stats.nightShare >= stats.weekendShare;
+      const night = clockMode(stats) === "night";
       const share = night ? stats.nightShare : stats.weekendShare;
       return (
-        <Frame art={art} src={await grain("teal")}>
+        <Frame art={art} src={await grain("teal")} top={<ClockArt art={art} />}>
           <Hero big={`${Math.round(share * 100)}%`} color={TEAL} label={night ? "After midnight" : "On weekends"} line={night ? "of my trades, after midnight." : "of my trades, on a weekend."} size={250} />
         </Frame>
       );
@@ -323,14 +607,14 @@ async function sceneArt(art: Art, key: WrappedSceneKey): Promise<ReactNode> {
     case "fees": {
       const fees = stats.fees!;
       return (
-        <Frame art={art} src={await grain("teal")}>
+        <Frame art={art} src={await grain("teal")} top={<FeesArt art={art} />}>
           <Hero big={formatSol(fees.sol)} color={TEAL} label="Network fees" line={`across ${fees.transactions.toLocaleString("en-US")} transactions`} size={200} />
         </Frame>
       );
     }
     case "volume":
       return (
-        <Frame art={art} src={await grain("gold")}>
+        <Frame art={art} src={await grain("gold")} top={<Cluster art={art} color={GOLD} stocks={stats.topStocks} />}>
           <Hero big={formatUsd(amounts!.volumeUsd!)} color={GOLD} label="Volume" line={`traded in ${words.market}.`} size={190} />
         </Frame>
       );
@@ -338,26 +622,24 @@ async function sceneArt(art: Art, key: WrappedSceneKey): Promise<ReactNode> {
       const order = ["degen", "best_call", "investment", "worst"] as const;
       const lead = [...amounts!.plays!].sort((a, b) => order.indexOf(a.play) - order.indexOf(b.play))[0];
       return (
-        <Frame art={art} src={await grain("rose")}>
-          <Hero big={formatPct(lead.returnPct)} color={ROSE} label={PLAY_TITLE[lead.play]} line={`$${lead.ticker}`} size={210}>
-            <Logo art={art} ring size={190} stock={lead} />
-          </Hero>
+        <Frame art={art} src={await grain("rose")} top={<BigLogo art={art} color={ROSE} stock={lead} />}>
+          <Hero big={formatPct(lead.returnPct)} color={ROSE} label={PLAY_TITLE[lead.play]} line={`$${lead.ticker}`} size={210} />
         </Frame>
       );
     }
     case "rank": {
       const ranks = wrapped.ranks!;
       const byTrades = ranks.tradesTopPct != null;
-      const pct = byTrades ? ranks.tradesTopPct : ranks.topAssetTopPct;
+      const pct = byTrades ? ranks.tradesTopPct! : ranks.topAssetTopPct!;
       return (
-        <Frame art={art} src={await grain("lilac")}>
+        <Frame art={art} src={await grain("lilac")} top={<RankArt caption={byTrades ? "You, among 100 Oren traders" : `You, among 100 ${top?.name} traders`} pct={pct} />}>
           <Hero big={`Top ${pct}%`} color={LILAC} label={byTrades ? "Oren traders" : `${top?.name} traders`} line={byTrades ? "by number of trades." : `of ${ranks.topAssetFans.toLocaleString("en-US")} fans.`} size={200} />
         </Frame>
       );
     }
     case "persona":
       return (
-        <Frame art={art} src={await grain("dusk")}>
+        <Frame art={art} src={await grain("dusk")} top={<PersonaArt art={art} />}>
           <div style={{ display: "flex", flexDirection: "column" }}>
             <div style={kicker(LILAC)}>Trader type</div>
             <div style={{ ...giant(150), marginTop: 28, flexWrap: "wrap", maxWidth: 820 }}>{persona.title}</div>

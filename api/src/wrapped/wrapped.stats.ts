@@ -83,8 +83,12 @@ interface LocalTime {
   day: string;
   month: number;
   hour: number;
+  /** 0 for Monday through 6 for Sunday. */
+  weekday: number;
   weekend: boolean;
 }
+
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 function localClock(timeZone: string): (at: number) => LocalTime {
   const format = new Intl.DateTimeFormat('en-US', {
@@ -104,6 +108,7 @@ function localClock(timeZone: string): (at: number) => LocalTime {
       day: `${parts.year}-${parts.month}-${parts.day}`,
       month: Number(parts.month),
       hour: Number(parts.hour) % 24,
+      weekday: WEEKDAYS.indexOf(parts.weekday),
       weekend: parts.weekday === 'Sat' || parts.weekday === 'Sun',
     };
   };
@@ -191,6 +196,9 @@ export function computeStats(
   const months = new Map<number, number>();
   const byStock = new Map<string, WrappedStockTrades & { last: number }>();
   const buyMonths = new Set<number>();
+  const monthly = Array.from({ length: 12 }, () => 0);
+  const hourly = Array.from({ length: 24 }, () => 0);
+  const weekly = Array.from({ length: 7 }, () => 0);
   let weekend = 0;
   let night = 0;
 
@@ -201,6 +209,9 @@ export function computeStats(
     months.set(local.month, (months.get(local.month) ?? 0) + 1);
     if (local.weekend) weekend += 1;
     if (local.hour < 6) night += 1;
+    monthly[local.month - 1] += 1;
+    hourly[local.hour] += 1;
+    if (local.weekday >= 0) weekly[local.weekday] += 1;
     const entry = byStock.get(trade.stock.assetId) ?? {
       ...stockOf(trade.stock),
       trades: 0,
@@ -250,6 +261,9 @@ export function computeStats(
     topStocks,
     weekendShare: share(weekend, sorted.length),
     nightShare: share(night, sorted.length),
+    monthly,
+    hourly,
+    weekly,
   };
   const holds = holdMetrics(sorted);
   const now = options.now ?? Date.now();

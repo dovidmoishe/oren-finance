@@ -201,6 +201,34 @@ describe('computeStats', () => {
     ).toEqual({ month: 6, trades: 1 });
   });
 
+  it('counts trades per month and per hour in the owner’s time zone', () => {
+    const trades = [
+      trade(AAPL, '2026-03-31T23:30:00Z'), // March 31, 19:30 in New York
+      trade(AAPL, '2026-04-01T02:00:00Z'), // March 31, 22:00 in New York
+      trade(AAPL, '2026-04-10T15:00:00Z'), // April 10, 11:00 in New York
+    ];
+    const utc = computeStats(trades, base).stats;
+    expect(utc.monthly).toHaveLength(12);
+    expect(utc.monthly?.[2]).toBe(1);
+    expect(utc.monthly?.[3]).toBe(2);
+    expect(utc.hourly).toHaveLength(24);
+    expect(utc.hourly?.[23]).toBe(1);
+    expect(utc.hourly?.[2]).toBe(1);
+    expect(utc.hourly?.[15]).toBe(1);
+
+    const ny = computeStats(trades, {
+      ...base,
+      timeZone: 'America/New_York',
+    }).stats;
+    expect(ny.monthly?.slice(2, 4)).toEqual([2, 1]);
+    expect(ny.hourly?.[19]).toBe(1);
+    expect(ny.hourly?.[22]).toBe(1);
+    expect(ny.hourly?.[11]).toBe(1);
+    expect(ny.hourly?.reduce((a, b) => a + b, 0)).toBe(3);
+    // March 31, 2026 is a Tuesday and April 10 a Friday.
+    expect(ny.weekly).toEqual([0, 2, 0, 0, 1, 0, 0]);
+  });
+
   it('measures weekend, night and active days in the owner’s time zone', () => {
     const trades = [
       trade(AAPL, '2026-03-07T03:00:00Z'), // Sat 03:00 UTC; Fri 22:00 in New York

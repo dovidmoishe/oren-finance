@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { MONTHS, PRIVATE_SCENES, formatDay, formatPct, formatSignedUsd, formatSol, formatUsd, holdText, kindWords, logoOf, personaCopy, sceneImagePath, scenesFor, shortName, type WrappedSceneKey } from "@/lib/wrapped";
 import type { Wrapped, WrappedPlay, WrappedPrivateStats } from "@/types/wrapped";
 import { Decode, EASE, FadeUp, Kicker, Kinetic, logoSrc, Odometer, StockLogo } from "./story-parts";
+import { Crowd, Dial, FeeGrid, Galaxy, MonthBars, PersonaEmblem, WeekBars } from "./story-viz";
 import { BAR, DROP, type Track } from "./track";
 import { useDialog } from "./use-dialog";
 
@@ -92,6 +93,7 @@ function buildScenes(wrapped: Wrapped, amounts: WrappedPrivateStats | undefined,
             </FadeUp>
           </>
         ),
+        visual: () => <BigLogo stock={first} tone="rose" />,
       };
     },
     trades: () => ({
@@ -120,6 +122,7 @@ function buildScenes(wrapped: Wrapped, amounts: WrappedPrivateStats | undefined,
           </FadeUp>
         </>
       ),
+      visual: () => <Galaxy legend={false} seed={wrapped.id} stats={stats} />,
     }),
     range: () => ({
       key: "range",
@@ -161,14 +164,7 @@ function buildScenes(wrapped: Wrapped, amounts: WrappedPrivateStats | undefined,
           ) : null}
         </>
       ),
-      visual: () => (
-        <div className="relative grid place-items-center">
-          <span aria-hidden className="absolute size-[150%] rounded-full bg-[radial-gradient(closest-side,rgb(253_215_147/.45),transparent)] blur-2xl" />
-          <motion.div animate={{ opacity: 1, scale: 1 }} initial={{ opacity: 0, scale: 0.7 }} transition={{ duration: 1.1, ease: EASE }}>
-            <StockLogo className="size-[clamp(120px,16vw,220px)]! shadow-[0_30px_80px_rgb(0_0_0/.5)]" size={200} stock={top!} />
-          </motion.div>
-        </div>
-      ),
+      visual: () => <BigLogo stock={top!} tone="gold" />,
     }),
     month: () => {
       const busiest = stats.busiestMonth!;
@@ -183,7 +179,7 @@ function buildScenes(wrapped: Wrapped, amounts: WrappedPrivateStats | undefined,
             <Kinetic className={`mt-4 ${SUB}`} delay={0.4} text={`${busiest.trades} trades in one month. Your busiest by far.`} />
           </>
         ),
-        visual: () => <MonthRow month={busiest.month} />,
+        visual: () => <MonthBars stats={stats} />,
       };
     },
     clock: () => {
@@ -198,12 +194,17 @@ function buildScenes(wrapped: Wrapped, amounts: WrappedPrivateStats | undefined,
             <Kinetic className={`mt-4 max-w-[12ch] ${HEADLINE}`} text={night ? (stats.nightShare > 0 ? "The night was yours." : "You kept sensible hours.") : "Weekends were yours."} />
           </>
         ),
-        visual: () => (
-          <div className="flex gap-[clamp(1.5rem,4vw,3.5rem)]">
-            <Ring label="on a weekend" value={stats.weekendShare} />
-            <Ring label="after midnight" value={stats.nightShare} />
-          </div>
-        ),
+        visual: () =>
+          night && stats.hourly?.length === 24 ? (
+            <Dial hourly={stats.hourly} />
+          ) : !night && stats.weekly?.length === 7 ? (
+            <WeekBars weekly={stats.weekly} />
+          ) : (
+            <div className="flex gap-[clamp(1.5rem,4vw,3.5rem)]">
+              <Ring label="on a weekend" value={stats.weekendShare} />
+              <Ring label="after midnight" value={stats.nightShare} />
+            </div>
+          ),
       };
     },
     fees: () => {
@@ -229,6 +230,7 @@ function buildScenes(wrapped: Wrapped, amounts: WrappedPrivateStats | undefined,
             ) : null}
           </>
         ),
+        visual: () => <FeeGrid fees={fees} />,
       };
     },
     volume: () => ({
@@ -319,6 +321,7 @@ function buildScenes(wrapped: Wrapped, amounts: WrappedPrivateStats | undefined,
             ) : null}
           </>
         ),
+        visual: () => <Crowd pct={ranks.tradesTopPct ?? ranks.topAssetTopPct!} />,
       };
     },
     persona: () => ({
@@ -334,6 +337,7 @@ function buildScenes(wrapped: Wrapped, amounts: WrappedPrivateStats | undefined,
           </FadeUp>
         </>
       ),
+      visual: () => <PersonaEmblem persona={stats.persona} />,
     }),
   };
   return scenesFor(stats, amounts, wrapped.ranks)
@@ -366,24 +370,20 @@ function timeline(scenes: Scene[]) {
   return { starts, finale: at };
 }
 
-function MonthRow({ month }: { month: number }) {
+/** A logo, large and glowing, for the scenes about one asset. */
+const GLOW = {
+  gold: "bg-[radial-gradient(closest-side,rgb(253_215_147/.45),transparent)]",
+  rose: "bg-[radial-gradient(closest-side,rgb(244_191_174/.45),transparent)]",
+};
+
+function BigLogo({ stock, tone }: { stock: Parameters<typeof StockLogo>[0]["stock"]; tone: keyof typeof GLOW }) {
   const reduce = useReducedMotion();
   return (
-    <div aria-hidden className="flex h-[clamp(140px,22vw,260px)] w-full max-w-[460px] items-end gap-[clamp(4px,.7vw,9px)]">
-      {MONTHS.map((name, index) => {
-        const busiest = index + 1 === month;
-        return (
-          <div className="flex h-full flex-1 flex-col items-center justify-end gap-2" key={name}>
-            <motion.span
-              animate={{ height: busiest ? "100%" : "22%" }}
-              className={`w-full rounded-full ${busiest ? "bg-[linear-gradient(180deg,#fff6e2,#fdd793)] shadow-[0_0_40px_rgb(253_215_147/.6)]" : "bg-white/18"}`}
-              initial={reduce ? false : { height: "0%" }}
-              transition={{ delay: busiest ? 0.7 : 0.15 + index * 0.035, duration: busiest ? 1.1 : 0.6, ease: EASE }}
-            />
-            <span className={`text-[11px] font-medium ${busiest ? "text-[#fdd793]" : "text-white/40"}`}>{name[0]}</span>
-          </div>
-        );
-      })}
+    <div className="relative grid place-items-center">
+      <span aria-hidden className={`absolute size-[150%] rounded-full blur-2xl ${GLOW[tone]}`} />
+      <motion.div animate={{ opacity: 1, scale: 1 }} initial={reduce ? false : { opacity: 0, scale: 0.7 }} transition={{ duration: 1.1, ease: EASE }}>
+        <StockLogo className="size-[min(44vw,24svh,240px)]! shadow-[0_30px_80px_rgb(0_0_0/.5),0_0_0_6px_rgb(255_255_255/.18)] md:size-[min(22vw,40svh,300px)]!" size={240} stock={stock} />
+      </motion.div>
     </div>
   );
 }
