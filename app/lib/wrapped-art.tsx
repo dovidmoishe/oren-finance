@@ -17,6 +17,7 @@ import {
   scenesFor,
   shortName,
   type WrappedSceneKey,
+  logoOf,
 } from "@/lib/wrapped";
 
 // Satori draws these images and only understands inline style objects, so this file is
@@ -99,7 +100,7 @@ async function loadArt(wrapped: Wrapped): Promise<{ art: Art; fonts: Font[] }> {
   const stocks: WrappedStock[] = [...wrapped.stats.topStocks, ...wrapped.stats.holdings, ...(wrapped.amounts?.plays ?? [])];
   if (wrapped.stats.firstTrade) stocks.push(wrapped.stats.firstTrade);
   const unique = stocks.filter((stock, index) => stocks.findIndex((other) => other.ticker === stock.ticker) === index);
-  const [loadedFonts, loadedMark, avatar, ...logos] = await Promise.all([loadFonts(), loadMark(), inlineImage(wrapped.avatarUrl), ...unique.map((stock) => inlineImage(stock.logo))]);
+  const [loadedFonts, loadedMark, avatar, ...logos] = await Promise.all([loadFonts(), loadMark(), inlineImage(wrapped.avatarUrl), ...unique.map((stock) => inlineImage(logoOf(stock)))]);
   return {
     art: { wrapped, mark: loadedMark, avatar, logos: new Map(unique.map((stock, index) => [stock.ticker, logos[index]])) },
     fonts: loadedFonts,
@@ -337,7 +338,7 @@ async function sceneArt(art: Art, key: WrappedSceneKey): Promise<ReactNode> {
       const up = pnl.totalUsd >= 0;
       return (
         <Frame art={art} src={await grain(up ? "gold" : "rose")}>
-          <Hero big={formatSignedUsd(pnl.totalUsd)} color={up ? GOLD : ROSE} label="Profit and loss" line={pnl.returnPct != null ? formatPct(pnl.returnPct) : undefined} size={190} />
+          <Hero big={formatSignedUsd(pnl.totalUsd)} color={up ? GOLD : ROSE} label="Profit and loss" line={pnl.returnPct != null && pnl.costUsd > 0 ? `${formatPct(pnl.returnPct)} on ${formatUsd(pnl.costUsd)} put in` : undefined} size={190} />
         </Frame>
       );
     }

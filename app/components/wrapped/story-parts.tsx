@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { cn } from "@/components/ui/utils";
+import { logoOf } from "@/lib/wrapped";
 import type { WrappedStock } from "@/types/wrapped";
 
 export const EASE = [0.22, 1, 0.36, 1] as const;
@@ -157,13 +158,14 @@ export function logoSrc(logo: string) {
   return logo.startsWith("/") ? logo : `/wrapped/logo?u=${encodeURIComponent(logo)}`;
 }
 
-export function StockLogo({ stock, size = 44, className }: { stock: Pick<WrappedStock, "logo" | "name" | "ticker">; size?: number; className?: string }) {
+export function StockLogo({ stock, size = 44, className }: { stock: Pick<WrappedStock, "logo" | "name" | "ticker"> & { assetId?: string }; size?: number; className?: string }) {
   // A logo the route can't serve (an SVG, a dead host) falls back to the letter.
   const [failed, setFailed] = useState<string | null>(null);
-  if (stock.logo && failed !== stock.logo)
+  const logo = logoOf(stock);
+  if (logo && failed !== logo)
     return (
       // eslint-disable-next-line @next/next/no-img-element -- Logos come from the token catalog's hosts.
-      <img alt="" className={cn("shrink-0 rounded-full bg-white object-contain", className)} decoding="async" height={size} onError={() => setFailed(stock.logo ?? null)} src={logoSrc(stock.logo)} style={{ width: size, height: size, padding: size * 0.14 }} width={size} />
+      <img alt="" className={cn("shrink-0 rounded-full bg-white object-contain", className)} decoding="async" height={size} onError={() => setFailed(logo)} src={logoSrc(logo)} style={{ width: size, height: size, padding: size * 0.14 }} width={size} />
     );
   return (
     <span aria-hidden className={cn("grid shrink-0 place-items-center rounded-full bg-[#f4f1fd] font-semibold text-[#5d4b89]", className)} style={{ width: size, height: size, fontSize: size * 0.4 }}>

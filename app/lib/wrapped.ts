@@ -136,3 +136,14 @@ export function wrappedShareText(wrapped: Pick<Wrapped, "stats">) {
   return `My ${stats.year} in ${kindWords(stats.kind).market}, wrapped by Oren: ${stats.trades} trades, ${countOf(stats.stocks, stats.kind)}${top ? `, and $${top.ticker} on repeat` : ""}.\n\nI'm ${/^the /i.test(title) ? title : `a ${title}`}. What's yours?`;
 }
 
+
+/** Wrapped SOL's mint: the API files native and wrapped SOL under it. */
+const WSOL_MINT = "So11111111111111111111111111111111111111112";
+
+/**
+ * A token's logo, or our own Solana mark for SOL: SOL is native, so the token metadata
+ * the API reads has no picture for it.
+ */
+export function logoOf(stock: { assetId?: string; logo?: string }): string | undefined {
+  return stock.logo ?? (stock.assetId === WSOL_MINT ? "/integrations/solana.svg" : undefined);
+}
