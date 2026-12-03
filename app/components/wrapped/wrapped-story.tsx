@@ -498,6 +498,21 @@ function paintingSrc(painting: string, wide: boolean) {
   return wide ? `/wrapped/scenes/wide/${painting}.webp` : `/wrapped/scenes/${painting}.webp`;
 }
 
+/**
+ * Share images already fetched this visit, by who asked and URL, so a replay, a second tap
+ * or a return to a scene never downloads one again. About 300 KB each; the oldest go past 24.
+ */
+const shareFiles = new Map<string, File>();
+
+function rememberShareFile(key: string, file: File) {
+  shareFiles.delete(key);
+  shareFiles.set(key, file);
+  for (const oldest of shareFiles.keys()) {
+    if (shareFiles.size <= 24) break;
+    shareFiles.delete(oldest);
+  }
+}
+
 // Kept, not just started: a browser may drop the download of an image nothing refers to.
 const preloaded = new Map<string, HTMLImageElement>();
 
@@ -732,9 +747,10 @@ export function WrappedStory({ wrapped, amounts, owner, track, timeZone, finale,
   const imageUrl = sceneImagePath(shareId, sceneKey, shareKind ?? wrapped.stats.kind);
 
   // Fetch this scene's image while it's on screen, so a tap can share it at once.
-  const ready = useRef<{ url: string; file: File } | null>(null);
+  // Who's asking is part of the key: the owner's copy of a private scene carries their figures.
+  const cacheKey = `${owner ? "owner" : "visitor"}:${imageUrl}`;
   useEffect(() => {
-    if (!shareable) return;
+    if (!shareable || shareFiles.has(cacheKey)) return;
     // Share images are optional; the music isn't. On a slow connection, fetching one ahead
     // would starve the song, so wait until it's fully downloaded (a tap still fetches).
     if (!track.loaded()) return;
@@ -744,7 +760,7 @@ export function WrappedStory({ wrapped, amounts, owner, track, timeZone, finale,
         // The owner always signs the request: right after a switch of kind, the public copy
         // can still be the other one, and only the owner's request reads past it.
         const headers = owner ? await authHeaders?.() : undefined;
-        ready.current = { url: imageUrl, file: await fetchImage(imageUrl, fileName, headers, controller.signal) };
+        rememberShareFile(cacheKey, await fetchImage(imageUrl, fileName, headers, controller.signal));
       } catch {
         /* The tap falls back to fetching. */
       }
@@ -753,18 +769,19 @@ export function WrappedStory({ wrapped, amounts, owner, track, timeZone, finale,
       clearTimeout(timer);
       controller.abort();
     };
-  }, [imageUrl, fileName, shareable, owner, authHeaders, track]);
+  }, [cacheKey, imageUrl, fileName, shareable, owner, authHeaders, track]);
 
   const shareScene = async () => {
-    if (ready.current?.url === imageUrl) {
-      setSharing(deliverImage(ready.current.file, shareText));
+    const cached = shareFiles.get(cacheKey);
+    if (cached) {
+      setSharing(deliverImage(cached, shareText));
       return;
     }
     setSharing("busy");
     try {
       const file = await fetchImage(imageUrl, fileName, owner ? await authHeaders?.() : undefined);
-      // Keep it, so a second tap shares at once if this one lost the share sheet.
-      ready.current = { url: imageUrl, file };
+      // Kept, so a second tap (or a replay) shares at once.
+      rememberShareFile(cacheKey, file);
       setSharing(await deliverFetched(file, shareText));
     } catch (error) {
       // Closing the share sheet isn't a failure; an image that couldn't be made is.

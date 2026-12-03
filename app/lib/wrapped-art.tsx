@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ReactNode } from "react";
 import { ImageResponse } from "next/og";
+import { createHash } from "node:crypto";
 import sharp from "sharp";
 import { fetchRemoteImage } from "@/lib/wrapped-fetch";
 import type { Wrapped, WrappedPlay, WrappedStock } from "@/types/wrapped";
@@ -392,14 +393,49 @@ const CACHE = { "Cache-Control": "public, max-age=60, s-maxage=120" };
  * PNG about 3 MB; as a JPEG it's a tenth of that, which is what a phone on a slow network
  * can actually download and share. Falls back to the PNG if encoding fails.
  */
-async function asJpeg(image: ImageResponse, headers: Record<string, string>): Promise<Response> {
+async function encode(image: ImageResponse): Promise<Rendered> {
   const png = Buffer.from(await image.arrayBuffer());
   try {
-    const jpeg = await sharp(png).jpeg({ quality: 86, mozjpeg: true, chromaSubsampling: "4:4:4" }).toBuffer();
-    return new Response(new Uint8Array(jpeg), { headers: { "Content-Type": "image/jpeg", ...headers } });
+    return { type: "image/jpeg", bytes: await sharp(png).jpeg({ quality: 86, mozjpeg: true, chromaSubsampling: "4:4:4" }).toBuffer() };
   } catch {
-    return new Response(new Uint8Array(png), { headers: { "Content-Type": "image/png", ...headers } });
+    return { type: "image/png", bytes: png };
   }
+}
+
+type Rendered = { type: string; bytes: Buffer };
+
+function respond({ type, bytes }: Rendered, headers: Record<string, string>) {
+  return new Response(new Uint8Array(bytes), { headers: { "Content-Type": type, ...headers } });
+}
+
+/**
+ * Rendered images by what went into them. A render takes seconds on a small server, and
+ * the same scene is asked for again and again (prefetch, share, every viewer). The key is
+ * a hash of the exact data drawn, so any change (a rebuild, shared amounts, a switch of
+ * kind) is a new key and a cached image can't go stale. Oldest out past 48 MB.
+ */
+const rendered = new Map<string, Rendered>();
+let renderedBytes = 0;
+const RENDER_CACHE_BYTES = 48 * 1024 * 1024;
+
+async function cachedRender(parts: unknown, render: () => Promise<Rendered>): Promise<Rendered> {
+  const key = createHash("sha256").update(JSON.stringify(parts)).digest("base64url");
+  const hit = rendered.get(key);
+  if (hit) {
+    // Most recently used goes last, so eviction takes the stalest.
+    rendered.delete(key);
+    rendered.set(key, hit);
+    return hit;
+  }
+  const image = await render();
+  rendered.set(key, image);
+  renderedBytes += image.bytes.byteLength;
+  for (const [oldest, entry] of rendered) {
+    if (renderedBytes <= RENDER_CACHE_BYTES) break;
+    rendered.delete(oldest);
+    renderedBytes -= entry.bytes.byteLength;
+  }
+  return image;
 }
 
 /**
@@ -408,19 +444,26 @@ async function asJpeg(image: ImageResponse, headers: Record<string, string>): Pr
  */
 export async function renderWrappedScene(wrapped: Wrapped, key: WrappedSceneKey, options: { private?: boolean } = {}) {
   if (!scenesFor(wrapped.stats, wrapped.amounts, wrapped.ranks).includes(key)) return null;
-  const { art, fonts: loadedFonts } = await loadArt(wrapped);
-  return asJpeg(new ImageResponse(<>{await sceneArt(art, key)}</>, { width: W, height: H, fonts: loadedFonts }), options.private ? { "Cache-Control": "private, no-store" } : CACHE);
+  const image = await cachedRender(["scene", key, wrapped], async () => {
+    const { art, fonts: loadedFonts } = await loadArt(wrapped);
+    return encode(new ImageResponse(<>{await sceneArt(art, key)}</>, { width: W, height: H, fonts: loadedFonts }));
+  });
+  return respond(image, options.private ? { "Cache-Control": "private, no-store" } : CACHE);
 }
 
 /** The link preview (1200 × 630). */
 export async function renderWrappedImage(wrapped: Wrapped) {
+  return respond(await cachedRender(["preview", wrapped], () => drawWrappedImage(wrapped)), CACHE);
+}
+
+async function drawWrappedImage(wrapped: Wrapped): Promise<Rendered> {
   const { art, fonts: loadedFonts } = await loadArt(wrapped);
   const { stats } = wrapped;
   const cardSrc = await grain(stats.kind === "crypto" ? "teal" : "dusk");
   const persona = personaCopy(stats);
   const [brand, ground] = await Promise.all([loadBrandFonts(), valley()]);
   const titleSize = persona.title.length > 18 ? 68 : 84;
-  return asJpeg(new ImageResponse(
+  return encode(new ImageResponse(
     <BrandGround ground={ground} mark={art.mark}>
       <div style={{ display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", fontSize: 30, color: BRAND_MUTED, letterSpacing: -0.6 }}>{`${possessive(shortName(wrapped))} ${stats.year} in ${kindWords(stats.kind).market}`}</div>
@@ -431,7 +474,7 @@ export async function renderWrappedImage(wrapped: Wrapped) {
       </div>
     </BrandGround>,
     { width: 1200, height: 630, fonts: [...loadedFonts, ...brand] },
-  ), CACHE);
+  ));
 }
 
 // The link previews wear the site's look: warm white over the painted valley, ink type in
@@ -484,6 +527,10 @@ function loadExamples() {
 
 /** The /wrapped link preview (1200 × 630): the headline, and three share images without gain figures, held like a hand of cards. */
 export async function renderWrappedLandingImage() {
+  return respond(await cachedRender(["landing"], drawLandingImage), { "Cache-Control": "public, max-age=3600, s-maxage=86400" });
+}
+
+async function drawLandingImage(): Promise<Rendered> {
   const [brand, loadedMark, ground, [top, card, persona]] = await Promise.all([loadBrandFonts(), loadMark(), valley(), loadExamples()]);
   const story = (src: string, style: Record<string, string | number>) => (
     <div style={{ display: "flex", position: "absolute", width: 220, height: 391, borderRadius: 20, overflow: "hidden", boxShadow: "0 30px 60px rgba(40,30,20,0.35)", ...style }}>
@@ -491,7 +538,7 @@ export async function renderWrappedLandingImage() {
       <img alt="" height={391} src={src} width={220} />
     </div>
   );
-  return asJpeg(new ImageResponse(
+  return encode(new ImageResponse(
     <BrandGround ground={ground} mark={loadedMark}>
       <div style={{ display: "flex", flexDirection: "column", fontSize: 80, fontWeight: 500, lineHeight: 1, letterSpacing: -4.2 }}>
         <div style={{ display: "flex", color: BRAND_INK }}>Your year</div>
@@ -503,7 +550,7 @@ export async function renderWrappedLandingImage() {
       {story(card, { right: 172, top: 110 })}
     </BrandGround>,
     { width: 1200, height: 630, fonts: brand },
-  ), { "Cache-Control": "public, max-age=3600, s-maxage=86400" });
+  ));
 }
 
 /** The video's scenes, in order: the opening, the drop on the trade count, the number one, the persona and the card. */
