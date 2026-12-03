@@ -3,6 +3,10 @@
 # infra/ci/build-app-release.sh, which stages this context. Previews and
 # local builds use ./Dockerfile. Keep the runtime settings in step with it.
 FROM node:22-bookworm-slim
+# ffmpeg encodes the Wrapped video (lib/wrapped-video.ts).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000

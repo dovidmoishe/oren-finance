@@ -92,13 +92,31 @@ export interface AlchemyParsedTransaction {
   transaction?: {
     message?: {
       accountKeys?: Array<{ pubkey?: string; signer?: boolean } | string>;
-      instructions?: Array<{ program?: string; programId?: string; parsed?: { type?: string; info?: Record<string, unknown> } }>;
+      instructions?: Array<{
+        program?: string;
+        programId?: string;
+        parsed?: { type?: string; info?: Record<string, unknown> };
+      }>;
     };
   };
   meta?: {
     err?: unknown;
     fee?: number;
+    /** Lamports per account, in `accountKeys` order. */
+    preBalances?: number[];
+    postBalances?: number[];
     preTokenBalances?: AlchemyParsedTokenBalance[];
     postTokenBalances?: AlchemyParsedTokenBalance[];
   };
+}
+
+/** The parts of a DAS asset (`getAssetBatch`) that name and picture a token. */
+export interface AlchemyDasAsset {
+  id?: string;
+  content?: {
+    metadata?: { name?: string; symbol?: string };
+    links?: { image?: string };
+    files?: Array<{ uri?: string; cdn_uri?: string; mime?: string }>;
+  };
+  token_info?: { symbol?: string };
 }

@@ -53,6 +53,10 @@ RUN --mount=type=cache,id=oren-app-next-cache,target=/app/.next/cache,sharing=lo
     && mv .next/standalone/node_modules .next/standalone-node-modules
 
 FROM node:22-bookworm-slim AS runtime
+# ffmpeg encodes the Wrapped video (lib/wrapped-video.ts).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000

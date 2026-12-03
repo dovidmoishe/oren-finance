@@ -138,6 +138,14 @@ const nextConfig: NextConfig = {
     "/changelog/*": ["./content/changelog/*.json"],
     // Rebuilt at runtime every six hours, so it reads the entries outside the build.
     "/sitemap.xml": ["./content/changelog/*.json"],
+    // Wrapped images, scenes and video read their fonts from disk by a computed path, which file tracing can't follow.
+    "/wrapped/*/image": [
+      "./node_modules/@fontsource/inter/files/inter-latin*-{400,500,600,700}-normal.woff",
+      "./node_modules/@fontsource/onest/files/onest-latin-{400,500}-normal.woff",
+    ],
+    "/wrapped/og": ["./node_modules/@fontsource/onest/files/onest-latin-{400,500}-normal.woff"],
+    "/wrapped/*/scene/*": ["./node_modules/@fontsource/inter/files/inter-latin*-{400,500,600,700}-normal.woff"],
+    "/wrapped/*/video": ["./node_modules/@fontsource/inter/files/inter-latin*-{400,500,600,700}-normal.woff"],
   },
   async redirects() {
     return [

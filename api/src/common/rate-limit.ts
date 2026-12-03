@@ -120,6 +120,12 @@ export function defaultRateRules(): RateRule[] {
       limiter: new SlidingWindowLimiter(240, MINUTE),
     },
     {
+      // Each Wrapped build reads up to thousands of transactions from the RPC.
+      name: 'wrapped',
+      matches: post(['/api/wrapped']),
+      limiter: new SlidingWindowLimiter(10, 10 * MINUTE),
+    },
+    {
       name: 'default',
       matches: (_method, path) => path.startsWith('/api/'),
       limiter: new SlidingWindowLimiter(600, MINUTE),

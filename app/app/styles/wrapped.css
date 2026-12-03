@@ -1,0 +1,6 @@
+/* Oren Wrapped: the display face. */
+
+/* SF Pro where the system has it (Apple devices), Inter's display cut everywhere else. */
+@theme {
+  --font-wrapped: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Variable", "Inter", system-ui, sans-serif;
+}

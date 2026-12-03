@@ -23,10 +23,12 @@ export class AlchemyClient {
 
   async call<T>(
     method: string,
-    params: unknown[],
+    /** Positional for Solana RPC; DAS methods such as getAssetBatch take named params. */
+    params: unknown[] | Record<string, unknown>,
     signal?: AbortSignal,
   ): Promise<T> {
-    if (method === 'sendTransaction' || method === 'sendRawTransaction') assertFinancialExecutionEnabled();
+    if (method === 'sendTransaction' || method === 'sendRawTransaction')
+      assertFinancialExecutionEnabled();
     let response: Response;
     try {
       response = await fetch(this.rpcUrl, {

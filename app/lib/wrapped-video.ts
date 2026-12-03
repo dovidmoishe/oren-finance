@@ -1,0 +1,72 @@
+import { execFile } from "node:child_process";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
+
+const run = promisify(execFile);
+
+/** One bar of "Golden Hour" (120 BPM). Keep in step with components/wrapped/track.ts. */
+const BAR = 2;
+/** The track's drop, in seconds; the second frame (the trade count) lands on it. */
+const DROP = 0.104 + 8 * BAR;
+const FADE = 0.45;
+const TRACK = join(process.cwd(), "public", "wrapped", "golden-hour.mp3");
+
+/** Bars each frame holds: the opening and the last two get room, the middle ones move on the bar. */
+function barsFor(index: number, count: number) {
+  return index === 0 || index >= count - 2 ? 2 : 1;
+}
+
+/**
+ * Turns the story frames (1080 × 1920 PNGs) into an MP4 for stories and posts: a slow
+ * push on each frame, soft cross-fades on the bar line, and the soundtrack with the cut to
+ * the trade count on its drop.
+ */
+export async function encodeWrappedVideo(frames: ArrayBuffer[]) {
+  const durations = frames.map((_, index) => barsFor(index, frames.length) * BAR);
+  const seconds = durations.reduce((sum, value) => sum + value, 0);
+  // Start the music so the first cut lands on the drop.
+  const audioStart = Math.max(0, DROP - durations[0]);
+  const dir = await mkdtemp(join(tmpdir(), "oren-wrapped-"));
+  try {
+    const inputs: string[] = [];
+    const filters: string[] = [];
+    for (const [index, frame] of frames.entries()) {
+      const file = join(dir, `frame-${index}.png`);
+      await writeFile(file, new Uint8Array(frame));
+      const last = index === frames.length - 1;
+      inputs.push("-loop", "1", "-framerate", "30", "-t", (durations[index] + (last ? FADE / 2 : FADE)).toFixed(2), "-i", file);
+      // Upscaled first so the push moves in sub-pixel steps instead of jittering.
+      filters.push(
+        `[${index}:v]scale=2160:3840:flags=lanczos,zoompan=z='1+0.0006*on':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1080x1920:fps=30,setsar=1,format=yuv420p[b${index}]`,
+      );
+    }
+    let previous = "b0";
+    let offset = 0;
+    for (let index = 1; index < frames.length; index++) {
+      offset += durations[index - 1];
+      const output = index === frames.length - 1 ? "video" : `x${index}`;
+      filters.push(`[${previous}][b${index}]xfade=transition=fade:duration=${FADE}:offset=${(offset - FADE / 2).toFixed(2)}[${output}]`);
+      previous = output;
+    }
+    if (frames.length === 1) filters.push("[b0]null[video]");
+    filters.push(`[${frames.length}:a]afade=t=in:d=0.3,afade=t=out:st=${(seconds - 1.5).toFixed(2)}:d=1.5[audio]`);
+    const output = join(dir, "wrapped.mp4");
+    await run(
+      "ffmpeg",
+      [
+        "-nostdin", "-hide_banner", "-loglevel", "error", "-filter_complex_threads", "1",
+        ...inputs, "-ss", audioStart.toFixed(3), "-i", TRACK,
+        "-filter_complex", filters.join(";"), "-map", "[video]", "-map", "[audio]",
+        "-t", String(seconds), "-r", "30",
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-threads", "1", "-preset", "veryfast", "-crf", "19",
+        "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", output,
+      ],
+      { timeout: 60_000, killSignal: "SIGKILL" },
+    );
+    return await readFile(output);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}

@@ -8,6 +8,7 @@ import type {
 } from '../../types/providers/alchemy-provider';
 import { AlchemyClient } from './alchemy.client';
 import type {
+  AlchemyDasAsset,
   AlchemySignatureInfo,
   AlchemyTokenAccountRaw,
   AlchemyParsedTransaction,
@@ -29,16 +30,23 @@ export class AlchemyService implements AlchemyProvider {
     }));
   }
 
-  async getTokenAccounts(wallet: string, options?: { strict?: boolean; includeEmpty?: boolean }): Promise<TokenAccount[]> {
+  async getTokenAccounts(
+    wallet: string,
+    options?: { strict?: boolean; includeEmpty?: boolean },
+  ): Promise<TokenAccount[]> {
     const result = await this.client.call<{
       value?: AlchemyTokenAccountRaw[];
     }>('getTokenAccountsByOwner', [
       wallet,
       { programId: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA' },
-      { encoding: 'jsonParsed', ...(options?.strict ? { commitment: 'finalized' } : {}) },
+      {
+        encoding: 'jsonParsed',
+        ...(options?.strict ? { commitment: 'finalized' } : {}),
+      },
     ]);
 
-    if (options?.strict && !Array.isArray(result?.value)) throw new Error('Incomplete token accounts');
+    if (options?.strict && !Array.isArray(result?.value))
+      throw new Error('Incomplete token accounts');
     const value = result?.value ?? [];
     const accounts: TokenAccount[] = [];
 
@@ -73,9 +81,13 @@ export class AlchemyService implements AlchemyProvider {
       }>('getTokenAccountsByOwner', [
         wallet,
         { programId: 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb' },
-        { encoding: 'jsonParsed', ...(options?.strict ? { commitment: 'finalized' } : {}) },
+        {
+          encoding: 'jsonParsed',
+          ...(options?.strict ? { commitment: 'finalized' } : {}),
+        },
       ]);
-      if (options?.strict && !Array.isArray(result2022?.value)) throw new Error('Incomplete token accounts');
+      if (options?.strict && !Array.isArray(result2022?.value))
+        throw new Error('Incomplete token accounts');
       for (const item of result2022?.value ?? []) {
         const info = item.account?.data?.parsed?.info;
         const tokenAmount = info?.tokenAmount;
@@ -160,6 +172,16 @@ export class AlchemyService implements AlchemyProvider {
     ]);
   }
 
+  /** DAS metadata for up to 1,000 mints; missing assets come back null. */
+  async getAssetBatch(ids: string[]): Promise<Array<AlchemyDasAsset | null>> {
+    if (!ids.length) return [];
+    const assets = await this.client.call<Array<AlchemyDasAsset | null>>(
+      'getAssetBatch',
+      { ids },
+    );
+    return assets ?? [];
+  }
+
   /** Account bytes at confirmed commitment, or null when the account is absent. */
   async getAccountData(address: string): Promise<Buffer | null> {
     const result = await this.client.call<{
@@ -196,7 +218,10 @@ export class AlchemyService implements AlchemyProvider {
         err?: unknown;
         confirmations?: number | null;
       } | null>
-    >('getSignatureStatuses', [[signature], { searchTransactionHistory: true }]);
+    >('getSignatureStatuses', [
+      [signature],
+      { searchTransactionHistory: true },
+    ]);
 
     const status = statuses?.[0];
     if (!status) return 'unknown';

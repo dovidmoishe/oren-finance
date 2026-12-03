@@ -1,0 +1,152 @@
+/**
+ * The Wrapped soundtrack and the story's clock. "Golden Hour" was made for Oren with
+ * ElevenLabs Music: 120 BPM, a 16-second build, the drop on bar 9, the outro from 0:47.
+ * The story reads its time from the track, so slides change on the bar line, and a tap
+ * seeks the music. If audio can't play, a silent clock keeps the same timeline.
+ */
+
+export const TRACK_SRC = "/wrapped/golden-hour.mp3";
+/** Where beat one of bar one falls in the file, measured from the waveform. */
+export const FIRST_BEAT = 0.104;
+export const BEAT = 0.5;
+export const BAR = BEAT * 4;
+/** The drop: bar 9. */
+export const DROP = FIRST_BEAT + 8 * BAR;
+/**
+ * The story's timeline can run longer than the 60-second file, so the music loops twenty
+ * bars, from bar 29 back to the drop, on the beat grid. The timeline keeps counting up
+ * through each loop, so a long story still reaches its finale.
+ */
+const LOOP_END = FIRST_BEAT + 28 * BAR;
+const LOOP_LENGTH = LOOP_END - (FIRST_BEAT + 8 * BAR);
+
+export type Track = {
+  play(): Promise<void>;
+  pause(): void;
+  seek(seconds: number): void;
+  /** Seconds into the timeline. */
+  time(): number;
+  readonly playing: boolean;
+  readonly muted: boolean;
+  setMuted(muted: boolean): void;
+  /** 0 to 1: the low end's energy right now, for light that pulses with the kick. */
+  level(): number;
+  destroy(): void;
+};
+
+export function createTrack(): Track {
+  const audio = typeof Audio === "undefined" ? undefined : new Audio(TRACK_SRC);
+  let ctx: AudioContext | undefined;
+  let analyser: AnalyserNode | undefined;
+  let bins: Uint8Array<ArrayBuffer> | undefined;
+  let failed = !audio;
+  let playing = false;
+  let muted = false;
+  // The silent clock, used when the audio can't play.
+  let base = 0;
+  let startedAt = 0;
+  // How many times the audio has looped back to the drop.
+  let loops = 0;
+
+  if (audio) {
+    audio.preload = "auto";
+    audio.crossOrigin = "anonymous";
+    audio.addEventListener("error", () => (failed = true));
+    // A backstop for when no frame reads the time (a hidden tab): keep looping.
+    audio.addEventListener("timeupdate", () => wrap());
+  }
+
+  /** At the loop's end, jump back twenty bars and count the loop. */
+  function wrap() {
+    if (audio && !failed && audio.currentTime >= LOOP_END) {
+      audio.currentTime -= LOOP_LENGTH;
+      loops += 1;
+    }
+  }
+
+  const now = () => performance.now() / 1000;
+  const silentTime = () => (playing ? base + now() - startedAt : base);
+
+  function connect() {
+    if (!audio || ctx) return;
+    try {
+      ctx = new AudioContext();
+      const source = ctx.createMediaElementSource(audio);
+      analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.55;
+      bins = new Uint8Array(analyser.frequencyBinCount);
+      source.connect(analyser).connect(ctx.destination);
+    } catch {
+      analyser = undefined;
+    }
+  }
+
+  return {
+    async play() {
+      const at = this.time();
+      playing = true;
+      base = at;
+      startedAt = now();
+      if (failed || !audio) return;
+      connect();
+      try {
+        await ctx?.resume();
+        await audio.play();
+      } catch (error) {
+        // A pause during buffering aborts play(); that's not a failure, the next play() retries.
+        if (error instanceof DOMException && error.name === "AbortError" && !audio.error) return;
+        // Autoplay blocked or decoding failed: the silent clock carries the story.
+        failed = true;
+        base = at;
+        startedAt = now();
+      }
+    },
+    pause() {
+      base = this.time();
+      playing = false;
+      audio?.pause();
+    },
+    seek(seconds) {
+      base = Math.max(0, seconds);
+      startedAt = now();
+      loops = base < LOOP_END ? 0 : Math.floor((base - LOOP_END) / LOOP_LENGTH) + 1;
+      if (audio && !failed) audio.currentTime = base - loops * LOOP_LENGTH;
+    },
+    time() {
+      if (!audio || failed) return silentTime();
+      wrap();
+      return audio.currentTime + loops * LOOP_LENGTH;
+    },
+    get playing() {
+      return playing;
+    },
+    get muted() {
+      return muted;
+    },
+    setMuted(next) {
+      muted = next;
+      if (audio) audio.muted = next;
+    },
+    level() {
+      if (!playing) return 0;
+      if (analyser && bins && !muted && !failed) {
+        analyser.getByteFrequencyData(bins);
+        // The kick lives in the first few bins (under ~250 Hz).
+        let sum = 0;
+        for (let i = 1; i < 6; i++) sum += bins[i];
+        return Math.max(0, Math.min(1, (sum / 5 - 120) / 120));
+      }
+      // No analyser: pulse on the beat grid, harder after the drop.
+      const t = this.time();
+      const phase = (((t - FIRST_BEAT) % BEAT) + BEAT) % BEAT;
+      return (1 - phase / BEAT) ** 4 * (t >= DROP ? 0.9 : 0.35);
+    },
+    destroy() {
+      playing = false;
+      audio?.pause();
+      if (audio) audio.src = "";
+      void ctx?.close();
+    },
+  };
+}
