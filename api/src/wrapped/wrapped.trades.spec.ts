@@ -63,6 +63,85 @@ describe('walletDeltas', () => {
     expect(walletDeltas(notPayer, WALLET).solLamports).toBe(-1_000n);
   });
 
+  it('leaves out rent for a token account the swap opened', () => {
+    // A 0.05 SOL memecoin buy that opens the token account (index 4).
+    const tx = parsedTx({
+      post: [balance(4, WALLET, AAPLX, '1')],
+      solChange: -50_000_000 - RENT,
+    });
+    tx.meta!.preBalances![4] = 0;
+    tx.meta!.postBalances![4] = RENT;
+    expect(walletDeltas(tx, WALLET).solLamports).toBe(-50_000_000n);
+  });
+
+  it('leaves out the refund from a token account the swap closed', () => {
+    const tx = parsedTx({
+      pre: [balance(4, WALLET, AAPLX, '1')],
+      solChange: 50_000_000 + RENT,
+    });
+    tx.meta!.preBalances![4] = RENT;
+    tx.meta!.postBalances![4] = 0;
+    expect(walletDeltas(tx, WALLET).solLamports).toBe(50_000_000n);
+  });
+
+  it('counts only the rent part of a wrapped SOL account it opened', () => {
+    const tx = parsedTx({
+      post: [balance(4, WALLET, WSOL_MINT, '0.2')],
+      solChange: -200_000_000 - RENT,
+    });
+    tx.meta!.preBalances![4] = 0;
+    tx.meta!.postBalances![4] = 200_000_000 + RENT;
+    expect(walletDeltas(tx, WALLET).solLamports).toBe(0n);
+  });
+
+  it('leaves out tips to a block engine', () => {
+    const tip = 1_000_000;
+    const tx = parsedTx({
+      post: [balance(4, WALLET, AAPLX, '1')],
+      solChange: -50_000_000 - tip,
+    });
+    tx.meta!.innerInstructions = [
+      {
+        index: 0,
+        instructions: [
+          {
+            program: 'system',
+            parsed: {
+              type: 'transfer',
+              info: {
+                source: WALLET,
+                destination: '96gYZGLnJYVFmbjzopPSU6QiEV5fGqZNyN9nmNhvrZU5',
+                lamports: tip,
+              },
+            },
+          },
+        ],
+      },
+    ];
+    expect(walletDeltas(tx, WALLET).solLamports).toBe(-50_000_000n);
+  });
+
+  it('keeps a SOL transfer to anyone else in the trade', () => {
+    const tx = parsedTx({
+      post: [balance(4, WALLET, AAPLX, '1')],
+      solChange: -50_000_000,
+    });
+    tx.transaction!.message!.instructions = [
+      {
+        program: 'system',
+        parsed: {
+          type: 'transfer',
+          info: {
+            source: WALLET,
+            destination: FRIEND_ACCOUNT,
+            lamports: 50_000_000,
+          },
+        },
+      },
+    ];
+    expect(walletDeltas(tx, WALLET).solLamports).toBe(-50_000_000n);
+  });
+
   it('counts wrapped SOL the wallet keeps as SOL', () => {
     const tx = parsedTx({
       pre: [balance(5, WALLET, WSOL_MINT, '1')],

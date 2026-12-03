@@ -107,6 +107,14 @@ export interface AlchemyParsedTransaction {
     postBalances?: number[];
     preTokenBalances?: AlchemyParsedTokenBalance[];
     postTokenBalances?: AlchemyParsedTokenBalance[];
+    innerInstructions?: Array<{
+      index?: number;
+      instructions?: Array<{
+        program?: string;
+        programId?: string;
+        parsed?: { type?: string; info?: Record<string, unknown> };
+      }>;
+    }>;
   };
 }
 

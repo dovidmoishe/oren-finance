@@ -25,7 +25,10 @@ export interface TokenDelta {
 export interface WalletDeltas {
   /** Token balance change per mint, zero changes and wrapped SOL left out. */
   tokens: Map<string, TokenDelta>;
-  /** Native SOL plus wrapped SOL change, with the network fee added back. */
+  /**
+   * Native SOL plus wrapped SOL change: the swap alone, with the network fee, token
+   * account rent and validator tips added back.
+   */
   solLamports: bigint;
 }
 
@@ -83,6 +86,88 @@ export function feePaid(
 }
 
 /**
+ * Jito's published tip accounts. A SOL transfer to one of these pays for block placement,
+ * not for the asset, so it is left out of the trade's SOL side.
+ */
+export const TIP_ACCOUNTS: ReadonlySet<string> = new Set([
+  '96gYZGLnJYVFmbjzopPSU6QiEV5fGqZNyN9nmNhvrZU5',
+  'HFqU5x63VTqvQss8hp11i4wVV8bD44PvwucfZ2bU7gRe',
+  'Cw8CFyM9FkoMi7K7Crf6HNQqf4uEMzpKw6QNghXLvLkY',
+  'ADaUMid9yfUytqMBgopwjb2DTLSokTSzL1zt6iGPaS49',
+  'DfXygSm4jCyNCybVYYK6DwvWqjKee8pbDmJGcLWNDXjh',
+  'ADuUkR4vqLUMWXxW9gh6D6L8pMSawimctcNZ5pGwDcEt',
+  'DttWaMuVvTiduZRnguLF7jNxTgiMBZ1hyAumKUiL2KRL',
+  '3AVi9Tg9Uo68tJfuvoKvqKNWKkC5wPdSSdeBnizKZ6jT',
+]);
+
+/**
+ * Rent the wallet's token accounts took or gave back in this transaction: an account the
+ * swap opened (no lamports before) holds rent the wallet paid, and one it closed (none
+ * after) refunded its rent to the wallet. Wrapped SOL sitting in such an account is
+ * already counted as SOL, so only the rent part is returned. Positive means rent paid.
+ */
+function tokenAccountRent(
+  tx: AlchemyParsedTransaction,
+  wallet: string,
+): bigint {
+  const wrappedIn = (
+    balances: AlchemyParsedTokenBalance[] | undefined,
+    index: number,
+  ) => {
+    const found = balances?.find(
+      (balance) => balance.accountIndex === index && balance.mint === WSOL_MINT,
+    );
+    return found ? rawAmount(found) : 0n;
+  };
+  const indexes = new Set<number>();
+  for (const balance of [
+    ...(tx.meta?.preTokenBalances ?? []),
+    ...(tx.meta?.postTokenBalances ?? []),
+  ])
+    if (balance.owner === wallet && typeof balance.accountIndex === 'number')
+      indexes.add(balance.accountIndex);
+
+  let rent = 0n;
+  for (const index of indexes) {
+    const pre = tx.meta?.preBalances?.[index];
+    const post = tx.meta?.postBalances?.[index];
+    if (typeof pre !== 'number' || typeof post !== 'number') continue;
+    if (pre === 0 && post > 0) {
+      const paid = BigInt(post) - wrappedIn(tx.meta?.postTokenBalances, index);
+      if (paid > 0n) rent += paid;
+    } else if (pre > 0 && post === 0) {
+      const refunded =
+        BigInt(pre) - wrappedIn(tx.meta?.preTokenBalances, index);
+      if (refunded > 0n) rent -= refunded;
+    }
+  }
+  return rent;
+}
+
+/** Lamports the wallet sent to a known tip account, top-level or inner instructions. */
+function tipsPaid(tx: AlchemyParsedTransaction, wallet: string): bigint {
+  const instructions = [
+    ...(tx.transaction?.message?.instructions ?? []),
+    ...(tx.meta?.innerInstructions ?? []).flatMap(
+      (inner) => inner.instructions ?? [],
+    ),
+  ];
+  let tips = 0n;
+  for (const instruction of instructions) {
+    if (instruction.program !== 'system') continue;
+    if (instruction.parsed?.type !== 'transfer') continue;
+    const info = instruction.parsed.info ?? {};
+    if (info.source !== wallet) continue;
+    if (typeof info.destination !== 'string') continue;
+    if (!TIP_ACCOUNTS.has(info.destination)) continue;
+    const lamports = info.lamports;
+    if (typeof lamports === 'number' && Number.isSafeInteger(lamports))
+      tips += BigInt(lamports);
+  }
+  return tips;
+}
+
+/**
  * The wallet's balance change per mint: the sum of its token accounts after, minus before.
  * Accounts owned by pools, routers or anyone else are ignored, so intermediate hops of a
  * swap route never count.
@@ -118,6 +203,8 @@ export function walletDeltas(
     solLamports = BigInt(post) - BigInt(pre);
     // The first account pays the fee; a fee is not a trade.
     if (index === 0) solLamports += BigInt(tx.meta?.fee ?? 0);
+    // Rent and tips are paid from the wallet but buy nothing; neither is a trade.
+    solLamports += tokenAccountRent(tx, wallet) + tipsPaid(tx, wallet);
   }
   const wrapped = totals.get(WSOL_MINT);
   if (wrapped) solLamports += wrapped.raw;
