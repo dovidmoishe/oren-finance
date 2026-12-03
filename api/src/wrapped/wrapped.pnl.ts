@@ -120,16 +120,23 @@ export function holdMetrics(trades: StockTrade[]): {
   return { medianHoldDays: round(holds[holds.length - 1].days, 2), roundTrips };
 }
 
-/** Assets the wallet bought more of than it sold this year: the ones worth a current price. */
+/**
+ * Assets the wallet still holds some of from this year's buys: the ones worth a current
+ * price. Walked in time order the way positions are, so selling shares bought before the
+ * year can't cancel out a later buy (sell 10 old shares, buy 5: those 5 are still held).
+ */
 export function heldAssets(trades: StockTrade[]): string[] {
-  const net = new Map<string, number>();
-  for (const trade of trades)
-    net.set(
+  const held = new Map<string, number>();
+  for (const trade of [...trades].sort((a, b) => a.at - b.at)) {
+    const current = held.get(trade.stock.assetId) ?? 0;
+    held.set(
       trade.stock.assetId,
-      (net.get(trade.stock.assetId) ?? 0) +
-        (trade.side === 'buy' ? trade.quantity : -trade.quantity),
+      trade.side === 'buy'
+        ? current + trade.quantity
+        : Math.max(0, current - trade.quantity),
     );
-  return [...net].filter(([, quantity]) => quantity > DUST).map(([id]) => id);
+  }
+  return [...held].filter(([, quantity]) => quantity > DUST).map(([id]) => id);
 }
 
 /** One asset's year, by weighted average cost. */

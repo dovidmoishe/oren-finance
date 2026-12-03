@@ -220,6 +220,15 @@ describe('heldAssets', () => {
       ]),
     ).toEqual(['aapl']);
   });
+
+  it('keeps a position reopened after selling shares from before the year', () => {
+    expect(
+      heldAssets([
+        trade(AAPL, 0, 'sell', 10, 100),
+        trade(AAPL, 1, 'buy', 5, 100),
+      ]),
+    ).toEqual(['aapl']);
+  });
 });
 
 describe('pickPlays', () => {
