@@ -26,6 +26,7 @@ import { useAgentStore } from "@/store/agent-store";
 import { useWalletStore } from "@/store/wallet-store";
 import { AccountMenu } from "./account-menu";
 import { AppSearch } from "./app-search";
+import { WrappedButton } from "@/components/wrapped/wrapped-button";
 import { NavigationLink } from "./navigation-link";
 import type { NavigationIconName } from "./AnimatedIcons";
 import { CopilotResizeHandle, MAX_COPILOT_WIDTH, MIN_COPILOT_WIDTH } from "./copilot-resize-handle";
@@ -208,6 +209,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Icon icon={SearchIcon} size={16} />
           {!collapsed && <><span className="flex-1">{t("nav.search")}</span><kbd className="rounded-md bg-panel-subtle px-1.5 font-mono text-xs">/</kbd></>}
         </button>
+        {/* Wrapped season: the year in review gets the one shiny spot in the sidebar. */}
+        <WrappedButton
+          className={cn("mb-4 [--wrapped-fill:var(--color-sidebar)]", collapsed ? "mx-auto" : "h-10 w-full justify-start px-3 text-sm")}
+          compact={collapsed}
+          label={t("nav.wrapped")}
+        />
         <nav aria-label={t("nav.navigation")} className="-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto px-1 py-0.5">
           {navigationGroups.map((group, index) => (
             <div className={cn("flex flex-col gap-1", index > 0 && (collapsed ? "mt-3 border-t border-border pt-3" : "mt-5"))} key={group.label}>
@@ -231,6 +238,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button aria-label={t("nav.navigation")} className={cn(iconButton, "lg:hidden")} popoverTarget={menuId} type="button"><Icon icon={MenuIcon} size={20} /></button>
             <div className="fixed inset-x-2 top-[var(--app-header-bottom)] bottom-auto m-0 max-h-[calc(100dvh-var(--app-nav-height)-1rem)] overflow-y-auto rounded-xl border border-border bg-panel p-2 text-foreground shadow-xl lg:hidden" id={menuId} popover="auto" ref={mobileMenu}>
               <nav aria-label={t("nav.navigation")} className="grid gap-1">
+                <WrappedButton
+                  className="mb-1 h-11 w-full justify-start px-3 text-sm [--wrapped-fill:var(--color-panel)]"
+                  label={t("nav.wrapped")}
+                  onNavigate={() => mobileMenu.current?.hidePopover()}
+                />
                 {navigation.map((item) => navigationLink(item))}
                 <div className="mt-1 border-t border-border pt-1">{autonomousLink()}{navigationLink(settings)}</div>
               </nav>
@@ -248,7 +260,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {onPortfolio ? <p className="hidden truncate text-sm text-muted lg:block">{t("portfolio.subtitle")}</p> : null}
             </div>
             <div aria-label={t("nav.yourAccount")} className="flex min-w-0 items-center gap-0.5 sm:gap-2">
-              <button aria-haspopup="dialog" aria-label={t("markets.searchLabel")} className={cn(iconButton, "lg:hidden")} onClick={() => search.current?.showModal()} type="button"><Icon icon={SearchIcon} /></button>
+              <WrappedButton className="size-9 [--wrapped-fill:var(--color-panel)] lg:hidden" compact label={t("nav.wrapped")} />
+                            <button aria-haspopup="dialog" aria-label={t("markets.searchLabel")} className={cn(iconButton, "lg:hidden")} onClick={() => search.current?.showModal()} type="button"><Icon icon={SearchIcon} /></button>
               <div className={cn("flex items-center", agentOpen && "max-lg:hidden")}><ThemeMenu /></div>
               <div hidden={!agentOpen} inert={!agentOpen} ref={setAgentControls} />
               {!agentOpen ? <button
