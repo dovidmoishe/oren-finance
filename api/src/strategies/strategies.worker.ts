@@ -8,6 +8,7 @@ import {
 import { APP_ENV } from '../config/constants';
 import { backgroundWorkersEnabled } from '../config/deployment';
 import type { AppEnv } from '../config/env.schema';
+import { strategiesEnabled } from './enabled';
 import { StrategyRunner } from './runner';
 
 /** Steps due strategy paper runs every minute when STRATEGY_PAPER_ENABLED is on. */
@@ -23,7 +24,13 @@ export class StrategyWorker implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
-    if (!this.env.STRATEGY_PAPER_ENABLED || !backgroundWorkersEnabled()) return;
+    // The preview has no separate worker process; elsewhere only the worker deployment steps runs.
+    const preview = this.env.DEPLOYMENT_ENV === 'preview';
+    if (
+      !strategiesEnabled(this.env) ||
+      (!preview && !backgroundWorkersEnabled())
+    )
+      return;
     this.timer = setInterval(() => {
       this.running ??= this.runner
         .tick()

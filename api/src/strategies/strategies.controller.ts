@@ -23,6 +23,7 @@ import {
   MAX_COST_BUDGET_PCT,
 } from './limits';
 import { TokensStrategyMarket } from './market';
+import { strategiesEnabled } from './enabled';
 import { StrategyStore } from './strategy.store';
 
 const ticker = z.string().regex(/^[A-Za-z][A-Za-z0-9.]{0,9}$/);
@@ -56,7 +57,7 @@ export class StrategiesController {
   ) {}
 
   private async owner(token?: string) {
-    if (!this.env.STRATEGY_PAPER_ENABLED) throw new NotFoundException();
+    if (!strategiesEnabled(this.env)) throw new NotFoundException();
     return (await this.auth.requireAccountIdentity(token)).userId;
   }
 
