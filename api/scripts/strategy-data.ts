@@ -46,12 +46,25 @@ export function loadAsset(
   return { asset: ticker, ticker, roundTripBps, ...sessionCandles(bars) };
 }
 
+/**
+ * Round trip (buy then sell) through Jupiter for tokenized stocks, measured
+ * at 72 and 75 bps on two $900-1,000 fills in the PR 142 paper lab
+ * (five-ai-v1 mixed round). Two samples: replace with per-asset medians
+ * once the paper lab records more quotes.
+ */
+export const MEASURED_ROUND_TRIP_BPS = 75;
+
 export function loadStrategyData(
   tickers: string[],
   indexTicker = 'QQQ',
   dir = CACHE_DIR,
+  roundTripBps: number | Record<string, number> = MEASURED_ROUND_TRIP_BPS,
 ): StrategyData & { lastAt: number } {
-  const assets = tickers.map((t) => loadAsset(t, 10, dir));
+  const cost = (t: string) =>
+    typeof roundTripBps === 'number'
+      ? roundTripBps
+      : (roundTripBps[t] ?? MEASURED_ROUND_TRIP_BPS);
+  const assets = tickers.map((t) => loadAsset(t, cost(t), dir));
   const index = (
     assets.find((a) => a.ticker === indexTicker) ??
     loadAsset(indexTicker, 10, dir)

@@ -5,7 +5,7 @@ import { recordedRun, type RunSink } from '../agent-loop/recorder';
 import { defineTool, type Tool } from '../agent-loop/tools';
 import type { AgentEvent, AgentResult, ChatModel } from '../agent-loop/types';
 import type { GateReport, RulesCard } from '../../types/strategies';
-import { strategyContractPrompt, type GateRunner } from './author';
+import { costNote, strategyContractPrompt, type GateRunner } from './author';
 import { resolveParams, StrategyError } from './contract';
 import { formatReport, rulesCard } from './report';
 import type { StrategySandbox } from './sandbox';
@@ -22,7 +22,7 @@ import type { StrategyStore } from './strategy.store';
  * tries are fifty chances to overfit, and the card says so.
  */
 
-export const AUTHOR_AGENT_PROMPT_VERSION = 'author-agent-v2';
+export const AUTHOR_AGENT_PROMPT_VERSION = 'author-agent-v3';
 
 export type StrategyAgentOutput =
   | {
@@ -40,6 +40,8 @@ export type StrategyAgentOutput =
 export interface StrategyAgentRequest {
   thesis: string;
   assets: string[];
+  /** Round-trip cost per asset in basis points, told to the author. */
+  roundTripBps?: Record<string, number>;
   /** Default: 12 turns, 16 tool calls, $2, 20 minutes. */
   limits?: AgentLimits;
   signal?: AbortSignal;
@@ -61,7 +63,7 @@ HOW TO WORK
 4. When a version passes, call submit_strategy with exactly that name, summary and source, plus changes. That ends your work.
 
 CHANGES FROM THE THESIS
-Do what the user asked. When the contract or gates force a departure (for example checking weekly instead of daily to stay under the trading cap, or adding a band against flip-flopping), and whenever you add anything they did not ask for (a schedule, a cap, a filter), list each one in changes as one plain sentence saying what the user asked for and what the strategy does instead, such as "You asked to trade daily; it checks once a week to stay under 60 trades a year." The user approves these on the card. Leave changes empty only if the strategy does exactly what was asked. Never hide a change in the summary alone. If the idea cannot survive the changes it needs, decline instead.
+Do what the user asked. When the contract or gates force a departure (for example checking weekly instead of daily to keep trading costs inside the budget, or adding a band against flip-flopping), and whenever you add anything they did not ask for (a schedule, a cap, a filter), list each one in changes as one plain sentence saying what the user asked for and what the strategy does instead, such as "You asked to trade daily; it checks once a week to stay under 60 trades a year." The user approves these on the card. Leave changes empty only if the strategy does exactly what was asked. Never hide a change in the summary alone. If the idea cannot survive the changes it needs, decline instead.
 If the thesis needs data or actions that do not exist here (news, earnings, intraday moves, sentiment, options, shorting, leverage), call decline_thesis with what is missing instead of writing code.
 
 The name is 2 to 5 words. The summary is two plain sentences: what it holds and when, and its main trade-off. No return or performance claims.`;
@@ -217,7 +219,7 @@ export async function runStrategyAgent(
   const options = {
     model,
     system: authorAgentSystemPrompt(),
-    prompt: `Thesis: ${request.thesis.trim()}\nRun assets: ${assets.join(', ')}. QQQ is also the market index.`,
+    prompt: `Thesis: ${request.thesis.trim()}\nRun assets: ${assets.join(', ')}. QQQ is also the market index.\n${costNote(assets, request.roundTripBps)}`,
     tools: strategyAuthorTools(sandbox, gates, assets),
     finishTools: ['submit_strategy', 'decline_thesis'],
     limits: {

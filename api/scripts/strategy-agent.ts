@@ -145,6 +145,9 @@ async function main() {
       const request = {
         thesis: t.thesis,
         assets: t.assets,
+        roundTripBps: Object.fromEntries(
+          data.assets.map((a) => [a.asset, a.roundTripBps]),
+        ),
         limits: {
           maxCostUsd: Number(arg('max-cost', '2')),
           maxTurns: Number(arg('max-turns', '12')),

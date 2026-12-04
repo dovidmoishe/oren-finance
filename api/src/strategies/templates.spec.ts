@@ -89,6 +89,10 @@ describe('strategy gates', () => {
     ]);
     expect(r.passed).toBe(true);
     expect(r.replay?.mismatches).toBe(0);
+    // A monthly switch on QQQ barely spends anything on trading.
+    expect(r.costPctPerYear!).toBeLessThan(0.5);
+    expect(r.sweep.every((s) => s.costPctPerYear < 3)).toBe(true);
+    expect(formatReport(r)).toMatch(/Trading costs: .*budget 3% a year/);
     expect(r.replay!.decisions).toBeGreaterThan(400);
     // Settings that resolve to the defaults run once.
     expect(new Set(r.sweep.map((s) => JSON.stringify(s.params))).size).toBe(
@@ -141,8 +145,19 @@ describe('strategy gates', () => {
     );
     const c = runGates(sandbox, churn, d, { ...window, variantsTried: 6 });
     expect(c.gates.find((g) => g.id === 'sweep')!.summary).toMatch(
-      /trade too often.*cap 60/,
+      /spend more on trading than the budget.*over the 3% budget/,
     );
+    // Flipping all in and out every session costs about one round trip every two days.
+    expect(c.costPctPerYear!).toBeGreaterThan(5);
+    expect(c.turnoverPerYear!).toBeGreaterThan(100);
+    expect(c.warnings.join(' ')).toMatch(/Trading costs take about/);
+    // The same trading passes when the user's budget allows it: no count caps it.
+    const allowed = runGates(sandbox, churn, d, {
+      ...window,
+      variantsTried: 1,
+      maxCostPctPerYear: 100,
+    });
+    expect(allowed.passed).toBe(true);
     expect(c.warnings.join(' ')).toMatch(/draft 6/);
   });
 

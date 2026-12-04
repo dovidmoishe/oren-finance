@@ -89,6 +89,10 @@ export interface SweepRow {
   error: string | null;
   fills: number;
   fillsPerYear: number;
+  /** Trading costs (spread, slippage, fees) as a share of average equity, per year. */
+  costPctPerYear: number;
+  /** Value traded per year as a multiple of average equity: 12 is the whole portfolio twelve times. */
+  turnoverPerYear: number;
   stats: WindowStats | null;
 }
 
@@ -111,7 +115,15 @@ export interface GateReport {
   window: { from: string; to: string };
   /** Drafts tried before this one, counting it. 50 tries are 50 chances to overfit. */
   variantsTried: number;
-  maxFillsPerYear: number;
+  /** Trading-cost budget: no allowed setting may spend more than this share of equity a year. */
+  maxCostPctPerYear: number;
+  /** Round-trip cost assumed per asset, in basis points. */
+  roundTripBps: Record<string, number>;
+  /** Trading costs of the default backtest, as a share of average equity per year. */
+  costPctPerYear: number | null;
+  turnoverPerYear: number | null;
+  /** Gate reports before gates-v2 capped fills instead of cost. */
+  maxFillsPerYear?: number;
   passed: boolean;
   gates: GateResult[];
   /** Plain-language cautions that do not fail a gate, such as a deeper worst drop than buy-and-hold. */
@@ -182,6 +194,8 @@ export interface RulesCard {
     buyAndHoldWorstDropPct: number | null;
     investedPct: number | null;
     changesPerYear: number | null;
+    /** Expected trading costs per year, as a share of the money. */
+    costPctPerYear: number | null;
   };
   warnings: string[];
   gatesPassed: boolean;

@@ -23,12 +23,12 @@ import type { LoadedStrategy, StrategySandbox } from './sandbox';
 /**
  * The gates every new strategy version passes before a user can approve it
  * (docs/strategy-templates.md, "Gates"): it loads, every decision replays
- * exactly, every allowed setting runs without errors or churn, and its
+ * exactly, every allowed setting runs without errors and within the trading-cost budget, and its
  * behaviour is reported against buy-and-hold over separate periods. The paper
  * run and the user's approval come after, outside this runner.
  */
 
-export const GATE_RUNNER = 'gates-v1';
+export const GATE_RUNNER = 'gates-v2';
 const DAY = 24 * 60 * 60 * 1000;
 const YEAR = 365.25 * DAY;
 const MAX_SOURCE_BYTES = 32 * 1024;
@@ -40,8 +40,13 @@ export interface GateOptions {
   to: number;
   /** Drafts tried so far, counting this one. */
   variantsTried: number;
-  /** Most fills a year any allowed setting may make. Default 60. */
-  maxFillsPerYear?: number;
+  /**
+   * Trading-cost budget: the most any allowed setting may spend on trading
+   * costs a year, as a share of average equity. Default 3%. Strategies may
+   * trade as often as their idea needs, as long as trading pays for itself
+   * within this budget at the assets' real round-trip costs.
+   */
+  maxCostPctPerYear?: number;
   /** Window for the param sweep; defaults to the reporting window. */
   sweep?: { from: number; to: number };
   periods?: { label: string; from: string; to: string }[];
@@ -62,7 +67,7 @@ export function runGates(
   options: GateOptions,
 ): GateReport {
   const assets = data.assets.map((a) => a.asset);
-  const maxFillsPerYear = options.maxFillsPerYear ?? 60;
+  const maxCostPctPerYear = options.maxCostPctPerYear ?? 3;
   const window = { from: options.from, to: options.to };
   const report: GateReport = {
     runner: GATE_RUNNER,
@@ -71,7 +76,12 @@ export function runGates(
     index: options.indexTicker ?? 'QQQ',
     window: { from: iso(window.from), to: iso(window.to) },
     variantsTried: options.variantsTried,
-    maxFillsPerYear,
+    maxCostPctPerYear,
+    roundTripBps: Object.fromEntries(
+      data.assets.map((a) => [a.asset, a.roundTripBps]),
+    ),
+    costPctPerYear: null,
+    turnoverPerYear: null,
     passed: false,
     gates: [],
     warnings: [],
@@ -162,6 +172,7 @@ export function runGates(
         error: null,
         fills: run.fills,
         fillsPerYear: years > 0 ? run.fills / years : 0,
+        ...costRates(run),
         stats: windowStats(run.equity, sweepWindow, run.changes),
       };
     } catch (e) {
@@ -171,6 +182,8 @@ export function runGates(
         error: message(e),
         fills: 0,
         fillsPerYear: 0,
+        costPctPerYear: 0,
+        turnoverPerYear: 0,
         stats: null,
       };
     }
@@ -178,7 +191,7 @@ export function runGates(
   }
   const broken = report.sweep.filter((r) => r.error);
   const churny = report.sweep.filter(
-    (r) => !r.error && r.fillsPerYear > maxFillsPerYear,
+    (r) => !r.error && r.costPctPerYear > maxCostPctPerYear,
   );
   gate(
     'sweep',
@@ -186,12 +199,19 @@ export function runGates(
     broken.length
       ? `${broken.length} of ${report.sweep.length} allowed settings failed, such as ${broken[0].label}: ${broken[0].error}.`
       : churny.length
-        ? `${churny.length} of ${report.sweep.length} allowed settings trade too often, such as ${churny[0].label} at ${churny[0].fillsPerYear.toFixed(0)} fills a year (cap ${maxFillsPerYear}).`
-        : `All ${report.sweep.length} settings at the edges and middle of each param's range ran with valid decisions and at most ${Math.max(...report.sweep.map((r) => r.fillsPerYear)).toFixed(0)} fills a year.`,
+        ? `${churny.length} of ${report.sweep.length} allowed settings spend more on trading than the budget, such as ${churny[0].label}: ${churny[0].costPctPerYear.toFixed(2)}% of the money a year in trading costs (${churny[0].fillsPerYear.toFixed(0)} fills, turnover ${churny[0].turnoverPerYear.toFixed(1)}x), over the ${maxCostPctPerYear}% budget.`
+        : `All ${report.sweep.length} settings at the edges and middle of each param's range ran with valid decisions, spending at most ${Math.max(...report.sweep.map((r) => r.costPctPerYear)).toFixed(2)}% of the money a year on trading (budget ${maxCostPctPerYear}%).`,
   );
 
   // 4. Backtest against baselines.
   report.fills = main.fills;
+  const rates = costRates(main);
+  report.costPctPerYear = rates.costPctPerYear;
+  report.turnoverPerYear = rates.turnoverPerYear;
+  if (rates.costPctPerYear > 1)
+    report.warnings.push(
+      `Trading costs take about ${rates.costPctPerYear.toFixed(1)}% of the money a year at these assets' costs (turnover ${rates.turnoverPerYear.toFixed(0)}x a year).`,
+    );
   const last = main.decisions.at(-1);
   if (last)
     report.latest = {
@@ -260,6 +280,24 @@ export function runGates(
     );
   report.passed = report.gates.every((g) => g.pass);
   return report;
+}
+
+/** Trading cost and turnover per year, against the run's average equity. */
+function costRates(run: {
+  equity: EquityPoint[];
+  costUsdc: number;
+  tradedUsdc: number;
+}) {
+  const years = span(run.equity) / YEAR;
+  const average =
+    run.equity.reduce((s, p) => s + p.equityUsdc, 0) /
+    Math.max(1, run.equity.length);
+  if (years <= 0 || average <= 0)
+    return { costPctPerYear: 0, turnoverPerYear: 0 };
+  return {
+    costPctPerYear: (100 * run.costUsdc) / average / years,
+    turnoverPerYear: run.tradedUsdc / average / years,
+  };
 }
 
 /** Defaults, then each param at its minimum, middle and maximum (or each option), then all at their minimums and maximums. */

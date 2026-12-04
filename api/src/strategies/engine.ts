@@ -88,6 +88,9 @@ export interface StrategyBacktest {
   params: Params;
   equity: EquityPoint[];
   fills: number;
+  /** Paid to trading costs against frictionless fills. */
+  costUsdc: number;
+  tradedUsdc: number;
   /** Decision times where any target weight moved by more than 2% of equity. */
   changes: number[];
   decisions: RecordedDecision[];
@@ -112,7 +115,7 @@ export function backtestStrategy(
   const record: StrategyBacktest['record'] = keepRecord ? [] : undefined;
   const changes: number[] = [];
   let previous: Record<string, number> = {};
-  const { equity, fills } = simulateWeights(data.assets, {
+  const { equity, fills, costUsdc, tradedUsdc } = simulateWeights(data.assets, {
     ...window,
     index: data.index,
     schedule: 'daily',
@@ -132,6 +135,8 @@ export function backtestStrategy(
     params: run.params,
     equity,
     fills,
+    costUsdc,
+    tradedUsdc,
     changes,
     decisions: run.decisions,
     record,

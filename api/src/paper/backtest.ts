@@ -746,6 +746,15 @@ export interface WeightsOptions {
   bandPct?: number;
 }
 
+export interface WeightsResult {
+  equity: EquityPoint[];
+  fills: number;
+  /** Paid to trading costs (spread, slippage, fees) against frictionless fills. */
+  costUsdc: number;
+  /** Total value bought and sold. */
+  tradedUsdc: number;
+}
+
 /**
  * A target-weight portfolio on the same clock, fills and costs as the swing
  * replay: on each rebalance it sells down overweight assets, then buys
@@ -756,7 +765,7 @@ export interface WeightsOptions {
 export function simulateWeights(
   assets: BacktestAsset[],
   options: WeightsOptions,
-): { equity: EquityPoint[]; fills: number } {
+): WeightsResult {
   const series = assets.map((a) => ({
     meta: a,
     hourly: new Series(a.hourly, HOUR),
@@ -767,6 +776,10 @@ export function simulateWeights(
   const band = (options.bandPct ?? 2) / 100;
   let cash = START;
   let fills = 0;
+  // Everything trading cost against frictionless fills at the same prices:
+  // spread, slippage allowance and fixed fees. Micro-USDC.
+  let costRaw = 0;
+  let tradedRaw = 0;
   let lastKey = '';
   const curve: EquityPoint[] = [];
   const value = (s: (typeof series)[number], price: number) =>
@@ -835,12 +848,16 @@ export function simulateWeights(
             ? s.quantity
             : (s.quantity * (held - target)) / (held > 0n ? held : 1n);
         if (sell <= 0n) continue;
+        const price = s.hourly.next().open;
         const fill = settle(
           { cash: cash.toString(), position: s.quantity.toString() },
           'sell',
-          modeledTerms('sell', sell, s.hourly.next().open, s.meta.roundTripBps),
+          modeledTerms('sell', sell, price, s.meta.roundTripBps),
           sell,
         );
+        const gross = Number(sell) * price;
+        costRaw += gross - Number(BigInt(fill.book.cash) - cash);
+        tradedRaw += gross;
         cash = BigInt(fill.book.cash);
         s.quantity -= sell;
         fills++;
@@ -854,17 +871,16 @@ export function simulateWeights(
         if (budget <= BigInt(Math.floor(Number(equity) * band))) continue;
         if (budget > cash - FEE) budget = cash - FEE;
         if (budget < 1_000_000n) continue;
+        const price = s.hourly.next().open;
         const fill = settle(
           { cash: cash.toString(), position: '0' },
           'buy',
-          modeledTerms(
-            'buy',
-            budget,
-            s.hourly.next().open,
-            s.meta.roundTripBps,
-          ),
+          modeledTerms('buy', budget, price, s.meta.roundTripBps),
           budget,
         );
+        const spent = Number(cash - BigInt(fill.book.cash));
+        costRaw += spent - Number(fill.book.position) * price;
+        tradedRaw += spent;
         cash = BigInt(fill.book.cash);
         s.quantity += BigInt(fill.book.position);
         fills++;
@@ -880,7 +896,12 @@ export function simulateWeights(
     }
     curve.push({ at, equityUsdc: usdc(equity), positions });
   }
-  return { equity: curve, fills };
+  return {
+    equity: curve,
+    fills,
+    costUsdc: costRaw / 1e6,
+    tradedUsdc: tradedRaw / 1e6,
+  };
 }
 
 /** Hold the `top` strongest assets by `lookbackDays` daily change, equally weighted. */
