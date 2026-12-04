@@ -103,7 +103,7 @@ export class WrappedScanner {
     const read = await pool(
       signatures,
       FETCH_CONCURRENCY,
-      async ({ signature, at }) => {
+      async ({ signature, at, order }) => {
         if (now() > deadline)
           throw new WrappedScanError('Wrapped scan ran out of time');
         const tx = await this.fetch(
@@ -122,7 +122,7 @@ export class WrappedScanner {
         if (fee !== null)
           fees.push({ at, lamports: fee, failed: !!tx.meta?.err });
         if (tx.meta?.err) return null;
-        return { signature, at, deltas: walletDeltas(tx, wallet) };
+        return { signature, at, order, deltas: walletDeltas(tx, wallet) };
       },
     );
     if (failed)
@@ -135,8 +135,14 @@ export class WrappedScanner {
       );
 
     const swaps = read.filter(
-      (item): item is { signature: string; at: number; deltas: WalletDeltas } =>
-        item !== null,
+      (
+        item,
+      ): item is {
+        signature: string;
+        at: number;
+        order: number;
+        deltas: WalletDeltas;
+      } => item !== null,
     );
     // The steps after reading also count as progress, so a slow lookup doesn't look dead.
     await options.onProgress?.(signatures.length, signatures.length);
@@ -145,14 +151,18 @@ export class WrappedScanner {
     );
     await options.onProgress?.(signatures.length, signatures.length);
     const isStock = (mint: string) => stocks.has(mint);
-    const trades = swaps.flatMap(({ signature, at, deltas }) =>
+    const trades = swaps.flatMap(({ signature, at, order, deltas }) =>
       classifyTrades(signature, at, deltas, isStock).map((trade) => ({
         ...trade,
+        order,
         stock: stocks.get(trade.mint)!,
       })),
     );
-    const crypto = swaps.flatMap(({ signature, at, deltas }) =>
-      classifyCryptoTrades(signature, at, deltas, isStock),
+    const crypto = swaps.flatMap(({ signature, at, order, deltas }) =>
+      classifyCryptoTrades(signature, at, deltas, isStock).map((trade) => ({
+        ...trade,
+        order,
+      })),
     );
     const cryptoTrades = await this.nameCrypto(crypto);
     return { trades, cryptoTrades, partial, scanned: signatures.length, fees };
@@ -253,6 +263,10 @@ export class WrappedScanner {
   /** Successful signatures since `since`, newest first, up to the cap. */
   private async signatures(wallet: string, since: Date) {
     const found: { signature: string; at: number }[] = [];
+    // History comes newest first, so each transaction's place, oldest first, is counted
+    // back from the end once the list is complete.
+    const ordered = () =>
+      found.map((item, index) => ({ ...item, order: found.length - index }));
     let before: string | undefined;
     for (;;) {
       const page = await this.alchemy.getTransactionHistory(wallet, {
@@ -262,15 +276,15 @@ export class WrappedScanner {
       for (const item of page) {
         if (!item.blockTime) continue;
         if (item.blockTime < since)
-          return { signatures: found, partial: false };
+          return { signatures: ordered(), partial: false };
         // Failed transactions still cost a fee, so they're read too (and never count as trades).
         if (!item.signature) continue;
         if (found.length >= SCAN_CAP)
-          return { signatures: found, partial: true };
+          return { signatures: ordered(), partial: true };
         found.push({ signature: item.signature, at: item.blockTime.getTime() });
       }
       if (page.length < SIGNATURE_PAGE)
-        return { signatures: found, partial: false };
+        return { signatures: ordered(), partial: false };
       before = page[page.length - 1].signature;
     }
   }

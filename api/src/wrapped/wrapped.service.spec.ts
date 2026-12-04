@@ -400,6 +400,43 @@ describe('WrappedService.create', () => {
     ).rejects.toThrow(ServiceUnavailableException);
   });
 
+  it('holds capacity while concurrent builds are still writing their cards', async () => {
+    const { service, cards, scanner } = setup();
+    // Every write waits, so all five requests pass the check before any build starts.
+    cards.insertBuilding.mockImplementation(
+      (input: Partial<WrappedRow>) =>
+        new Promise((resolve) =>
+          setTimeout(() => resolve(row({ ...input, status: 'building' })), 5),
+        ),
+    );
+    scanner.scan.mockImplementation(() => new Promise(() => {}));
+    const results = await Promise.allSettled(
+      [FRIEND, POOL, JUPITER_AUTHORITY, USDC_MINT, WALLET].map((wallet) =>
+        service.create('Bearer t', { wallet }),
+      ),
+    );
+    const refused = results.filter((result) => result.status === 'rejected');
+    expect(refused).toHaveLength(1);
+    expect(refused[0].reason).toBeInstanceOf(ServiceUnavailableException);
+    expect(cards.insertBuilding).toHaveBeenCalledTimes(MAX_ACTIVE_BUILDS);
+  });
+
+  it('gives a reserved slot back when the card write fails', async () => {
+    const { service, cards, scanner } = setup();
+    scanner.scan.mockImplementation(() => new Promise(() => {}));
+    cards.insertBuilding.mockRejectedValueOnce(new Error('db down'));
+    await expect(
+      service.create('Bearer t', { wallet: FRIEND }),
+    ).rejects.toThrow('db down');
+    cards.insertBuilding.mockImplementation((input: Partial<WrappedRow>) =>
+      Promise.resolve(row({ ...input, status: 'building' })),
+    );
+    for (const wallet of [FRIEND, POOL, JUPITER_AUTHORITY, USDC_MINT])
+      await expect(
+        service.create('Bearer t', { wallet }),
+      ).resolves.toMatchObject({ status: 'building' });
+  });
+
   it('returns a fresh ready card instead of rescanning', async () => {
     const existing = row({ updatedAt: new Date(Date.now() - 60_000) });
     const { service, cards, scanner } = setup({ existing });

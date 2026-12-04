@@ -88,6 +88,20 @@ describe('positions (weighted average cost)', () => {
     ]);
   });
 
+  it('orders trades in the same second by their place in history, not signature', () => {
+    // Bought then sold within one second; the sell's signature sorts first.
+    const { positions: all } = positions(
+      [
+        trade(AAPL, 0, 'sell', 10, 150, { signature: 'aaa', order: 2 }),
+        trade(AAPL, 0, 'buy', 10, 100, { signature: 'zzz', order: 1 }),
+      ],
+      { currentPrice: new Map() },
+    );
+    expect(all).toEqual([
+      expect.objectContaining({ open: false, costUsd: 100, realizedUsd: 50 }),
+    ]);
+  });
+
   it('realizes only the part of a sell it has a cost for', () => {
     const { positions: all } = positions(
       [

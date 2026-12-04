@@ -8,7 +8,7 @@ import type {
   WrappedStockTrades,
 } from '../../types/wrapped';
 import type { Position } from '../../types/position';
-import type { ClassifiedTrade } from './wrapped.trades';
+import { chronological, type ClassifiedTrade } from './wrapped.trades';
 import {
   holdMetrics,
   isBlueChip,
@@ -145,13 +145,6 @@ function moment(
 }
 
 /** Oldest first; same block time falls back to signature, then mint, so order is stable. */
-function chronological(a: StockTrade, b: StockTrade): number {
-  return (
-    a.at - b.at ||
-    a.signature.localeCompare(b.signature) ||
-    a.mint.localeCompare(b.mint)
-  );
-}
 
 /** Up to three current tokenized-stock holdings by value, as shares of their total. */
 export function topHoldings(positions: Position[]): WrappedHolding[] {

@@ -161,6 +161,24 @@ describe('WrappedScanner', () => {
     expect(result.trades[0].at).toBe(IN_YEAR);
   });
 
+  it('numbers trades by their place in history, oldest first, for same-second ties', async () => {
+    const at = new Date(IN_YEAR);
+    // Newest first, as the node returns it; both in the same second.
+    const { scanner } = setup({
+      history: [
+        { signature: 'a-sell', blockTime: at },
+        { signature: 'z-buy', blockTime: at },
+      ],
+      txs: { 'a-sell': usdcSell, 'z-buy': usdcBuy },
+    });
+    const result = await scan(scanner);
+    const order = Object.fromEntries(
+      result.trades.map((trade) => [trade.signature, trade.order]),
+    );
+    expect(order['z-buy']).toBe(1);
+    expect(order['a-sell']).toBe(2);
+  });
+
   it('reads failed transactions for their fee but never counts them as trades', async () => {
     const failed = {
       meta: { err: { x: 1 }, fee: 105_000, preBalances: [], postBalances: [] },

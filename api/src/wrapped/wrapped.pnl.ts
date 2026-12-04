@@ -5,7 +5,7 @@ import type {
   WrappedPnl,
   WrappedStock,
 } from '../../types/wrapped';
-import { STABLE_MINTS, WSOL_MINT } from './wrapped.trades';
+import { STABLE_MINTS, WSOL_MINT, chronological } from './wrapped.trades';
 import type { StockTrade } from './wrapped.stats';
 
 const DAY_MS = 86_400_000;
@@ -56,17 +56,9 @@ export function tradeUsd(
   return price === null ? null : trade.sol * price;
 }
 
-function byTime(a: StockTrade, b: StockTrade): number {
-  return (
-    a.at - b.at ||
-    a.signature.localeCompare(b.signature) ||
-    a.mint.localeCompare(b.mint)
-  );
-}
-
 function groupByAsset(trades: StockTrade[]): Map<string, StockTrade[]> {
   const groups = new Map<string, StockTrade[]>();
-  for (const trade of [...trades].sort(byTime)) {
+  for (const trade of [...trades].sort(chronological)) {
     const list = groups.get(trade.stock.assetId) ?? [];
     list.push(trade);
     groups.set(trade.stock.assetId, list);
@@ -127,7 +119,7 @@ export function holdMetrics(trades: StockTrade[]): {
  */
 export function heldAssets(trades: StockTrade[]): string[] {
   const held = new Map<string, number>();
-  for (const trade of [...trades].sort((a, b) => a.at - b.at)) {
+  for (const trade of [...trades].sort(chronological)) {
     const current = held.get(trade.stock.assetId) ?? 0;
     held.set(
       trade.stock.assetId,

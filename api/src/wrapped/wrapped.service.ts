@@ -70,6 +70,11 @@ export class WrappedService {
    * mid-build leaves its build running out, and must not block a new card for the wallet.
    */
   private readonly inFlight = new Map<string, Promise<void>>();
+  /**
+   * Builds that passed the capacity check and are still writing their card. Counted
+   * before the write is awaited, so a burst of requests can't all pass the check at once.
+   */
+  private reserved = 0;
   private readonly rankCache = new Map<
     string,
     { at: number; ranks: WrappedRanks }
@@ -106,34 +111,42 @@ export class WrappedService {
       (this.inFlight.has(existing.id) || !canStart(existing, userId))
     )
       return this.status(existing);
-    if (this.inFlight.size >= MAX_ACTIVE_BUILDS)
+    if (this.inFlight.size + this.reserved >= MAX_ACTIVE_BUILDS)
       throw new ServiceUnavailableException(
         'Wrapped is busy. Try again shortly.',
       );
 
-    const identity = identityFrom(x);
-    const row = existing
-      ? await this.cards.restart(
-          existing.id,
-          existing.updatedAt,
-          userId,
-          identity,
-        )
-      : await this.cards.insertBuilding({
-          id: randomBytes(9).toString('base64url'),
-          privyUserId: userId,
-          wallet,
-          year,
-          ...identity,
-        });
+    // Hold a slot before the first await; it passes to the build or is given back.
+    this.reserved += 1;
+    let row: WrappedRow | undefined;
+    try {
+      const identity = identityFrom(x);
+      row = existing
+        ? await this.cards.restart(
+            existing.id,
+            existing.updatedAt,
+            userId,
+            identity,
+          )
+        : await this.cards.insertBuilding({
+            id: randomBytes(9).toString('base64url'),
+            privyUserId: userId,
+            wallet,
+            year,
+            ...identity,
+          });
+    } finally {
+      this.reserved -= 1;
+    }
     // Another request or replica started it first.
     if (!row || this.inFlight.has(row.id))
       return this.status(await this.cards.findActiveByWallet(wallet, year));
 
-    const build = this.build(row, timeZone).finally(() =>
-      this.inFlight.delete(row.id),
+    const started = row;
+    const build = this.build(started, timeZone).finally(() =>
+      this.inFlight.delete(started.id),
     );
-    this.inFlight.set(row.id, build);
+    this.inFlight.set(started.id, build);
     return { status: 'building', scanned: 0, total: null };
   }
 

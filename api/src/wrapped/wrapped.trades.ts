@@ -37,6 +37,12 @@ export interface ClassifiedTrade {
   signature: string;
   /** Block time, ms since epoch. */
   at: number;
+  /**
+   * Where the transaction sits in the wallet's history, oldest first. Block times are
+   * whole seconds, so two trades in the same second are ordered by this, not by their
+   * signatures, which aren't chronological. Absent only in hand-built tests.
+   */
+  order?: number;
   mint: string;
   side: WrappedSide;
   /** Stablecoins paid or received for this asset alone; null when that isn't knowable. */
@@ -50,6 +56,19 @@ export interface ClassifiedTrade {
    * else moved the same way; null otherwise. Used to price trades that had no stablecoin.
    */
   sol: number | null;
+}
+
+/** Oldest first: by block time, then by place in the wallet's history, then stably. */
+export function chronological(
+  a: Pick<ClassifiedTrade, 'at' | 'order' | 'signature' | 'mint'>,
+  b: Pick<ClassifiedTrade, 'at' | 'order' | 'signature' | 'mint'>,
+): number {
+  return (
+    a.at - b.at ||
+    (a.order ?? 0) - (b.order ?? 0) ||
+    a.signature.localeCompare(b.signature) ||
+    a.mint.localeCompare(b.mint)
+  );
 }
 
 const LAMPORTS_PER_SOL = 1_000_000_000;
