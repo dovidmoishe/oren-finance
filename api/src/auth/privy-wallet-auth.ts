@@ -89,6 +89,48 @@ export class PrivyWalletAuth {
     return userId;
   }
 
+  /**
+   * `requireWallet` plus the user's linked X account, in one Privy read: the wallet must
+   * be linked to the signed-in user; `x` is their X account, when there is one.
+   */
+  async requireWalletWithX(
+    authorization: string | undefined,
+    wallet: string,
+  ): Promise<{
+    userId: string;
+    x?: {
+      subject: string;
+      username?: string;
+      name?: string;
+      pictureUrl?: string;
+    };
+  }> {
+    const { userId, user } = await this.verifiedUser(authorization);
+    if (
+      !user.linked_accounts.some(
+        (account) =>
+          account.type === 'wallet' &&
+          account.chain_type === 'solana' &&
+          account.address === wallet,
+      )
+    )
+      throw new ForbiddenException('Wallet is not linked to this account');
+    const account = user.linked_accounts.find(
+      (item) => item.type === 'twitter_oauth',
+    );
+    if (!account || account.type !== 'twitter_oauth' || !account.subject)
+      return { userId };
+    return {
+      userId,
+      x: {
+        subject: account.subject,
+        username: account.username ?? undefined,
+        name: account.name ?? undefined,
+        pictureUrl: account.profile_picture_url ?? undefined,
+      },
+    };
+  }
+
   async requireResearchIdentity(
     authorization: string | undefined,
     wallet: string,

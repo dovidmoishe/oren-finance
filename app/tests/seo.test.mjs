@@ -92,7 +92,7 @@ test("the sitemap lists public pages, published releases and each catalog stock 
     stockIds: ["tesla", "nvidia", "tesla"],
   }));
   const urls = entries.map((entry) => entry.url);
-  for (const path of ["/", "/agents", "/autonomous", "/token", "/roadmap", "/changelog", "/blog", "/blog/trade-tokenized-stocks-on-solana", "/blog/buy-sp500-on-weekend", "/blog/tokenized-stock-split", "/blog/sell-if-nvidia-crashes", "/blog/nvidia-390-billion-supply-commitments", "/blog/send-tokenized-stock-solana", "/blog/jupiter-vs-titan-stock-swap", "/app/markets"]) {
+  for (const path of ["/", "/agents", "/autonomous", "/token", "/roadmap", "/changelog", "/blog", "/blog/trade-tokenized-stocks-on-solana", "/blog/buy-sp500-on-weekend", "/blog/tokenized-stock-split", "/blog/sell-if-nvidia-crashes", "/blog/nvidia-390-billion-supply-commitments", "/blog/send-tokenized-stock-solana", "/blog/jupiter-vs-titan-stock-swap", "/app/markets", "/wrapped", "/wrapped/crypto", "/wrapped/stocks"]) {
     assert.ok(urls.includes(`https://oren.finance${path}`), path);
   }
   assert.equal(entries.find((entry) => entry.url === "https://oren.finance/changelog").lastModified, "2026-11-20");
@@ -116,6 +116,13 @@ test("structured data cannot close its script tag and matches the visible page",
   const organization = site["@graph"].find((node) => node["@type"] === "Organization");
   assert.deepEqual(organization.sameAs, ["https://x.com/orenfinance_", "https://t.me/orendotfinance"]);
   assert.equal(organization.logo.url, "https://oren.finance/icon-512.png");
+
+  const wrapped = plain(production.wrappedJsonLd({ path: "/wrapped/crypto", name: "Oren Crypto Wrapped", description: "Your year.", image: "/wrapped/og", faq: [{ question: "Free?", answer: "Yes." }] }));
+  const types = wrapped["@graph"].map((node) => node["@type"]);
+  assert.deepEqual(types, ["WebApplication", "BreadcrumbList", "FAQPage"]);
+  assert.equal(wrapped["@graph"][0].url, "https://oren.finance/wrapped/crypto");
+  assert.equal(wrapped["@graph"][0].offers.price, "0");
+  assert.deepEqual(wrapped["@graph"][1].itemListElement.map((item) => item.item), ["https://oren.finance/", "https://oren.finance/wrapped", "https://oren.finance/wrapped/crypto"]);
 
   const entry = { slug: "gas", title: "Gas", summary: "Covered.", date: "2026-11-25" };
   const local = plain(production.changelogJsonLd({ ...entry, image: "/changelog/poster.webp" }));

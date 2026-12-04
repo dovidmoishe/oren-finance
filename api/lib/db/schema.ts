@@ -15,6 +15,11 @@ import {
   uuid,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
+import type {
+  WrappedKind,
+  WrappedPrivateStats,
+  WrappedStats,
+} from '../../types/wrapped';
 
 /** Retired manual ATA subsidy audit history. Preserve existing rows; no runtime writes. */
 export const ataRentSponsorships = pgTable(
@@ -1332,6 +1337,110 @@ export const privateAccounts = pgTable(
     ),
     uniqueIndex('private_accounts_private_address_idx').on(
       table.privateAddress,
+    ),
+  ],
+);
+
+/**
+ * Oren Wrapped: one card per wallet per year, built from the wallet's on-chain history.
+ * Postgres keeps only the computed card; Solana stays the record of the trades.
+ */
+export const wrappedCards = pgTable(
+  'wrapped_cards',
+  {
+    id: text('id').primaryKey(),
+    /** Collector number, in the order Wrapped cards were made. */
+    serial: integer('serial').generatedAlwaysAsIdentity().notNull().unique(),
+    privyUserId: text('privy_user_id').notNull(),
+    wallet: text('wallet').notNull(),
+    year: integer('year').notNull(),
+    status: text('status')
+      .$type<'building' | 'ready' | 'empty' | 'failed'>()
+      .notNull()
+      .default('building'),
+    /** Transactions read so far by the running build. */
+    scanned: integer('scanned').notNull().default(0),
+    /** Transactions the build will read, once the history is paged. */
+    total: integer('total'),
+    /** The running build's token: progress and results from any other build are ignored. */
+    buildId: text('build_id'),
+    /** Which view the owner chose to show. */
+    kind: text('kind').$type<WrappedKind>().notNull().default('stocks'),
+    /** The tokenized-stock view; null when the wallet traded no stocks. */
+    stats: jsonb('stats').$type<WrappedStats>(),
+    private: jsonb('private').$type<WrappedPrivateStats>(),
+    /** The crypto view; null when the wallet traded no crypto. */
+    cryptoStats: jsonb('crypto_stats').$type<WrappedStats>(),
+    cryptoPrivate: jsonb('crypto_private').$type<WrappedPrivateStats>(),
+    shareAmounts: boolean('share_amounts').notNull().default(false),
+    /** The owner agreed to this card being featured on the Wrapped page. Off until they do. */
+    allowFeaturing: boolean('allow_featuring').notNull().default(false),
+    name: text('name'),
+    username: text('username'),
+    avatarUrl: text('avatar_url'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex('wrapped_cards_active_wallet_year_idx')
+      .on(table.wallet, table.year)
+      .where(sql`${table.deletedAt} IS NULL`),
+    index('wrapped_cards_privy_user_idx').on(
+      table.privyUserId,
+      table.createdAt,
+    ),
+    index('wrapped_cards_ready_year_idx')
+      .on(table.year)
+      .where(sql`${table.status} = 'ready' AND ${table.deletedAt} IS NULL`),
+  ],
+);
+
+/**
+ * Wrapped cards picked for the Wrapped page, by hand or later by analysis. A pick names
+ * the view to show, a section to group it in, its order, an optional public headline and
+ * an internal note on why. Only cards whose owner allowed featuring are ever shown, and a
+ * pick can be time-boxed. Deleting a card removes its picks.
+ */
+export const wrappedFeatured = pgTable(
+  'wrapped_featured',
+  {
+    id: integer('id').generatedAlwaysAsIdentity().primaryKey(),
+    cardId: text('card_id')
+      .notNull()
+      .references(() => wrappedCards.id, { onDelete: 'cascade' }),
+    kind: text('kind').$type<WrappedKind>().notNull(),
+    year: integer('year').notNull(),
+    section: text('section').notNull().default('featured'),
+    position: integer('position').notNull().default(0),
+    /** Public headline, e.g. "Never sold a share". */
+    title: text('title'),
+    /** Internal: why it was picked, or the analysis that picked it. Never served. */
+    note: text('note'),
+    startsAt: timestamp('starts_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }),
+    /** Who picked it: an admin id, or the name of the analysis job. */
+    createdBy: text('created_by').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex('wrapped_featured_card_kind_section_idx').on(
+      table.cardId,
+      table.kind,
+      table.section,
+    ),
+    index('wrapped_featured_year_section_idx').on(
+      table.year,
+      table.section,
+      table.position,
     ),
   ],
 );

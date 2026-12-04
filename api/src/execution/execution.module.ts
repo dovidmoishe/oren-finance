@@ -78,6 +78,8 @@ import { OnchainTransactions } from './onchain-transaction';
     // The private balance module prepares its own reviewed approvals.
     ApprovalRepository,
     ApprovalRpc,
+    // Wrapped names crypto tokens through Jupiter's token list, on the shared budget.
+    JupiterGateway,
   ],
 })
 export class ExecutionModule {}

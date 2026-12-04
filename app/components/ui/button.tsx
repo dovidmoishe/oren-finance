@@ -59,6 +59,11 @@ const sizeClasses: Record<ButtonSize, string> = {
   icon: "oren-btn-icon",
 };
 
+/** The button's classes, for the rare anchor that must stay a plain `<a>` (full page loads into /app). */
+export function buttonClassName(variant: ButtonVariant = "secondary", size: ButtonSize = "md", shape: ButtonShape = "rounded", className?: string) {
+  return getButtonClasses(variant, size, shape, className);
+}
+
 function getButtonClasses(variant: ButtonVariant, size: ButtonSize, shape: ButtonShape, className?: string) {
   return cn(baseClasses, variantClasses[variant], shape === "pill" ? "rounded-full" : "rounded-[10px]", sizeClasses[size], className);
 }

@@ -10,12 +10,21 @@ const PAGE_LIMIT = 50; // the API's maximum page size
 const MAX_PAGES = 40;
 
 /**
- * Previews and CI build with a relative /api that only the browser can resolve,
- * so they skip these reads and fall back to generic metadata.
+ * Where server code reaches the API. CI builds with a relative /api that only the browser
+ * can resolve, so it gets undefined, skips these reads and falls back to generic metadata;
+ * PR previews reach their own stack's API on its private alias.
  */
 export function serverApiBase() {
+  // Server-only and read at runtime: the API's address on a private network, for stacks
+  // whose public API URL is relative.
+  const internal = process.env.OREN_SERVER_API_URL?.replace(/\/+$/, "");
+  if (internal && /^https?:\/\//.test(internal)) return internal;
   const configured = process.env.NEXT_PUBLIC_OREN_API_URL?.replace(/\/+$/, "");
   if (configured && /^https?:\/\//.test(configured)) return configured;
+  // PR previews build with a relative /api (Caddy routes it for browsers). On the server,
+  // the stack's API answers on its edge-network alias, pr-<number>-api.
+  const pr = process.env.NEXT_PUBLIC_PREVIEW_PR_NUMBER;
+  if (process.env.NEXT_PUBLIC_DEPLOYMENT_ENV === "preview" && pr && /^\d{1,6}$/.test(pr)) return `http://pr-${pr}-api:3000/api`;
   // Local dev uses a relative /api that Next rewrites to this proxy; server fetches need it absolute.
   const devProxy = process.env.NODE_ENV === "development" ? process.env.OREN_DEV_API_PROXY_URL?.replace(/\/+$/, "") : undefined;
   return devProxy && /^https?:\/\//.test(devProxy) ? devProxy : undefined;

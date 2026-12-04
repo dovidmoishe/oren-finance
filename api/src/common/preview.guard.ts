@@ -39,6 +39,13 @@ export class PreviewGuard implements CanActivate {
         /^\/api\/waitlist\/unsubscribe\/[\w.-]+$/.test(path))
     )
       return true;
+    // Wrapped reads a wallet's history and stores counts; it never moves money.
+    if (
+      (request.method === 'POST' && path === '/api/wrapped') ||
+      (['PATCH', 'DELETE'].includes(request.method) &&
+        /^\/api\/wrapped\/[\w-]{12}$/.test(path))
+    )
+      return true;
     if (request.method === 'POST' && path.startsWith('/api/admin/auth/')) {
       return true;
     }

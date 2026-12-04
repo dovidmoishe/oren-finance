@@ -21,6 +21,7 @@
 @import "./styles/agent-chat.css";
 @import "./styles/landing-faq-cta.css";
 @import "./styles/roadmap.css";
+@import "./styles/wrapped.css";
 
 @custom-variant dark (&:where(:root[data-theme="dark"]:has([data-oren-product]), :root[data-theme="dark"]:has([data-oren-product]) *));
 
