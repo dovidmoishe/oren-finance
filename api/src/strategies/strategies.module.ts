@@ -1,13 +1,31 @@
 import { Module } from '@nestjs/common';
+import { JupiterClientModule } from '../execution/jupiter/jupiter-client.module';
+import { TokensModule } from '../tokens/tokens.module';
+import { TokensStrategyMarket } from './market';
+import { STRATEGY_MARKET, StrategyRunner } from './runner';
 import { StrategySandbox } from './sandbox';
+import { StrategyWorker } from './strategies.worker';
 import { STRATEGY_SANDBOX, StrategyStore } from './strategy.store';
 
-/** Strategy templates: the sandbox and the store. Not imported by the app until the agent tool and run engine use it. */
+/**
+ * Strategy templates: the sandbox, the store, and paper runs on real quotes.
+ * The worker only steps runs when STRATEGY_PAPER_ENABLED is on.
+ */
 @Module({
+  imports: [TokensModule, JupiterClientModule],
   providers: [
     { provide: STRATEGY_SANDBOX, useFactory: () => StrategySandbox.create() },
     StrategyStore,
+    TokensStrategyMarket,
+    { provide: STRATEGY_MARKET, useExisting: TokensStrategyMarket },
+    StrategyRunner,
+    StrategyWorker,
   ],
-  exports: [STRATEGY_SANDBOX, StrategyStore],
+  exports: [
+    STRATEGY_SANDBOX,
+    StrategyStore,
+    StrategyRunner,
+    TokensStrategyMarket,
+  ],
 })
 export class StrategiesModule {}

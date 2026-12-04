@@ -159,6 +159,9 @@ export interface RunLimitsDoc {
 export interface AssetRef {
   assetId: string;
   mint: string;
+  /** Token decimals and the scaled-UI multiplier, to show shares; 8 and 1 when unknown. */
+  decimals?: number;
+  uiMultiplier?: number;
 }
 
 /** A paper run's book. Raw amounts are integers as strings: micro-USDC and token base units. */
@@ -174,6 +177,9 @@ export interface PaperRunBook {
   lastMarkAt: string | null;
   /** Trading costs paid, kept for the last 12 months. */
   costs: { at: string; usd: number }[];
+  /** Fills and skipped orders on `markDay`, for the daily summary. */
+  dayFills?: number;
+  daySkips?: number;
 }
 
 export type HoldKind = 'user' | 'kill' | 'feed' | 'limit' | 'market';

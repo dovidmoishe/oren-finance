@@ -38,6 +38,8 @@ const DEFAULT_DRIP_REQUEST_TIMEOUT_MS = 12_000;
 
 export interface AppEnv {
   PAPER_TRADING_ENABLED?: boolean;
+  /** Steps strategy paper runs (src/strategies/runner.ts) in the background. */
+  STRATEGY_PAPER_ENABLED?: boolean;
   DEPLOYMENT_ENV?: 'production' | 'development' | 'preview';
   PREVIEW_PR_NUMBER?: number | null;
   COMMIT_SHA?: string | null;
@@ -551,6 +553,7 @@ export function validateEnv(env: EnvSource = process.env): AppEnv {
     ),
     DRIP_ENABLED: readBool(env, 'DRIP_ENABLED', false),
     PAPER_TRADING_ENABLED: readBool(env, 'PAPER_TRADING_ENABLED', false),
+    STRATEGY_PAPER_ENABLED: readBool(env, 'STRATEGY_PAPER_ENABLED', false),
     DRIP_PUBLIC_RESEARCH_ENABLED: readBool(
       env,
       'DRIP_PUBLIC_RESEARCH_ENABLED',

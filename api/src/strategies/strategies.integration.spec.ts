@@ -346,7 +346,7 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
         ['release', 'Lifted the limit hold. The run steps again.'],
         [
           'decision',
-          'Hold cash. Not met: QQQ above its 200-day average (650.99 vs 682.56).',
+          'First decision: targets all cash. Not met: QQQ above its 200-day average (650.99 vs 682.56).',
         ],
       ]);
 
