@@ -642,6 +642,7 @@ export function WrappedStory({ wrapped, amounts, owner, track, timeZone, finale,
   const stage = useRef<HTMLDivElement>(null);
   useDialog(stage);
   const bars = useRef<HTMLDivElement>(null);
+  const pulse = useRef<HTMLDivElement>(null);
   const shown = useRef(0);
   const last = index === total - 1;
   const dropIndex = scenes.findIndex((scene) => !scene.build);
@@ -702,7 +703,8 @@ export function WrappedStory({ wrapped, amounts, owner, track, timeZone, finale,
         waitingNow.current = buffering;
         setWaiting(buffering);
       }
-      stage.current?.style.setProperty("--pulse", reduce ? "0" : track.level().toFixed(3));
+      // Set on the one layer that uses it: a property on the stage made every element restyle.
+      if (pulse.current && !reduce) pulse.current.style.opacity = (track.level() * 0.06).toFixed(3);
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
@@ -821,12 +823,13 @@ export function WrappedStory({ wrapped, amounts, owner, track, timeZone, finale,
           transition={{ opacity: { duration: 1.1, ease: "easeInOut" }, scale: { duration: 2.4, ease: EASE } }}
         >
           <motion.div animate={reduce ? undefined : { scale: 1.06 }} className="absolute inset-0" initial={false} transition={{ duration: 12, ease: "linear" }}>
-            <div className="absolute inset-0 [filter:brightness(calc(1+var(--pulse,0)*.08))]">
-              <Painting painting={painting} />
-            </div>
+            <Painting painting={painting} />
           </motion.div>
         </motion.div>
       </AnimatePresence>
+      {/* Light that swells with the kick. Only its opacity changes, which the compositor does
+          alone: a brightness filter here repainted the whole painting every frame. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[#fff6e2] opacity-0 will-change-[opacity]" ref={pulse} />
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgb(7_6_11/.35)_0%,transparent_22%,transparent_40%,rgb(7_6_11/.88)_100%)] md:bg-[linear-gradient(90deg,rgb(7_6_11/.82)_0%,rgb(7_6_11/.55)_38%,rgb(7_6_11/.1)_70%),linear-gradient(180deg,rgb(7_6_11/.5)_0%,transparent_20%,transparent_75%,rgb(7_6_11/.6)_100%)]" />
 
       {/* The drop: one soft flash of light. */}

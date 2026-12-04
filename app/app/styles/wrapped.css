@@ -51,3 +51,22 @@
     &::after { animation: none; opacity: 0; }
   }
 }
+
+/*
+ * Wrapped story keyframes. Dots and drums run as CSS animations on transform and opacity,
+ * so the compositor plays them: hundreds of JavaScript-driven tweens at once stuttered on
+ * phones, the number spinning beside the dots most of all.
+ */
+@keyframes wrapped-pop {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+
+@keyframes wrapped-rise {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/components/ui/utils";
 import { logoOf, SOL_LOGO } from "@/lib/wrapped";
 import type { WrappedStock } from "@/types/wrapped";
@@ -64,26 +64,42 @@ export function Odometer({ value, className, delay = 0 }: { value: number; class
             </span>
           );
         const position = digitIndex++;
-        const target = Number(char);
-        // Two full turns plus the target, so every drum visibly spins.
-        const spins = 20 + target;
-        return (
-          <span aria-hidden className="relative inline-block h-[1em] overflow-hidden leading-none" key={index}>
-            <motion.span
-              animate={{ y: `-${spins}em` }}
-              className="flex flex-col"
-              initial={reduce ? { y: `-${spins}em` } : { y: "0em" }}
-              transition={{ delay: delay + position * 0.08, duration: 1.5 + position * 0.18, ease: [0.12, 0.9, 0.18, 1] }}
-            >
-              {Array.from({ length: spins + 1 }, (_, n) => (
-                <span className="h-[1em] leading-none" key={n}>
-                  {n % 10}
-                </span>
-              ))}
-            </motion.span>
-          </span>
-        );
+        return <Drum delay={delay + position * 0.08} duration={1.5 + position * 0.18} key={index} reduce={!!reduce} target={Number(char)} />;
       })}
+    </span>
+  );
+}
+
+/**
+ * One digit's drum. It spins with the Web Animations API on transform, which the browser
+ * runs off the main thread, so it stays smooth while the scene's other art draws in.
+ */
+function Drum({ target, delay, duration, reduce }: { target: number; delay: number; duration: number; reduce: boolean }) {
+  const strip = useRef<HTMLSpanElement>(null);
+  // Two full turns plus the target, so every drum visibly spins.
+  const spins = 20 + target;
+  // Before paint, so the drum never flashes its final digit first.
+  useLayoutEffect(() => {
+    const element = strip.current;
+    if (!element || reduce || !element.animate) return;
+    const animation = element.animate([{ transform: "translateY(0)" }, { transform: `translateY(-${spins}em)` }], {
+      delay: delay * 1000,
+      duration: duration * 1000,
+      easing: "cubic-bezier(.12,.9,.18,1)",
+      fill: "backwards",
+    });
+    return () => animation.cancel();
+  }, [spins, delay, duration, reduce]);
+  return (
+    <span aria-hidden className="relative inline-block h-[1em] overflow-hidden leading-none">
+      {/* The resting place is the end of the spin; the animation plays from the top to it. */}
+      <span className="flex flex-col will-change-transform" ref={strip} style={{ transform: `translateY(-${spins}em)` }}>
+        {Array.from({ length: spins + 1 }, (_, n) => (
+          <span className="h-[1em] leading-none" key={n}>
+            {n % 10}
+          </span>
+        ))}
+      </span>
     </span>
   );
 }
@@ -97,6 +113,7 @@ export function Decode({ text, className, delay = 0, duration = 1.1 }: { text: s
   useEffect(() => {
     if (reduce) return;
     let frame = 0;
+    let last = 0;
     const startAt = performance.now() + delay * 1000;
     const tick = (now: number) => {
       const t = (now - startAt) / (duration * 1000);
@@ -105,6 +122,12 @@ export function Decode({ text, className, delay = 0, duration = 1.1 }: { text: s
         return;
       }
       const locked = Math.floor(Math.min(1, t) * text.length);
+      // New glyphs about 20 times a second: a scramble reads the same, at a third of the renders.
+      if (t < 1 && now - last < 50) {
+        frame = requestAnimationFrame(tick);
+        return;
+      }
+      last = now;
       setShown(
         [...text]
           .map((char, index) => (index < locked || char === " " ? char : GLYPHS[Math.floor(Math.random() * GLYPHS.length)]))
