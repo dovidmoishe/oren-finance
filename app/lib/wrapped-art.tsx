@@ -1,8 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ReactNode } from "react";
-import { ImageResponse } from "next/og";
 import { createHash } from "node:crypto";
+import satori from "satori";
 import sharp from "sharp";
 import { fetchRemoteImage } from "@/lib/wrapped-fetch";
 import type { Wrapped, WrappedPlay, WrappedStock } from "@/types/wrapped";
@@ -212,7 +212,7 @@ const TOP_H = 880;
 function Frame({ art, src, top, children }: { art: Art; src: string; top?: ReactNode; children: ReactNode }) {
   const { stats } = art.wrapped;
   return (
-    <div style={{ display: "flex", position: "relative", width: W, height: H, overflow: "hidden", background: INK, color: "#fff", fontFamily: "Inter" }}>
+    <div style={{ display: "flex", position: "relative", width: W, height: H, background: INK, color: "#fff", fontFamily: "Inter" }}>
       <Background height={H} src={src} width={W} />
       {top ? <div style={{ display: "flex", position: "absolute", top: TOP_Y, left: 0, width: W, height: TOP_H }}>{top}</div> : null}
       <div style={{ display: "flex", position: "absolute", top: 96, left: 0, right: 0, justifyContent: "center", fontSize: 32, fontWeight: 600, letterSpacing: -0.5, color: DIM }}>
@@ -660,18 +660,26 @@ async function sceneArt(art: Art, key: WrappedSceneKey): Promise<ReactNode> {
 // Short, so a card that stops sharing amounts or is deleted drops out of caches quickly.
 const CACHE = { "Cache-Control": "public, max-age=60, s-maxage=120" };
 
+type Draw = { width: number; height: number; fonts: Font[] };
+
 /**
- * The rendered art as a JPEG. Satori only draws PNGs, and a full-bleed painting makes a
- * PNG about 3 MB; as a JPEG it's a tenth of that, which is what a phone on a slow network
- * can actually download and share. Falls back to the PNG if encoding fails.
+ * The art as an image: Satori lays it out as SVG, then sharp rasterizes and encodes it in
+ * one native pass. That's about twice as fast as next/og's WebAssembly rasterizer plus a
+ * PNG round trip, which matters on a half-CPU server rendering a dozen cards.
  */
-async function encode(image: ImageResponse): Promise<Rendered> {
-  const png = Buffer.from(await image.arrayBuffer());
-  try {
-    return { type: "image/jpeg", bytes: await sharp(png).jpeg({ quality: 86, mozjpeg: true, chromaSubsampling: "4:4:4" }).toBuffer() };
-  } catch {
-    return { type: "image/png", bytes: png };
-  }
+async function raster(node: ReactNode, { width, height, fonts }: Draw) {
+  const svg = await satori(<>{node}</>, { width, height, fonts });
+  // `unlimited`: the paintings are inlined, so the SVG runs past libxml's default text limit.
+  return sharp(Buffer.from(svg), { unlimited: true });
+}
+
+/**
+ * The art as a JPEG: a full-bleed painting makes a PNG about 3 MB, a tenth of that as a
+ * JPEG, which a phone on a slow network can actually download and share. Plain libjpeg,
+ * not mozjpeg: mozjpeg is 7 times slower here for files only 9% smaller.
+ */
+async function draw(node: ReactNode, size: Draw): Promise<Rendered> {
+  return { type: "image/jpeg", bytes: await (await raster(node, size)).jpeg({ quality: 86, chromaSubsampling: "4:4:4" }).toBuffer() };
 }
 
 type Rendered = { type: string; bytes: Buffer };
@@ -718,7 +726,7 @@ export async function renderWrappedScene(wrapped: Wrapped, key: WrappedSceneKey,
   if (!scenesFor(wrapped.stats, wrapped.amounts, wrapped.ranks).includes(key)) return null;
   const image = await cachedRender(["scene", key, wrapped], async () => {
     const { art, fonts: loadedFonts } = await loadArt(wrapped);
-    return encode(new ImageResponse(<>{await sceneArt(art, key)}</>, { width: W, height: H, fonts: loadedFonts }));
+    return draw(await sceneArt(art, key), { width: W, height: H, fonts: loadedFonts });
   });
   return respond(image, options.private ? { "Cache-Control": "private, no-store" } : CACHE);
 }
@@ -735,7 +743,7 @@ async function drawWrappedImage(wrapped: Wrapped): Promise<Rendered> {
   const persona = personaCopy(stats);
   const [brand, ground] = await Promise.all([loadBrandFonts(), valley()]);
   const titleSize = persona.title.length > 18 ? 68 : 84;
-  return encode(new ImageResponse(
+  return draw(
     <BrandGround ground={ground} mark={art.mark}>
       <div style={{ display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", fontSize: 30, color: BRAND_MUTED, letterSpacing: -0.6 }}>{`${possessive(shortName(wrapped))} ${stats.year} in ${kindWords(stats.kind).market}`}</div>
@@ -746,7 +754,7 @@ async function drawWrappedImage(wrapped: Wrapped): Promise<Rendered> {
       </div>
     </BrandGround>,
     { width: 1200, height: 630, fonts: [...loadedFonts, ...brand] },
-  ));
+  );
 }
 
 // The link previews wear the site's look: warm white over the painted valley, ink type in
@@ -810,7 +818,7 @@ async function drawLandingImage(): Promise<Rendered> {
       <img alt="" height={391} src={src} width={220} />
     </div>
   );
-  return encode(new ImageResponse(
+  return draw(
     <BrandGround ground={ground} mark={loadedMark}>
       <div style={{ display: "flex", flexDirection: "column", fontSize: 80, fontWeight: 500, lineHeight: 1, letterSpacing: -4.2 }}>
         <div style={{ display: "flex", color: BRAND_INK }}>Your year</div>
@@ -822,7 +830,7 @@ async function drawLandingImage(): Promise<Rendered> {
       {story(card, { right: 172, top: 110 })}
     </BrandGround>,
     { width: 1200, height: 630, fonts: brand },
-  ));
+  );
 }
 
 /** The video's scenes, in order: the opening, the drop on the trade count, the number one, the persona and the card. */
@@ -830,5 +838,11 @@ export async function renderWrappedFrames(wrapped: Wrapped): Promise<ArrayBuffer
   const { art, fonts: loadedFonts } = await loadArt(wrapped);
   const available = scenesFor(wrapped.stats, wrapped.amounts, wrapped.ranks);
   const keys = (["intro", "trades", "top", "rank", "persona", "card"] as const).filter((key) => available.includes(key));
-  return Promise.all(keys.map(async (key) => new ImageResponse(<>{await sceneArt(art, key)}</>, { width: W, height: H, fonts: loadedFonts }).arrayBuffer()));
+  // PNG, lightly compressed: ffmpeg reads them once, so speed beats size.
+  return Promise.all(
+    keys.map(async (key) => {
+      const png = await (await raster(await sceneArt(art, key), { width: W, height: H, fonts: loadedFonts })).png({ compressionLevel: 1 }).toBuffer();
+      return png.buffer.slice(png.byteOffset, png.byteOffset + png.byteLength) as ArrayBuffer;
+    }),
+  );
 }

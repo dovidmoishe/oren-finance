@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { sceneImagePath, scenesFor, type WrappedSceneKey } from "@/lib/wrapped";
 import { zipStored } from "@/lib/zip";
 import type { Wrapped, WrappedPrivateStats } from "@/types/wrapped";
-import { cachedShareFile, deliverImage, fetchImage, rememberShareFile, shareFileKey } from "./wrapped-story";
+import { deliverImage, loadShareFile } from "./wrapped-story";
 
 const LABELS: Record<WrappedSceneKey, string> = {
   intro: "Intro",
@@ -30,8 +30,8 @@ type Loaded = { key: WrappedSceneKey; file: File; url: string };
  * or save them all. Phones get one share sheet with every image ("Save N images" puts them
  * in Photos); browsers that can't share several files get one zip instead.
  *
- * Cards load one at a time, reusing any the story already fetched for its Share button, so
- * a slow connection fills the row steadily instead of stalling on all of them at once.
+ * The story fetches these while it plays (loadShareFile), so they're usually here already;
+ * any still missing load two at a time, so a slow connection fills the row steadily.
  */
 export function AllCards({ wrapped, amounts, owner, shareText, authHeaders }: {
   wrapped: Wrapped;
@@ -52,24 +52,25 @@ export function AllCards({ wrapped, amounts, owner, shareText, authHeaders }: {
     const made: string[] = [];
     void (async () => {
       const headers = owner ? await authHeaders?.() : undefined;
-      for (const key of keys) {
-        if (controller.signal.aborted) return;
-        const url = sceneImagePath(wrapped.id, key, kind);
-        const cacheKey = shareFileKey(owner, url);
-        let file = cachedShareFile(cacheKey);
-        if (!file) {
+      // Two at a time: one renders on the server while the other downloads.
+      const queue = [...keys];
+      const worker = async () => {
+        for (let key = queue.shift(); key; key = queue.shift()) {
+          if (controller.signal.aborted) return;
+          let file: File;
           try {
-            file = await fetchImage(url, `oren-wrapped-${year}-${key}.png`, headers, controller.signal);
-            rememberShareFile(cacheKey, file);
+            file = await loadShareFile(owner, sceneImagePath(wrapped.id, key, kind), `oren-wrapped-${year}-${key}.png`, headers);
           } catch {
             continue; // That card couldn't be made; the rest still load.
           }
+          if (controller.signal.aborted) return;
+          const objectUrl = URL.createObjectURL(file);
+          made.push(objectUrl);
+          const card = { key, file, url: objectUrl };
+          setLoaded((list) => [...list.filter((item) => item.key !== key), card]);
         }
-        if (controller.signal.aborted) return;
-        const objectUrl = URL.createObjectURL(file);
-        made.push(objectUrl);
-        setLoaded((list) => [...list.filter((item) => item.key !== key), { key, file: file!, url: objectUrl }]);
-      }
+      };
+      await Promise.all([worker(), worker()]);
     })();
     return () => {
       controller.abort();

@@ -484,6 +484,29 @@ export function rememberShareFile(key: string, file: File) {
   }
 }
 
+const inflight = new Map<string, Promise<File>>();
+
+/**
+ * A share image, fetched once: from the cache if it's here, else joining a request already
+ * under way (the story warms the cards the end screen shows), else a new request.
+ */
+export function loadShareFile(owner: boolean, url: string, fileName: string, headers?: HeadersInit) {
+  const key = shareFileKey(owner, url);
+  const cached = shareFiles.get(key);
+  if (cached) return Promise.resolve(cached);
+  let pending = inflight.get(key);
+  if (!pending) {
+    pending = fetchImage(url, fileName, headers)
+      .then((file) => {
+        rememberShareFile(key, file);
+        return file;
+      })
+      .finally(() => inflight.delete(key));
+    inflight.set(key, pending);
+  }
+  return pending;
+}
+
 // Kept, not just started: a browser may drop the download of an image nothing refers to.
 const preloaded = new Map<string, HTMLImageElement>();
 
@@ -733,22 +756,39 @@ export function WrappedStory({ wrapped, amounts, owner, track, timeZone, finale,
     // Share images are optional; the music isn't. On a slow connection, fetching one ahead
     // would starve the song, so wait until it's fully downloaded (a tap still fetches).
     if (!track.loaded()) return;
-    const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
         // The owner always signs the request: right after a switch of kind, the public copy
         // can still be the other one, and only the owner's request reads past it.
-        const headers = owner ? await authHeaders?.() : undefined;
-        rememberShareFile(cacheKey, await fetchImage(imageUrl, fileName, headers, controller.signal));
+        await loadShareFile(owner, imageUrl, fileName, owner ? await authHeaders?.() : undefined);
       } catch {
         /* The tap falls back to fetching. */
       }
     }, 400);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
+    return () => clearTimeout(timer);
   }, [cacheKey, imageUrl, fileName, shareable, owner, authHeaders, track]);
+
+  // The owner's end screen shows every card. Each one is rendered on demand, so fetch them
+  // one by one while the story plays (once the music is in), and the row is full by the end.
+  const warming = useRef<"idle" | "busy" | "stopped">("idle");
+  useEffect(() => () => void (warming.current = "stopped"), []);
+  useEffect(() => {
+    if (!owner || warming.current !== "idle" || !track.loaded()) return;
+    warming.current = "busy";
+    const { stats } = wrapped;
+    const keys = scenesFor(stats, amounts ?? wrapped.amounts, wrapped.ranks);
+    void (async () => {
+      const headers = await authHeaders?.();
+      for (const key of keys) {
+        if (warming.current === "stopped") return;
+        try {
+          await loadShareFile(true, sceneImagePath(wrapped.id, key, stats.kind), `oren-wrapped-${stats.year}-${key}.png`, headers);
+        } catch {
+          /* The end screen tries again. */
+        }
+      }
+    })();
+  }, [index, owner, wrapped, amounts, authHeaders, track]);
 
   const shareScene = async () => {
     const cached = shareFiles.get(cacheKey);
