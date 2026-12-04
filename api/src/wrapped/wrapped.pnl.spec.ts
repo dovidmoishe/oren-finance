@@ -102,6 +102,37 @@ describe('positions (weighted average cost)', () => {
     ]);
   });
 
+  it('lets an unpriced sale close a position without inventing profit', () => {
+    const { positions: all, priced } = positions(
+      [
+        trade(AAPL, 0, 'buy', 10, 100),
+        trade(AAPL, 1, 'sell', 10, null), // no price known: closes, realizes nothing
+        trade(AAPL, 2, 'buy', 10, 200),
+        trade(AAPL, 3, 'sell', 10, 300),
+      ],
+      { currentPrice: new Map() },
+    );
+    expect(priced).toBe(3);
+    // Only the second round trip is priced end to end: +$100.
+    expect(all[0]).toMatchObject({ open: false, realizedUsd: 100 });
+  });
+
+  it('sells unknown-cost units in proportion and realizes only the known part', () => {
+    const { positions: all } = positions(
+      [
+        trade(AAPL, 0, 'buy', 10, 100), // $10 each
+        trade(AAPL, 1, 'buy', 10, null), // cost unknown
+        trade(AAPL, 2, 'sell', 10, 200), // $20 each: 5 known, 5 unknown
+      ],
+      { currentPrice: new Map([['aapl', 20]]) },
+    );
+    expect(all[0]).toMatchObject({
+      open: true,
+      realizedUsd: 50, // 5 × ($20 − $10)
+      unrealizedUsd: 50, // 5 known left, $20 now against $10
+    });
+  });
+
   it('realizes only the part of a sell it has a cost for', () => {
     const { positions: all } = positions(
       [

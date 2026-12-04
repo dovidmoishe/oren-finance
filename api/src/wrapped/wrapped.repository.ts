@@ -154,8 +154,8 @@ export class WrappedRepository {
    * Restarts a build on an existing card, keeping its id, number and last stats so a
    * shared link keeps working. Succeeds only if the row hasn't changed since it was read
    * (`seen`), so two replicas can't both restart it. A new owner (the wallet moved to
-   * another Oren account) never inherits the last owner's choice to share amounts, nor
-   * the last build's views: those were made for someone else, and if this build fails
+   * another Oren account) never inherits the last owner's choice to share amounts or to
+   * be featured on the Wrapped page, nor the last build's views: those were made for someone else, and if this build fails
    * they'd otherwise show under the new owner's name.
    */
   async restart(
@@ -173,6 +173,7 @@ export class WrappedRepository {
         privyUserId,
         ...identity,
         shareAmounts: sql<boolean>`CASE WHEN ${sameOwner} THEN ${wrappedCards.shareAmounts} ELSE false END`,
+        allowFeaturing: sql<boolean>`CASE WHEN ${sameOwner} THEN ${wrappedCards.allowFeaturing} ELSE false END`,
         stats: keepIfSameOwner(wrappedCards.stats),
         private: keepIfSameOwner(wrappedCards.private),
         cryptoStats: keepIfSameOwner(wrappedCards.cryptoStats),

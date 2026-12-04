@@ -215,7 +215,10 @@ export function positions(
     ? [...trades, ...solLegs(trades, options.solUsdAt)]
     : trades;
   for (const [assetId, list] of groupByAsset(all)) {
+    // Units with a known cost, and that cost. Units moved by trades that couldn't be
+    // priced are `unknown`: they shift what's held, but never add cost or profit.
     let quantity = 0;
+    let unknown = 0;
     let cost = 0;
     let spent = 0;
     let realized = 0;
@@ -225,9 +228,13 @@ export function positions(
     for (const trade of list as Leg[]) {
       if (!trade.leg) mints.add(trade.mint);
       const usd = tradeUsd(trade, options.solUsdAt);
-      if (usd === null || !(trade.quantity > DUST)) continue;
-      if (!trade.leg) priced += 1;
+      if (!(trade.quantity > DUST)) continue;
+      if (usd !== null && !trade.leg) priced += 1;
       if (trade.side === 'buy') {
+        if (usd === null) {
+          unknown += trade.quantity;
+          continue;
+        }
         quantity += trade.quantity;
         cost += usd;
         spent += usd;
@@ -235,15 +242,27 @@ export function positions(
         firstBuyAt ??= trade.at;
         continue;
       }
-      if (quantity <= DUST) continue;
-      const sold = Math.min(trade.quantity, quantity);
-      const average = cost / quantity;
-      const proceeds = usd * (sold / trade.quantity);
-      if (trade.leg) recycled += proceeds;
-      realized += proceeds - sold * average;
-      cost -= sold * average;
-      quantity -= sold;
-      lastSellAt = trade.at;
+      const total = quantity + unknown;
+      if (total <= DUST) continue;
+      // A sale comes out of known and unknown units in proportion; only the known part,
+      // with a price, realizes profit. An unpriced sale still empties what it sold, so an
+      // old position can't carry into the next round trip.
+      const sold = Math.min(trade.quantity, total);
+      const fromKnown = sold * (quantity / total);
+      const average = quantity > DUST ? cost / quantity : 0;
+      if (usd !== null && fromKnown > DUST) {
+        const proceeds = usd * (fromKnown / trade.quantity);
+        if (trade.leg) recycled += proceeds;
+        realized += proceeds - fromKnown * average;
+        lastSellAt = trade.at;
+      }
+      cost -= fromKnown * average;
+      quantity -= fromKnown;
+      unknown -= sold - fromKnown;
+      if (quantity <= DUST) {
+        quantity = 0;
+        cost = 0;
+      }
     }
     if (firstBuyAt === undefined) continue;
     if (assetId === WSOL_MINT) mints.add(WSOL_MINT);
@@ -254,7 +273,8 @@ export function positions(
         (total, mint) => total + (options.balances!.get(mint) ?? 0),
         0,
       );
-      held = Math.min(quantity, balance);
+      // Today's balance covers known and unknown units alike, in their proportion.
+      held = Math.min(quantity, balance * (quantity / (quantity + unknown)));
     }
     const open = held > DUST;
     const heldCost = quantity > DUST ? cost * (held / quantity) : 0;

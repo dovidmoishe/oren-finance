@@ -391,7 +391,7 @@ databaseSuite('Wrapped cards in Postgres', () => {
     expect(await cards.findActive(card.id)).toMatchObject({ status: 'ready' });
   });
 
-  it('does not carry shared amounts or the last views over to a new owner', async () => {
+  it('does not carry shared amounts, featuring or the last views over to a new owner', async () => {
     const card = (await cards.insertBuilding(newCard()))!;
     await cards.finish(card.id, card.buildId!, {
       status: 'ready',
@@ -402,6 +402,7 @@ databaseSuite('Wrapped cards in Postgres', () => {
     await cards.updateChoices(card.id, 'did:privy:alice', {
       shareAmounts: true,
     });
+    await client`UPDATE wrapped_cards SET allow_featuring = true WHERE id = ${card.id}`;
     const identity = { name: null, username: null, avatarUrl: null };
     let seen = (await cards.findActive(card.id))!;
     // The same owner rebuilding keeps their choice.
@@ -411,7 +412,11 @@ databaseSuite('Wrapped cards in Postgres', () => {
       'did:privy:alice',
       identity,
     );
-    expect(same).toMatchObject({ shareAmounts: true, stats });
+    expect(same).toMatchObject({
+      shareAmounts: true,
+      allowFeaturing: true,
+      stats,
+    });
     seen = (await cards.findActive(card.id))!;
     const moved = await cards.restart(
       card.id,
@@ -422,6 +427,7 @@ databaseSuite('Wrapped cards in Postgres', () => {
     expect(moved).toMatchObject({
       privyUserId: 'did:privy:bob',
       shareAmounts: false,
+      allowFeaturing: false,
       stats: null,
       private: null,
       cryptoStats: null,
