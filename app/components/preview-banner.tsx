@@ -1,3 +1,5 @@
+import { paperLabEnabled } from "@/lib/paper-lab";
+
 export function PreviewBanner() {
   if (process.env.NEXT_PUBLIC_DEPLOYMENT_ENV !== 'preview') return null;
   const prNumber = process.env.NEXT_PUBLIC_PREVIEW_PR_NUMBER;
@@ -6,7 +8,7 @@ export function PreviewBanner() {
   }
   return (
     <aside aria-label="Preview environment" className="fixed inset-x-0 bottom-0 z-[9999] bg-valley-ink px-4 py-2 text-center text-xs text-white">
-      Preview PR #{prNumber} · {process.env.NEXT_PUBLIC_COMMIT_SHA?.slice(0, 7)} · Financial execution disabled · <a href="/_preview/logout" style={{ textDecoration: 'underline' }}>Lock preview</a>
+      Preview PR #{prNumber} · {process.env.NEXT_PUBLIC_COMMIT_SHA?.slice(0, 7)} · Financial execution disabled · {paperLabEnabled() ? <><a className="underline" href="/app/paper">Paper traders</a> · </> : null}<a href="/_preview/logout" style={{ textDecoration: 'underline' }}>Lock preview</a>
     </aside>
   );
 }
