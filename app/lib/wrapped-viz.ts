@@ -51,12 +51,11 @@ export function crowd(topPct: number) {
 /** Most dots drawn for fees; past this each dot stands for several transactions. */
 const FEE_MAX = 300;
 
-/** One dot per transaction the wallet paid for, the failed ones last. */
-export function feeDots(fees: WrappedFees) {
+/** One dot per transaction the wallet paid for. */
+export function feeDots(fees: Pick<WrappedFees, "transactions">) {
   const perDot = Math.max(1, Math.ceil(fees.transactions / FEE_MAX));
   const count = Math.max(1, Math.ceil(fees.transactions / perDot));
-  const failed = fees.failed ? Math.max(1, Math.round(fees.failed / perDot)) : 0;
-  return { perDot, dots: Array.from({ length: count }, (_, index) => ({ failed: index >= count - failed })) };
+  return { perDot, dots: Array.from({ length: count }, () => ({})) };
 }
 
 /** Columns for a dot grid of `count` that stays roughly square. */

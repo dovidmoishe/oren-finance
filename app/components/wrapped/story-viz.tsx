@@ -154,7 +154,7 @@ export function Dial({ hourly }: { hourly: number[] }) {
   );
 }
 
-/** One dot per transaction paid for, the failed ones rose. */
+/** One dot per transaction paid for. */
 export function FeeGrid({ fees }: { fees: WrappedFees }) {
   const { dots, perDot } = feeDots(fees);
   const columns = gridColumns(dots.length);
@@ -163,7 +163,7 @@ export function FeeGrid({ fees }: { fees: WrappedFees }) {
       <div aria-hidden className="grid w-[min(80vw,34svh,420px)] gap-[clamp(2px,.5vw,6px)] md:w-[min(32vw,56svh,460px)]" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
         {dots.map((dot, index) => (
           <span
-            className={`aspect-square rounded-full ${POP} [animation-duration:.35s] ${dot.failed ? "bg-[#f4bfae]" : "bg-[#9fe7de]/85"}`}
+            className={`aspect-square rounded-full ${POP} [animation-duration:.35s] bg-[#9fe7de]/85`}
             key={index}
             style={{ animationDelay: `${0.2 + (index / dots.length) * 1.2}s` }}
           />
@@ -172,15 +172,8 @@ export function FeeGrid({ fees }: { fees: WrappedFees }) {
       <figcaption className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-1 text-[13px] text-white/65">
         <span className="flex items-center gap-1.5">
           <span className="size-2 rounded-full bg-[#9fe7de]" />
-          went through
+          {perDot > 1 ? `1 dot = ${perDot} transactions` : "1 dot = 1 transaction"}
         </span>
-        {fees.failed ? (
-          <span className="flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-[#f4bfae]" />
-            failed
-          </span>
-        ) : null}
-        {perDot > 1 ? <span className="text-white/45">1 dot = {perDot} transactions</span> : null}
       </figcaption>
     </figure>
   );

@@ -111,7 +111,7 @@ export const WRAPPED_LANDINGS: Record<WrappedLandingVariant, WrappedLanding> = {
         { title: "Your number one", body: "The token you traded most, SOL and memecoins included, with how many times you went back to it." },
         { title: "Your busiest month", body: "All twelve months side by side, with the one you couldn't stop trading lit up." },
         { title: "Your clock", body: "Crypto never closes. See how much of your trading happened after midnight or on a weekend." },
-        { title: "Fees, honestly", body: "The network fees you paid in SOL, failed transactions included, because you paid for those too." },
+        { title: "Your fees", body: "The network fees you paid in SOL this year, and how many transactions they covered." },
         { title: "Your trader type", body: "Degen, Diamond Hands, Day Trader and more, from how long you held and how often you traded. Never from profit." },
       ],
     },

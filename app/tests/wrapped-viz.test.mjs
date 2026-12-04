@@ -39,12 +39,11 @@ test("the crowd lights the top X% and rings the last of them", () => {
   assert.equal(crowd(0).filter((person) => person.lit).length, 1);
 });
 
-test("fee dots put the failed ones last", () => {
-  const { dots, perDot } = feeDots({ sol: 0.1, transactions: 40, failed: 5 });
-  assert.equal(perDot, 1);
-  assert.equal(dots.length, 40);
-  assert.deepEqual(dots.slice(-5).map((dot) => dot.failed), [true, true, true, true, true]);
-  assert.equal(dots.filter((dot) => dot.failed).length, 5);
+test("fee dots draw one per transaction, grouped past 300", () => {
+  assert.equal(feeDots({ transactions: 40 }).dots.length, 40);
+  const many = feeDots({ transactions: 1000 });
+  assert.equal(many.perDot, 4);
+  assert.ok(many.dots.length <= 300);
 });
 
 test("month bars use the real counts, or just the busiest month on older cards", () => {
