@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { ReactNode } from "react";
 import { createHash } from "node:crypto";
 import satori from "satori";
+import { RenderBusyError, renderQueue } from "./render-queue";
 import sharp from "sharp";
 import { fetchRemoteImage } from "@/lib/wrapped-fetch";
 import type { Wrapped, WrappedPlay, WrappedStock } from "@/types/wrapped";
@@ -698,6 +699,11 @@ const rendered = new Map<string, Rendered>();
 let renderedBytes = 0;
 const RENDER_CACHE_BYTES = 48 * 1024 * 1024;
 
+/** Renders under way, by key: a burst of requests for one cold image shares one render. */
+const rendering = new Map<string, Promise<Rendered>>();
+
+const queued = renderQueue({ slots: 2, waiting: 24 });
+
 async function cachedRender(parts: unknown, render: () => Promise<Rendered>): Promise<Rendered> {
   const key = createHash("sha256").update(JSON.stringify(parts)).digest("base64url");
   const hit = rendered.get(key);
@@ -707,15 +713,33 @@ async function cachedRender(parts: unknown, render: () => Promise<Rendered>): Pr
     rendered.set(key, hit);
     return hit;
   }
-  const image = await render();
-  rendered.set(key, image);
-  renderedBytes += image.bytes.byteLength;
-  for (const [oldest, entry] of rendered) {
-    if (renderedBytes <= RENDER_CACHE_BYTES) break;
-    rendered.delete(oldest);
-    renderedBytes -= entry.bytes.byteLength;
+  let job = rendering.get(key);
+  if (!job) {
+    job = queued(render)
+      .then((image) => {
+        rendered.set(key, image);
+        renderedBytes += image.bytes.byteLength;
+        for (const [oldest, entry] of rendered) {
+          if (renderedBytes <= RENDER_CACHE_BYTES) break;
+          rendered.delete(oldest);
+          renderedBytes -= entry.bytes.byteLength;
+        }
+        return image;
+      })
+      .finally(() => rendering.delete(key));
+    rendering.set(key, job);
   }
-  return image;
+  return job;
+}
+
+/** A render the queue turned away, as a short 503; anything else is a real failure. */
+async function orBusy(render: () => Promise<Response>): Promise<Response> {
+  try {
+    return await render();
+  } catch (error) {
+    if (!(error instanceof RenderBusyError)) throw error;
+    return new Response("Busy, try again shortly", { status: 503, headers: { "Retry-After": "5", "Cache-Control": "no-store" } });
+  }
 }
 
 /**
@@ -724,16 +748,18 @@ async function cachedRender(parts: unknown, render: () => Promise<Rendered>): Pr
  */
 export async function renderWrappedScene(wrapped: Wrapped, key: WrappedSceneKey, options: { private?: boolean } = {}) {
   if (!scenesFor(wrapped.stats, wrapped.amounts, wrapped.ranks).includes(key)) return null;
-  const image = await cachedRender(["scene", key, wrapped], async () => {
-    const { art, fonts: loadedFonts } = await loadArt(wrapped);
-    return draw(await sceneArt(art, key), { width: W, height: H, fonts: loadedFonts });
+  return orBusy(async () => {
+    const image = await cachedRender(["scene", key, wrapped], async () => {
+      const { art, fonts: loadedFonts } = await loadArt(wrapped);
+      return draw(await sceneArt(art, key), { width: W, height: H, fonts: loadedFonts });
+    });
+    return respond(image, options.private ? { "Cache-Control": "private, no-store" } : CACHE);
   });
-  return respond(image, options.private ? { "Cache-Control": "private, no-store" } : CACHE);
 }
 
 /** The link preview (1200 × 630). */
 export async function renderWrappedImage(wrapped: Wrapped) {
-  return respond(await cachedRender(["preview", wrapped], () => drawWrappedImage(wrapped)), CACHE);
+  return orBusy(async () => respond(await cachedRender(["preview", wrapped], () => drawWrappedImage(wrapped)), CACHE));
 }
 
 async function drawWrappedImage(wrapped: Wrapped): Promise<Rendered> {
@@ -807,7 +833,7 @@ function loadExamples() {
 
 /** The /wrapped link preview (1200 × 630): the headline, and three share images without gain figures, held like a hand of cards. */
 export async function renderWrappedLandingImage() {
-  return respond(await cachedRender(["landing"], drawLandingImage), { "Cache-Control": "public, max-age=3600, s-maxage=86400" });
+  return orBusy(async () => respond(await cachedRender(["landing"], drawLandingImage), { "Cache-Control": "public, max-age=3600, s-maxage=86400" }));
 }
 
 async function drawLandingImage(): Promise<Rendered> {
@@ -840,9 +866,10 @@ export async function renderWrappedFrames(wrapped: Wrapped): Promise<ArrayBuffer
   const keys = (["intro", "trades", "top", "rank", "persona", "card"] as const).filter((key) => available.includes(key));
   // PNG, lightly compressed: ffmpeg reads them once, so speed beats size.
   return Promise.all(
-    keys.map(async (key) => {
+    // Through the same queue as every other render; a full queue fails the video (503).
+    keys.map((key) => queued(async () => {
       const png = await (await raster(await sceneArt(art, key), { width: W, height: H, fonts: loadedFonts })).png({ compressionLevel: 1 }).toBuffer();
       return png.buffer.slice(png.byteOffset, png.byteOffset + png.byteLength) as ArrayBuffer;
-    }),
+    })),
   );
 }
