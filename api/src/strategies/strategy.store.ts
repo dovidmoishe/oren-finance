@@ -9,8 +9,10 @@ import {
 import { createHash } from 'node:crypto';
 import { and, desc, eq, isNull, max, sql } from 'drizzle-orm';
 import type {
+  AssetRef,
   GateReport,
   HoldKind,
+  PaperRunBook,
   RulesCard,
   StrategyAuthorKind,
   VersionAuthoring,
@@ -44,6 +46,14 @@ import {
   type HoldLifter,
 } from './holds';
 import { explainDecision, rulesCard } from './report';
+import {
+  defaultLimits,
+  describeLimits,
+  LIMIT_LABELS,
+  LimitsError,
+  parseLimits,
+  type RunLimits,
+} from './limits';
 import type { StrategySandbox } from './sandbox';
 
 export const STRATEGY_SANDBOX = Symbol('STRATEGY_SANDBOX');
@@ -272,6 +282,12 @@ export class StrategyStore {
     assets: string[];
     params?: Params;
     wallet?: string;
+    /** The user's limits; the defaults when absent. */
+    limits?: unknown;
+    /** Where each ticker trades; required for a paper run. */
+    refs?: Record<string, AssetRef>;
+    /** Paper runs: starting cash in USD. Default 10,000. */
+    startingUsd?: number;
   }): Promise<RunRow> {
     const v = await this.getVersion(input.versionId);
     if (!RUNNABLE[input.mode].includes(v.status))
@@ -283,6 +299,38 @@ export class StrategyStore {
     const assets = [...new Set(input.assets.map((a) => a.toUpperCase()))];
     if (!assets.length) throw new BadRequestException('a run needs assets');
     const params = this.params(v, input.params ?? {}, assets);
+    const startingUsd = input.startingUsd ?? 10_000;
+    let limits: RunLimits;
+    try {
+      limits =
+        input.limits === undefined
+          ? defaultLimits(assets, startingUsd)
+          : parseLimits(input.limits, assets);
+    } catch (e) {
+      throw new BadRequestException(
+        e instanceof LimitsError ? e.message : 'invalid limits',
+      );
+    }
+    if (input.mode === 'paper') {
+      const missing = assets.filter((a) => !input.refs?.[a]);
+      if (missing.length)
+        throw new BadRequestException(
+          `no tradable token found for ${missing.join(', ')}`,
+        );
+    }
+    const book: PaperRunBook | null =
+      input.mode === 'paper'
+        ? {
+            cashUsdcRaw: String(Math.round(startingUsd * 1e6)),
+            positions: {},
+            peakUsd: startingUsd,
+            previousCloseUsd: null,
+            markDay: null,
+            lastMarkUsd: startingUsd,
+            lastMarkAt: null,
+            costs: [],
+          }
+        : null;
     return this.db.transaction(async (tx) => {
       const [run] = await tx
         .insert(strategyRuns)
@@ -293,16 +341,76 @@ export class StrategyStore {
           mode: input.mode,
           assets,
           params,
+          limits,
+          book,
+          refs: input.refs ? pick(input.refs, assets) : null,
+          nextAt: input.mode === 'paper' ? new Date() : null,
         })
         .returning();
       await this.event(
         tx,
         run.id,
         'created',
-        { versionId: v.id, params },
-        `Started a ${input.mode} run of version ${v.version} on ${assets.join(', ')}.`,
+        { versionId: v.id, params, limits },
+        `Started a ${input.mode} run of version ${v.version} on ${assets.join(', ')}${book ? ` with $${startingUsd.toLocaleString('en-US')} of paper money` : ''}. Limits: ${describeLimits(limits).join('; ')}.`,
       );
       return run;
+    });
+  }
+
+  /**
+   * Replaces a run's limits with ones the user approved. This is the only way
+   * to lift a stop at a limit: the next mark checks the new limits and stops
+   * the run again if they are still broken.
+   */
+  async setLimits(runId: string, ownerId: string, given: unknown) {
+    return this.mutate(runId, ownerId, async (tx, run) => {
+      if (run.endedAt) throw new ConflictException('the run has ended');
+      let next: RunLimits;
+      try {
+        next = parseLimits(given, run.assets);
+      } catch (e) {
+        throw new BadRequestException(
+          e instanceof LimitsError ? e.message : 'invalid limits',
+        );
+      }
+      const before = run.limits;
+      const lines = (l: RunLimits) => describeLimits(l);
+      const keys = Object.keys(LIMIT_LABELS) as (keyof typeof LIMIT_LABELS)[];
+      const changed: string[] = [];
+      keys.forEach((k, i) => {
+        if (JSON.stringify(before[k]) === JSON.stringify(next[k])) return;
+        const value = (l: RunLimits) =>
+          lines(l)[i].substring(LIMIT_LABELS[k].length + 2);
+        changed.push(
+          `${LIMIT_LABELS[k].toLowerCase()} from ${value(before)} to ${value(next)}`,
+        );
+      });
+      if (!changed.length) return run;
+      let holds = run.holds;
+      let lifted = false;
+      if (holds.some((h) => h.kind === 'limit')) {
+        holds = liftHold(holds, 'limit', 'new_limits').holds;
+        lifted = true;
+      }
+      const [out] = await tx
+        .update(strategyRuns)
+        .set({
+          limits: next,
+          holds,
+          nextAt: lifted ? new Date() : run.nextAt,
+          ...bump(run),
+        })
+        .where(eq(strategyRuns.id, run.id))
+        .returning();
+      await this.event(
+        tx,
+        run.id,
+        'limits',
+        { before, after: next },
+        `You changed ${changed.join('; ')}.${lifted ? ' The stop at a limit is lifted; the run checks the new limits at its next step.' : ''}`,
+      );
+      return out;
     });
   }
 
@@ -564,6 +672,9 @@ const bump = (run: RunRow) => ({
   revision: run.revision + 1,
   updatedAt: sql`now()`,
 });
+
+const pick = <T>(o: Record<string, T>, keys: string[]) =>
+  Object.fromEntries(keys.map((k) => [k, o[k]]));
 
 const sha256 = (text: string) =>
   createHash('sha256').update(text).digest('hex');

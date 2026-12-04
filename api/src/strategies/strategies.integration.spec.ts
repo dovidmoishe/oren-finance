@@ -10,6 +10,7 @@ import { StrategySandbox } from './sandbox';
 import { StrategyStore } from './strategy.store';
 
 jest.setTimeout(30000);
+const REFS = { QQQ: { assetId: 'invesco-qqq', mint: 'QQQx' } };
 const url = process.env.PAPER_TEST_DATABASE_URL;
 
 const passing = (hash: string, passed = true) =>
@@ -201,6 +202,7 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
         ownerId: 'carol',
         versionId: version.id,
         mode: 'paper',
+        refs: REFS,
         assets: ['QQQ'],
       });
       expect(run.versionId).toBe(version.id);
@@ -221,6 +223,7 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
           ownerId: 'alice',
           versionId: draft.id,
           mode: 'paper',
+          refs: REFS,
           assets: ['QQQ'],
         }),
       ).rejects.toThrow(/a draft version cannot start a paper run/);
@@ -239,6 +242,7 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
           ownerId: 'alice',
           versionId: draft.id,
           mode: 'paper',
+          refs: REFS,
           assets: ['QQQ'],
           params: { average_days: 400 },
         }),
@@ -248,6 +252,7 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
         ownerId: 'alice',
         versionId: draft.id,
         mode: 'paper',
+        refs: REFS,
         assets: ['qqq'],
       });
       expect(run).toMatchObject({
@@ -324,7 +329,10 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
 
       const events = await store.events(run.id, 'alice');
       expect(events.map((e) => [e.type, e.explanation]).reverse()).toEqual([
-        ['created', 'Started a paper run of version 1 on QQQ.'],
+        [
+          'created',
+          'Started a paper run of version 1 on QQQ with $10,000 of paper money. Limits: Assets it may buy: QQQ; Most of the money in one asset: 100%; Largest single buy: $10,000; Stop after a fall from the peak of: 25%; Stop after a one-day fall of: no one-day limit; Trading costs allowed a year: 1% of the money; Widest spread it may pay: 1.00% round trip.',
+        ],
         ['params', 'Changed average length in trading days from 200 to 150.'],
         [
           'hold',
@@ -341,6 +349,27 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
           'Hold cash. Not met: QQQ above its 200-day average (650.99 vs 682.56).',
         ],
       ]);
+
+      // A stop at a limit is lifted only by new limits the user approves.
+      await store.hold(
+        run.id,
+        'limit',
+        'down 26.0% from its peak of $10,000, at your 25% limit',
+      );
+      await expect(
+        store.setLimits(run.id, 'alice', { ...run.limits, leverage: 2 }),
+      ).rejects.toThrow('unknown limit leverage');
+      await expect(store.setLimits(run.id, 'bob', run.limits)).rejects.toThrow(
+        /not found/,
+      );
+      const loosened = await store.setLimits(run.id, 'alice', {
+        ...run.limits,
+        maxDrawdownPct: 35,
+      });
+      expect(loosened.holds).toEqual([]);
+      expect((await store.events(run.id, 'alice'))[0].explanation).toBe(
+        'You changed stop after a fall from the peak of from 25% to 35%. The stop at a limit is lifted; the run checks the new limits at its next step.',
+      );
 
       expect(await store.killAll('incident 42')).toBeGreaterThanOrEqual(1);
       expect((await store.getRun(run.id)).holdReasons).toEqual([

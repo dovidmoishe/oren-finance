@@ -143,6 +143,39 @@ export interface GateReport {
   } | null;
 }
 
+/** A run's limits document as stored; parsed and enforced by `src/strategies/limits.ts`. */
+export interface RunLimitsDoc {
+  version: 1;
+  allowedAssets: string[];
+  maxPositionPct: number;
+  maxOrderUsd: number;
+  maxDrawdownPct: number;
+  maxDailyLossPct: number | null;
+  maxCostPctPerYear: number;
+  maxRoundTripBps: number;
+}
+
+/** Where a run's ticker trades: the Tokens asset and the token Oren fills. */
+export interface AssetRef {
+  assetId: string;
+  mint: string;
+}
+
+/** A paper run's book. Raw amounts are integers as strings: micro-USDC and token base units. */
+export interface PaperRunBook {
+  cashUsdcRaw: string;
+  positions: Record<string, { mint: string; quantityRaw: string }>;
+  peakUsd: number;
+  /** Value at the last trading day's close, for the one-day limit. */
+  previousCloseUsd: number | null;
+  /** NYSE date (YYYY-MM-DD) the run was last marked on. */
+  markDay: string | null;
+  lastMarkUsd: number | null;
+  lastMarkAt: string | null;
+  /** Trading costs paid, kept for the last 12 months. */
+  costs: { at: string; usd: number }[];
+}
+
 export type HoldKind = 'user' | 'kill' | 'feed' | 'limit' | 'market';
 
 export interface RunHold {

@@ -66,7 +66,12 @@ CREATE TABLE IF NOT EXISTS strategy_runs (
   assets jsonb NOT NULL,
   params jsonb NOT NULL,
   params_revision integer NOT NULL DEFAULT 1,
-  limits jsonb,
+  limits jsonb NOT NULL,
+  -- Paper runs: cash and positions in raw units, peak and costs for the limits.
+  book jsonb,
+  -- Each ticker's resolved asset and traded mint, fixed when the run starts.
+  refs jsonb,
+  next_at timestamptz,
   holds jsonb NOT NULL DEFAULT '[]'::jsonb,
   state jsonb,
   last_decision_at timestamptz,
@@ -96,9 +101,11 @@ CREATE TABLE IF NOT EXISTS strategy_events (
   id bigserial PRIMARY KEY,
   run_id uuid NOT NULL REFERENCES strategy_runs(id),
   at timestamptz NOT NULL DEFAULT now(),
-  type text NOT NULL CHECK (type IN ('created', 'params', 'hold', 'release', 'decision', 'order', 'fill', 'skip', 'ended')),
+  type text NOT NULL CHECK (type IN ('created', 'params', 'limits', 'hold', 'release', 'decision', 'order', 'fill', 'skip', 'summary', 'ended')),
   payload jsonb NOT NULL DEFAULT '{}'::jsonb,
   explanation text NOT NULL
 );
 --> statement-breakpoint
 CREATE INDEX IF NOT EXISTS strategy_events_run ON strategy_events(run_id, id);
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS strategy_runs_due ON strategy_runs(next_at) WHERE ended_at IS NULL AND mode = 'paper';

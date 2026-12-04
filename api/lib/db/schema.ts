@@ -39,8 +39,11 @@ import type {
 } from '../../types/paper-market';
 
 import type {
+  AssetRef,
   Check,
   GateReport,
+  PaperRunBook,
+  RunLimitsDoc,
   HoldKind,
   ParamSchema,
   Params,
@@ -205,7 +208,12 @@ export const strategyRuns = pgTable(
     params: jsonb('params').$type<Params>().notNull(),
     paramsRevision: integer('params_revision').notNull().default(1),
     /** The limits document; enforced by the server, never read by the strategy. */
-    limits: jsonb('limits').$type<Record<string, unknown>>(),
+    limits: jsonb('limits').$type<RunLimitsDoc>().notNull(),
+    /** Paper runs: cash, positions, peak and trading costs. */
+    book: jsonb('book').$type<PaperRunBook>(),
+    /** Each ticker's resolved asset and traded mint, fixed at the start. */
+    refs: jsonb('refs').$type<Record<string, AssetRef>>(),
+    nextAt: timestamp('next_at', { withTimezone: true }),
     holds: jsonb('holds').$type<RunHold[]>().notNull().default([]),
     /** The strategy's state, handed to its next decision. */
     state: jsonb('state').$type<StrategyState>(),
@@ -246,12 +254,14 @@ export const strategyDecisions = pgTable(
 export type StrategyEventType =
   | 'created'
   | 'params'
+  | 'limits'
   | 'hold'
   | 'release'
   | 'decision'
   | 'order'
   | 'fill'
   | 'skip'
+  | 'summary'
   | 'ended';
 
 export const strategyEvents = pgTable(
@@ -1609,7 +1619,10 @@ export const agentRuns = pgTable(
     /** Provider and model, such as `cencori/gpt-5.5`. */
     model: text('model').notNull(),
     promptVersion: text('prompt_version'),
-    status: text('status').$type<'running' | 'done'>().notNull().default('running'),
+    status: text('status')
+      .$type<'running' | 'done'>()
+      .notNull()
+      .default('running'),
     stopReason: text('stop_reason'),
     ok: boolean('ok'),
     error: text('error'),
