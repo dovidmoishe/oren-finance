@@ -462,7 +462,7 @@ function ClockArt({ art }: { art: Art }) {
   return stats.weekly?.length === 7 ? <WeekArt weekly={stats.weekly} /> : <RingsArt stats={stats} />;
 }
 
-/** One dot per transaction paid for, the failed ones rose. */
+/** One dot per transaction paid for. */
 function FeesArt({ art }: { art: Art }) {
   const fees = art.wrapped.stats.fees!;
   const { dots, perDot } = feeDots(fees);
@@ -475,13 +475,12 @@ function FeesArt({ art }: { art: Art }) {
       <div style={{ display: "flex", flexWrap: "wrap", position: "absolute", left: (W - columns * cell) / 2, top: Math.max(0, (780 - rows * cell) / 2), width: columns * cell }}>
         {dots.map((dot, index) => (
           <div key={index} style={{ display: "flex", width: cell, height: cell, alignItems: "center", justifyContent: "center" }}>
-            <div style={{ display: "flex", width: size, height: size, borderRadius: 999, background: dot.failed ? ROSE : tint(TEAL, 0.85) }} />
+            <div style={{ display: "flex", width: size, height: size, borderRadius: 999, background: tint(TEAL, 0.85) }} />
           </div>
         ))}
       </div>
       <Legend
-        items={[[tint(TEAL, 0.85), "went through"], ...(fees.failed ? [[ROSE, "failed, paid anyway"] as [string, string]] : [])]}
-        note={perDot > 1 ? `1 dot = ${perDot} transactions` : undefined}
+        items={[[tint(TEAL, 0.85), perDot > 1 ? `1 dot = ${perDot} transactions` : "1 dot = 1 transaction"]]}
       />
     </div>
   );
