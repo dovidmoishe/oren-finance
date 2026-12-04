@@ -5,6 +5,8 @@
  * seeks the music. If audio can't play, a silent clock keeps the same timeline.
  */
 
+import { createSounds, type Cue } from "./sounds";
+
 export const TRACK_SRC = "/wrapped/golden-hour.mp3";
 /** Where beat one of bar one falls in the file, measured from the waveform. */
 export const FIRST_BEAT = 0.104;
@@ -41,6 +43,8 @@ export type Track = {
   readonly playing: boolean;
   readonly muted: boolean;
   setMuted(muted: boolean): void;
+  /** Plays a sound effect over the music, unless muted or paused. */
+  cue(cue: Cue): void;
   /** 0 to 1: the low end's energy right now, for light that pulses with the kick. */
   level(): number;
   destroy(): void;
@@ -51,6 +55,7 @@ export function createTrack(): Track {
   let ctx: AudioContext | undefined;
   let analyser: AnalyserNode | undefined;
   let bins: Uint8Array<ArrayBuffer> | undefined;
+  let wired = false;
   let failed = !audio;
   // The browser refused to start audio this time (no tap behind it). Unlike `failed`, the
   // next play() tries the audio again; until then the silent clock keeps time.
@@ -82,10 +87,24 @@ export function createTrack(): Track {
   const now = () => performance.now() / 1000;
   const silentTime = () => (playing ? base + now() - startedAt : base);
 
+  /** The audio context, made on first use; sound effects need it even when the music fails. */
+  function context() {
+    if (!ctx && typeof AudioContext !== "undefined") {
+      try {
+        ctx = new AudioContext();
+      } catch {
+        /* No Web Audio: no effects, and no analyser. */
+      }
+    }
+    return ctx;
+  }
+  const sounds = createSounds(() => ctx);
+
   function connect() {
-    if (!audio || ctx) return;
+    const ctx = context();
+    if (!audio || !ctx || wired) return;
+    wired = true;
     try {
-      ctx = new AudioContext();
       const source = ctx.createMediaElementSource(audio);
       analyser = ctx.createAnalyser();
       analyser.fftSize = 256;
@@ -103,6 +122,8 @@ export function createTrack(): Track {
       playing = true;
       base = at;
       startedAt = now();
+      // The effects play from the context even when the music can't.
+      void context()?.resume().catch(() => {});
       if (failed || !audio) return;
       if (blocked) {
         // Pick the music up where the silent clock got to.
@@ -129,9 +150,9 @@ export function createTrack(): Track {
       }
     },
     unlock() {
+      void context()?.resume().catch(() => {});
       if (!audio || failed || playing) return;
       connect();
-      void ctx?.resume().catch(() => {});
       // Starting and stopping inside the tap is what unlocks the element (iOS included).
       const started = audio.play();
       audio.pause();
@@ -172,6 +193,14 @@ export function createTrack(): Track {
     setMuted(next) {
       muted = next;
       if (audio) audio.muted = next;
+    },
+    cue(cue) {
+      if (!playing || muted) return;
+      try {
+        sounds.play(cue);
+      } catch {
+        /* An effect that can't play never stops the story. */
+      }
     },
     level() {
       if (!playing) return 0;

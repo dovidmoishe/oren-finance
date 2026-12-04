@@ -43,7 +43,9 @@ function loadTrack() {
       audios.push(this);
     }
   }
-  vm.runInNewContext(code, { exports, Audio, DOMException, Promise, Math, performance, AudioContext: undefined });
+  // The effects only make sound in a browser; a stand-in keeps the music's tests on the music.
+  const require = (name) => (name === "./sounds" ? { createSounds: () => ({ play() {} }) } : undefined);
+  vm.runInNewContext(code, { exports, require, Audio, DOMException, Promise, Math, performance, AudioContext: undefined });
   return { createTrack: exports.createTrack, audios };
 }
 

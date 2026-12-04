@@ -17,6 +17,15 @@ const OUT_W = 720;
 const OUT_H = 1280;
 const FPS = 30;
 
+/**
+ * The story's sound effects (components/wrapped/sounds.ts), synthesized by ffmpeg: a swish on
+ * each cut and a bell on the last frame, mixed under the music.
+ */
+const SWISH = "anoisesrc=d=0.5:c=pink:a=0.7:r=48000:seed=13";
+const SWISH_SHAPE = "bandpass=f=900:width_type=o:w=2,afade=t=in:d=0.08,afade=t=out:st=0.1:d=0.4:curve=exp";
+const BELL = "aevalsrc='0.7*sin(2*PI*1320*t)*exp(-t*9)+0.35*sin(2*PI*1980*t)*exp(-t*12)':s=48000:d=1.2";
+const SFX_LEVEL = 0.45;
+
 /** Bars each frame holds: the opening and the last two get room, the middle ones move on the bar. */
 function barsFor(index: number, count: number) {
   return index === 0 || index >= count - 2 ? 2 : 1;
@@ -58,13 +67,31 @@ export async function encodeWrappedVideo(frames: ArrayBuffer[]) {
       previous = output;
     }
     if (frames.length === 1) filters.push("[b0]null[video]");
-    filters.push(`[${frames.length}:a]afade=t=in:d=0.3,afade=t=out:st=${(seconds - 1.5).toFixed(2)}:d=1.5[audio]`);
+    const music = frames.length;
+    const cuts: number[] = [];
+    for (let index = 1, at = 0; index < frames.length; index++) cuts.push((at += durations[index - 1]) - FADE / 2);
+    filters.push(`[${music}:a]aformat=sample_rates=48000:channel_layouts=stereo,afade=t=in:d=0.3[song]`);
+    const effects: string[] = [];
+    if (cuts.length) {
+      filters.push(`[${music + 1}:a]${SWISH_SHAPE},aformat=channel_layouts=stereo,asplit=${cuts.length}${cuts.map((_, i) => `[w${i}]`).join("")}`);
+      cuts.forEach((at, i) => {
+        const ms = Math.round(at * 1000);
+        filters.push(`[w${i}]adelay=${ms}|${ms}[sw${i}]`);
+        effects.push(`[sw${i}]`);
+      });
+    }
+    const bellMs = Math.round((cuts.at(-1) ?? 0) * 1000 + FADE * 500);
+    filters.push(`[${music + 2}:a]aformat=channel_layouts=stereo,adelay=${bellMs}|${bellMs}[bell]`);
+    effects.push("[bell]");
+    filters.push(`${effects.join("")}amix=inputs=${effects.length}:duration=longest:normalize=0,volume=${SFX_LEVEL}[sfx]`);
+    filters.push(`[song][sfx]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95,afade=t=out:st=${(seconds - 1.5).toFixed(2)}:d=1.5[audio]`);
     const output = join(dir, "wrapped.mp4");
     await run(
       "ffmpeg",
       [
         "-nostdin", "-hide_banner", "-loglevel", "error", "-filter_complex_threads", "1",
         ...inputs, "-ss", audioStart.toFixed(3), "-i", TRACK,
+        "-f", "lavfi", "-i", SWISH, "-f", "lavfi", "-i", BELL,
         "-filter_complex", filters.join(";"), "-map", "[video]", "-map", "[audio]",
         "-t", String(seconds), "-r", String(FPS),
         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-threads", "1", "-preset", "veryfast", "-crf", "19",

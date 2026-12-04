@@ -629,13 +629,16 @@ export function WrappedStory({ wrapped, amounts, owner, track, timeZone, finale,
       setIndex(slide);
       setSharing(null);
       if (slide === dropIndex) setDrops((count) => count + 1);
+      // A swish as each scene arrives; a bell for the trader type and the finale.
+      track.cue(slide >= scenes.length || scenes[slide]?.key === "persona" ? "bell" : "swish");
     },
-    [dropIndex],
+    [dropIndex, track, scenes],
   );
 
   const go = useCallback(
     (next: number) => {
       const slide = Math.max(0, Math.min(total - 1, next));
+      if (slide !== shown.current) track.cue("tick");
       track.seek((slide >= scenes.length ? finaleAt : starts[slide]) + 0.02);
       show(slide);
     },
@@ -645,8 +648,13 @@ export function WrappedStory({ wrapped, amounts, owner, track, timeZone, finale,
   // The music is the clock: the scene, the progress and the light all follow it.
   useEffect(() => {
     let frame = 0;
+    let before = track.time();
+    // The swell starts half a second ahead so it peaks on the drop.
+    const riseAt = DROP - 0.55;
     const loop = () => {
       const t = track.time();
+      if (before < riseAt && t >= riseAt && t - before < 0.5) track.cue("rise");
+      before = t;
       let slide = scenes.length;
       if (t < finaleAt) {
         slide = 0;
@@ -832,7 +840,10 @@ export function WrappedStory({ wrapped, amounts, owner, track, timeZone, finale,
           </p>
           <div className="flex items-center gap-1.5">
             {shareable ? (
-              <IconButton label={shareLabel} onClick={() => void shareScene()} wide>
+              <IconButton label={shareLabel} onClick={() => {
+                track.cue("click");
+                void shareScene();
+              }} wide>
                 {sharing === "busy" ? <LoaderCircle aria-hidden className="animate-spin motion-reduce:animate-none" size={16} /> : sharing === "saved" || sharing === "shared" ? <Check aria-hidden size={16} /> : sharing === "failed" ? <RotateCcw aria-hidden size={16} /> : <Share aria-hidden size={16} />}
                 <span className={sharing === "again" || sharing === "failed" ? "inline" : "hidden sm:inline"}>{sharing === "saved" ? "Saved" : sharing === "again" ? "Tap again to share" : sharing === "failed" ? "Try again" : "Share"}</span>
               </IconButton>
