@@ -370,6 +370,7 @@ export function PrivySession({ children, onSignedIn }: { children: React.ReactNo
         walletConnected: Boolean(active),
         linkEmail,
         linkWallet,
+        signInWithWallet: () => login({ loginMethods: ['wallet'] }),
         connectWallet,
         async authorizeTrade(id, token) {
           const current = walletSessionIsCurrent();

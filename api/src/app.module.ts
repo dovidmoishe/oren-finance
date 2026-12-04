@@ -29,6 +29,7 @@ import { TokensModule } from './tokens/tokens.module';
 import { VaultModule } from './vault/vault.module';
 import { WaitlistModule } from './waitlist/waitlist.module';
 import { CommunityModule } from './community/community.module';
+import { WrappedModule } from './wrapped/wrapped.module';
 
 @Module({
   providers: [
@@ -63,6 +64,7 @@ import { CommunityModule } from './community/community.module';
     AdminModule,
     WaitlistModule,
     CommunityModule,
+    WrappedModule,
   ],
 })
 export class AppModule {}

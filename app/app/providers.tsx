@@ -121,12 +121,18 @@ const unconfiguredModal: WalletModalContextState = {
   setVisible() {},
 };
 
-type ProviderProps = { children?: React.ReactNode; onSignedIn?: (openDeposit: boolean) => void };
+type ProviderProps = {
+  children?: React.ReactNode;
+  onSignedIn?: (openDeposit: boolean) => void;
+  /** Marketing pages: keep the page's own look instead of the product shell and theme. */
+  bare?: boolean;
+};
 
-export function AppProviders({ children, onSignedIn }: ProviderProps) {
+export function AppProviders({ children, onSignedIn, bare = false }: ProviderProps) {
   const t = useT();
+  const shell = !onSignedIn && !bare;
   return (
-    <div className={onSignedIn ? "w-full" : "oren-app min-h-screen bg-background text-foreground"} data-oren-product={onSignedIn ? undefined : ""}>
+    <div className={onSignedIn ? "w-full" : bare ? "contents" : "oren-app min-h-screen bg-background text-foreground"} data-oren-product={shell ? "" : undefined}>
       {appId ? (
         <DeferredPrivy appId={appId} onSignedIn={onSignedIn}>{children}</DeferredPrivy>
       ) : (
@@ -167,10 +173,15 @@ type AuthRequest = "signIn" | "deposit";
 
 /** Auth while Privy loads: not ready, signed out, with sign-in/deposit requests queued. */
 function createLoadingSession(start: (request: AuthRequest) => void) {
-  const queued = { signIn: false, deposit: false };
+  const queued = { signIn: false, walletSignIn: false, deposit: false };
   const signIn = () => {
     start("signIn");
     queued.signIn = true;
+  };
+  // Wrapped asks for the wallet-only sign-in; remember that, not just "sign in".
+  const walletSignIn = () => {
+    signIn();
+    queued.walletSignIn = true;
   };
   const auth: OrenAuth = {
     configured: true,
@@ -179,6 +190,7 @@ function createLoadingSession(start: (request: AuthRequest) => void) {
     wallets: [],
     linkEmail() {},
     linkWallet() {},
+    signInWithWallet: walletSignIn,
     connectWallet() {},
     busy: false,
     walletPreparing: false,
@@ -224,15 +236,18 @@ function createLoadingSession(start: (request: AuthRequest) => void) {
   };
   /** Replays queued requests into the loaded session, once. */
   function replay(session: PublishedSession) {
-    const { signIn: wantsSignIn, deposit } = queued;
+    const { signIn: wantsSignIn, walletSignIn: wantsWallet, deposit } = queued;
     queued.signIn = false;
+    queued.walletSignIn = false;
     queued.deposit = false;
-    if (wantsSignIn) session.auth.open();
+    if (wantsWallet) session.auth.signInWithWallet();
+    else if (wantsSignIn) session.auth.open();
     if (deposit) session.auth.openDeposit();
   }
   /** Forgets a sign-in whose waiting notice was closed. Privy keeps loading. */
   function cancelSignIn() {
     queued.signIn = false;
+    queued.walletSignIn = false;
   }
   return {
     auth,

@@ -72,6 +72,19 @@ describe('preview capabilities', () => {
       '/api/waitlist/unsubscribe/abc.def',
     ])
       expect(guard.canActivate(context('POST', path))).toBe(true);
+    expect(guard.canActivate(context('POST', '/api/wrapped'))).toBe(true);
+    for (const method of ['PATCH', 'DELETE'])
+      expect(
+        guard.canActivate(context(method, '/api/wrapped/abcdefghijkl')),
+      ).toBe(true);
+    for (const [method, path] of [
+      ['POST', '/api/wrapped/abcdefghijkl'],
+      ['PATCH', '/api/wrapped/me'],
+      ['DELETE', '/api/wrapped/../portfolio'],
+    ])
+      expect(() => guard.canActivate(context(method, path))).toThrow(
+        ForbiddenException,
+      );
     expect(guard.canActivate(context('POST', '/api/growth/collect'))).toBe(
       true,
     );

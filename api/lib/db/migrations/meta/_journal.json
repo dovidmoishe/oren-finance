@@ -272,14 +272,35 @@
       "idx": 38,
       "version": "7",
       "when": 1796083200000,
-      "tag": "0033_strategy_templates",
+      "tag": "0033_wrapped",
       "breakpoints": true
     },
     {
       "idx": 39,
       "version": "7",
-      "when": 1796169600000,
-      "tag": "0034_agent_runs",
+      "when": 1796342400000,
+      "tag": "0034_wrapped_featured",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796428800000,
+      "tag": "0035_paper_lab_catchup",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796515200000,
+      "tag": "0036_strategy_templates",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796601600000,
+      "tag": "0037_agent_runs",
       "breakpoints": true
     }
   ]

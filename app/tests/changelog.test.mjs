@@ -54,13 +54,13 @@ test('uses publication sequence within a day before the slug fallback', () => {
   const dir = new URL('../content/changelog/', import.meta.url);
   const actual = validateEntries(readdirSync(dir).filter(f => f.endsWith('.json')).map(f => JSON.parse(readFileSync(new URL(f, dir), 'utf8'))));
   assert.deepEqual(visibleEntries(actual).slice(0, 7).map(({ slug, date }) => [slug, date]), [
+    ['private-balance', '2026-12-02'],
     ['autonomous-trading-waitlist', '2026-11-29'],
     ['market-calendar', '2026-11-27'],
     ['gas-sponsorship', '2026-11-25'],
     ['grok-bot-mcp', '2026-11-25'],
     ['stock-charts-upgrade', '2026-11-25'],
     ['solana-wallet-login', '2026-11-22'],
-    ['one-workspace-your-way', '2026-11-17'],
   ]);
   const published = findEntry(actual, 'transfer-stablecoins-and-stocks');
   assert.equal(published.status, 'published');

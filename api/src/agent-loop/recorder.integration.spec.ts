@@ -28,7 +28,7 @@ const url = process.env.PAPER_TEST_DATABASE_URL;
     });
     await client.unsafe(
       readFileSync(
-        resolve(__dirname, '../../lib/db/migrations/0034_agent_runs.sql'),
+        resolve(__dirname, '../../lib/db/migrations/0037_agent_runs.sql'),
         'utf8',
       ).replaceAll('--> statement-breakpoint', ''),
     );

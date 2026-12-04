@@ -128,7 +128,10 @@ const BLOG_POST_PATHS = [
   "/blog/jupiter-vs-titan-stock-swap",
 ];
 
-const STATIC_ROUTES = ["/", "/agents", "/autonomous", "/token", "/roadmap", "/brand", "/changelog", "/blog", NVIDIA_GUIDE_PATH, ...BLOG_POST_PATHS, "/app/markets"];
+/** Oren Wrapped's landing pages: the main one, and one for each search people make. */
+export const WRAPPED_PATHS = ["/wrapped", "/wrapped/crypto", "/wrapped/stocks"];
+
+const STATIC_ROUTES = ["/", "/agents", "/autonomous", "/token", "/roadmap", "/brand", "/changelog", "/blog", NVIDIA_GUIDE_PATH, ...BLOG_POST_PATHS, "/app/markets", ...WRAPPED_PATHS];
 
 export function sitemapEntries({
   changelog,
@@ -168,6 +171,43 @@ const publisher = {
   url: absoluteUrl("/"),
   logo: { "@type": "ImageObject", url: absoluteUrl(LOGO.url), width: LOGO.width, height: LOGO.height },
 };
+
+/**
+ * A Wrapped landing page as a free web app, with its place in the site and the questions
+ * answered on it. Only for questions and answers visible on the same page.
+ */
+export function wrappedJsonLd({ path, name, description, image, faq }: { path: string; name: string; description: string; image: string; faq: { question: string; answer: string }[] }) {
+  const url = absoluteUrl(path);
+  const crumbs = [{ name: SITE_NAME, path: "/" }, { name: "Wrapped", path: "/wrapped" }, ...(path === "/wrapped" ? [] : [{ name, path }])];
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "@id": `${url}#app`,
+        url,
+        name,
+        description,
+        image: absoluteUrl(image),
+        applicationCategory: "FinanceApplication",
+        operatingSystem: "Web",
+        browserRequirements: "Requires a Solana wallet",
+        isAccessibleForFree: true,
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        inLanguage: "en",
+        publisher: { "@id": ORGANIZATION_ID },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: crumbs.map((crumb, index) => ({ "@type": "ListItem", position: index + 1, name: crumb.name, item: absoluteUrl(crumb.path) })),
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: faq.map((item) => ({ "@type": "Question", name: item.question, acceptedAnswer: { "@type": "Answer", text: item.answer } })),
+      },
+    ],
+  };
+}
 
 /** Organization and WebSite for the home page. */
 export function siteJsonLd() {

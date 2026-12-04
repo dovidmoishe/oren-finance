@@ -21,6 +21,8 @@ export interface OrenAuth {
   walletConnected?: boolean;
   linkEmail: () => void;
   linkWallet: () => void;
+  /** Opens Privy's wallet sign-in directly (Phantom, Solflare and others). */
+  signInWithWallet: () => void;
   connectWallet: () => void;
   walletPreparing: boolean;
   depositOpen: boolean;
@@ -56,6 +58,7 @@ export const AuthContext = createContext<OrenAuth>({
   wallets: [],
   linkEmail() {},
   linkWallet() {},
+  signInWithWallet() {},
   connectWallet() {},
   busy: false,
   walletPreparing: false,
