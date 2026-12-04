@@ -69,7 +69,9 @@ function loadMark() {
   return mark;
 }
 
-const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/svg+xml"]);
+const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/svg+xml", "image/webp", "image/avif"]);
+/** Types Satori can't draw: most Jupiter token icons are WebP. They're turned into PNG first. */
+const CONVERT_TYPES = new Set(["image/webp", "image/avif"]);
 
 /**
  * Inlines a logo or avatar, from our own public folder or over https, so a slow host can't
@@ -85,7 +87,13 @@ async function inlineImage(src: string | undefined): Promise<string | undefined>
       return `data:${type};base64,${await readFile(join(process.cwd(), "public", src), "base64")}`;
     }
     const image = await fetchRemoteImage(src, IMAGE_TYPES);
-    return image ? `data:${image.type};base64,${image.bytes.toString("base64")}` : undefined;
+    if (!image) return undefined;
+    if (CONVERT_TYPES.has(image.type)) {
+      // Logos are drawn at most 620 px wide; bigger is wasted work for the renderer.
+      const png = await sharp(image.bytes, { limitInputPixels: 4096 * 4096 }).resize(640, 640, { fit: "inside", withoutEnlargement: true }).png().toBuffer();
+      return `data:image/png;base64,${png.toString("base64")}`;
+    }
+    return `data:${image.type};base64,${image.bytes.toString("base64")}`;
   } catch {
     return undefined;
   }
