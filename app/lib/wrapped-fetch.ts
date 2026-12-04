@@ -7,6 +7,11 @@ import { BlockList, isIP } from "node:net";
 
 /** Token logos are small; anything bigger isn't a logo. */
 export const MAX_IMAGE_BYTES = 600_000;
+/** The whole fetch, start to last byte. */
+const FETCH_MS = 3_000;
+/** Remote image fetches in flight across this process. */
+export const MAX_ACTIVE_FETCHES = 16;
+let activeFetches = 0;
 
 /** Hosts a token's metadata must never make the server fetch: loopback, private and link-local. */
 function blockedHost(hostname: string) {
@@ -78,10 +83,14 @@ function publicLookup(hostname: string, options: LookupOptions, callback: Lookup
   });
 }
 
-/** One GET with no redirects, resolved only to public addresses. */
-function get(url: URL, timeoutMs: number): Promise<IncomingMessage> {
+/**
+ * One GET with no redirects, resolved only to public addresses. `signal` is the hard
+ * deadline: it ends the request at any stage, DNS and headers included, not only after
+ * a quiet spell like `timeout` does.
+ */
+function get(url: URL, timeoutMs: number, signal: AbortSignal): Promise<IncomingMessage> {
   return new Promise((resolve, reject) => {
-    const req = request(url, { method: "GET", lookup: publicLookup as never, timeout: timeoutMs, headers: { accept: "image/*" } }, resolve);
+    const req = request(url, { method: "GET", lookup: publicLookup as never, timeout: timeoutMs, signal, headers: { accept: "image/*" } }, resolve);
     req.on("timeout", () => req.destroy(new Error("timeout")));
     req.on("error", reject);
     req.end();
@@ -121,11 +130,20 @@ function readCapped(response: IncomingMessage, limit: number, deadline: number):
  * of that fails.
  */
 export async function fetchRemoteImage(src: string, types: ReadonlySet<string>): Promise<{ type: string; bytes: Buffer } | undefined> {
+  let url: URL;
   try {
-    const url = new URL(src);
-    if (url.protocol !== "https:" || url.username || url.password || (url.port && url.port !== "443") || blockedHost(url.hostname)) return undefined;
-    const deadline = Date.now() + 3_000;
-    const response = await get(url, 3_000);
+    url = new URL(src);
+  } catch {
+    return undefined;
+  }
+  if (url.protocol !== "https:" || url.username || url.password || (url.port && url.port !== "443") || blockedHost(url.hostname)) return undefined;
+  // A process-wide cap: past it, a logo is skipped (the card shows its letter) rather
+  // than queued, so slow hosts can't tie up the server's sockets or memory.
+  if (activeFetches >= MAX_ACTIVE_FETCHES) return undefined;
+  activeFetches += 1;
+  try {
+    const deadline = Date.now() + FETCH_MS;
+    const response = await get(url, FETCH_MS, AbortSignal.timeout(FETCH_MS));
     const status = response.statusCode ?? 0;
     const type = response.headers["content-type"]?.split(";")[0]?.trim().toLowerCase() ?? "";
     if (status < 200 || status >= 300 || !types.has(type)) {
@@ -136,5 +154,7 @@ export async function fetchRemoteImage(src: string, types: ReadonlySet<string>):
     return bytes ? { type, bytes } : undefined;
   } catch {
     return undefined;
+  } finally {
+    activeFetches -= 1;
   }
 }
