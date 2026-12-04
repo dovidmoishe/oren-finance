@@ -218,11 +218,6 @@ function buildScenes(wrapped: Wrapped, amounts: WrappedPrivateStats | undefined,
             <Kicker className="text-[#9fe7de]">Network fees</Kicker>
             <p className={`mt-4 flex whitespace-nowrap text-[clamp(3.6rem,11vw,9rem)] ${GIANT}`}>{formatSol(fees.sol)}</p>
             <Kinetic className={`mt-4 ${SUB}`} delay={0.4} text={`across ${fees.transactions.toLocaleString("en-US")} transactions.`} />
-            {fees.failed ? (
-              <FadeUp className="mt-3 text-[16px] text-white/60" delay={0.9}>
-                {fees.failed.toLocaleString("en-US")} of them failed. You paid anyway.
-              </FadeUp>
-            ) : null}
             {amounts?.feesUsd != null ? (
               <FadeUp className="mt-2 text-[16px] text-white/60" delay={1.1}>
                 About {formatUsd(amounts.feesUsd)} at the time.
