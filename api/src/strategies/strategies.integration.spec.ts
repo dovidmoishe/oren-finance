@@ -147,6 +147,43 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
       ).rejects.toThrow(/strategy.js: unexpected token/);
     });
 
+    it('lists built-ins with the user’s own strategies and runs, and ends a run', async () => {
+      const builtin = await store.publishBuiltin('market-switch');
+      expect(builtin.status).not.toBe('draft');
+      const list = await store.listStrategies('dana');
+      expect(list.find((s) => s.slug === 'market-switch')).toMatchObject({
+        name: 'Market switch',
+        authorKind: 'oren',
+        defaultAssets: ['QQQ'],
+      });
+      expect(list.every((s) => s.authorKind === 'oren')).toBe(true);
+      const view = await store.versionView(builtin.id, 'dana');
+      expect(view.source).toContain('function evaluate');
+      expect(view.card.name).toBe('Market switch');
+      const run = await store.startRun({
+        ownerId: 'dana',
+        versionId: builtin.id,
+        mode: 'paper',
+        assets: ['QQQ'],
+        refs: REFS,
+      });
+      expect(await store.listRuns('dana')).toMatchObject([
+        {
+          id: run.id,
+          name: 'Market switch',
+          status: 'running',
+          valueUsd: 10_000,
+          startingUsd: 10_000,
+        },
+      ]);
+      expect(await store.listRuns('erin')).toEqual([]);
+      await store.endRun(run.id, 'dana');
+      expect((await store.getRun(run.id, 'dana')).status).toBe('ended');
+      expect(await store.claimDue(50)).not.toContainEqual(
+        expect.objectContaining({ id: run.id }),
+      );
+    });
+
     it('saves an agent-written strategy as a gated version with its declared changes', async () => {
       const source = MARKET_SWITCH + '\n// agent\n';
       const hash = createHash('sha256').update(source).digest('hex');

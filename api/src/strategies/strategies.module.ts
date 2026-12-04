@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { AuthModule } from '../auth/auth.module';
+import { StrategiesController } from './strategies.controller';
 import { JupiterClientModule } from '../execution/jupiter/jupiter-client.module';
 import { TokensModule } from '../tokens/tokens.module';
 import { TokensStrategyMarket } from './market';
@@ -12,7 +14,8 @@ import { STRATEGY_SANDBOX, StrategyStore } from './strategy.store';
  * The worker only steps runs when STRATEGY_PAPER_ENABLED is on.
  */
 @Module({
-  imports: [TokensModule, JupiterClientModule],
+  imports: [TokensModule, JupiterClientModule, AuthModule],
+  controllers: [StrategiesController],
   providers: [
     { provide: STRATEGY_SANDBOX, useFactory: () => StrategySandbox.create() },
     StrategyStore,

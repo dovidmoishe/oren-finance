@@ -15,12 +15,12 @@ export function rulesCard(input: {
   report: GateReport;
   changesFromThesis?: string[];
 }): RulesCard {
-  const full = input.report.periods.find((p) => p.label === 'Full');
+  const full = (input.report.periods ?? []).find((p) => p.label === 'Full');
   return {
     name: input.name,
     summary: input.summary,
     changesFromThesis: input.changesFromThesis ?? [],
-    assets: input.report.assets,
+    assets: input.report.assets ?? [],
     params: Object.entries(input.schema).map(([name, spec]) => ({
       name,
       label: spec.label,
@@ -40,7 +40,7 @@ export function rulesCard(input: {
       changesPerYear: full?.strategy?.changesPerYear ?? null,
       costPctPerYear: input.report.costPctPerYear ?? null,
     },
-    warnings: input.report.warnings,
+    warnings: input.report.warnings ?? [],
     gatesPassed: input.report.passed,
   };
 }

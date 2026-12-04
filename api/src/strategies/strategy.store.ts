@@ -323,6 +323,7 @@ export class StrategyStore {
       input.mode === 'paper'
         ? {
             cashUsdcRaw: String(Math.round(startingUsd * 1e6)),
+            startingUsd,
             positions: {},
             peakUsd: startingUsd,
             previousCloseUsd: null,
@@ -356,6 +357,115 @@ export class StrategyStore {
         `Started a ${input.mode} run of version ${v.version} on ${assets.join(', ')}${book ? ` with $${startingUsd.toLocaleString('en-US')} of paper money` : ''}. Limits: ${describeLimits(limits).join('; ')}.`,
       );
       return run;
+    });
+  }
+
+  /** A built-in with its shipped gate report recorded, so it can start a paper run. */
+  async publishBuiltin(slug: string): Promise<VersionRow> {
+    const v = await this.ensureBuiltin(slug);
+    const report = BUILTINS[slug].report;
+    if (v.gateReport || !report || report.hash !== v.sha256) return v;
+    return this.recordGates(v.id, report).catch(async (e) => {
+      if (e instanceof ConflictException) return this.getVersion(v.id);
+      throw e;
+    });
+  }
+
+  /** Oren's built-ins and the owner's own strategies, each with its latest version. */
+  async listStrategies(ownerId: string) {
+    for (const slug of Object.keys(BUILTINS)) await this.publishBuiltin(slug);
+    const rows = await this.db
+      .select({ strategy: strategies, version: strategyVersions })
+      .from(strategies)
+      .innerJoin(
+        strategyVersions,
+        eq(strategyVersions.strategyId, strategies.id),
+      )
+      .where(
+        sql`(${strategies.ownerId} = ${ownerId} or ${strategies.authorKind} = 'oren')`,
+      )
+      .orderBy(desc(strategies.createdAt), desc(strategyVersions.version));
+    const latest = new Map<string, (typeof rows)[number]>();
+    for (const r of rows)
+      if (!latest.has(r.strategy.id)) latest.set(r.strategy.id, r);
+    return [...latest.values()].map(({ strategy, version }) => ({
+      id: strategy.id,
+      slug: strategy.slug,
+      name: strategy.name,
+      summary: strategy.summary,
+      authorKind: strategy.authorKind,
+      thesis: strategy.thesis,
+      versionId: version.id,
+      version: version.version,
+      status: version.status,
+      model: version.authoring?.model ?? null,
+      changes: version.authoring?.changes ?? [],
+      costPctPerYear: version.gateReport?.costPctPerYear ?? null,
+      defaultAssets: strategy.slug
+        ? (BUILTINS[strategy.slug]?.assets ?? version.gateReport?.assets ?? [])
+        : (version.gateReport?.assets ?? []),
+      createdAt: version.createdAt,
+    }));
+  }
+
+  /** A version as the user sees it: its card, its code and what it runs on. */
+  async versionView(versionId: string, ownerId: string) {
+    const card = await this.card(versionId, ownerId);
+    const v = await this.getVersion(versionId);
+    return {
+      id: v.id,
+      version: v.version,
+      status: v.status,
+      source: v.source,
+      paramsSchema: v.paramsSchema,
+      card,
+      defaultAssets: v.gateReport?.assets ?? [],
+      report: v.gateReport,
+    };
+  }
+
+  /** The owner's runs, newest first, with status and value. */
+  async listRuns(ownerId: string) {
+    const rows = await this.db
+      .select({
+        run: strategyRuns,
+        strategy: strategies,
+        version: strategyVersions,
+      })
+      .from(strategyRuns)
+      .innerJoin(
+        strategyVersions,
+        eq(strategyVersions.id, strategyRuns.versionId),
+      )
+      .innerJoin(strategies, eq(strategies.id, strategyVersions.strategyId))
+      .where(eq(strategyRuns.ownerId, ownerId))
+      .orderBy(desc(strategyRuns.createdAt));
+    return rows.map(({ run, strategy, version }) => ({
+      id: run.id,
+      name: strategy.name,
+      version: version.version,
+      mode: run.mode,
+      assets: run.assets,
+      status: runStatus(run.holds, run.endedAt),
+      holdReasons: explainHolds(run.holds),
+      valueUsd: run.book?.lastMarkUsd ?? null,
+      startingUsd: run.book?.startingUsd ?? null,
+      lastDecisionAt: run.lastDecisionAt,
+      createdAt: run.createdAt,
+    }));
+  }
+
+  /** Ends a run for good. Paper positions stay as they are, for the record. */
+  async endRun(runId: string, ownerId: string) {
+    return this.mutate(runId, ownerId, async (tx, run) => {
+      if (run.endedAt) return run;
+      const [out] = await tx
+        .update(strategyRuns)
+        .set({ endedAt: new Date(), nextAt: null, ...bump(run) })
+        .where(eq(strategyRuns.id, run.id))
+        .returning();
+      await this.event(tx, run.id, 'ended', {}, 'You ended this run.');
+      return out;
     });
   }
 

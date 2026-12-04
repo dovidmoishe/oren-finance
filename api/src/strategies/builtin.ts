@@ -1,3 +1,5 @@
+import type { GateReport } from '../../types/strategies';
+import marketSwitchReport from './builtin-reports/market-switch.json';
 /**
  * Oren's built-in strategies. They are source run in the same sandbox as the
  * ones the agent writes, so a built-in is only a strategy Oren wrote and
@@ -65,6 +67,13 @@ export interface BuiltinStrategy {
   source: string;
   /** Assets a run starts with unless the user picks others. */
   assets: string[];
+  /**
+   * The gate report for exactly this source, made from the full history by
+   * `scripts/strategy-gates.ts --builtin <slug> --out` and shipped with the
+   * code, since the app has no 27-year price history. Recorded only when its
+   * hash matches the source.
+   */
+  report?: GateReport;
 }
 
 export const BUILTINS: Record<string, BuiltinStrategy> = {
@@ -74,5 +83,6 @@ export const BUILTINS: Record<string, BuiltinStrategy> = {
       'Hold QQQ while it closes above its 200-day average and move to cash when it closes below, read once a month. It aims to sit out long crashes and lags in sharp rebounds.',
     source: MARKET_SWITCH,
     assets: ['QQQ'],
+    report: marketSwitchReport as unknown as GateReport,
   },
 };

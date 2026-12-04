@@ -177,6 +177,8 @@ export interface PaperRunBook {
   lastMarkAt: string | null;
   /** Trading costs paid, kept for the last 12 months. */
   costs: { at: string; usd: number }[];
+  /** Paper money the run started with, in USD. */
+  startingUsd?: number;
   /** Fills and skipped orders on `markDay`, for the daily summary. */
   dayFills?: number;
   daySkips?: number;
