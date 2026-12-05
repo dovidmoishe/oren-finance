@@ -316,7 +316,7 @@ export class StrategyStore {
       const missing = assets.filter((a) => !input.refs?.[a]);
       if (missing.length)
         throw new BadRequestException(
-          `no tradable token found for ${missing.join(', ')}`,
+          `no tradable token with daily price history for ${missing.join(', ')}`,
         );
     }
     const book: PaperRunBook | null =

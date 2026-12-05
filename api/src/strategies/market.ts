@@ -2,6 +2,11 @@ import { Injectable } from '@nestjs/common';
 import type { AssetRef } from '../../types/strategies';
 import { PAPER_MODEL } from '../../types/paper';
 import { USDC_MINT } from '../config/constants';
+import {
+  COINGECKO_ETF_COINS,
+  CoinGeckoClient,
+  sessionCloses,
+} from '../coingecko/coingecko.client';
 import { JupiterClient } from '../execution/jupiter/jupiter.client';
 import { usMarketSession } from '../market/us-market-session';
 import { STOCK_FEED_SOURCE, stockSessionBars } from '../paper/market-data';
@@ -14,22 +19,37 @@ const DAY = 86_400_000;
 /**
  * The runner's prices and quotes in the app: completed daily closes from the
  * Tokens stock-market feed (never token candles, so a strategy reads the same
- * data it was backtested on), and Jupiter quotes on the background lane.
+ * data it was backtested on), or from CoinGecko for ETFs Tokens has no stock
+ * feed for, and Jupiter quotes on the background lane.
  */
 @Injectable()
 export class TokensStrategyMarket implements StrategyMarket {
   constructor(
     private readonly tokens: TokensService,
     private readonly jupiter: JupiterClient,
+    private readonly coingecko: CoinGeckoClient,
   ) {}
 
   async closes(
-    ref: { assetId: string; mint?: string },
+    ref: { assetId: string; mint?: string; coingeckoId?: string },
     asOf: Date,
     sessions: number,
   ): Promise<number[]> {
     // About 1.5 calendar days per session leaves room for weekends and holidays.
     const span = Math.ceil(sessions * 1.5 + 10) * DAY;
+    if (ref.coingeckoId) {
+      // Over 90 days CoinGecko returns one point a day, at 00:00 UTC.
+      const from = new Date(+asOf - Math.max(span, 100 * DAY));
+      const prices = await this.coingecko.priceRange(
+        ref.coingeckoId,
+        from,
+        asOf,
+      );
+      return sessionCloses(prices)
+        .filter((c) => c.session + DAY <= +asOf)
+        .map((c) => c.close)
+        .slice(-sessions);
+    }
     const raw = await this.tokens.getCanonicalCandles(
       ref.assetId,
       {
@@ -64,8 +84,9 @@ export class TokensStrategyMarket implements StrategyMarket {
   }
 
   /**
-   * Where each ticker trades: the Tokens asset on the stock-market feed and
-   * its most liquid tradable token. Fixed when a run starts.
+   * Where each ticker trades: the Tokens asset, its most liquid tradable token
+   * and where its daily closes come from (the Tokens stock-market feed, or
+   * CoinGecko for a listed ETF). Fixed when a run starts.
    */
   async resolve(tickers: string[]): Promise<Record<string, AssetRef>> {
     const refs: Record<string, AssetRef> = {};
@@ -75,7 +96,13 @@ export class TokensStrategyMarket implements StrategyMarket {
       );
       if (!found) continue;
       const equity = await this.tokens.getStock(found.id);
-      if (equity.canonicalMarketSource !== STOCK_FEED_SOURCE) continue;
+      const coingeckoId =
+        equity.canonicalMarketSource === STOCK_FEED_SOURCE
+          ? undefined
+          : COINGECKO_ETF_COINS[ticker];
+      if (equity.canonicalMarketSource !== STOCK_FEED_SOURCE) {
+        if (!coingeckoId || !this.coingecko.configured) continue;
+      }
       const variant = equity.variants
         .filter((v) => v.tradable && v.mint && v.mint !== USDC_MINT)
         .sort((a, b) => (b.liquidity ?? 0) - (a.liquidity ?? 0))[0];
@@ -83,6 +110,7 @@ export class TokensStrategyMarket implements StrategyMarket {
       refs[ticker] = {
         assetId: equity.id,
         mint: variant.mint,
+        ...(coingeckoId ? { coingeckoId } : {}),
         ...(variant.decimals !== undefined
           ? { decimals: variant.decimals }
           : {}),

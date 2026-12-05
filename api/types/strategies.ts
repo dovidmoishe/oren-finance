@@ -159,6 +159,8 @@ export interface RunLimitsDoc {
 export interface AssetRef {
   assetId: string;
   mint: string;
+  /** Set when daily closes come from CoinGecko (an ETF with no Tokens stock feed). */
+  coingeckoId?: string;
   /** Token decimals and the scaled-UI multiplier, to show shares; 8 and 1 when unknown. */
   decimals?: number;
   uiMultiplier?: number;

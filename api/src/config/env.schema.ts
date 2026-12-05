@@ -112,6 +112,9 @@ export interface AppEnv {
   /** Cencori project key (`csk_...`): model turns for Oren's own agent loop (`src/agent-loop`). */
   CENCORI_API_KEY?: string;
   CENCORI_BASE_URL: string;
+  /** CoinGecko key: daily prices for ETFs Tokens has no stock-market feed for (`src/coingecko`). */
+  COINGECKO_API_KEY?: string;
+  COINGECKO_BASE_URL: string;
   BITGET_API_BASE_URL: string;
   BITGET_REQUEST_TIMEOUT_MS: number;
   /** Server-side Drip integration switch. */
@@ -542,6 +545,11 @@ export function validateEnv(env: EnvSource = process.env): AppEnv {
     CENCORI_API_KEY: readEnv(env, 'CENCORI_API_KEY'),
     CENCORI_BASE_URL: (
       readEnv(env, 'CENCORI_BASE_URL') ?? 'https://api.cencori.com/v1'
+    ).replace(/\/$/, ''),
+    COINGECKO_API_KEY: readEnv(env, 'COINGECKO_API_KEY'),
+    COINGECKO_BASE_URL: (
+      readEnv(env, 'COINGECKO_BASE_URL') ??
+      'https://pro-api.coingecko.com/api/v3'
     ).replace(/\/$/, ''),
     BITGET_API_BASE_URL: (
       readEnv(env, 'BITGET_API_BASE_URL') ?? 'https://api.bitget.com'

@@ -18,6 +18,7 @@ import {
 import { checkBuy, checkRun, type RunLimits } from './limits';
 import type { LoadedStrategy, StrategySandbox } from './sandbox';
 import { STRATEGY_SANDBOX, StrategyStore, type RunRow } from './strategy.store';
+import { COINGECKO_ETF_COINS } from '../coingecko/coingecko.client';
 
 /**
  * Runs strategy versions on paper with real quotes. Once per trading day, in
@@ -34,9 +35,9 @@ export const STRATEGY_MARKET = Symbol('STRATEGY_MARKET');
 
 /** Prices and quotes the runner needs; Tokens and Jupiter in the app, fakes in tests. */
 export interface StrategyMarket {
-  /** Completed daily closes from the stock-market feed, oldest first, at most `sessions`. Throws when unavailable. */
+  /** Completed daily closes per NYSE session, oldest first, at most `sessions`. Throws when unavailable. */
   closes(
-    ref: { assetId: string; mint?: string },
+    ref: { assetId: string; mint?: string; coingeckoId?: string },
     asOf: Date,
     sessions: number,
   ): Promise<number[]>;
@@ -50,8 +51,11 @@ export interface StrategyMarket {
   regular(at: Date): boolean;
 }
 
-/** The market index every strategy sees as `ctx.indexCloses`. */
-export const INDEX_REF = { assetId: 'invesco-qqq' };
+/** The market index every strategy sees as `ctx.indexCloses`: QQQ, priced by CoinGecko (Tokens has no stock feed for ETFs). */
+export const INDEX_REF = {
+  assetId: 'invesco-qqq',
+  coingeckoId: COINGECKO_ETF_COINS.QQQ,
+};
 
 const HOUR = 3_600_000;
 const YEAR = 365 * 24 * HOUR;
