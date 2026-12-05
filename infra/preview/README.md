@@ -82,11 +82,12 @@ preview. Manual redeploys use the same admission check and the same activation g
 Resolve does not cancel another resolve. A stale CI re-run on the same branch
 skips when its SHA is no longer the head, and it must not stop the current
 head's preview. Per-PR API and web image jobs still cancel an older build for
-that PR. The deploy job keeps `cancel-in-progress: false` and runs only after
-both image builds succeed, so a cancelled build is skipped instead of failing a
-deploy. If the head moved before activation, the deploy records that and stops
-without SSHing. If a person or a timeout cancels a deploy that still owns the
-current head's `Preview ready` status, that status becomes failure with
+that PR. The deploy job keeps `cancel-in-progress: false` and finalizes readiness
+after the image jobs finish. Both images must build successfully before the job
+can start SSH setup and activate the preview. If the head moved before
+activation, the deploy records that and stops without SSHing. If a person or a
+timeout cancels a deploy that still owns the current head's `Preview ready`
+status, that status becomes failure with
 `Preview cancelled; redeploy`. A run whose head was superseded, or whose status
 was replaced by a newer attempt, does not overwrite that newer status. The
 installed controller also retains its current-head checks, password, financial

@@ -85,8 +85,6 @@ test('production images build ahead of the CI gate and only a verified SHA deplo
   assert.match(admitted, /pr\.head\.repo\?\.full_name !== context\.payload\.repository\.full_name/);
   assert.match(admitted, /listPullRequestsAssociatedWithCommit/);
   const previewDeploy = job(preview, 'deploy');
-  assert.match(previewDeploy, /needs\['build-api'\]\.result == 'success'/);
-  assert.match(previewDeploy, /needs\['build-app'\]\.result == 'success'/);
   assert.match(previewDeploy, /cancel-in-progress: false/);
   assert.doesNotMatch(previewDeploy, /cancel-in-progress: true/);
   assert.match(previewDeploy, /JOB_STATUS === 'cancelled'/);
@@ -98,6 +96,17 @@ test('production images build ahead of the CI gate and only a verified SHA deplo
   assert.match(job(workflow('preview-maintenance'), 'maintain'), /pull_request\.head\.repo\.full_name == github\.repository/);
   assert.match(workflow('preview-setup'), /'App test','App lint','App build'/);
   assert.doesNotMatch(workflow('preview-setup'), /App test, lint, and build/);
+});
+
+test('preview finalizes readiness even when an image build fails', () => {
+  const deploy = job(workflow('preview'), 'deploy');
+  const [header, steps] = deploy.split('\n    steps:\n');
+  assert.doesNotMatch(header, /needs\['build-(api|app)'\]\.result/,
+    'Check image results inside the deploy job so Publish final status can run.');
+  assert.match(header, /if: >-\n      always\(\) &&\n      needs\.resolve\.result == 'success' &&\n      needs\.resolve\.outputs\.pr != ''\n/);
+  assert.match(steps, /API_BUILD_RESULT: \$\{\{ needs\['build-api'\]\.result \}\}/);
+  assert.match(steps, /APP_BUILD_RESULT: \$\{\{ needs\['build-app'\]\.result \}\}/);
+  assert.match(steps, /run: test "\$API_BUILD_RESULT" = success && test "\$APP_BUILD_RESULT" = success[\s\S]*- name: Deploy using installed trusted controller[\s\S]*- name: Publish final status\n        if: always\(\)/);
 });
 
 test('test fixtures override paths while deployed preview defaults remain intact', () => {
