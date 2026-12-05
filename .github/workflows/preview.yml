@@ -216,9 +216,7 @@ jobs:
     if: >-
       always() &&
       needs.resolve.result == 'success' &&
-      needs.resolve.outputs.pr != '' &&
-      needs['build-api'].result == 'success' &&
-      needs['build-app'].result == 'success'
+      needs.resolve.outputs.pr != ''
     runs-on: ubuntu-24.04
     environment: preview
     concurrency:
