@@ -5,6 +5,9 @@ import {
   integer,
   jsonb,
   boolean,
+  bigint,
+  bigserial,
+  primaryKey,
   date,
   numeric,
   pgEnum,
@@ -20,6 +23,265 @@ import type {
   WrappedPrivateStats,
   WrappedStats,
 } from '../../types/wrapped';
+
+import type {
+  PaperBook,
+  PaperJournalEntry,
+  PaperStrategy,
+} from '../../types/paper';
+
+import type {
+  MarketBook,
+  AiAccountId,
+  MarketRound,
+  ScreenRow,
+  SwitchReading,
+} from '../../types/paper-market';
+
+import type {
+  AssetRef,
+  Check,
+  GateReport,
+  PaperRunBook,
+  RunLimitsDoc,
+  HoldKind,
+  ParamSchema,
+  Params,
+  StrategyState,
+  RunHold,
+  StrategyAuthorKind,
+  VersionAuthoring,
+  VersionStatus,
+} from '../../types/strategies';
+
+const marketScreenColumns = () => ({
+  epoch: integer('epoch').primaryKey(),
+  capturedAt: timestamp('captured_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  universe: jsonb('universe').$type<ScreenRow[]>().notNull(),
+  /** The scan's market switch reading; null for scans before it was recorded. */
+  market: jsonb('market').$type<SwitchReading>(),
+});
+const marketAccountColumns = () => ({
+  startedAt: timestamp('started_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  epoch: integer('epoch').default(-1).notNull(),
+  revision: integer('revision').default(0).notNull(),
+  lastError: text('last_error'),
+  nextAt: timestamp('next_at', { withTimezone: true }).defaultNow().notNull(),
+  state: jsonb('state').$type<MarketBook>().notNull(),
+  rounds: jsonb('rounds').$type<MarketRound[]>().default([]).notNull(),
+});
+
+export const paperMarketScreens = pgTable(
+  'paper_market_screens',
+  marketScreenColumns(),
+);
+export const paperMarketAccounts = pgTable('paper_market_accounts', {
+  policy: text('policy').primaryKey(),
+  ...marketAccountColumns(),
+});
+export const paperAiScreens = pgTable(
+  'paper_ai_screens',
+  marketScreenColumns(),
+);
+export const paperAiAccounts = pgTable('paper_ai_accounts', {
+  accountId: text('account_id').$type<AiAccountId>().primaryKey(),
+  ...marketAccountColumns(),
+});
+
+export const paperRuns = pgTable(
+  'paper_runs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ownerId: text('owner_id').notNull(),
+    assetId: text('asset_id').notNull(),
+    strategy: text('strategy').$type<PaperStrategy>().notNull(),
+    mint: text('mint').notNull(),
+    active: boolean('active').notNull().default(true),
+    book: jsonb('book').$type<PaperBook>().notNull(),
+    liquidationEquityUsdcRaw: text('liquidation_equity_usdc_raw'),
+    valuedAt: timestamp('valued_at', { withTimezone: true }).defaultNow(),
+    lastBar: bigint('last_bar', { mode: 'number' }),
+    revision: integer('revision').notNull().default(0),
+    nextAt: timestamp('next_at', { withTimezone: true }).defaultNow().notNull(),
+    lastError: text('last_error'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [
+    uniqueIndex('paper_runs_owner_asset_strategy').on(
+      t.ownerId,
+      t.assetId,
+      t.strategy,
+    ),
+    index('paper_runs_due')
+      .on(t.nextAt)
+      .where(sql`${t.active}`),
+  ],
+);
+
+export const paperEvents = pgTable(
+  'paper_events',
+  {
+    runId: uuid('run_id')
+      .references(() => paperRuns.id)
+      .notNull(),
+    barTime: bigint('bar_time', { mode: 'number' }).notNull(),
+    observedAt: timestamp('observed_at', { withTimezone: true }).notNull(),
+    evidence: jsonb('evidence').$type<PaperJournalEntry>().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.runId, t.barTime] })],
+);
+
+/** Strategy templates (docs/strategy-templates.md). */
+export const strategies = pgTable(
+  'strategies',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    authorKind: text('author_kind').$type<StrategyAuthorKind>().notNull(),
+    ownerId: text('owner_id'),
+    /** Stable name for Oren's built-ins, such as `market-switch`. */
+    slug: text('slug').unique(),
+    name: text('name').notNull(),
+    summary: text('summary').notNull().default(''),
+    thesis: text('thesis'),
+    visibility: text('visibility')
+      .$type<'private' | 'public'>()
+      .notNull()
+      .default('private'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [index('strategies_owner').on(t.ownerId)],
+);
+
+/** Immutable once written (a trigger refuses changes to code, schema and gate report). */
+export const strategyVersions = pgTable(
+  'strategy_versions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    strategyId: uuid('strategy_id')
+      .references(() => strategies.id)
+      .notNull(),
+    version: integer('version').notNull(),
+    source: text('source').notNull(),
+    sha256: text('sha256').notNull(),
+    paramsSchema: jsonb('params_schema').$type<ParamSchema>().notNull(),
+    changelog: text('changelog').notNull().default(''),
+    authoring: jsonb('authoring').$type<VersionAuthoring>(),
+    gateReport: jsonb('gate_report').$type<GateReport>(),
+    status: text('status').$type<VersionStatus>().notNull().default('draft'),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [
+    uniqueIndex('strategy_versions_strategy_id_version_key').on(
+      t.strategyId,
+      t.version,
+    ),
+    uniqueIndex('strategy_versions_strategy_id_sha256_key').on(
+      t.strategyId,
+      t.sha256,
+    ),
+  ],
+);
+
+export const strategyRuns = pgTable(
+  'strategy_runs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ownerId: text('owner_id').notNull(),
+    wallet: text('wallet'),
+    /** Pinned: a run changes version only when its owner accepts a new one. */
+    versionId: uuid('version_id')
+      .references(() => strategyVersions.id)
+      .notNull(),
+    mode: text('mode').$type<'paper' | 'live'>().notNull(),
+    assets: jsonb('assets').$type<string[]>().notNull(),
+    params: jsonb('params').$type<Params>().notNull(),
+    paramsRevision: integer('params_revision').notNull().default(1),
+    /** The limits document; enforced by the server, never read by the strategy. */
+    limits: jsonb('limits').$type<RunLimitsDoc>().notNull(),
+    /** Paper runs: cash, positions, peak and trading costs. */
+    book: jsonb('book').$type<PaperRunBook>(),
+    /** Each ticker's resolved asset and traded mint, fixed at the start. */
+    refs: jsonb('refs').$type<Record<string, AssetRef>>(),
+    nextAt: timestamp('next_at', { withTimezone: true }),
+    holds: jsonb('holds').$type<RunHold[]>().notNull().default([]),
+    /** The strategy's state, handed to its next decision. */
+    state: jsonb('state').$type<StrategyState>(),
+    lastDecisionAt: timestamp('last_decision_at', { withTimezone: true }),
+    endedAt: timestamp('ended_at', { withTimezone: true }),
+    revision: integer('revision').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [index('strategy_runs_owner').on(t.ownerId)],
+);
+
+export const strategyDecisions = pgTable(
+  'strategy_decisions',
+  {
+    runId: uuid('run_id')
+      .references(() => strategyRuns.id)
+      .notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+    versionId: uuid('version_id')
+      .references(() => strategyVersions.id)
+      .notNull(),
+    paramsRevision: integer('params_revision').notNull(),
+    /** sha256 of the exact context the strategy saw. */
+    contextDigest: text('context_digest').notNull(),
+    targets: jsonb('targets').$type<Record<string, number>>().notNull(),
+    checks: jsonb('checks').$type<Check[]>().notNull(),
+    stateIn: jsonb('state_in').$type<StrategyState>(),
+    stateOut: jsonb('state_out').$type<StrategyState>(),
+  },
+  (t) => [primaryKey({ columns: [t.runId, t.at] })],
+);
+
+export type StrategyEventType =
+  | 'created'
+  | 'params'
+  | 'limits'
+  | 'hold'
+  | 'release'
+  | 'decision'
+  | 'order'
+  | 'fill'
+  | 'skip'
+  | 'summary'
+  | 'ended';
+
+export const strategyEvents = pgTable(
+  'strategy_events',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    runId: uuid('run_id')
+      .references(() => strategyRuns.id)
+      .notNull(),
+    at: timestamp('at', { withTimezone: true }).defaultNow().notNull(),
+    type: text('type').$type<StrategyEventType>().notNull(),
+    payload: jsonb('payload')
+      .$type<Record<string, unknown> & { hold?: HoldKind }>()
+      .notNull()
+      .default({}),
+    /** What happened, which rule, what changes it next, built from recorded checks. */
+    explanation: text('explanation').notNull(),
+  },
+  (t) => [index('strategy_events_run').on(t.runId, t.id)],
+);
 
 /** Retired manual ATA subsidy audit history. Preserve existing rows; no runtime writes. */
 export const ataRentSponsorships = pgTable(
@@ -1339,6 +1601,63 @@ export const privateAccounts = pgTable(
       table.privateAddress,
     ),
   ],
+);
+
+/**
+ * Agent runs (`src/agent-loop`): one row per run of Oren's own agent loop,
+ * with its stop reason, usage and full transcript, so every model turn and
+ * tool call stays on record after the gateway's logs expire.
+ */
+export const agentRuns = pgTable(
+  'agent_runs',
+  {
+    /** Run id; a subagent's is its parent's id plus a suffix. */
+    id: text('id').primaryKey(),
+    /** What the run is for, such as `strategy_author` or `smoke`. */
+    kind: text('kind').notNull(),
+    ownerId: text('owner_id'),
+    /** Provider and model, such as `cencori/gpt-5.5`. */
+    model: text('model').notNull(),
+    promptVersion: text('prompt_version'),
+    status: text('status')
+      .$type<'running' | 'done'>()
+      .notNull()
+      .default('running'),
+    stopReason: text('stop_reason'),
+    ok: boolean('ok'),
+    error: text('error'),
+    turns: integer('turns').notNull().default(0),
+    toolCalls: integer('tool_calls').notNull().default(0),
+    usage: jsonb('usage').$type<Record<string, unknown>>(),
+    output: jsonb('output').$type<unknown>(),
+    messages: jsonb('messages').$type<unknown[]>(),
+    meta: jsonb('meta').$type<Record<string, unknown>>().notNull().default({}),
+    startedAt: timestamp('started_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    endedAt: timestamp('ended_at', { withTimezone: true }),
+  },
+  (t) => [
+    index('agent_runs_kind_started').on(t.kind, t.startedAt),
+    index('agent_runs_owner').on(t.ownerId),
+  ],
+);
+
+export const agentTurns = pgTable(
+  'agent_turns',
+  {
+    runId: text('run_id')
+      .references(() => agentRuns.id)
+      .notNull(),
+    turn: integer('turn').notNull(),
+    servedModel: text('served_model'),
+    /** The full turn record: usage, timing, retries, tool calls. */
+    record: jsonb('record').$type<Record<string, unknown>>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.runId, t.turn] })],
 );
 
 /**

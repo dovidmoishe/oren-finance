@@ -1,0 +1,54 @@
+import { Global, Module } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { APP_ENV, DRIZZLE } from '../config/constants';
+import { JupiterClient } from '../execution/jupiter/jupiter.client';
+import { JupiterGateway } from '../execution/jupiter/jupiter-gateway';
+import { TokensClient } from '../tokens/tokens.client';
+import { StrategyRunner } from './runner';
+import { StrategiesController } from './strategies.controller';
+import { StrategiesModule } from './strategies.module';
+import { StrategyWorker } from './strategies.worker';
+
+jest.mock('@privy-io/node', () => ({ PrivyClient: jest.fn() }));
+
+/** Stand-ins for the global config and database modules. */
+@Global()
+@Module({
+  providers: [
+    {
+      provide: APP_ENV,
+      useValue: {
+        STRATEGY_PAPER_ENABLED: false,
+        PRIVY_APP_ID: 'app',
+        PRIVY_APP_SECRET: 'secret',
+      },
+    },
+    { provide: DRIZZLE, useValue: {} },
+  ],
+  exports: [APP_ENV, DRIZZLE],
+})
+class TestGlobals {}
+
+describe('StrategiesModule', () => {
+  it('wires the controller, runner and worker', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [TestGlobals, StrategiesModule],
+    })
+      .overrideProvider(TokensClient)
+      .useValue({})
+      .overrideProvider(JupiterClient)
+      .useValue({})
+      .overrideProvider(JupiterGateway)
+      .useValue({})
+      .compile();
+    expect(moduleRef.get(StrategiesController)).toBeInstanceOf(
+      StrategiesController,
+    );
+    expect(moduleRef.get(StrategyRunner)).toBeInstanceOf(StrategyRunner);
+    // The worker stays idle with STRATEGY_PAPER_ENABLED off.
+    const worker = moduleRef.get(StrategyWorker);
+    worker.onModuleInit();
+    await worker.onModuleDestroy();
+    await moduleRef.close();
+  });
+});

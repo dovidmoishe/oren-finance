@@ -195,56 +195,112 @@
       "idx": 27,
       "version": "7",
       "when": 1795478400002,
-      "tag": "0027_growth_countries_referrers",
+      "tag": "0027_paper_trading",
       "breakpoints": true
     },
     {
       "idx": 28,
+      "version": "7",
+      "when": 1795478400003,
+      "tag": "0028_paper_market_benchmark",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1795478400004,
+      "tag": "0029_paper_ai_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1795478400005,
+      "tag": "0030_paper_hourly_reviews",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1795478400006,
+      "tag": "0027_growth_countries_referrers",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1795478400007,
+      "tag": "0031_paper_switch_readings",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
       "version": "7",
       "when": 1795651200000,
       "tag": "0028_market_events",
       "breakpoints": true
     },
     {
-      "idx": 29,
+      "idx": 34,
       "version": "7",
       "when": 1795737600000,
       "tag": "0029_release_reminders",
       "breakpoints": true
     },
     {
-      "idx": 30,
+      "idx": 35,
       "version": "7",
       "when": 1795824000000,
       "tag": "0030_market_release_identity",
       "breakpoints": true
     },
     {
-      "idx": 31,
+      "idx": 36,
       "version": "7",
       "when": 1795910400000,
       "tag": "0031_waitlist",
       "breakpoints": true
     },
     {
-      "idx": 32,
+      "idx": 37,
       "version": "7",
       "when": 1795996800000,
       "tag": "0032_private_accounts",
       "breakpoints": true
     },
     {
-      "idx": 33,
+      "idx": 38,
       "version": "7",
       "when": 1796083200000,
       "tag": "0033_wrapped",
       "breakpoints": true
     },
     {
-      "idx": 34,
+      "idx": 39,
       "version": "7",
       "when": 1796342400000,
       "tag": "0034_wrapped_featured",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796428800000,
+      "tag": "0035_paper_lab_catchup",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796515200000,
+      "tag": "0036_strategy_templates",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796601600000,
+      "tag": "0037_agent_runs",
       "breakpoints": true
     }
   ]
