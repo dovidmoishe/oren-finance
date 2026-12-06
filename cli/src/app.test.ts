@@ -9,6 +9,7 @@ const NOW = Date.parse('2026-12-06T15:00:00Z');
 function fakeOren(statuses: string[] = ['browser_approval_required']) {
   const prepared: TradeRequest[] = [];
   const asked: AgentRequest[] = [];
+  const loaded = { portfolio: 0 };
   const oren: Oren = {
     ask: async (request, onEvent) => {
       asked.push(request);
@@ -53,7 +54,7 @@ function fakeOren(statuses: string[] = ['browser_approval_required']) {
       send({ type: 'assistant_delta', delta: 'You hold **NVDA** and AAPL.' });
       send({ type: 'turn_completed', threadId: 'thread-1', message: { content: 'You hold **NVDA** and AAPL.\n\n- NVDA is 62% of it' } });
     },
-    portfolio: async () => ({
+    portfolio: async () => (loaded.portfolio++, {
       walletAddress: 'wallet',
       totalValueUsd: 2_150,
       absoluteChangeUsd: 21.5,
@@ -85,11 +86,11 @@ function fakeOren(statuses: string[] = ['browser_approval_required']) {
     },
     tradeStatus: async (intentId) => ({ intentId, status: statuses.shift() ?? 'confirmed', signature: statuses.length ? undefined : '5sig' }),
   };
-  return { oren, prepared, asked };
+  return { oren, prepared, asked, loaded };
 }
 
 async function setup(statuses?: string[], signedIn = true, start?: Parameters<typeof createOrenApp>[1]) {
-  const { oren, prepared, asked } = fakeOren(statuses);
+  const { oren, prepared, asked, loaded } = fakeOren(statuses);
   const opened: string[] = [];
   const saved: string[] = [];
   let redraw = () => {};
@@ -129,7 +130,7 @@ async function setup(statuses?: string[], signedIn = true, start?: Parameters<ty
     redraw();
   };
   await flush();
-  return { app, screen, flush, prepared, asked, opened, saved, text: () => screen.screen().join('\n') };
+  return { app, screen, flush, prepared, asked, loaded, opened, saved, text: () => screen.screen().join('\n') };
 }
 
 test('home lists positions with value and cash', async () => {
@@ -303,6 +304,26 @@ test('a quote from the agent goes to the wallet for approval on enter', async ()
   screen.press('escape');
   await flush();
   assert.match(text(), /✓ Sent for approval/);
+  app.stop();
+});
+
+test('a trade from the chat reloads the portfolio once it confirms', async () => {
+  const { screen, flush, loaded, text, app } = await setup(['confirmed']);
+  assert.equal(loaded.portfolio, 1);
+  screen.press('a');
+  await flush();
+  screen.type('buy $50 of nvda');
+  screen.press('enter');
+  await flush();
+  screen.press('enter');
+  await flush();
+  assert.match(text(), /Bought NVDA\. Solana confirmed it\./);
+  screen.press('escape');
+  await flush();
+  screen.press('escape');
+  await flush();
+  assert.match(text(), /Holdings/);
+  assert.equal(loaded.portfolio, 2);
   app.stop();
 });
 

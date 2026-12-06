@@ -107,7 +107,10 @@ export function createOrenApp(deps: AppDeps, start: Screen = { kind: 'home' }) {
     redraw: () => deps.redraw(),
     now,
     onSessionEnded: () => endSession(),
-    onTrade: (quote, trade) => go({ kind: 'approve', assetId: quote.assetId, trade }),
+    onTrade: (quote, trade) => {
+      loads.delete('portfolio');
+      go({ kind: 'approve', assetId: quote.assetId, trade });
+    },
     quit: () => deps.quit(),
   });
 
@@ -219,8 +222,10 @@ export function createOrenApp(deps: AppDeps, start: Screen = { kind: 'home' }) {
         if (run !== pollRun) return;
         notice = `Couldn't check the trade: ${messageOf(error)}`;
       }
-      if (!isFinal(tradePhase(status?.status ?? 'prepared', trade.expiresAt, now())))
-        poller = setTimeout(() => void tick(), 2_000);
+      const phase = tradePhase(status?.status ?? 'prepared', trade.expiresAt, now());
+      // Holdings changed: the next portfolio view and sell ticket read them fresh.
+      if (phase === 'confirmed') loads.delete('portfolio');
+      if (!isFinal(phase)) poller = setTimeout(() => void tick(), 2_000);
       deps.redraw();
     };
     void tick();
