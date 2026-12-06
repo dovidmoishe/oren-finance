@@ -1,0 +1,76 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face{font-family:Onest;src:url(/render/node_modules/@fontsource-variable/onest/files/onest-latin-wght-normal.woff2) format("woff2");font-weight:100 900}
+@font-face{font-family:Inter;src:url(/render/node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2) format("woff2");font-weight:500}
+@font-face{font-family:Inter;src:url(/render/node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2) format("woff2");font-weight:600}
+@font-face{font-family:Inter;src:url(/render/node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2) format("woff2");font-weight:700}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#f7f5f0}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:#f7f5f0;font-family:Onest,sans-serif;-webkit-font-smoothing:antialiased}
+#dots{position:absolute;inset:0;background-image:radial-gradient(circle,rgba(150,142,130,.55) 1.6px,transparent 2.1px);background-size:11px 11px;
+  -webkit-mask-image:radial-gradient(ellipse 62% 62% at 50% 52%,rgba(0,0,0,.18) 60%,#000 100%);mask-image:radial-gradient(ellipse 62% 62% at 50% 52%,rgba(0,0,0,.18) 60%,#000 100%)}
+#logo{position:absolute;left:88px;top:36px;height:40px;display:flex;align-items:center;gap:14px;z-index:20}
+#logo img{width:46px;height:46px}
+#logo span{font-weight:600;font-size:29px;letter-spacing:.16em;color:#13100c}
+#win{position:absolute;overflow:hidden;background:#0b0a10;box-shadow:0 0 0 1px rgba(20,16,28,.06),0 34px 70px -34px rgba(20,16,28,.45);z-index:10;will-change:transform}
+.shot{position:absolute;inset:0;opacity:0}
+.shot img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:62% 55%}
+#rows{position:absolute;left:0;top:0;width:100%;display:grid;grid-template-columns:1fr 1fr;column-gap:56px;padding:0 120px}
+.row{height:98px;display:flex;align-items:center;gap:26px;border-bottom:1px solid rgba(255,255,255,.07);font-family:Inter;color:rgba(255,255,255,.82)}
+.row img{width:52px;height:52px;border-radius:50%}
+.row .tk{font-weight:600;font-size:30px;width:104px;letter-spacing:.01em}
+.row .side{font-weight:500;font-size:21px;padding:7px 16px;border-radius:999px;background:rgba(255,255,255,.09);width:84px;text-align:center}
+.row .sig{height:13px;border-radius:7px;background:linear-gradient(90deg,rgba(255,255,255,.22),rgba(255,255,255,.06));filter:blur(2.5px);flex:none}
+#shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,7,12,0) 38%,rgba(8,7,12,.62) 100%);pointer-events:none}
+#leftshade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,11,22,.72) 0%,rgba(14,11,22,.35) 48%,rgba(14,11,22,0) 75%);opacity:0}
+.cap{position:absolute;left:112px;bottom:96px;color:#fff;white-space:nowrap}
+.cap .kick{font-family:Inter;font-weight:600;font-size:23px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.72);margin-bottom:14px;opacity:0}
+.cap .ln{font-weight:500;font-size:118px;line-height:1;letter-spacing:-.035em}
+.w{display:inline-block;will-change:transform,opacity,filter}
+#center{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:#fff;font-weight:500;font-size:150px;letter-spacing:-.04em;text-shadow:0 2px 40px rgba(40,20,60,.25)}
+#phone{position:absolute;width:429px;height:762px;border-radius:46px;overflow:hidden;background:#07060b;box-shadow:0 0 0 1.5px rgba(255,255,255,.14),0 50px 90px -30px rgba(5,3,12,.75);font-family:Inter;color:#fff}
+.ps{position:absolute;inset:0;opacity:0}
+.ps img.pbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ps .top{position:absolute;top:30px;left:0;right:0;text-align:center;font-weight:500;font-size:14px;color:rgba(255,255,255,.78)}
+.ps .pk{position:absolute;left:40px;font-weight:600;font-size:11px;letter-spacing:.2em;color:rgba(255,255,255,.72)}
+.ps .ph{position:absolute;left:38px;font-weight:700;font-size:62px;line-height:.98;letter-spacing:-.045em}
+.foot{position:absolute;left:32px;right:32px;bottom:22px;height:48px;border-top:1px solid rgba(255,255,255,.14);display:flex;align-items:center;justify-content:space-between;z-index:3}
+.foot img{width:26px;height:26px}
+.foot span{font-weight:600;font-size:14px;letter-spacing:.02em;color:rgba(255,255,255,.82)}
+#end{position:absolute;left:112px;bottom:132px;color:#fff;opacity:1}
+#fanhead{position:absolute;left:0;right:0;top:64px;text-align:center;color:#fff;font-weight:500;font-size:64px;letter-spacing:-.03em}
+#fan,#endcards{position:absolute;inset:0;pointer-events:none}
+#fan img{position:absolute;width:330px;height:587px;border-radius:28px;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 40px 80px -30px rgba(5,3,12,.8);transform-origin:50% 100%}
+#endcards img{position:absolute;width:440px;height:550px;border-radius:27px;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 50px 90px -30px rgba(5,3,12,.8)}
+#end .h{font-weight:500;font-size:104px;line-height:1.06;letter-spacing:-.035em}
+#end .s{font-weight:400;font-size:38px;color:rgba(255,255,255,.86);margin-top:30px;letter-spacing:-.005em}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="dots"></div>
+  <div id="logo"><img src="/assets/logos/oren-mark.svg" alt=""><span id="logotext">OREN</span></div>
+  <div id="win">
+    <div class="shot" id="s-hook"><div id="rows"></div></div>
+    <div class="shot" id="s-night"><img class="bg" src="/assets/scenes/wide/night.webp"></div>
+    <div class="shot" id="s-first"><img class="bg" src="/assets/scenes/wide/intro.webp"></div>
+    <div class="shot" id="s-top"><img class="bg" src="/assets/scenes/wide/trades.webp"></div>
+    <div class="shot" id="s-type"><img class="bg" src="/assets/scenes/wide/rhythm.webp"></div>
+    <div class="shot" id="s-wrap"><img class="bg" src="/assets/scenes/wide/top.webp"></div>
+    <div class="shot" id="s-phone"><img class="bg" src="/assets/scenes/wide/persona.webp"></div>
+    <div id="shade"></div>
+    <div id="leftshade"></div>
+    <div id="caps"></div>
+    <div id="center"></div>
+    <div id="end"><div class="h" id="endh"></div><div class="s" id="ends"></div></div>
+    <div id="fanhead"></div>
+    <div id="fan"></div>
+    <div id="endcards"><img id="ec-stocks" src="/cards/cardart-stocks.png"><img id="ec-crypto" src="/cards/cardart-crypto.png"></div>
+  </div>
+</div>
+<script type="module" src="/render/film.js"></script>
+</body>
+</html>
