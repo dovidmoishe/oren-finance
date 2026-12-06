@@ -1,8 +1,16 @@
 {
-  "name": "@oren/cli",
+  "name": "oren",
   "version": "0.1.0",
-  "private": true,
   "description": "Oren in the terminal: your stocks, charts and scores, and trades you approve on your phone.",
+  "homepage": "https://oren.finance",
+  "keywords": [
+    "oren",
+    "stocks",
+    "terminal",
+    "tui",
+    "solana",
+    "trading"
+  ],
   "type": "module",
   "bin": {
     "oren": "./dist/main.js"
