@@ -138,7 +138,6 @@ function Logo({ art, stock, size, ring = false }: { art: Art; stock: WrappedStoc
         ...(ring ? { boxShadow: "0 0 0 6px rgba(255,255,255,0.22), 0 40px 90px rgba(0,0,0,0.45)" } : {}),
       }}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element -- Satori image, not a page element. */}
       {src ? <img alt="" height={size * (src.startsWith("data:image/svg") ? 0.72 : 1)} src={src} style={{ objectFit: "cover" }} width={size * (src.startsWith("data:image/svg") ? 0.72 : 1)} /> : stock.ticker.slice(0, 1)}
     </div>
   );
@@ -147,7 +146,6 @@ function Logo({ art, stock, size, ring = false }: { art: Art; stock: WrappedStoc
 function Background({ src, width, height }: { src: string; width: number; height: number }) {
   return (
     <div style={{ display: "flex", position: "absolute", top: 0, left: 0, width, height }}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- Satori image, not a page element. */}
       <img alt="" height={height} src={src} style={{ objectFit: "cover", objectPosition: "top" }} width={width} />
     </div>
   );
@@ -176,7 +174,6 @@ function CardArt({ art, src, width }: { art: Art; src: string; width: number }) 
       <div style={{ display: "flex", flexDirection: "column", position: "relative", width, height, padding: 7 * u }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 3.2 * u, fontWeight: 600 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 1.8 * u }}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- Satori image, not a page element. */}
             <img alt="" height={5.4 * u} src={art.mark} width={5.4 * u} />
             {`${stats.year} Wrapped`}
           </div>
@@ -185,7 +182,6 @@ function CardArt({ art, src, width }: { art: Art; src: string; width: number }) 
         <div style={{ display: "flex", alignItems: "center", gap: 4 * u, marginTop: 9 * u }}>
           {art.avatar ? (
             <div style={{ display: "flex", width: 34 * u, height: 34 * u, borderRadius: 999, overflow: "hidden", boxShadow: "0 0 0 6px rgba(255,255,255,0.22)" }}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- Satori image, not a page element. */}
               <img alt="" height={34 * u} src={art.avatar} style={{ objectFit: "cover" }} width={34 * u} />
             </div>
           ) : top ? (
@@ -229,7 +225,6 @@ function Frame({ art, src, top, children }: { art: Art; src: string; top?: React
       </div>
       <div style={{ display: "flex", flexDirection: "column", justifyContent: "flex-end", position: "relative", width: W, height: H, padding: "0 104px 290px" }}>{children}</div>
       <div style={{ display: "flex", position: "absolute", bottom: 80, left: 96, right: 96, alignItems: "center", justifyContent: "space-between", paddingTop: 36, borderTop: "1px solid rgba(255,255,255,0.18)" }}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- Satori image, not a page element. */}
         <img alt="" height={64} src={art.mark} width={64} />
         <div style={{ display: "flex", fontSize: 38, fontWeight: 700, letterSpacing: 1, color: DIM }}>OREN.FINANCE/WRAPPED</div>
       </div>
@@ -813,12 +808,10 @@ function valley() {
 function BrandGround({ ground, mark: logo, children }: { ground: string; mark: string; children: ReactNode }) {
   return (
     <div style={{ display: "flex", position: "relative", width: 1200, height: 630, background: `rgb(${BRAND_GROUND})`, fontFamily: "Onest" }}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- Satori image, not a page element. */}
       <img alt="" height={630} src={ground} style={{ position: "absolute", top: 0, left: 0, objectFit: "cover", objectPosition: "70% 50%" }} width={1200} />
       <div style={{ display: "flex", position: "absolute", top: 0, left: 0, width: 1200, height: 630, backgroundImage: `linear-gradient(90deg, rgba(${BRAND_GROUND},0.97) 0%, rgba(${BRAND_GROUND},0.86) 42%, rgba(${BRAND_GROUND},0.1) 78%)` }} />
       <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", position: "relative", width: 1200, height: 630, padding: "60px 76px 76px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 26, fontWeight: 500, letterSpacing: 4, color: BRAND_INK }}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- Satori image, not a page element. */}
           <img alt="" height={38} src={logo} width={38} />
           OREN
         </div>
@@ -847,7 +840,6 @@ async function drawLandingImage(): Promise<Rendered> {
   const [brand, loadedMark, ground, [top, card, persona]] = await Promise.all([loadBrandFonts(), loadMark(), valley(), loadExamples()]);
   const story = (src: string, style: Record<string, string | number>) => (
     <div style={{ display: "flex", position: "absolute", width: 220, height: 391, borderRadius: 20, overflow: "hidden", boxShadow: "0 30px 60px rgba(40,30,20,0.35)", ...style }}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- Satori image, not a page element. */}
       <img alt="" height={391} src={src} width={220} />
     </div>
   );
