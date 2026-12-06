@@ -43,8 +43,8 @@ export function cardSvg(stack: Stack): string {
   <text x="96" y="176" font-family="${SANS}" font-size="38" font-weight="700" fill="#13100c">My codebase</text>
   <text x="96" y="220" font-family="${SANS}" font-size="38" font-weight="700" fill="#13100c">runs on</text>${body}
   ${privateNames && rows.length < 4 ? `<text x="96" y="${282 + rows.length * 68 - 4}" font-family="${SANS}" font-size="14" fill="#958e84">${escape(clip(`Also ${privateNames}`, 46))}</text>` : ''}
-  <rect x="96" y="551" width="176" height="36" rx="10" fill="#13100c"/>
-  <text x="184" y="575" text-anchor="middle" font-family="${MONO}" font-size="16" font-weight="600" fill="#fefbf5">npx oren stack</text>
+  <rect x="96" y="551" width="244" height="36" rx="10" fill="#13100c"/>
+  <text x="218" y="575" text-anchor="middle" font-family="${MONO}" font-size="16" font-weight="600" fill="#fefbf5">npx oren-finance stack</text>
   <text x="472" y="575" text-anchor="end" font-family="${SANS}" font-size="16" fill="#746c62">oren.finance</text>
 </svg>`;
 }
@@ -73,7 +73,7 @@ export function copyImage(path: string): Promise<boolean> {
 /** A prefilled post. Descriptive only: what the code runs on, no claims about the stocks. */
 export function postUrl(stack: Stack): string {
   const tickers = stack.stocks.slice(0, 4).map((s) => `$${s.ticker}`).join(' ');
-  const text = `My codebase runs on ${tickers}\n\nSee what yours runs on: npx oren stack`;
+  const text = `My codebase runs on ${tickers}\n\nSee what yours runs on: npx oren-finance stack`;
   const url = 'https://oren.finance/?utm_source=terminal&utm_campaign=stack-card';
   return `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
 }

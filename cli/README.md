@@ -1,12 +1,12 @@
-# oren
+# oren-finance
 
 Oren in your terminal: your portfolio, stock charts and signals, and an agent you can ask about the market. Trades you approve on your phone or in your browser; the terminal never signs.
 
 ```bash
-npx oren
+npx oren-finance
 ```
 
-Needs Node 24 or newer.
+Needs Node 24 or newer. Installed with `npm i -g oren-finance`, the command is `oren`; with npx, use `npx oren-finance` in place of `oren` below.
 
 - `oren` opens your portfolio. The first run connects your Oren account in the browser.
 - `oren NVDA` opens a stock. Works before you connect.
