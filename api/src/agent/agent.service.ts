@@ -42,6 +42,43 @@ import { GrowthRecorder } from '../admin/reporting/growth-recorder.service';
 const MAX_TOOL_ROUNDS = 5;
 const HISTORY_LIMIT = 100;
 
+/**
+ * The tools the terminal may use: reads and quotes. Anything that builds a wallet transaction
+ * stays in the web app, and writer opinions stay off MCP clients, as on the MCP server itself.
+ * A tool added to the registry is off here until it's listed.
+ */
+export const TERMINAL_TOOLS = new Set([
+  'getPortfolio',
+  'getPortfolioActivity',
+  'getTradingCalendar',
+  'getTradingCalendarDay',
+  'isMarketOpen',
+  'getMarketCalendar',
+  'getMarketDayRecap',
+  'getStock',
+  'getBitgetMarketContext',
+  'getStockChart',
+  'getStockNews',
+  'analyzeStock',
+  'searchStocks',
+  'findOpportunities',
+  'getSignals',
+  'getSwapQuote',
+  'getLimitOrders',
+  'getVaults',
+  'getLeaderboard',
+  'getTraderProfile',
+  'getCompanyBrief',
+  'getStockResearch',
+]);
+
+/** A caller already verified by an Oren MCP sign-in, such as the terminal. */
+export interface VerifiedAgentCaller {
+  userId: string;
+  email?: string;
+  surface: 'terminal';
+}
+
 type ResponseInput = unknown[];
 type ResponseOutputItem = Record<string, unknown>;
 type ResponseStreamEvent = Record<string, unknown> & { type: string };
@@ -99,8 +136,11 @@ export class AgentService {
   async *streamMessage(
     body: AgentChatRequest,
     signal?: AbortSignal,
-    authorization?: string,
+    access?: string | VerifiedAgentCaller,
   ): AsyncGenerator<AgentStreamEvent> {
+    const verified = typeof access === 'object' ? access : undefined;
+    const authorization = typeof access === 'string' ? access : undefined;
+    const surface = verified?.surface ?? 'app';
     const turnId = randomUUID();
     let sequence = 0;
     const timestamp = () => new Date();
@@ -145,14 +185,28 @@ export class AgentService {
       const companySources: NonNullable<AgentToolResult['companySources']> = [];
       let assistantContent = '';
       const portfolioContext = await this.loadPortfolioContext(walletAddress);
-      const caller = await this.callerFor(walletAddress, authorization);
+      const caller: AgentToolContext = verified
+        ? {
+            walletAddress,
+            userId: verified.userId,
+            ...(verified.email ? { email: verified.email } : {}),
+          }
+        : await this.callerFor(walletAddress, authorization);
       if (signal) caller.signal = signal;
-      const schemas = this.tools.getSchemas(caller);
+      const schemas = this.tools
+        .getSchemas(caller)
+        .filter(
+          (schema) => surface !== 'terminal' || TERMINAL_TOOLS.has(schema.name),
+        );
       let instructions = buildInstructions(
         walletAddress,
         body.context,
         portfolioContext,
-        { includeDrip: this.tools.dripEnabledFor(caller) },
+        {
+          includeDrip:
+            surface !== 'terminal' && this.tools.dripEnabledFor(caller),
+          surface,
+        },
       );
       const priorDrip = priorDripToolNote(history);
       if (priorDrip) instructions += `\n\n${priorDrip}`;
@@ -345,6 +399,10 @@ export class AgentService {
           };
 
           try {
+            if (surface === 'terminal' && !TERMINAL_TOOLS.has(toolName))
+              throw new BadRequestException(
+                `${toolName} is only available in the Oren app`,
+              );
             const args = parseArguments(call.arguments);
             const result = await this.tools.dispatch(toolName, args, caller);
             if (toolName === 'getStockResearch' && caller.userId) {

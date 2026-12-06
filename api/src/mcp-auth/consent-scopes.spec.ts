@@ -42,3 +42,10 @@ it.each([
 ])('rejects unsupported scopes or identity-only requests: %s', (scope) => {
   expect(mcpConsentScopes(scope, false)).toBeUndefined();
 });
+
+it('accepts the terminal agent scope as a resource permission', () => {
+  expect(
+    mcpConsentScopes('oren.read oren.agent offline_access', false)
+      ?.resourceScopes,
+  ).toEqual(['oren.read', 'oren.agent']);
+});

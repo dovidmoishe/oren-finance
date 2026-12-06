@@ -24,7 +24,9 @@ import { MarketCalendarService } from './market/calendar/market-calendar.service
 import { ResearchService } from './research/research.service';
 import { PortfolioService } from './portfolio/portfolio.service';
 import { ExecutionService } from './execution/execution.service';
-import { handleMcpRequest } from './mcp-auth/mcp-resource';
+import { handleMcpRequest, requireMcpAccess } from './mcp-auth/mcp-resource';
+import { handleMcpAgentRequest } from './mcp-auth/mcp-agent';
+import { AgentService } from './agent/agent.service';
 import {
   isGrantUsdAmount,
   MAX_GRANT_DAILY_USD,
@@ -42,12 +44,17 @@ import {
 import {
   clientMayPrepareTrades,
   clientMayExecuteTrades,
+  clientMayUseAgent,
   mcpClientKind,
   createMcpOAuthRuntime,
   mountPathBasedDiscoveryAtIssuer,
 } from './mcp-auth/oauth-runtime';
 import { createRegistrationRateLimit } from './mcp-auth/registration-rate-limit';
-import { SlidingWindowLimiter, clientIp } from './common/rate-limit';
+import {
+  AgentUsageLimit,
+  SlidingWindowLimiter,
+  clientIp,
+} from './common/rate-limit';
 import { registerSolanaForwardBody } from './private-balance/gloam-forward';
 import { approvalMatchesMcpIntent } from './mcp-auth/intent-approval';
 import { ApiTradeAuthorization } from './mcp-auth/api-trade-authorization';
@@ -150,6 +157,7 @@ async function bootstrap() {
             'oren.read',
             'oren.trade.prepare',
             ...(env.MCP_DELEGATED_TRADES_ENABLED ? ['oren.trade.execute'] : []),
+            'oren.agent',
           ],
         }),
     );
@@ -179,6 +187,31 @@ async function bootstrap() {
     expressApp.get('/mcp', (_req: Request, res: Response) =>
       res.sendStatus(405),
     );
+    const agentRequests = new SlidingWindowLimiter(30, 60_000);
+    const mcpAgentDeps = {
+      appOrigin: oauth.appOrigin,
+      resourceMetadataUrl: `${oauth.issuer.replace(/\/oauth$/, '')}/.well-known/oauth-protected-resource/mcp`,
+      access: (req: Request) => requireMcpAccess(req, mcpDeps),
+      clientKind: async (clientId: string) =>
+        mcpClientKind(
+          (await oauth.provider.Client.find(clientId))?.redirectUris,
+        ),
+      agent: app.get(AgentService, { strict: false }),
+      // One daily allowance per wallet across the app and the terminal.
+      usage: app.get(AgentUsageLimit, { strict: false }),
+    };
+    expressApp.post('/mcp/agent', (req: Request, res: Response) => {
+      const retryAfter = agentRequests.hit(clientIp(req));
+      if (retryAfter) {
+        res.setHeader('Retry-After', String(retryAfter));
+        return res.sendStatus(429);
+      }
+      void handleMcpAgentRequest(req, res, mcpAgentDeps).catch(() => {
+        if (!res.headersSent) res.sendStatus(500);
+        else if (!res.writableEnded) res.end();
+      });
+    });
+
     expressApp.use(
       '/mcp/delegation',
       (req: Request, res: Response, next: NextFunction) => {
@@ -752,7 +785,9 @@ async function bootstrap() {
           (requested.includes('oren.trade.prepare') &&
             !clientMayPrepareTrades(client.redirectUris)) ||
           (requested.includes('oren.trade.execute') &&
-            !clientMayExecuteTrades(client.redirectUris))
+            !clientMayExecuteTrades(client.redirectUris)) ||
+          (requested.includes('oren.agent') &&
+            !clientMayUseAgent(client.redirectUris))
         )
           return res.sendStatus(403);
         const consentClient = describeMcpConsentClient(

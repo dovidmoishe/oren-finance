@@ -25,7 +25,7 @@ export function mountPathBasedDiscoveryAtIssuer(request: {
   request.originalUrl = `/oauth${request.url}`;
 }
 
-export type McpClientKind = 'claude' | 'cursor' | 'codex' | 'grok';
+export type McpClientKind = 'claude' | 'cursor' | 'codex' | 'grok' | 'terminal';
 
 // Pinned public metadata shared by Grok Bot and Cursor's connector backend.
 const GROK_CLIENT_ID = 'https://cursor.com/oauth/mcp-client.json';
@@ -46,29 +46,43 @@ const FIXED_REDIRECTS = new Map<string, McpClientKind>([
   ['https://grok.com/connectors-oauth-exchange-code/', 'grok'],
 ]);
 
-/** Codex loopback: http://127.0.0.1[:port]/callback[/<callback id>]. */
-function isCodexLoopback(value: string): boolean {
+/** Plain http://127.0.0.1[:port] callback; returns its path. */
+function loopbackPath(value: string): string | undefined {
   let redirect: URL;
   try {
     redirect = new URL(value);
   } catch {
-    return false;
+    return undefined;
   }
-  return (
-    redirect.protocol === 'http:' &&
-    redirect.hostname === '127.0.0.1' &&
-    !redirect.username &&
-    !redirect.password &&
-    !redirect.search &&
-    !redirect.hash &&
-    /^\/callback(?:\/[A-Za-z0-9_-]{8,128})?$/.test(redirect.pathname)
-  );
+  if (
+    redirect.protocol !== 'http:' ||
+    redirect.hostname !== '127.0.0.1' ||
+    redirect.username ||
+    redirect.password ||
+    redirect.search ||
+    redirect.hash
+  )
+    return undefined;
+  return redirect.pathname;
 }
 
+// Codex: /callback[/<callback id>]. Oren Terminal: /oren-terminal/callback/<id>.
+const CODEX_PATH = /^\/callback(?:\/[A-Za-z0-9_-]{8,128})?$/;
+const TERMINAL_PATH = /^\/oren-terminal\/callback\/[A-Za-z0-9_-]{8,128}$/;
+
 export function mcpRedirectKind(value: string): McpClientKind | undefined {
-  return (
-    FIXED_REDIRECTS.get(value) ?? (isCodexLoopback(value) ? 'codex' : undefined)
-  );
+  const fixed = FIXED_REDIRECTS.get(value);
+  if (fixed) return fixed;
+  const path = loopbackPath(value);
+  if (path === undefined) return undefined;
+  if (TERMINAL_PATH.test(path)) return 'terminal';
+  if (CODEX_PATH.test(path)) return 'codex';
+  return undefined;
+}
+
+/** Only the Oren Terminal may chat with Oren's hosted agent. */
+export function clientMayUseAgent(redirectUris?: readonly string[]): boolean {
+  return mcpClientKind(redirectUris) === 'terminal';
 }
 
 export function isSupportedMcpRedirect(value: string): boolean {
@@ -200,6 +214,7 @@ export async function createMcpOAuthRuntime(
       'oren.read',
       'oren.trade.prepare',
       ...(executeScopeEnabled ? ['oren.trade.execute'] : []),
+      'oren.agent',
       'offline_access',
     ],
     clientAuthMethods: ['none'],
@@ -227,7 +242,7 @@ export async function createMcpOAuthRuntime(
         getResourceServerInfo: (_context, requested) => {
           if (requested !== resource) throw new errors.InvalidTarget();
           return {
-            scope: `oren.read oren.trade.prepare${executeScopeEnabled ? ' oren.trade.execute' : ''}`,
+            scope: `oren.read oren.trade.prepare${executeScopeEnabled ? ' oren.trade.execute' : ''} oren.agent`,
             audience: resource,
             accessTokenTTL: 600,
           };

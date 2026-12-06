@@ -1,6 +1,7 @@
 import {
   clientMayPrepareTrades,
   clientMayExecuteTrades,
+  clientMayUseAgent,
   isSupportedMcpRedirect,
   mcpClientKind,
 } from './oauth-runtime';
@@ -10,6 +11,7 @@ const CURSOR_DESKTOP = 'http://localhost:8787/callback';
 const CURSOR_LEGACY = 'cursor://anysphere.cursor-mcp/oauth/callback';
 const CURSOR_WEB = 'https://www.cursor.com/agents/mcp/oauth/callback';
 const CODEX = 'http://127.0.0.1:49152/callback/Abcdef12_-';
+const TERMINAL = 'http://127.0.0.1:49153/oren-terminal/callback/Abcdef12_-';
 
 describe('MCP client redirect allowlist', () => {
   it.each([
@@ -44,6 +46,9 @@ describe('MCP client redirect allowlist', () => {
     'http://127.0.0.1:49152/callback?next=evil',
     'http://127.0.0.1:49152/callback#fragment',
     'http://user@127.0.0.1:49152/callback',
+    'http://127.0.0.1:49153/oren-terminal/callback',
+    'http://127.0.0.1:49153/oren-terminal/callback/short',
+    'http://localhost:49153/oren-terminal/callback/Abcdef12_-',
   ])('rejects other callbacks: %s', (value) => {
     expect(isSupportedMcpRedirect(value)).toBe(false);
   });
@@ -54,6 +59,15 @@ describe('MCP client kind', () => {
     expect(mcpClientKind([CLAUDE])).toBe('claude');
     expect(mcpClientKind([CODEX])).toBe('codex');
     expect(mcpClientKind([CURSOR_DESKTOP])).toBe('cursor');
+    expect(mcpClientKind([TERMINAL])).toBe('terminal');
+  });
+
+  it('lets only the Oren Terminal use the hosted agent', () => {
+    expect(clientMayUseAgent([TERMINAL])).toBe(true);
+    expect(clientMayUseAgent([CODEX])).toBe(false);
+    expect(clientMayUseAgent([CLAUDE])).toBe(false);
+    expect(clientMayUseAgent([TERMINAL, CODEX])).toBe(false);
+    expect(clientMayPrepareTrades([TERMINAL])).toBe(true);
   });
 
   it('accepts Cursor registering several of its own callbacks', () => {

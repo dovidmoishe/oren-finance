@@ -16,6 +16,13 @@ test('brands each supported selected callback consistently with the API allowlis
   }
 });
 
+test('brands the Oren Terminal loopback callback', () => {
+  assert.equal(mcpConnector('http://127.0.0.1:45678/oren-terminal/callback/abcdefgh_123')?.name, 'Oren Terminal');
+  assert.equal(mcpConnectorForKind('terminal')?.name, 'Oren Terminal');
+  assert.equal(mcpConnector('http://127.0.0.1:45678/oren-terminal/callback/short'), undefined);
+  assert.equal(mcpConnector('http://localhost:45678/oren-terminal/callback/abcdefgh_123'), undefined);
+});
+
 test('unrecognized or lookalike callbacks keep the generic app presentation', () => {
   for (const callback of [
     undefined, '', 'invalid',

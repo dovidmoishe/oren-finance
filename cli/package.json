@@ -1,0 +1,44 @@
+{
+  "name": "oren",
+  "version": "0.1.0",
+  "description": "Oren in the terminal: your stocks, charts and scores, and trades you approve on your phone.",
+  "homepage": "https://oren.finance",
+  "keywords": [
+    "oren",
+    "stocks",
+    "terminal",
+    "tui",
+    "solana",
+    "trading"
+  ],
+  "type": "module",
+  "bin": {
+    "oren": "./dist/main.js"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "test": "node --test src/*.test.ts src/stack/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "build:native": "scriptc build src/main.ts -o dist/oren",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/client": "^2.4.0",
+    "@resvg/resvg-js": "^2.6.2",
+    "tui": "^0.2.1",
+    "uqr": "^0.1.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "scriptc": "^0.5.0",
+    "typescript": "^5.9.3"
+  },
+  "files": [
+    "dist",
+    "assets"
+  ]
+}
