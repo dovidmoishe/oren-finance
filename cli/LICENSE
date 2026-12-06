@@ -1,0 +1,56 @@
+Oren Proprietary License
+
+Copyright (c) 2026 Oren. All rights reserved.
+
+This repository and everything in it, including source code, the Solana
+program, documentation, designs, images, video, audio, brand names and logos
+(the "Software"), is the proprietary property of Oren.
+
+1. Viewing only. While this repository is publicly visible, you may view and
+   read the Software on the hosting platform for your personal, informational
+   purposes. Public visibility is temporary, may end at any time without
+   notice, and is not a grant of any license beyond this section. Any rights
+   the hosting platform's terms of service require for public repositories,
+   such as viewing and forking on that platform, apply only as far as those
+   terms require.
+
+2. Restrictions. Unless Oren gives you prior written permission, you may not:
+   a. copy, clone, download, mirror or archive the Software, except for the
+      transient copies your browser makes to display it;
+   b. modify, translate, adapt or create derivative works of the Software;
+   c. distribute, publish, sublicense, sell, rent, lend or otherwise make the
+      Software available to anyone;
+   d. run, deploy or host the Software, or any part of it, to offer a product
+      or service, whether commercial or not;
+   e. use the Software, in whole or in part, to train, fine-tune or evaluate
+      machine learning or AI models, or to build datasets;
+   f. remove or alter any copyright, trademark or other notice in the Software.
+
+3. Published releases. Oren may publish compiled or packaged releases of parts
+   of the Software, such as the `oren-finance` command-line package. You may
+   install and run an unmodified official release only to use Oren's own
+   services, subject to Oren's terms of service. Sections 2(b), 2(c), 2(e) and
+   2(f) still apply to those releases.
+
+4. Third-party components. Files that carry their own license notice, such as
+   app/components/shell/AnimatedIcons/LICENSE, are licensed under those terms
+   and not under this license. Dependencies are licensed by their own authors.
+
+5. Trademarks. "Oren" and the Oren logos are trademarks of Oren. This license
+   grants no right to use them.
+
+6. Contributions. Any issue, pull request or other contribution you submit
+   becomes available to Oren to use, modify and distribute without restriction
+   or compensation, and you confirm that you have the right to submit it.
+
+7. No warranty. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+   EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO
+   EVENT SHALL OREN BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING
+   FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE. NOTHING IN THE
+   SOFTWARE IS FINANCIAL OR INVESTMENT ADVICE.
+
+8. Termination. Any use that breaks these terms ends your permissions under
+   this license immediately.
+
+For permission requests, contact Oren through https://oren.finance.

@@ -66,3 +66,7 @@ Open `http://localhost:3000` for the landing page or `http://localhost:3000/app`
 ## Project status
 
 The app includes markets, portfolios, agent chat, trading, baskets, limit orders, social profiles, a calendar, and the Vault interface. Some connected-wallet and production flows still need live verification. Vault transactions are gated by `VAULT_PROGRAM_LIVE=false` until the program is deployed on mainnet,
+
+## License
+
+Copyright (c) 2026 Oren. All rights reserved. This code is proprietary and visible for reading only. You may not copy, modify, run, deploy or redistribute it without written permission. See [LICENSE](LICENSE) for the full terms.
