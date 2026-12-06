@@ -55,7 +55,7 @@ test('only stocks Oren trades are shown as stocks', async () => {
   assert.ok(stack.others.some((o) => o.name === 'Vercel'));
   const svg = cardSvg(stack);
   assert.match(svg, /My codebase/);
-  assert.match(svg, /npx oren stack/);
+  assert.match(svg, /npx oren-finance stack/);
   assert.match(decodeURIComponent(postUrl(stack)), /My codebase runs on \$/);
   assert.doesNotMatch(decodeURIComponent(postUrl(stack)), /return|profit|gain/i);
 });
