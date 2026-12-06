@@ -92,7 +92,12 @@ export async function requireMcpAccess(req: Request, deps: McpResourceDeps) {
     !token?.isValid ||
     token.aud !== deps.oauth.resource ||
     ![...token.scopes].some((scope) =>
-      ['oren.read', 'oren.trade.prepare', 'oren.trade.execute'].includes(scope),
+      [
+        'oren.read',
+        'oren.trade.prepare',
+        'oren.trade.execute',
+        'oren.agent',
+      ].includes(scope),
     ) ||
     !token.accountId ||
     !token.clientId ||
@@ -502,6 +507,7 @@ export async function handleMcpRequest(
                 side,
                 ticker: quote.ticker,
                 stockMint: quote.variant.mint,
+                stockDecimals,
                 amountUsd,
                 amountShares:
                   normalizedShares === null

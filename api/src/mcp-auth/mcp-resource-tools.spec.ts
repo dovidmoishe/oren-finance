@@ -632,6 +632,7 @@ describe('MCP trade tool exposure', () => {
       expect(JSON.parse(result.content[0].text)).toMatchObject({
         amountShares: 0.12345679,
         maxInRaw: raw,
+        stockDecimals: 8,
       });
       const calls = tools.getQuote.mock.calls as [{ jupiterOnly?: boolean }][];
       expect(calls[0][0].jupiterOnly).toBe(execute ? true : undefined);

@@ -884,4 +884,58 @@ describe('AgentService', () => {
       },
     });
   });
+  it('runs as a verified terminal caller without wallet-transaction tools', async () => {
+    tools.getSchemas.mockReturnValue([
+      { type: 'function', name: 'getSwapQuote' },
+      { type: 'function', name: 'prepareSwap' },
+      { type: 'function', name: 'proposeLimitOrder' },
+      { type: 'function', name: 'getDripOpinions' },
+      { type: 'function', name: 'prepareSomethingNew' },
+    ]);
+    tools.dripEnabledFor.mockReturnValue(true);
+    openai.responses.create
+      .mockResolvedValueOnce(
+        responseStream({
+          output: [
+            {
+              type: 'function_call',
+              name: 'prepareSwap',
+              call_id: 'call-1',
+              arguments: '{"quoteId":"q-1"}',
+            },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(
+        responseStream({ output_text: 'Here is a quote.', output: [] }),
+      );
+
+    const streamed: AgentStreamEvent[] = [];
+    for await (const event of service.streamMessage(
+      { walletAddress: 'wallet-1', message: 'Buy $50 of NVDA' },
+      undefined,
+      { userId: 'user-1', surface: 'terminal' },
+    )) {
+      streamed.push(event);
+    }
+
+    const [[request]] = openai.responses.create.mock.calls as unknown as [
+      [{ tools: { name: string }[]; instructions: string }],
+    ];
+    expect(request.tools.map((tool) => tool.name)).toEqual(['getSwapQuote']);
+    expect(request.instructions).toContain('Oren terminal app');
+    expect(request.instructions).toContain(
+      'Writer opinions are not available on this turn',
+    );
+    expect(tools.dispatch).not.toHaveBeenCalled();
+    expect(streamed).toContainEqual(
+      expect.objectContaining({
+        type: 'tool_failed',
+        toolName: 'prepareSwap',
+      }),
+    );
+    expect(tools.getSchemas).toHaveBeenCalledWith(
+      expect.objectContaining({ walletAddress: 'wallet-1', userId: 'user-1' }),
+    );
+  });
 });

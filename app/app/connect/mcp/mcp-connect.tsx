@@ -10,6 +10,7 @@ import {
   Shield as ShieldIcon,
   Wallet as WalletIcon,
   Monitor as MonitorIcon,
+  SquareTerminal as SquareTerminalIcon,
 } from "lucide-react";
 
 import { OrenLogo } from '@/components/brand/oren-logo';
@@ -189,6 +190,10 @@ function McpConnection({ uid }: { uid: string }) {
             {scopes.includes('oren.trade.prepare') && <div className="mcp-connect-permission">
               <WalletIcon size={20} />
               <div><h3>Prepare trades for your review</h3></div>
+            </div>}
+            {scopes.includes('oren.agent') && <div className="mcp-connect-permission">
+              <SquareTerminalIcon size={20} />
+              <div><h3>Chat with Oren&apos;s agent from your terminal</h3></div>
             </div>}
             {requestsExecute && <div className="mcp-connect-permission">
               <ShieldIcon size={20} />
