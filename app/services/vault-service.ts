@@ -1,4 +1,5 @@
 import { apiRequest } from "./api-client";
+import { SESSION_PROVIDER_WAIT_MS, sessionAuthorization } from "./session-token";
 import type {
   ConfirmVaultLockRequest,
   ConfirmVaultResponse,
@@ -66,22 +67,27 @@ function mapSummary(summary: ApiVaultSummary): VaultSummary {
   };
 }
 
+/** Vault reads and prepares are owner-only and carry the signed-in session. */
 export async function getVaults(wallet: string): Promise<VaultSummary> {
-  const summary = await apiRequest<ApiVaultSummary>(`/vaults/${wallet}`);
+  const summary = await apiRequest<ApiVaultSummary>(`/vaults/${wallet}`, {
+    headers: await sessionAuthorization(SESSION_PROVIDER_WAIT_MS),
+  });
   return mapSummary(summary);
 }
 
-export function prepareVaultLock(intent: VaultLockIntent) {
+export async function prepareVaultLock(intent: VaultLockIntent) {
   return apiRequest<PreparedVaultTransaction>("/vaults/prepare-lock", {
     method: "POST",
     body: intent,
+    headers: await sessionAuthorization(SESSION_PROVIDER_WAIT_MS),
   });
 }
 
-export function prepareVaultUnlock(intent: VaultUnlockIntent) {
+export async function prepareVaultUnlock(intent: VaultUnlockIntent) {
   return apiRequest<PreparedVaultTransaction>("/vaults/prepare-unlock", {
     method: "POST",
     body: intent,
+    headers: await sessionAuthorization(SESSION_PROVIDER_WAIT_MS),
   });
 }
 
