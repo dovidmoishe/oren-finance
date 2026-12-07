@@ -42,14 +42,14 @@ describe('PriceAlerts.create target already met', () => {
   afterEach(() => {
     process.env = { ...saved };
   });
-  const body = (direction: string, target: string) => ({
+  const body = (direction: 'above' | 'below', target: string) => ({
     assetId: 'nvda',
     mint,
     direction,
     target,
   });
 
-  it.each([
+  it.each<['above' | 'below', string, number]>([
     ['above', '100', 105],
     ['above', '100', 100],
     ['below', '100', 95],
@@ -61,7 +61,7 @@ describe('PriceAlerts.create target already met', () => {
     expect(transaction).not.toHaveBeenCalled();
   });
 
-  it.each([
+  it.each<['above' | 'below', string, number]>([
     ['above', '100', 95],
     ['below', '100', 105],
   ])('accepts %s %s when price is %d', async (d, t, price) => {

@@ -10,7 +10,7 @@ import type {
   TradingCalendarTrade,
   TradingCalendarVaultEvent,
 } from '../../types/calendar';
-import type { ExecutionStatus, ExecutionType } from '../../types/execution';
+import type { ExecutionType } from '../../types/execution';
 import type { WalletTransaction } from '../../types/providers';
 import { AlchemyService } from '../alchemy/alchemy.service';
 import { routeVenueLabel } from '../execution/route-label';
@@ -22,6 +22,7 @@ import type {
 } from './portfolio.repository';
 import { equityValueFromSnapshot } from './portfolio.mapper';
 import { PortfolioRepository } from './portfolio.repository';
+import { scalarText } from '../common/scalar-text';
 
 const DAY_MS = 86_400_000;
 const DEFAULT_TIME_ZONE = 'UTC';
@@ -40,7 +41,11 @@ export class PortfolioCalendarService {
     query: TradingCalendarQuery = {},
   ): Promise<TradingCalendarResponse> {
     const range = parseCalendarRange(query);
-    const data = await this.loadRange(walletAddress, range.startUtc, range.endUtc);
+    const data = await this.loadRange(
+      walletAddress,
+      range.startUtc,
+      range.endUtc,
+    );
     const days = buildDaySummaries({
       dates: eachDate(range.startDate, range.endDate),
       timeZone: range.timeZone,
@@ -126,14 +131,19 @@ export class PortfolioCalendarService {
   }
 
   private async loadRange(walletAddress: string, start: Date, end: Date) {
-    const [previousSnapshot, snapshots, executions, vaultPositions, agentMessages] =
-      await Promise.all([
-        this.repository.getSnapshotBefore(walletAddress, start),
-        this.repository.listSnapshotsInRange(walletAddress, start, end),
-        this.repository.listExecutionsInRange(walletAddress, start, end),
-        this.repository.listVaultPositionsInRange(walletAddress, start, end),
-        this.repository.listAgentToolMessagesInRange(walletAddress, start, end),
-      ]);
+    const [
+      previousSnapshot,
+      snapshots,
+      executions,
+      vaultPositions,
+      agentMessages,
+    ] = await Promise.all([
+      this.repository.getSnapshotBefore(walletAddress, start),
+      this.repository.listSnapshotsInRange(walletAddress, start, end),
+      this.repository.listExecutionsInRange(walletAddress, start, end),
+      this.repository.listVaultPositionsInRange(walletAddress, start, end),
+      this.repository.listAgentToolMessagesInRange(walletAddress, start, end),
+    ]);
 
     return {
       previousSnapshot,
@@ -160,7 +170,10 @@ export function parseCalendarRange(query: TradingCalendarQuery = {}) {
       timeZone,
       month: query.month,
       startDate,
-      endDate: formatDateKey(new Date(zonedDateToUtc(endExclusiveDate, timeZone).getTime() - DAY_MS), timeZone),
+      endDate: formatDateKey(
+        new Date(zonedDateToUtc(endExclusiveDate, timeZone).getTime() - DAY_MS),
+        timeZone,
+      ),
       startUtc: zonedDateToUtc(startDate, timeZone),
       endUtc: zonedDateToUtc(endExclusiveDate, timeZone),
     };
@@ -227,9 +240,8 @@ export function buildDaySummaries(input: {
     const realizedActivityUsd = roundMoney(
       confirmedSales.reduce((sum, row) => sum + Number(row.amountUsd ?? 0), 0),
     );
-    const contributors = opening && closing
-      ? compareContributors(opening, closing)
-      : [];
+    const contributors =
+      opening && closing ? compareContributors(opening, closing) : [];
     const events = significantEventsForDay({
       start,
       end,
@@ -249,7 +261,9 @@ export function buildDaySummaries(input: {
       returnPct,
       realizedActivityUsd,
       unrealizedMovementUsd: roundMoney(pnlUsd - realizedActivityUsd),
-      availableValueUsd: closing ? roundMoney(Number(closing.availableValueUsd)) : 0,
+      availableValueUsd: closing
+        ? roundMoney(Number(closing.availableValueUsd))
+        : 0,
       lockedValueUsd: closing ? roundMoney(Number(closing.lockedValueUsd)) : 0,
       cumulativeValueUsd: roundMoney(closingValue),
       eventCount: events.length,
@@ -275,11 +289,16 @@ function significantEventsForDay(input: {
     if (!isDateInWindow(row.createdAt, input.start, input.end)) continue;
     events.push(executionToSignificantEvent(row));
   }
-  for (const row of vaultEventsForDay(input.vaultPositions, input.start, input.end)) {
+  for (const row of vaultEventsForDay(
+    input.vaultPositions,
+    input.start,
+    input.end,
+  )) {
     events.push({
       id: row.id,
       type: row.type === 'lock_created' ? 'lock' : 'unlock',
-      title: row.type === 'lock_created' ? 'Vault lock created' : 'Vault unlock due',
+      title:
+        row.type === 'lock_created' ? 'Vault lock created' : 'Vault unlock due',
       ticker: row.ticker,
       assetId: row.assetId,
       detail: row.ticker ? `${row.ticker} vault event` : 'Vault event',
@@ -300,7 +319,8 @@ function significantEventsForDay(input: {
     events.push({
       id: `movement-${input.start.toISOString()}`,
       type: 'movement',
-      title: input.pnlUsd >= 0 ? 'Large portfolio gain' : 'Large portfolio drawdown',
+      title:
+        input.pnlUsd >= 0 ? 'Large portfolio gain' : 'Large portfolio drawdown',
       amountUsd: input.pnlUsd,
       detail: `${formatSignedPercent(input.returnPct)} observed daily move`,
       occurredAt: input.end,
@@ -377,11 +397,11 @@ function positionMap(snapshot: SnapshotRow) {
 
   for (const item of positions) {
     const row = item as Record<string, unknown>;
-    const assetId = String(row.assetId ?? row.ticker ?? '');
+    const assetId = scalarText(row.assetId ?? row.ticker) ?? '';
     if (!assetId) continue;
     map.set(assetId, {
       assetId,
-      ticker: String(row.ticker ?? assetId),
+      ticker: scalarText(row.ticker) ?? assetId,
       name: typeof row.name === 'string' ? row.name : undefined,
       logo: typeof row.logo === 'string' ? row.logo : undefined,
       valueUsd: Number(row.valueUsd ?? 0),
@@ -402,7 +422,7 @@ function executionToSignificantEvent(row: ExecutionRow): TradingCalendarEvent {
   return {
     id: row.id,
     type,
-    title: titleForExecution(row.type as ExecutionType),
+    title: titleForExecution(row.type),
     detail: row.ticker ? `${row.ticker} ${row.status}` : row.status,
     ticker: row.ticker ?? undefined,
     assetId: row.assetId ?? undefined,
@@ -416,12 +436,12 @@ function executionToSignificantEvent(row: ExecutionRow): TradingCalendarEvent {
 function executionToTrade(row: ExecutionRow): TradingCalendarTrade {
   return {
     id: row.id,
-    type: row.type as ExecutionType,
+    type: row.type,
     ticker: row.ticker ?? undefined,
     assetId: row.assetId ?? undefined,
     amount: row.amount !== null ? Number(row.amount) : undefined,
     amountUsd: row.amountUsd !== null ? Number(row.amountUsd) : undefined,
-    status: row.status as ExecutionStatus,
+    status: row.status,
     transactionSignature: row.transactionSignature ?? undefined,
     route: routeVenueLabel(row.provider),
     occurredAt: row.createdAt,
@@ -484,14 +504,22 @@ function walletActivityToEvent(tx: WalletTransaction): TradingCalendarEvent {
 
 function titleForExecution(type: ExecutionType): string {
   switch (type) {
-    case 'stock_purchase': return 'Stock purchase';
-    case 'stock_sale': return 'Stock sale';
-    case 'basket_purchase': return 'Basket purchase';
-    case 'lock': return 'Vault lock';
-    case 'unlock': return 'Vault unlock';
-    case 'limit_buy': return 'Limit buy';
-    case 'limit_sell': return 'Limit sell';
-    case 'limit_cancel': return 'Limit cancel';
+    case 'stock_purchase':
+      return 'Stock purchase';
+    case 'stock_sale':
+      return 'Stock sale';
+    case 'basket_purchase':
+      return 'Basket purchase';
+    case 'lock':
+      return 'Vault lock';
+    case 'unlock':
+      return 'Vault unlock';
+    case 'limit_buy':
+      return 'Limit buy';
+    case 'limit_sell':
+      return 'Limit sell';
+    case 'limit_cancel':
+      return 'Limit cancel';
   }
 }
 
@@ -500,7 +528,8 @@ function summarizeToolPayload(payload: unknown): string {
   const record = payload as Record<string, unknown>;
   const target =
     record.assetIdOrTicker ?? record.ticker ?? record.slug ?? record.wallet;
-  return target ? `Context: ${String(target)}` : 'Tool result recorded';
+  const label = target ? scalarText(target) : undefined;
+  return label ? `Context: ${label}` : 'Tool result recorded';
 }
 
 function calendarNotes() {
@@ -562,7 +591,8 @@ function timeZoneOffsetMs(date: Date, timeZone: string): number {
     second: '2-digit',
     hourCycle: 'h23',
   }).formatToParts(date);
-  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  const get = (type: string) =>
+    Number(parts.find((p) => p.type === type)?.value);
   const asUtc = Date.UTC(
     get('year'),
     get('month') - 1,

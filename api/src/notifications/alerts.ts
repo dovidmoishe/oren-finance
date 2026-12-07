@@ -41,7 +41,7 @@ type Alert = {
   quote_price: string | null;
 };
 
-type NewAlert = {
+export type NewAlert = {
   assetId: string;
   mint: string;
   direction: 'above' | 'below';
@@ -72,6 +72,8 @@ function parseAlert(body: unknown): NewAlert {
 
 @Injectable()
 export class PriceAlerts {
+  private readonly logger = new Logger(PriceAlerts.name);
+
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly jobs: NotificationJobs,
@@ -102,7 +104,7 @@ export class PriceAlerts {
     };
   }
 
-  async create(userId: string, eligible: boolean, body: unknown) {
+  async create(userId: string, eligible: boolean, body: NewAlert) {
     const config = notificationSettings();
     if (!config.alerts || !alertUserAllowed(userId, config))
       throw new ServiceUnavailableException('Price alerts are unavailable');
@@ -116,7 +118,13 @@ export class PriceAlerts {
     // An alert whose target is already met would never cross and so never fire.
     const snapshot = await this.tokens
       .getMarketSnapshots([alert.mint])
-      .catch((): TokensMarketSnapshotRaw[] => []);
+      // Without a quote the already-past check is skipped; the alert is still valid.
+      .catch((error: unknown): TokensMarketSnapshotRaw[] => {
+        this.logger.warn(
+          `Alert quote check failed: mint=${alert.mint} error=${error instanceof Error ? error.name : 'Error'}`,
+        );
+        return [];
+      });
     const quote = snapshot
       .map((row) => providerQuote(row, new Date(), config.quoteMaxTradeAgeMs))
       .find((q) => q?.mint === alert.mint);
@@ -243,9 +251,9 @@ export class PricePolling {
         const mints = new Set(batch.map(({ mint }) => mint));
         const raw = await this.tokens
           .getMarketSnapshots([...mints])
-          .catch(() => {
+          .catch((error: unknown) => {
             this.logger.warn(
-              'Tokens.xyz snapshot request failed; remaining alert mints are deferred',
+              `Tokens.xyz snapshot request failed; remaining alert mints are deferred: mints=${mints.size} error=${error instanceof Error ? error.name : 'Error'}`,
             );
             return null;
           });

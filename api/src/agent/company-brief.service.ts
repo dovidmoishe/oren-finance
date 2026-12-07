@@ -83,6 +83,7 @@ function isHttpsCitationUrl(value: string): boolean {
     const url = new URL(value);
     return url.protocol === 'https:' && !url.username && !url.password;
   } catch {
+    // Not a URL, so not a valid citation.
     return false;
   }
 }

@@ -9,6 +9,7 @@ import {
   deriveTokenVault,
   discriminator,
 } from './vault-transaction.builder';
+import { rawToUiNumber } from '../common/amount';
 
 export interface VerifiedVaultInstruction {
   mint: string;
@@ -161,7 +162,7 @@ export function lockedUiAmount(
     throw new BadRequestException(
       'Token precision for the locked mint is unavailable',
     );
-  const amount = Number(amountRaw) / 10 ** decimals;
+  const amount = rawToUiNumber(amountRaw, decimals);
   if (!Number.isFinite(amount) || amount <= 0)
     throw new BadRequestException('Locked amount is invalid');
   return amount;

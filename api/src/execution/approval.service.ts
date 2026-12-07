@@ -6,10 +6,12 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
   ServiceUnavailableException,
   Optional,
 } from '@nestjs/common';
+import { BroadcastSignatureMismatchError } from './approval.errors';
 import type {
   PreparedLimitCancel,
   PreparedLimitOrder,
@@ -17,7 +19,10 @@ import type {
 } from '../../types/limit-order';
 import { APP_ENV } from '../config/constants';
 import type { AppEnv } from '../config/env.schema';
-import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
+import {
+  PrivyWalletAuth,
+  type AuthCredentials,
+} from '../auth/privy-wallet-auth';
 import { ApprovalRepository, type ApprovalRow } from './approval.repository';
 import { ApprovalRpc } from './approval-rpc.service';
 import { ExecutionService } from './execution.service';
@@ -56,6 +61,8 @@ function external(row: ApprovalRow) {
 export type ApprovalKind = 'swap' | 'limit' | 'cancel';
 @Injectable()
 export class ApprovalService {
+  private readonly logger = new Logger(ApprovalService.name);
+
   constructor(
     private readonly auth: PrivyWalletAuth,
     private readonly approvals: ApprovalRepository,
@@ -73,7 +80,7 @@ export class ApprovalService {
   ) {}
 
   async prepare(
-    authorization: string | undefined,
+    authorization: AuthCredentials,
     input: { kind: ApprovalKind; referenceId: string; wallet: string },
   ) {
     assertFinancialExecutionEnabled();
@@ -178,7 +185,7 @@ export class ApprovalService {
     return this.view(row);
   }
 
-  async pending(authorization: string | undefined, wallet: string) {
+  async pending(authorization: AuthCredentials, wallet: string) {
     const userId = await this.auth.requireWallet(authorization, wallet);
     return (await this.approvals.pending(userId, wallet)).map((row) =>
       this.view(row),
@@ -186,7 +193,7 @@ export class ApprovalService {
   }
 
   private async owned(
-    authorization: string | undefined,
+    authorization: AuthCredentials,
     id: string,
     signing = true,
   ) {
@@ -213,7 +220,7 @@ export class ApprovalService {
     return { row };
   }
 
-  async authorizationRequest(authorization: string | undefined, id: string) {
+  async authorizationRequest(authorization: AuthCredentials, id: string) {
     assertFinancialExecutionEnabled();
     const { row } = await this.owned(authorization, id);
     if (row.status !== 'prepared' || row.expiresAt.getTime() <= Date.now())
@@ -240,7 +247,7 @@ export class ApprovalService {
   }
 
   async approve(
-    authorization: string | undefined,
+    authorization: AuthCredentials,
     id: string,
     authorizationSignature?: string,
     signedTransaction?: string,
@@ -398,7 +405,7 @@ export class ApprovalService {
     try {
       const signature = await this.rpc.broadcast(row.signedTransaction);
       if (signature !== row.signature)
-        throw new Error('RPC signature mismatch');
+        throw new BroadcastSignatureMismatchError();
       row =
         (await this.approvals.patch(
           row.id,
@@ -408,8 +415,11 @@ export class ApprovalService {
         (await this.approvals.get(row.id)) ??
         row;
       await this.track(row);
-    } catch {
+    } catch (error) {
       // A network timeout does not prove rejection. Keep signed bytes for an identical retry.
+      this.logger.warn(
+        `Approval broadcast unconfirmed; left pending: approvalId=${row.id} error=${error instanceof Error ? error.name : 'Error'}`,
+      );
       return {
         ...this.view(row),
         message:
@@ -419,7 +429,7 @@ export class ApprovalService {
     return this.view(row);
   }
 
-  async status(authorization: string | undefined, id: string) {
+  async status(authorization: AuthCredentials, id: string) {
     assertFinancialExecutionEnabled();
     let { row } = await this.owned(authorization, id, false);
     if (
@@ -448,8 +458,11 @@ export class ApprovalService {
               { status: 'submitted', signature },
               'signing',
             )) ?? row;
-      } catch {
-        /* Keep ambiguous broadcasts pending, including after original blockhash expiry. */
+      } catch (error) {
+        // Keep ambiguous broadcasts pending, including after original blockhash expiry.
+        this.logger.warn(
+          `Sponsored transaction lookup failed: approvalId=${row.id} error=${error instanceof Error ? error.name : 'Error'}`,
+        );
       }
     }
     if (
@@ -535,7 +548,12 @@ export class ApprovalService {
         row = await this.approvals.patch(row.id, { status: 'confirmed' });
         const confirmed = row;
         if (this.onConfirmed)
-          void this.onConfirmed(confirmed).catch(() => undefined);
+          // Follow-ups such as partner reporting must not fail a confirmed approval.
+          void this.onConfirmed(confirmed).catch((error: unknown) =>
+            this.logger.warn(
+              `Approval confirmed hook failed: approvalId=${confirmed.id} error=${error instanceof Error ? error.name : 'Error'}`,
+            ),
+          );
       }
     }
     return this.view(row);

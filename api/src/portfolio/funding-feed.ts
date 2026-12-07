@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { TOKEN_PROGRAM_ID } from '@solana/spl-token';
 import { USDC_MINT } from '../config/constants';
 import type { FundingRpc } from './funding-rpc.service';
@@ -6,6 +7,7 @@ import type { FundingEvent } from './funding.types';
 /** One upstream WebSocket per watched wallet. Reconnects belong to the client;
  * every new connection must authenticate again and obtains a fresh snapshot. */
 export class FundingFeed {
+  private readonly logger = new Logger(FundingFeed.name);
   private readonly pending = new Map<number, string>();
   private readonly subscriptions = new Set<number>();
   private readonly watched = new Set<string>();
@@ -45,8 +47,8 @@ export class FundingFeed {
           ],
         });
         this.subscribeAccount(rpc.associatedAccount(wallet));
-      } catch {
-        this.stopWithError();
+      } catch (error) {
+        this.stopWithError(error);
       }
     });
     this.socket.addEventListener('message', (event) =>
@@ -66,7 +68,7 @@ export class FundingFeed {
     try {
       this.socket.close();
     } catch {
-      /* Already closed. */
+      // Already closed; nothing left to release.
     }
   }
 
@@ -140,8 +142,8 @@ export class FundingFeed {
         this.minSlot = Math.max(this.minSlot, slot!);
         this.requestRefresh();
       }
-    } catch {
-      this.stopWithError();
+    } catch (error) {
+      this.stopWithError(error);
     }
   }
 
@@ -181,18 +183,21 @@ export class FundingFeed {
         this.emit({ type: 'snapshot', data: result.data });
         this.emit({ type: 'status', status: 'live' });
       }
-    } catch {
-      this.stopWithError();
+    } catch (error) {
+      this.stopWithError(error);
     } finally {
       this.busy = false;
       if (this.dirty && !this.stopped) this.requestRefresh();
     }
   }
 
-  private stopWithError() {
+  private stopWithError(error?: unknown) {
     if (this.stopped) return;
     this.close();
-    // Never forward provider errors: they may contain credential-bearing URLs.
+    // Never forward or log provider messages: they may contain credential-bearing URLs.
+    this.logger.warn(
+      `Funding feed stopped: error=${error instanceof Error ? error.name : 'socket_error'}`,
+    );
     this.emit({
       type: 'error',
       message: 'Live balance updates are unavailable. Reconnecting…',

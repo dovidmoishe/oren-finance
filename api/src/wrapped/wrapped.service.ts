@@ -20,7 +20,10 @@ import type {
   WrappedStats,
   WrappedStatusResponse,
 } from '../../types/wrapped';
-import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
+import {
+  PrivyWalletAuth,
+  type AuthCredentials,
+} from '../auth/privy-wallet-auth';
 import { WalletAddressPipe } from '../common/pipes/wallet-address.pipe';
 import { PortfolioService } from '../portfolio/portfolio.service';
 import {
@@ -91,7 +94,7 @@ export class WrappedService {
 
   /** Starts a build for one of the user's wallets, or returns the card it already has. */
   async create(
-    authorization: string | undefined,
+    authorization: AuthCredentials,
     body: unknown,
   ): Promise<WrappedStatusResponse> {
     const input = (body ?? {}) as { wallet?: unknown; timeZone?: unknown };
@@ -152,7 +155,7 @@ export class WrappedService {
 
   /** The signed-in owner's view of a wallet's card for this year. */
   async mine(
-    authorization: string | undefined,
+    authorization: AuthCredentials,
     wallet: string,
     timeZone?: unknown,
   ): Promise<WrappedStatusResponse> {
@@ -206,7 +209,7 @@ export class WrappedService {
    * `kind` defaults to the one they chose.
    */
   async privateView(
-    authorization: string | undefined,
+    authorization: AuthCredentials,
     id: string,
     kind?: unknown,
   ): Promise<{ stats: WrappedStats; private: WrappedPrivateStats }> {
@@ -228,7 +231,7 @@ export class WrappedService {
    * dollar figures on the public card. Either or both. Returns the owner's view.
    */
   async update(
-    authorization: string | undefined,
+    authorization: AuthCredentials,
     id: string,
     body: unknown,
   ): Promise<WrappedStatusResponse> {
@@ -305,7 +308,7 @@ export class WrappedService {
     }
   }
 
-  async remove(authorization: string | undefined, id: string) {
+  async remove(authorization: AuthCredentials, id: string) {
     const userId = await this.auth.requireSession(authorization);
     if (!ID_PATTERN.test(id) || !(await this.cards.deleteOwned(id, userId)))
       throw new NotFoundException('Wrapped not found');
@@ -414,9 +417,14 @@ export class WrappedService {
       });
     } catch (error) {
       this.logger.warn(`Wrapped build failed: ${message(error)}`);
+      // The build already failed and is logged above; marking the row is best-effort.
       await this.cards
         .finish(row.id, buildId, { status: 'failed' })
-        .catch(() => {});
+        .catch((finishError: unknown) =>
+          this.logger.warn(
+            `Wrapped failure not recorded: cardId=${row.id} error=${finishError instanceof Error ? finishError.name : 'Error'}`,
+          ),
+        );
     }
   }
 
@@ -539,6 +547,7 @@ export function largeAvatar(url: string | undefined): string | undefined {
     parsed.pathname = parsed.pathname.replace(/_normal(\.\w+)$/, '_400x400$1');
     return parsed.href;
   } catch {
+    // A malformed avatar URL renders the default avatar.
     return undefined;
   }
 }

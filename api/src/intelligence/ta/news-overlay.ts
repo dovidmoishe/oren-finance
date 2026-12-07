@@ -32,8 +32,12 @@ const BEARISH = [
 
 function sentiment(text: string): 'bullish' | 'bearish' | 'neutral' {
   const normalized = text.toLowerCase();
-  const bullishHits = BULLISH.filter((word) => normalized.includes(word)).length;
-  const bearishHits = BEARISH.filter((word) => normalized.includes(word)).length;
+  const bullishHits = BULLISH.filter((word) =>
+    normalized.includes(word),
+  ).length;
+  const bearishHits = BEARISH.filter((word) =>
+    normalized.includes(word),
+  ).length;
   if (bullishHits > bearishHits) return 'bullish';
   if (bearishHits > bullishHits) return 'bearish';
   return 'neutral';

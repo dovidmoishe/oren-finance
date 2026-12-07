@@ -1,4 +1,4 @@
-import { ValidationPipe } from '@nestjs/common';
+import { Logger as NestLogger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { Express, Request, Response, NextFunction } from 'express';
 import { and, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
@@ -8,7 +8,8 @@ import { PrivyWalletAuth } from './auth/privy-wallet-auth';
 import { GrowthRecorder } from './admin/reporting/growth-recorder.service';
 import { decodeAttribution } from './admin/reporting/growth-attribution';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
-import { validateEnv } from './config/env.schema';
+import { loadAppEnv } from './config/env.schema';
+import { Logger as PinoNestLogger } from 'nestjs-pino';
 import { DatabaseService } from './database/database.provider';
 import {
   mcpConnections,
@@ -58,7 +59,8 @@ import {
 import { registerSolanaForwardBody } from './private-balance/gloam-forward';
 import { approvalMatchesMcpIntent } from './mcp-auth/intent-approval';
 import { ApiTradeAuthorization } from './mcp-auth/api-trade-authorization';
-import { Connection } from '@solana/web3.js';
+import type { Connection } from '@solana/web3.js';
+import { SOLANA_CONNECTION } from './alchemy/solana-connection';
 import { TokensService } from './tokens/tokens.service';
 import { ApprovalRpc } from './execution/approval-rpc.service';
 import { ownerProofSchema } from './mcp-auth/grant-owner-proof';
@@ -74,8 +76,10 @@ import {
 } from './mcp-auth/client-consent';
 
 async function bootstrap() {
-  const env = validateEnv();
-  const app = await NestFactory.create(AppModule);
+  const env = loadAppEnv();
+  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  app.useLogger(app.get(PinoNestLogger));
+  const logger = new NestLogger('Bootstrap');
   const expressApp = app.getHttpAdapter().getInstance() as Express;
   if (env.DEPLOYMENT_ENV === 'production' || env.DEPLOYMENT_ENV === 'preview')
     expressApp.set('trust proxy', env.TRUST_PROXY_HOPS);
@@ -91,7 +95,7 @@ async function bootstrap() {
   app.useGlobalFilters(new HttpExceptionFilter());
   // Must come before Nest adds its JSON parser in listen().
   registerSolanaForwardBody(expressApp);
-  const oauth = await createMcpOAuthRuntime(app.get(DatabaseService).db);
+  const oauth = await createMcpOAuthRuntime(app.get(DatabaseService).db, env);
   if (oauth) {
     const growth = app.get(GrowthRecorder, { strict: false });
     const db = app.get(DatabaseService).db;
@@ -114,10 +118,7 @@ async function bootstrap() {
       signerPolicyId: env.PRIVY_MCP_SIGNER_POLICY_ID,
       tokens: app.get(TokensService, { strict: false }),
       rpc: approvalRpc,
-      connection: new Connection(
-        `https://solana-${env.SOLANA_NETWORK}.g.alchemy.com/v2/${env.ALCHEMY_API_KEY}`,
-        'confirmed',
-      ),
+      connection: app.get<Connection>(SOLANA_CONNECTION, { strict: false }),
     });
     const grantGate =
       env.SIGNER_GATE_URL && env.SIGNER_GATE_API_TOKEN
@@ -445,7 +446,7 @@ async function bootstrap() {
             /^[a-z_]{1,40}$/.test(error.code)
               ? error.code
               : 'gate_unreachable';
-          console.error('MCP grant preparation rejected', code);
+          logger.error({ msg: 'MCP grant preparation rejected', code });
           return res.status(409).json({ error: code });
         }
       },
@@ -1053,7 +1054,7 @@ async function bootstrap() {
   });
 
   await app.listen(env.PORT);
-  console.log(`Oren API listening on http://localhost:${env.PORT}/api`);
+  logger.log({ msg: 'Oren API listening', port: env.PORT });
 }
 
 void bootstrap();

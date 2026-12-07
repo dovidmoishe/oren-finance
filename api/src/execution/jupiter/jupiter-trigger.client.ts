@@ -116,6 +116,7 @@ export class JupiterTriggerClient {
     try {
       payload = await response.json();
     } catch {
+      // A non-JSON body is treated as empty; an error status still raises below.
       payload = undefined;
     }
 
@@ -149,6 +150,7 @@ function deriveTriggerBase(swapUrl?: string): string | undefined {
     const parsed = new URL(swapUrl);
     return `${parsed.origin}/trigger/v1`;
   } catch {
+    // A malformed swap URL yields no trigger base; the caller uses its default.
     return undefined;
   }
 }

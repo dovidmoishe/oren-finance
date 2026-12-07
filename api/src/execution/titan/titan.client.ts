@@ -186,6 +186,7 @@ export class TitanClient {
 
   private async toError(response: Response): Promise<TitanError> {
     const status = response.status;
+    // An unreadable error body still maps to an error from the status alone.
     const text = await response.text().catch(() => '');
     const body = safeJson(text);
     const platformCode = readPlatformCode(body);
@@ -258,6 +259,7 @@ function safeJson(text: string): unknown {
   try {
     return JSON.parse(text) as unknown;
   } catch {
+    // Non-JSON error bodies carry no platform code.
     return undefined;
   }
 }

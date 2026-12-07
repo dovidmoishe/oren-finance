@@ -113,6 +113,7 @@ function summarize(body: unknown, depth = 0): string {
   try {
     return JSON.stringify(body);
   } catch {
+    // Circular or unserialisable bodies add no detail to the summary.
     return '';
   }
 }

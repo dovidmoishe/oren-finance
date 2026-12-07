@@ -60,10 +60,7 @@ export function rowToNewsItem(row: CachedNewsRow): MarketNewsItem {
     source: row.source ?? asString(payload.source),
     summary: row.summary ?? asString(payload.summary),
     url: row.url ?? asString(payload.url),
-    publishedAt:
-      row.publishedAt ??
-      toDate(payload.publishedAt) ??
-      row.cachedAt,
+    publishedAt: row.publishedAt ?? toDate(payload.publishedAt) ?? row.cachedAt,
     imageUrl: asString(payload.imageUrl),
   };
 }

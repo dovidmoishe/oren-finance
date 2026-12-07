@@ -89,9 +89,7 @@ export class PortfolioRepository {
     return rows[0] ?? null;
   }
 
-  async getLatestSnapshot(
-    walletAddress: string,
-  ): Promise<SnapshotRow | null> {
+  async getLatestSnapshot(walletAddress: string): Promise<SnapshotRow | null> {
     const rows = await this.listSnapshots(walletAddress, 1);
     return rows[0] ?? null;
   }

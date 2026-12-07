@@ -194,6 +194,7 @@ export class ReviewedPlatformFeeGuard {
     try {
       bps = routeFeeBps(Buffer.from(ix.data), route);
     } catch {
+      // Undecodable route data fails the fee check like any other mismatch.
       return reject();
     }
     if (

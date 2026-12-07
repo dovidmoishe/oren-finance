@@ -4,7 +4,7 @@ import type { PlatformFee, Quote, TradeSide } from '../../../types/quote';
 import { QUOTE_TTL_MS, USDC_MINT } from '../../config/constants';
 import type { PlatformFeeConfig } from '../../config/platform-fee-config';
 import { QuoteExpiredError } from '../../common/errors/provider.errors';
-import { rawAmountToUi } from '../jupiter/jupiter.mapper';
+import { rawToUiNumber } from '../../common/amount';
 import { TitanError } from './titan.errors';
 import type {
   TitanQuoteResponse,
@@ -249,8 +249,8 @@ export function mapTitanQuoteToDomain(input: MapTitanQuoteInput): Quote {
       ? input.amountRaw
       : u64ToString(route.inAmount, 'inAmount');
   const outAmountRaw = u64ToString(route.outAmount, 'outAmount');
-  const inputAmount = rawAmountToUi(inAmountRaw, input.inputDecimals);
-  const outputAmount = rawAmountToUi(outAmountRaw, input.outputDecimals);
+  const inputAmount = rawToUiNumber(inAmountRaw, input.inputDecimals);
+  const outputAmount = rawToUiNumber(outAmountRaw, input.outputDecimals);
   if (!(outputAmount > 0)) {
     throw new TitanError(
       'no_route',

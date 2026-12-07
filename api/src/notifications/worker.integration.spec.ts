@@ -183,7 +183,12 @@ run('notification jobs with disposable Postgres and Redis', () => {
     const alerts = new PriceAlerts(jobs.db, jobs, {
       getMarketSnapshots: jest.fn().mockResolvedValue([]),
     } as unknown as TokensService);
-    const body = { assetId: 'nvda', mint, direction: 'above', target: '120' };
+    const body = {
+      assetId: 'nvda',
+      mint,
+      direction: 'above' as const,
+      target: '120',
+    };
     const first = await alerts.create(user, true, body);
     await expect(alerts.create(user, true, body)).rejects.toMatchObject({
       status: 409,
@@ -211,9 +216,8 @@ run('notification jobs with disposable Postgres and Redis', () => {
     const delivery = new NotificationDelivery(
       jobs,
       {
-        getNotificationIdentity: async () => ({
-          email: options.NOTIFICATION_FIXTURE_RECIPIENT,
-        }),
+        getNotificationIdentity: () =>
+          Promise.resolve({ email: options.NOTIFICATION_FIXTURE_RECIPIENT }),
       } as unknown as PrivyWalletAuth,
       provider,
     );
@@ -245,7 +249,7 @@ run('notification jobs with disposable Postgres and Redis', () => {
     const alerts = new PriceAlerts(jobs.db, jobs, {
       getMarketSnapshots: jest.fn().mockResolvedValue([]),
     } as unknown as TokensService);
-    const body = { assetId: 'nvda', mint, direction: 'above' };
+    const body = { assetId: 'nvda', mint, direction: 'above' as const };
     const races = await Promise.allSettled([
       alerts.create(user, true, { ...body, target: '200' }),
       alerts.create(user, true, { ...body, target: '201' }),
@@ -253,7 +257,7 @@ run('notification jobs with disposable Postgres and Redis', () => {
     expect(races.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
     expect(races.filter((r) => r.status === 'rejected')).toEqual([
       expect.objectContaining({
-        reason: expect.objectContaining({ status: 409 }),
+        reason: expect.objectContaining({ status: 409 }) as unknown,
       }),
     ]);
     const limits = await Promise.all(
@@ -358,8 +362,9 @@ run('notification jobs with disposable Postgres and Redis', () => {
       await client`insert into user_preferences (user_id, morning_brief, brief_time, time_zone)
         values ('user-new', true, ${briefTime}, 'UTC')`;
       expect(await jobs.schedule(now)).toBe(1);
-      const queued =
-        await client`select user_id from notification_jobs where kind = 'brief' order by user_id`;
+      const queued = await client<
+        { user_id: string }[]
+      >`select user_id from notification_jobs where kind = 'brief' order by user_id`;
       expect(queued.map((row) => row.user_id)).toEqual(['user-a']);
       const stillDue =
         await client`select count(*)::int as n from user_preferences

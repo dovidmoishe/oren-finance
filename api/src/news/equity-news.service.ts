@@ -62,6 +62,7 @@ export function parseEquityRss(
     try {
       url = new URL(link);
     } catch {
+      // Stories without a valid link are dropped.
       continue;
     }
     if (url.protocol !== 'https:' || url.username || url.password) continue;

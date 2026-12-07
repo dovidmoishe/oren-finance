@@ -128,13 +128,19 @@ describe('SocialService', () => {
         position('cash', 'CASH', 0, 0),
       ]),
     ]);
-    execution.createBasketFromAllocations.mockImplementation((input) => ({
-      id: 'basket-1',
-      totalAmountUsd: input.totalAmountUsd,
-      allocations: input.allocations,
-      thesis: input.thesis,
-      createdAt: new Date(now),
-    }));
+    execution.createBasketFromAllocations.mockImplementation(
+      (input: {
+        totalAmountUsd: number;
+        allocations: unknown;
+        thesis?: string;
+      }) => ({
+        id: 'basket-1',
+        totalAmountUsd: input.totalAmountUsd,
+        allocations: input.allocations,
+        thesis: input.thesis,
+        createdAt: new Date(now),
+      }),
+    );
 
     const proposal = await service.prepareCopyPortfolio({
       sourceSlug: 'alpha',
@@ -142,18 +148,14 @@ describe('SocialService', () => {
       amountUsd: 100,
     });
 
-    expect(proposal.allocations.map((allocation) => allocation.ticker)).toEqual([
-      'NVDA',
-      'AAPL',
-    ]);
-    expect(proposal.allocations.map((allocation) => allocation.amountUsd)).toEqual([
-      69.6,
-      30.4,
-    ]);
+    expect(proposal.allocations.map((allocation) => allocation.ticker)).toEqual(
+      ['NVDA', 'AAPL'],
+    );
+    expect(
+      proposal.allocations.map((allocation) => allocation.amountUsd),
+    ).toEqual([69.6, 30.4]);
     expect(proposal.skippedAssets).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ ticker: 'CASH' }),
-      ]),
+      expect.arrayContaining([expect.objectContaining({ ticker: 'CASH' })]),
     );
   });
 
@@ -404,7 +406,12 @@ function snapshot(
   };
 }
 
-function position(assetId: string, ticker: string, valueUsd: number, allocationPercent: number) {
+function position(
+  assetId: string,
+  ticker: string,
+  valueUsd: number,
+  allocationPercent: number,
+) {
   return {
     assetId,
     ticker,

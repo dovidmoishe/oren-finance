@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import type { ResearchSource, StockResearch } from '../../types/research';
 import { DripService } from '../drip/drip.service';
 import { DRIP_OPINION_RESEARCH_LIMIT } from '../drip/drip.types';
@@ -14,6 +14,8 @@ import type { SavedThesis } from '../../types/research';
 
 @Injectable()
 export class ResearchService {
+  private readonly logger = new Logger(ResearchService.name);
+
   constructor(
     private readonly market: MarketService,
     private readonly intelligence: IntelligenceService,
@@ -71,10 +73,13 @@ export class ResearchService {
               (value) => value.asOf,
             )
           : Promise.resolve({ available: false, reason: 'not_enabled' }),
-      this.company.load(stock).catch(() => ({
-        available: false,
-        reason: 'unavailable',
-      })),
+      // Company research is an optional section; the report renders without it.
+      this.company.load(stock).catch((error: unknown) => {
+        this.logger.warn(
+          `Company research failed: assetId=${id} error=${error instanceof Error ? error.name : 'Error'}`,
+        );
+        return { available: false, reason: 'unavailable' };
+      }),
     ]);
     const report: StockResearch = {
       assetId: id,
@@ -92,9 +97,10 @@ export class ResearchService {
       report.saved = saved;
       report.changes = changesSince(saved.snapshot, report);
     }
+    // Engagement events are analytics only; a failed write must not fail the read.
     await this.repository
       .recordEvent(caller.userId, id, saved ? 'revisit' : 'open')
-      .catch(() => undefined);
+      .catch((error: unknown) => this.logEventFailure(id, error));
     return report;
   }
 
@@ -113,9 +119,10 @@ export class ResearchService {
       note,
       snapshotOf(report),
     );
+    // Engagement events are analytics only; the thesis is already saved.
     await this.repository
       .recordEvent(userId, report.assetId, 'save')
-      .catch(() => undefined);
+      .catch((error: unknown) => this.logEventFailure(report.assetId, error));
     return saved;
   }
 
@@ -135,7 +142,14 @@ export class ResearchService {
     return this.repository.recordEvent(userId, assetId, 'source_open');
   }
 
+  private logEventFailure(assetId: string, error: unknown): void {
+    this.logger.warn(
+      `Research event not recorded: assetId=${assetId} error=${error instanceof Error ? error.name : 'Error'}`,
+    );
+  }
+
   private async resolveEquity(assetId: string) {
+    // Not an asset id (or not found by id): fall back to an exact ticker match.
     const direct = await this.market.getStock(assetId).catch(() => null);
     if (direct) return direct;
     const query = assetId.trim();

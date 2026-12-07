@@ -174,7 +174,11 @@ export class DripService {
     if (!this.quota) return true;
     try {
       return await this.quota.claim(userId);
-    } catch {
+    } catch (error) {
+      // Fail closed: if the quota store is down, do not spend Drip calls.
+      this.logger.warn(
+        `Drip quota claim failed: userId=${userId} error=${error instanceof Error ? error.name : 'Error'}`,
+      );
       return false;
     }
   }
@@ -215,7 +219,11 @@ export class DripService {
       if (!match) return null;
       const stock = await this.market.getStock(match.id);
       return acceptsEquity(stock, trimmed) ? toMatch(stock) : null;
-    } catch {
+    } catch (error) {
+      // An unconfirmed ticker still resolves through the xStock suffix rule.
+      this.logger.warn(
+        `Drip ticker search failed: query=${trimmed} error=${error instanceof Error ? error.name : 'Error'}`,
+      );
       return null;
     }
   }

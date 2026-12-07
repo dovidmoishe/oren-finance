@@ -154,6 +154,7 @@ function verifyEd25519(
     });
     return verify(null, message, key, signature);
   } catch {
+    // A malformed key or signature never verifies.
     return false;
   }
 }

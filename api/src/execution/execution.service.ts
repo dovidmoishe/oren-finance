@@ -508,9 +508,16 @@ export class ExecutionService {
     };
   }
 
-  async getExecutionStatus(executionId: string) {
+  /**
+   * `ownsWallet` comes from the caller's session. Another wallet's execution reads
+   * as not found, so ids cannot be probed.
+   */
+  async getExecutionStatus(
+    executionId: string,
+    ownsWallet: (wallet: string) => boolean,
+  ) {
     const row = await this.repository.findById(executionId);
-    if (!row)
+    if (!row || !ownsWallet(row.walletAddress))
       throw new ExecutionNotFoundError(`Execution not found: ${executionId}`);
     return {
       executionId: row.id,

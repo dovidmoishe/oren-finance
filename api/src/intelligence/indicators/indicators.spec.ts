@@ -34,13 +34,13 @@ describe('indicators', () => {
   it('computes positive volatility for noisy series', () => {
     const closes = [100, 102, 99, 103, 98, 104, 97, 105, 96, 106];
     // pad to 31+
-    const series = [...Array(25).fill(100), ...closes];
+    const series = [...Array<number>(25).fill(100), ...closes];
     expect(volatility(series, 30)).toBeGreaterThan(0);
   });
 
   it('computes volume trend ratio', () => {
-    const prior = Array(7).fill(100);
-    const recent = Array(7).fill(200);
+    const prior = Array<number>(7).fill(100);
+    const recent = Array<number>(7).fill(200);
     expect(volumeTrend([...prior, ...recent], 7)).toBeCloseTo(2);
   });
 

@@ -798,28 +798,30 @@ describe('AgentService', () => {
       events.push(event);
     }
 
-    const [initial, publicLookup, synthesis] =
-      openai.responses.create.mock.calls;
+    // jest.fn() records untyped calls; each is one Responses API create body.
+    const [initial, publicLookup, synthesis] = openai.responses.create.mock
+      .calls as [{ input: unknown }][];
     expect(initial?.[0]).toMatchObject({
       input: [{ role: 'user', content: message }],
       tools: expect.arrayContaining([
         expect.objectContaining({ name: 'getCompanyBrief' }),
-      ]),
+      ]) as unknown,
     });
     expect(publicLookup?.[0]).toMatchObject({
       tool_choice: 'required',
       tools: [expect.objectContaining({ type: 'web_search' })],
     });
-    expect(JSON.parse(publicLookup?.[0].input)).toEqual({
+    expect(JSON.parse(publicLookup?.[0].input as string)).toEqual({
       company: 'NVIDIA',
       ticker: 'NVDA',
-      asOf: expect.any(String),
+      asOf: expect.any(String) as unknown,
     });
+    const synthesisInput = synthesis?.[0].input as
+      { type?: string; output?: string }[] | undefined;
     const evidence = JSON.parse(
-      synthesis?.[0].input.find(
-        (item: { type?: string }) => item.type === 'function_call_output',
-      ).output,
-    );
+      synthesisInput?.find((item) => item.type === 'function_call_output')
+        ?.output ?? '',
+    ) as { evidence: unknown };
     expect(evidence.evidence).toEqual(
       sections.map(({ text, title, url }) => ({
         text,

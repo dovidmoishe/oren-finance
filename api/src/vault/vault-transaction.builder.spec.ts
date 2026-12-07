@@ -9,7 +9,9 @@ import {
 } from './vault-transaction.builder';
 
 describe('vault transaction builder helpers', () => {
-  const programId = new PublicKey('4yBSLwXvYQhHExDuvuuEsaHfUC392SdRSiM8r6m832Mj');
+  const programId = new PublicKey(
+    '4yBSLwXvYQhHExDuvuuEsaHfUC392SdRSiM8r6m832Mj',
+  );
   const wallet = new PublicKey('11111111111111111111111111111111');
   const mint = new PublicKey('So11111111111111111111111111111111111111112');
 

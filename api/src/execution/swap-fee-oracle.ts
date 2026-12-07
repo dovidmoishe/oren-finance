@@ -110,6 +110,7 @@ export class SwapFeeOracle {
         'background',
       );
       if (!response.ok) {
+        // Releasing the socket is cleanup; the HTTP error below is what matters.
         await response.body?.cancel().catch(() => undefined);
         throw new Error(`HTTP ${response.status}`);
       }
@@ -179,6 +180,7 @@ export function jupiterPriceUrl(jupiterApiUrl: string | undefined): string {
   try {
     return `${new URL(jupiterApiUrl ?? 'https://api.jup.ag').origin}/price/v3`;
   } catch {
+    // A malformed override falls back to the public host, which serves the same API.
     return 'https://api.jup.ag/price/v3';
   }
 }

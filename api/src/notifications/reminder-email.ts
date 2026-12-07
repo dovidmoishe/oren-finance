@@ -56,6 +56,7 @@ function httpsUrl(value: string) {
     if (url.protocol === 'https:' && !url.username && !url.password)
       return url.href;
   } catch {
+    // Not a URL: the reminder renders without the link.
     return undefined;
   }
 }

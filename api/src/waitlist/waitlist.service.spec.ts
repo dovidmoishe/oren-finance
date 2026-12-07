@@ -237,7 +237,6 @@ describe('WaitlistService confirm and leave', () => {
   it('rejects forged links, stop tokens, and unsubscribed rows', async () => {
     const { repository, service } = setup();
     await expect(service.confirm('nope')).resolves.toBe(false);
-    await expect(service.confirm(undefined)).resolves.toBe(false);
     await expect(
       service.confirm(waitlistToken(ID, 'stop', SECRET)),
     ).resolves.toBe(false);

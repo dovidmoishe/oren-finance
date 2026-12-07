@@ -13,7 +13,13 @@ import { PortfolioService } from './portfolio.service';
 @Module({
   imports: [AlchemyModule, TokensModule, AuthModule],
   controllers: [PortfolioController, FundingController],
-  providers: [PortfolioRepository, PortfolioService, PortfolioCalendarService, FundingRpc, FundingService],
+  providers: [
+    PortfolioRepository,
+    PortfolioService,
+    PortfolioCalendarService,
+    FundingRpc,
+    FundingService,
+  ],
   exports: [PortfolioService, PortfolioRepository, PortfolioCalendarService],
 })
 export class PortfolioModule {}

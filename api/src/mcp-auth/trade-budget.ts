@@ -32,6 +32,7 @@ export function buyNotionalUsd(rawInput: string, amountUsd: string | null) {
       ? microsUsd(raw)
       : undefined;
   } catch {
+    // An unparseable amount has no trusted notional; callers treat undefined as reject.
     return undefined;
   }
 }

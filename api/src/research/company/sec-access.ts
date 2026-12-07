@@ -112,6 +112,7 @@ export class SecWorkerSession {
       }
       return true;
     } catch {
+      // A session that cannot answer a query no longer provably holds the lock.
       this.lose();
       return false;
     }
@@ -121,6 +122,7 @@ export class SecWorkerSession {
     if (this.state !== 'holding') return;
     this.state = 'lost';
     this.notify();
+    // Best-effort close of a session we have already given up; nothing to recover.
     void this.connection.shutdown().catch(() => undefined);
   }
 
@@ -157,6 +159,7 @@ export async function openPostgresLock(
       ending = true;
       dropped = true;
       notify();
+      // The socket already closed; ending the pool is best-effort cleanup.
       void sql.end({ timeout: 1 }).catch(() => undefined);
     },
   });
@@ -201,6 +204,7 @@ export async function openPostgresLock(
       shutdown,
     };
   } catch (error) {
+    // Cleanup only; the original acquisition error is the one worth surfacing.
     await shutdown().catch(() => undefined);
     throw error;
   }

@@ -14,7 +14,9 @@ export function buildTimeframeSnapshot(
 ): TimeframeIndicators | undefined {
   if (bars.length < 20) return undefined;
 
-  const closes = bars.map((bar) => bar.close).filter((value) => Number.isFinite(value));
+  const closes = bars
+    .map((bar) => bar.close)
+    .filter((value) => Number.isFinite(value));
   const volumes = bars.map((bar) => bar.volume ?? 0);
   if (closes.length < 20) return undefined;
 

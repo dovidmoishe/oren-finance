@@ -14,7 +14,7 @@ import {
   JupiterService,
   type JupiterQuoteContext,
 } from './jupiter/jupiter.service';
-import { rawAmountToUi } from './jupiter/jupiter.mapper';
+import { rawToUiNumber } from '../common/amount';
 import type { JupiterQuoteRaw } from './jupiter/jupiter.types';
 import { type FeeSnapshot, SwapFeeOracle } from './swap-fee-oracle';
 import {
@@ -264,7 +264,11 @@ export class SwapRouter {
   private async feeSnapshot(): Promise<FeeSnapshot | undefined> {
     try {
       return await this.fees.snapshot();
-    } catch {
+    } catch (error) {
+      // No fee snapshot means fail safe: best mode keeps Jupiter.
+      this.logger.warn(
+        `Fee snapshot failed: error=${error instanceof Error ? error.name : 'Error'}`,
+      );
       return undefined;
     }
   }
@@ -410,7 +414,7 @@ export class SwapRouter {
       outputAmount: reviewed?.outputAmount ?? quote.outputAmount,
       minOutRaw:
         reviewed?.minOutRaw ?? (enforcedMinimumOut(quote) ?? 0n).toString(),
-      minimumOutputAmount: rawAmountToUi(
+      minimumOutputAmount: rawToUiNumber(
         reviewed?.minOutRaw ?? (enforcedMinimumOut(quote) ?? 0n).toString(),
         decimals,
       ),
@@ -430,7 +434,7 @@ export class SwapRouter {
         outputSymbol: quote.outputSymbol,
         inputDecimals: payload.inputDecimals,
         outputDecimals: decimals,
-        amountUi: rawAmountToUi(payload.amountRaw, payload.inputDecimals),
+        amountUi: rawToUiNumber(payload.amountRaw, payload.inputDecimals),
         amountUsd: quote.amountUsd,
         slippageBps: reviewedTerms.slippageBps,
         platformFee: quoteFeeConfig(quote),
@@ -451,7 +455,7 @@ export class SwapRouter {
           ? {
               ...publicQuote(alternative),
               minOutRaw: altMin.toString(),
-              minimumOutputAmount: rawAmountToUi(altMin.toString(), decimals),
+              minimumOutputAmount: rawToUiNumber(altMin.toString(), decimals),
             }
           : undefined,
     };
@@ -566,7 +570,7 @@ function termsOf(quote: Quote, outputDecimals: number): PriceMovedTerms {
     provider: quote.provider,
     outputAmount: quote.outputAmount,
     minOutRaw: min,
-    minimumOutputAmount: rawAmountToUi(min, outputDecimals),
+    minimumOutputAmount: rawToUiNumber(min, outputDecimals),
     slippageBps: quote.slippageBps,
     outputSymbol: quote.outputSymbol,
   };

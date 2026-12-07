@@ -20,7 +20,10 @@ import {
 } from '@solana/web3.js';
 import { randomUUID } from 'node:crypto';
 import { AlchemyClient } from '../alchemy/alchemy.client';
-import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
+import {
+  PrivyWalletAuth,
+  type AuthCredentials,
+} from '../auth/privy-wallet-auth';
 import { APP_ENV, USDC_MINT } from '../config/constants';
 import type { AppEnv } from '../config/env.schema';
 import { assertFinancialExecutionEnabled } from '../config/deployment';
@@ -105,7 +108,7 @@ export class WithdrawalService {
     private readonly stocks: WithdrawalStocksService,
   ) {}
 
-  async prepare(authorization: string | undefined, input: WithdrawalInput) {
+  async prepare(authorization: AuthCredentials, input: WithdrawalInput) {
     assertFinancialExecutionEnabled();
     if (this.env.SOLANA_NETWORK !== 'mainnet')
       throw new ServiceUnavailableException(

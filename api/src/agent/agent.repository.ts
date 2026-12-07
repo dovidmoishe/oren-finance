@@ -85,7 +85,7 @@ export function rowToMessage(row: AgentMessageRow): AgentMessage {
   return {
     id: row.id,
     threadId: row.threadId,
-    role: row.role as AgentMessageRole,
+    role: row.role,
     content: row.content,
     toolName: row.toolName ?? undefined,
     toolPayload: row.toolPayload ?? undefined,

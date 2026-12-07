@@ -20,12 +20,25 @@ import {
 } from './growth-import';
 import { hashPassword, temporaryPassword } from '../auth/admin-password';
 import { bootstrapPermissions, normalizeEmail } from '../auth/admin-policy';
+import {
+  validateGrowthCliEnv,
+  type GrowthCliEnv,
+} from '../../config/growth-cli-env';
 
 const invoked = process.argv[1]?.includes('growth-cli');
 
+/** Command output is the CLI's result, so it goes to stdout as JSON lines. */
+function print(value: unknown) {
+  process.stdout.write(`${JSON.stringify(value)}\n`);
+}
+
+function printError(message: string) {
+  process.stderr.write(`${message}\n`);
+}
+
 if (invoked) {
   main().catch((error: unknown) => {
-    console.error(
+    printError(
       error instanceof Error ? error.message : 'growth command failed',
     );
     process.exitCode = 1;
@@ -39,16 +52,17 @@ async function main() {
   if (!process.argv.includes('--manual')) {
     throw new Error('Pass --manual. Deploy does not run this command.');
   }
-  const url = process.env.POSTGRES_URL ?? '';
+  const env = validateGrowthCliEnv(process.env);
+  const url = env.POSTGRES_URL ?? '';
   manualDatabaseAllowed({
     postgresUrl: url,
-    deploymentEnv: process.env.DEPLOYMENT_ENV,
+    deploymentEnv: env.DEPLOYMENT_ENV,
     allowProduction,
   });
   if (command === 'import' && sub === 'recovery')
     return importRecovery(url, apply);
   if (command === 'import' && sub === 'file') return importFile(url, apply);
-  if (command === 'caddy') return inspectCaddy(url, apply);
+  if (command === 'caddy') return inspectCaddy(url, apply, env);
   if (command === 'access') return access(url, apply);
   if (command === 'admin' && (sub === 'bootstrap' || sub === 'recover')) {
     return adminAccount(url, apply, sub);
@@ -80,21 +94,19 @@ async function writeImport(
   apply: boolean,
 ) {
   const hash = contentHash(document);
-  console.log(
-    JSON.stringify({
-      status: apply ? 'apply' : 'dry-run',
-      observations: document.observations.length,
-      fabricatedVisits: 0,
-      hash,
-    }),
-  );
+  print({
+    status: apply ? 'apply' : 'dry-run',
+    observations: document.observations.length,
+    fabricatedVisits: 0,
+    hash,
+  });
   if (!apply) return;
   const sql = postgres(url, { max: 1 });
   try {
     const existing =
       await sql`select id from growth_import_batches where content_hash = ${hash}`;
     if (existing.length > 0) {
-      console.log(JSON.stringify({ status: 'duplicate' }));
+      print({ status: 'duplicate' });
       return;
     }
     await sql.begin(async (tx) => {
@@ -126,12 +138,12 @@ async function writeImport(
   }
 }
 
-async function inspectCaddy(url: string, apply: boolean) {
+async function inspectCaddy(url: string, apply: boolean, env: GrowthCliEnv) {
   const lines = readFileSync(argument('--file'), 'utf8')
     .split('\n')
     .filter(Boolean);
-  const pepper = process.env.GROWTH_HASH_KEY || 'oren-growth-unset-pepper';
-  const countryOf = await importCountries();
+  const pepper = env.GROWTH_HASH_KEY || 'oren-growth-unset-pepper';
+  const countryOf = await importCountries(env.GROWTH_GEOIP_DB_PATH);
   const accepted: PageviewDraft[] = [];
   for (const line of lines) {
     try {
@@ -146,14 +158,12 @@ async function inspectCaddy(url: string, apply: boolean) {
       // Skip a corrupt line. Do not invent a zero for it.
     }
   }
-  console.log(
-    JSON.stringify({
-      lines: lines.length,
-      pageviews: accepted.length,
-      withCountry: accepted.filter((draft) => draft.country).length,
-      apply,
-    }),
-  );
+  print({
+    lines: lines.length,
+    pageviews: accepted.length,
+    withCountry: accepted.filter((draft) => draft.country).length,
+    apply,
+  });
   if (!apply) return;
   const sql = postgres(url, { max: 1 });
   try {
@@ -178,10 +188,11 @@ async function inspectCaddy(url: string, apply: boolean) {
 }
 
 /** The collector's country source: GROWTH_GEOIP_DB_PATH, or this month's DB-IP Lite. */
-async function importCountries(): Promise<CountryLookup> {
-  const path = process.env.GROWTH_GEOIP_DB_PATH;
+async function importCountries(
+  path: string | undefined,
+): Promise<CountryLookup> {
   if (path) return openCountryDatabase(readFileSync(path));
-  const log = (message: string) => console.error(message);
+  const log = printError;
   const database = new CountryDatabase({
     fetch,
     now: () => new Date(),
@@ -203,7 +214,7 @@ async function access(url: string, apply: boolean) {
     );
   }
   if (action === 'revoke') {
-    console.log(JSON.stringify({ id: argument('--id'), apply }));
+    print({ id: argument('--id'), apply });
     if (!apply) return;
     const sql = postgres(url, { max: 1 });
     try {
@@ -231,7 +242,7 @@ async function access(url: string, apply: boolean) {
     expiresAt,
   };
   if (!apply) {
-    console.log(JSON.stringify(grant));
+    print(grant);
     return;
   }
   const token = newMachineToken();
@@ -244,7 +255,7 @@ async function access(url: string, apply: boolean) {
         ('marketing.bot.read', 'marketing_bot', ${tokenHash(token)}, ${label}, ${expiresAt})
       returning id
     `;
-    console.log(JSON.stringify({ ...grant, id: row.id, token }));
+    print({ ...grant, id: row.id, token });
   } finally {
     await sql.end({ timeout: 5 });
   }
@@ -278,7 +289,7 @@ async function adminAccount(
     expiresAt,
   };
   if (!apply) {
-    console.log(JSON.stringify(summary));
+    print(summary);
     return;
   }
   const sql = postgres(url, { max: 1 });
@@ -301,7 +312,7 @@ async function adminAccount(
           await tx`insert into admin_permissions (account_id, permission) values (${account.id as string}, ${permission})`;
         }
       });
-      console.log(JSON.stringify({ ...summary, temporaryPassword: plaintext }));
+      print({ ...summary, temporaryPassword: plaintext });
       return;
     }
     const masters = await sql`
@@ -323,7 +334,7 @@ async function adminAccount(
       `;
       await tx`update admin_sessions set revoked_at = now() where account_id = ${id} and revoked_at is null`;
     });
-    console.log(JSON.stringify({ ...summary, temporaryPassword: plaintext }));
+    print({ ...summary, temporaryPassword: plaintext });
   } finally {
     await sql.end({ timeout: 5 });
   }

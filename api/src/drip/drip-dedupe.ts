@@ -110,6 +110,7 @@ export function urlKey(url: string): string {
     }
     return `${host}${parsed.pathname.replace(/\/$/, '')}`.toLowerCase();
   } catch {
+    // Not a parseable URL: compare the raw text instead.
     return url.trim().toLowerCase();
   }
 }

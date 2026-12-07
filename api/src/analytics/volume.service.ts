@@ -11,19 +11,42 @@ export class VolumeService {
       this.repository.totals(range),
       this.repository.timeSeries(range, interval),
     ]);
-    return { ...totals, range, interval, timeSeries, source: 'oren' as const, asOf: new Date().toISOString() };
+    return {
+      ...totals,
+      range,
+      interval,
+      timeSeries,
+      source: 'oren' as const,
+      asOf: new Date().toISOString(),
+    };
   }
 
   async stocks(range: VolumeRange) {
-    return { range, items: await this.repository.stocks(range), source: 'oren' as const, asOf: new Date().toISOString() };
+    return {
+      range,
+      items: await this.repository.stocks(range),
+      source: 'oren' as const,
+      asOf: new Date().toISOString(),
+    };
   }
 
   async features(range: VolumeRange) {
-    return { range, items: await this.repository.features(range), source: 'oren' as const, asOf: new Date().toISOString() };
+    return {
+      range,
+      items: await this.repository.features(range),
+      source: 'oren' as const,
+      asOf: new Date().toISOString(),
+    };
   }
 
   async stock(assetId: string, range: VolumeRange) {
-    return { assetId, range, ...(await this.repository.totals(range, assetId)), source: 'oren' as const, asOf: new Date().toISOString() };
+    return {
+      assetId,
+      range,
+      ...(await this.repository.totals(range, assetId)),
+      source: 'oren' as const,
+      asOf: new Date().toISOString(),
+    };
   }
 
   deadJobCount() {

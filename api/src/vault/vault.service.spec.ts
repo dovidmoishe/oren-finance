@@ -1,4 +1,7 @@
-import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { VaultService, VAULT_PROGRAM_NOT_LIVE } from './vault.service';
 
 const wallet = '11111111111111111111111111111111';
@@ -32,7 +35,6 @@ describe('VaultService', () => {
     VAULT_PROGRAM_LIVE: true,
   };
 
-
   let service: VaultService;
 
   beforeEach(() => {
@@ -57,7 +59,12 @@ describe('VaultService', () => {
           name: 'NVIDIA',
           variants: [
             {
-              variant: { mint, symbol: 'NVDAx', name: 'NVIDIA', tradable: true },
+              variant: {
+                mint,
+                symbol: 'NVDAx',
+                name: 'NVIDIA',
+                tradable: true,
+              },
               availableAmount: 2,
             },
           ],
@@ -178,5 +185,4 @@ describe('VaultService', () => {
       }),
     ).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
-
 });

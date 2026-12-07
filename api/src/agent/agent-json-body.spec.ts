@@ -1,9 +1,12 @@
-import { ValidationPipe } from '@nestjs/common';
+import { UnauthorizedException, ValidationPipe } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import type { Server } from 'node:http';
 import type { Express, Request, Response } from 'express';
 import request from 'supertest';
+import { fakeSession } from '../auth/auth-session.testing';
 import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
+import { SessionGuard } from '../auth/session.guard';
 import { registerMcpJsonBodyParser } from '../mcp-auth/mcp-json-body';
 import { AgentController } from './agent.controller';
 import { AgentUsageLimit } from '../common/rate-limit';
@@ -20,7 +23,11 @@ const chat = {
 describe('agent JSON bodies behind the MCP parser', () => {
   it('parses a chat payload on both agent routes and still parses MCP JSON', async () => {
     const auth = {
-      requireWallet: jest.fn().mockResolvedValue('did:privy:user'),
+      authenticate: jest.fn((authorization?: string) =>
+        authorization === 'Bearer session'
+          ? Promise.resolve(fakeSession({ wallets: [chat.walletAddress] }))
+          : Promise.reject(new UnauthorizedException()),
+      ),
     };
     const agent = {
       message: jest.fn((body: { message: string }) => ({
@@ -45,6 +52,7 @@ describe('agent JSON bodies behind the MCP parser', () => {
         { provide: AgentService, useValue: agent },
         { provide: PrivyWalletAuth, useValue: auth },
         AgentUsageLimit,
+        { provide: APP_GUARD, useClass: SessionGuard },
       ],
     }).compile();
     const app = module.createNestApplication();
@@ -86,7 +94,7 @@ describe('agent JSON bodies behind the MCP parser', () => {
           walletAddress: chat.walletAddress,
           message: chat.message,
         }),
-        'Bearer session',
+        { userId: 'did:privy:test', email: undefined, surface: 'app' },
       );
 
       const stream = await request(app.getHttpServer() as Server)
@@ -102,12 +110,9 @@ describe('agent JSON bodies behind the MCP parser', () => {
           message: chat.message,
         }),
         expect.any(AbortSignal),
-        'Bearer session',
+        { userId: 'did:privy:test', email: undefined, surface: 'app' },
       );
-      expect(auth.requireWallet).toHaveBeenCalledWith(
-        'Bearer session',
-        chat.walletAddress,
-      );
+      expect(auth.authenticate).toHaveBeenCalledWith('Bearer session');
 
       await request(app.getHttpServer() as Server)
         .post('/mcp/delegation/prepare')

@@ -87,6 +87,7 @@ export function sponsorshipEligible(
       )
     );
   } catch {
+    // A transaction we cannot decode is never sponsored.
     return false;
   }
 }

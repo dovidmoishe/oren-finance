@@ -126,12 +126,12 @@ export class NotificationWorker
           try {
             if (lane === 'brief') await this.brief.build(job);
             else await this.delivery.send(job);
-          } catch {
+          } catch (error) {
             // A failure after handoff leaves state "sending". This retry only
             // touches running jobs; the sweeper handles uncertain sends.
             await this.jobs.retry(job);
             this.logger.warn(
-              `Notification job failed before completion: ${lane}`,
+              `Notification job failed before completion: lane=${lane} error=${errorName(error)}`,
             );
           }
         },
@@ -178,7 +178,11 @@ export class NotificationWorker
       if (config.alerts) {
         await this.reminders
           .scan(now)
-          .catch(() => this.logger.warn('Release reminder scan will retry'));
+          .catch((error: unknown) =>
+            this.logger.warn(
+              `Release reminder scan will retry: error=${errorName(error)}`,
+            ),
+          );
       }
       const [stats] = await this.jobs.db.execute<{
         pending: number;
@@ -326,4 +330,9 @@ function safeDispatchMessage(value: unknown) {
     return 'notification dispatch failed';
   }
   return line;
+}
+
+/** Class name only: provider errors can embed request data. */
+function errorName(error: unknown): string {
+  return error instanceof Error ? error.name : 'NonError';
 }

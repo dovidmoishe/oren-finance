@@ -1,7 +1,4 @@
-import {
-  SCORE_WEIGHTS,
-  computeOpportunityScore,
-} from './opportunity-score';
+import { SCORE_WEIGHTS, computeOpportunityScore } from './opportunity-score';
 
 describe('opportunity-score', () => {
   it('has weights that sum to 1', () => {

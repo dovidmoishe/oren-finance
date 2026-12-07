@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Inject,
   Injectable,
+  Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { VersionedTransaction } from '@solana/web3.js';
@@ -119,6 +120,7 @@ export function assertPrivateAddShape(transaction: string, wallet: string) {
 
 @Injectable()
 export class RingsDepositBuilder {
+  private readonly logger = new Logger(RingsDepositBuilder.name);
   private client?: Promise<RingsClient>;
 
   constructor(@Inject(APP_ENV) private readonly env: AppEnv) {}
@@ -133,6 +135,7 @@ export class RingsDepositBuilder {
         proverTee: sprClient.SignedTeePolicy.forNetwork('mainnet'),
         commitment: 'confirmed',
       });
+      // Drop a failed client so the next call retries; the caller awaiting it sees the error.
       this.client.catch(() => (this.client = undefined));
     }
     return this.client;
@@ -147,7 +150,10 @@ export class RingsDepositBuilder {
       );
       const json = (await res.json()) as { priorityMicroLamports?: unknown };
       return addUnitPrice(json.priorityMicroLamports);
-    } catch {
+    } catch (error) {
+      this.logger.warn(
+        `Relay price estimate failed; using floor: error=${error instanceof Error ? error.name : 'Error'}`,
+      );
       return addUnitPrice(undefined);
     }
   }

@@ -105,7 +105,8 @@ describe('release reminder requests', () => {
       { eventId: 42 },
     ]) {
       await expect(
-        reminders.create('pilot-user', true, body),
+        // Bodies the DTO would reject; the service still refuses them.
+        reminders.create('pilot-user', true, body as never),
       ).rejects.toMatchObject({ status: 400 });
     }
     budget.mockResolvedValueOnce(false);
@@ -330,7 +331,9 @@ describe('release reminder worker', () => {
     const { dispatch, jobs, warn } = worker(scan);
     await expect(dispatch()).resolves.toBeUndefined();
     expect(scan).toHaveBeenCalledWith(expect.any(Date));
-    expect(warn).toHaveBeenCalledWith('Release reminder scan will retry');
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('Release reminder scan will retry'),
+    );
     expect(jobs.db.execute).toHaveBeenCalled();
     expect(jobs.pending).not.toHaveBeenCalled();
 

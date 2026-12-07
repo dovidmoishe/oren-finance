@@ -539,7 +539,8 @@ export class ApiTradeAuthorization implements ApiTradeAuthorizer {
         connection.walletId !== actor.walletId ||
         connection.wallet !== actor.wallet ||
         connection.createdAt <= grant.activatedAt ||
-        connection.createdAt.getTime() + TRADE_CONNECTION_TTL_MS <= Date.now() ||
+        connection.createdAt.getTime() + TRADE_CONNECTION_TTL_MS <=
+          Date.now() ||
         !connection.scopes.split(/\s+/).includes('oren.trade.execute') ||
         expiry <= Date.now() ||
         intent.expiresAt <= new Date()

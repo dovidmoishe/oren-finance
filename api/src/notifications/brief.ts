@@ -1,4 +1,4 @@
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { MarketNewsItem } from '../../types/news';
 import { sql } from 'drizzle-orm';
 import { Temporal } from '@js-temporal/polyfill';
@@ -13,7 +13,7 @@ import type { AppEnv } from '../config/env.schema';
 import { NewsService } from '../news/news.service';
 import { toMarketEvent } from '../market/calendar/market-calendar.service';
 import { MarketEventsRepository } from '../market/calendar/market-events.repository';
-import { PreferencesReader } from '../preferences/preferences-reader';
+import { PreferencesRepository } from '../preferences/preferences.repository';
 import { StockCatalogRepository } from '../tokens/stock-catalog.repository';
 import { TokensService } from '../tokens/tokens.service';
 import {
@@ -38,13 +38,15 @@ const BRIEF_EVENT_LIMIT = 6;
 
 @Injectable()
 export class MorningBrief {
+  private readonly logger = new Logger(MorningBrief.name);
+
   constructor(
     private readonly jobs: NotificationJobs,
     private readonly auth: PrivyWalletAuth,
     private readonly alchemy: AlchemyService,
     private readonly tokens: TokensService,
     private readonly catalog: StockCatalogRepository,
-    private readonly preferences: PreferencesReader,
+    private readonly preferences: PreferencesRepository,
     private readonly news: NewsService,
     @InjectOpenAIClient() private readonly openai: OpenAIClient,
     @Inject(APP_ENV) private readonly env: AppEnv,
@@ -131,8 +133,11 @@ export class MorningBrief {
             );
             if (pnl !== null) moves = priceMoves(previous.value, current.value);
           }
-        } catch {
+        } catch (error) {
           // Unavailable history must never be interpreted as zero flows.
+          this.logger.warn(
+            `Brief cash flows unavailable: userId=${job.user_id} error=${error instanceof Error ? error.name : 'Error'}`,
+          );
         }
       }
     }
@@ -148,8 +153,17 @@ export class MorningBrief {
       const sectors = await this.preferences.getSectors(job.user_id);
       if (sectors.length) {
         const candidates =
-          (await this.catalog.findSectorCandidates(sectors).catch(() => null))
-            ?.items ?? [];
+          (
+            await this.catalog
+              .findSectorCandidates(sectors)
+              // Sector picks only fill an empty brief; it still sends without them.
+              .catch((error: unknown) => {
+                this.logger.warn(
+                  `Brief sector candidates failed: userId=${job.user_id} error=${error instanceof Error ? error.name : 'Error'}`,
+                );
+                return null;
+              })
+          )?.items ?? [];
         const ranked = [...candidates].sort((a, b) => a.sortRank - b.sortRank);
         for (const sector of sectors) {
           const top = ranked.find(
@@ -165,7 +179,13 @@ export class MorningBrief {
     const stories = (
       await this.news
         .getRecentNews(assetIds.slice(0, 12), { limitPerAsset: 2 })
-        .catch((): MarketNewsItem[] => [])
+        // Stories are optional; the brief still sends with values only.
+        .catch((error: unknown): MarketNewsItem[] => {
+          this.logger.warn(
+            `Brief news failed: userId=${job.user_id} error=${error instanceof Error ? error.name : 'Error'}`,
+          );
+          return [];
+        })
     )
       .flatMap((story) => {
         if (Date.now() - story.publishedAt.getTime() > 48 * 3_600_000)
@@ -197,6 +217,7 @@ export class MorningBrief {
             },
           ];
         } catch {
+          // Stories without a valid link are dropped.
           return [];
         }
       })
@@ -268,7 +289,11 @@ export class MorningBrief {
       return response.status === 'completed' && options.includes(selected)
         ? selected
         : null;
-    } catch {
+    } catch (error) {
+      // No narrative is a supported brief; the facts render on their own.
+      this.logger.warn(
+        `Brief narrative failed: error=${error instanceof Error ? error.name : 'Error'}`,
+      );
       return null;
     }
   }

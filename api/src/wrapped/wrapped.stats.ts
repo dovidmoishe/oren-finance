@@ -33,6 +33,7 @@ export function safeTimeZone(value: unknown): string {
       timeZone: value.trim(),
     }).resolvedOptions().timeZone;
   } catch {
+    // Unknown zones fall back to UTC, as documented above.
     return 'UTC';
   }
 }

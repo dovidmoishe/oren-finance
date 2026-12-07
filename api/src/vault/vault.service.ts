@@ -134,9 +134,10 @@ export class VaultService {
     let vaultAccount: Buffer | null;
     try {
       vaultAccount = await this.alchemy.getAccountData(lock.tokenVault);
-    } catch {
+    } catch (error) {
       throw new ServiceUnavailableException(
         'Locked token vault could not be read. Retry after it is visible.',
+        { cause: error },
       );
     }
     assertLockCustody(lock, vaultAccount);
@@ -239,7 +240,6 @@ export class VaultService {
     return this.confirmResponse(wallet, lockAddress, signature);
   }
 
-
   private assertProgramLive(): void {
     if (this.env.VAULT_PROGRAM_LIVE) {
       return;
@@ -251,7 +251,10 @@ export class VaultService {
     });
   }
 
-  private async selectLockVariant(wallet: string, input: LockIntent): Promise<{
+  private async selectLockVariant(
+    wallet: string,
+    input: LockIntent,
+  ): Promise<{
     mint: string;
     account: TokenAccount;
     assetId?: string;
@@ -264,7 +267,10 @@ export class VaultService {
     const requested = (input.assetId ?? input.asset).trim().toLowerCase();
     const requestedMint = input.mint?.trim();
     const position = portfolio.positions.find((p) => {
-      if (requestedMint && p.variants?.some((v) => v.variant.mint === requestedMint)) {
+      if (
+        requestedMint &&
+        p.variants?.some((v) => v.variant.mint === requestedMint)
+      ) {
         return true;
       }
       return (
@@ -288,8 +294,7 @@ export class VaultService {
 
     const account = accounts.find(
       (acct) =>
-        acct.mint === variant.variant.mint &&
-        acct.uiAmount >= input.amount,
+        acct.mint === variant.variant.mint && acct.uiAmount >= input.amount,
     );
     if (!account) {
       throw new BadRequestException('No wallet token account found for lock');
@@ -308,14 +313,16 @@ export class VaultService {
       return [];
     }
     const mints = [...new Set(rows.map((row) => row.mint))];
-    const snapshots = await this.tokens.getMarketSnapshots(mints).catch((err) => {
-      this.logger.warn(
-        `vault market snapshots failed: ${
-          err instanceof Error ? err.message : String(err)
-        }`,
-      );
-      return [];
-    });
+    const snapshots = await this.tokens
+      .getMarketSnapshots(mints)
+      .catch((err) => {
+        this.logger.warn(
+          `vault market snapshots failed: ${
+            err instanceof Error ? err.message : String(err)
+          }`,
+        );
+        return [];
+      });
     const priceByMint = new Map<string, number | undefined>();
     for (const snapshot of snapshots) {
       if (snapshot.mint) priceByMint.set(snapshot.mint, snapshot.price);
@@ -332,8 +339,11 @@ export class VaultService {
           name = equity?.name;
           position.assetId = position.assetId ?? equity?.id;
           position.ticker = position.ticker ?? equity?.ticker;
-        } catch {
-          // enrichment is optional; indexed lock remains useful
+        } catch (error) {
+          // Enrichment is optional; the indexed lock remains useful.
+          this.logger.warn(
+            `Vault lock enrichment failed: mint=${row.mint} error=${error instanceof Error ? error.name : 'Error'}`,
+          );
         }
         const price = priceByMint.get(row.mint);
         return {
@@ -350,7 +360,9 @@ export class VaultService {
       }),
     );
 
-    return positions.sort((a, b) => a.unlockAt.getTime() - b.unlockAt.getTime());
+    return positions.sort(
+      (a, b) => a.unlockAt.getTime() - b.unlockAt.getTime(),
+    );
   }
 
   private async getIndexedPosition(

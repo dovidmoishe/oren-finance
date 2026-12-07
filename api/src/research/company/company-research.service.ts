@@ -66,11 +66,7 @@ export class CompanyResearchService implements OnModuleDestroy {
   private async gate(): Promise<{
     loadCompany(cik: string): Promise<SecCompanySnapshot>;
   }> {
-    const access = secEdgarAccess({
-      ...this.env,
-      NODE_APP_INSTANCE: process.env.NODE_APP_INSTANCE,
-      WEB_CONCURRENCY: process.env.WEB_CONCURRENCY,
-    });
+    const access = secEdgarAccess(this.env);
     if (!access.enabled) return disabledSec(access.reason);
     if (this.destroyed || this.lost) {
       return disabledSec('sec_worker_unavailable');

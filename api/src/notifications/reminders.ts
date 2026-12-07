@@ -101,7 +101,7 @@ export class ReleaseReminders {
   async create(
     userId: string,
     eligible: boolean,
-    body: unknown,
+    body: { eventId: string },
   ): Promise<ReleaseReminder> {
     if (!remindersAllowed(userId))
       throw new ServiceUnavailableException(

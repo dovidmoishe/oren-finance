@@ -18,8 +18,44 @@ const COMPUTE_BUDGET = 'ComputeBudget111111111111111111111111111111';
 const DISCRIMINATOR = Buffer.from('c1209b3341d69c81', 'hex');
 const MAX_TRANSACTION_BYTES = 1232;
 const MAX_PRIORITY_FEE_LAMPORTS = 100_000n;
-const route = idl.instructions[0];
-const definitions = new Map(idl.types.map((item) => [item.name, item.type]));
+/** The subset of Anchor IDL type syntax the shared-route instruction uses. */
+type IdlType =
+  | string
+  | { defined: string | { name: string } }
+  | { vec: IdlType }
+  | { option: IdlType }
+  | { array: [IdlType, number] };
+interface IdlField {
+  name: string;
+  type: IdlType;
+}
+type IdlDefinition =
+  | { kind: 'struct'; fields: IdlField[] }
+  | {
+      kind: 'enum';
+      variants: { name: string; fields?: (IdlField | IdlType)[] }[];
+    }
+  | { kind: string };
+type Decoded =
+  string | number | boolean | null | undefined | { [field: string]: Decoded };
+
+interface RouteArgs {
+  in_amount: string;
+  quoted_out_amount: string;
+  slippage_bps: number;
+  platform_fee_bps: number;
+}
+
+// JSON imports widen literal tags such as `kind`; the checked-in IDL has this shape.
+const route = idl.instructions[0] as unknown as {
+  args: IdlField[];
+  accounts: { name: string }[];
+};
+const definitions = new Map(
+  (idl.types as unknown as { name: string; type: IdlDefinition }[]).map(
+    (item) => [item.name, item.type],
+  ),
+);
 const protectedNames = [
   'source_mint',
   'destination_mint',
@@ -58,7 +94,7 @@ function reject(reason: string): never {
 }
 
 /** Consume the canonical on-chain Anchor IDL without accepting trailing data. */
-function decodeRouteData(data: Buffer) {
+function decodeRouteData(data: Buffer): RouteArgs {
   if (data.length < 8 || !data.subarray(0, 8).equals(DISCRIMINATOR))
     reject('wrong instruction discriminator');
   let offset = 8;
@@ -73,7 +109,7 @@ function decodeRouteData(data: Buffer) {
     offset += length;
     return start;
   };
-  const read = (type: any): any => {
+  const read = (type: IdlType): Decoded => {
     if (typeof type === 'string') {
       switch (type) {
         case 'u8':
@@ -99,7 +135,7 @@ function decodeRouteData(data: Buffer) {
         case 'pubkey':
           return new PublicKey(data.subarray(take(32), offset)).toBase58();
         case 'bytes': {
-          const length = read('u32');
+          const length = data.readUInt32LE(take(4));
           take(length);
           return undefined;
         }
@@ -107,37 +143,40 @@ function decodeRouteData(data: Buffer) {
           return reject(`unsupported IDL type ${type}`);
       }
     }
-    if (type.defined) {
+    if ('defined' in type && type.defined) {
       const name =
         typeof type.defined === 'string' ? type.defined : type.defined.name;
-      const definition: any = definitions.get(name);
-      if (!definition) reject(`missing IDL type ${name}`);
-      if (definition.kind === 'struct') {
-        const fields: Record<string, unknown> = {};
+      const definition = definitions.get(name);
+      if (!definition) return reject(`missing IDL type ${name}`);
+      if (definition.kind === 'struct' && 'fields' in definition) {
+        const fields: Record<string, Decoded> = {};
         for (const field of definition.fields)
           fields[field.name] = read(field.type);
         return fields;
       }
-      if (definition.kind === 'enum') {
-        const variant = definition.variants[read('u8')];
-        if (!variant) reject(`invalid enum ${name}`);
-        for (const field of variant.fields ?? []) read(field.type ?? field);
+      if (definition.kind === 'enum' && 'variants' in definition) {
+        const variant = definition.variants[data.readUInt8(take(1))];
+        if (!variant) return reject(`invalid enum ${name}`);
+        for (const field of variant.fields ?? [])
+          read(
+            typeof field === 'object' && 'type' in field ? field.type : field,
+          );
         return variant.name;
       }
       return reject(`unsupported IDL definition ${name}`);
     }
-    if (type.vec) {
-      const count = read('u32');
+    if ('vec' in type && type.vec) {
+      const count = data.readUInt32LE(take(4));
       if (count > 128) reject('route plan too long');
       for (let index = 0; index < count; index++) read(type.vec);
       return undefined;
     }
-    if (type.option) {
-      const present = read('u8');
+    if ('option' in type && type.option) {
+      const present = data.readUInt8(take(1));
       if (present > 1) reject('invalid option');
       return present ? read(type.option) : null;
     }
-    if (type.array) {
+    if ('array' in type && type.array) {
       const [member, count] = type.array;
       if (count > 256) reject('IDL array too long');
       for (let index = 0; index < count; index++) read(member);
@@ -145,10 +184,19 @@ function decodeRouteData(data: Buffer) {
     }
     return reject('unsupported IDL value');
   };
-  const args: Record<string, any> = {};
+  const args: Record<string, Decoded> = {};
   for (const arg of route.args) args[arg.name] = read(arg.type);
   if (offset !== data.length) reject('trailing route data');
-  return args;
+  // The IDL fixes these as u64 (decoded to strings) and u16/u8 (numbers).
+  const { in_amount, quoted_out_amount, slippage_bps, platform_fee_bps } = args;
+  if (
+    typeof in_amount !== 'string' ||
+    typeof quoted_out_amount !== 'string' ||
+    typeof slippage_bps !== 'number' ||
+    typeof platform_fee_bps !== 'number'
+  )
+    reject('unexpected route argument types');
+  return { in_amount, quoted_out_amount, slippage_bps, platform_fee_bps };
 }
 
 function inspectComputeBudget(

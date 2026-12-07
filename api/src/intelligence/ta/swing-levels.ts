@@ -37,11 +37,12 @@ function distancePct(price: number, level: number): number {
 /**
  * Nearest confirmed swing support below price and resistance above price.
  */
-export function swingLevels(
-  bars: MarketCandle[],
-  price: number,
-): PriceLevel[] {
-  if (bars.length < PIVOT_RADIUS * 2 + 1 || !Number.isFinite(price) || price <= 0) {
+export function swingLevels(bars: MarketCandle[], price: number): PriceLevel[] {
+  if (
+    bars.length < PIVOT_RADIUS * 2 + 1 ||
+    !Number.isFinite(price) ||
+    price <= 0
+  ) {
     return [];
   }
 

@@ -96,6 +96,7 @@ export function exceptionBodyCode(error: unknown): string | undefined {
     const code = (body as { code?: unknown }).code;
     return typeof code === 'string' ? code : undefined;
   } catch {
+    // Unknown exception shapes simply carry no gate code.
     return undefined;
   }
 }

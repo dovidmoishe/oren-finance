@@ -587,10 +587,9 @@ describe('AgentToolRegistry', () => {
     );
     const rejected = burst.filter((result) => result.status === 'rejected');
     expect(rejected).toHaveLength(1);
-    expect((rejected[0] as PromiseRejectedResult).reason).toBeInstanceOf(
-      HttpException,
-    );
-    expect((rejected[0] as PromiseRejectedResult).reason.getStatus()).toBe(429);
+    const reason: unknown = rejected[0]?.reason;
+    expect(reason).toBeInstanceOf(HttpException);
+    expect((reason as HttpException).getStatus()).toBe(429);
     expect(execution.getQuote).toHaveBeenCalledTimes(
       PROVIDER_REQUESTS_PER_MINUTE,
     );

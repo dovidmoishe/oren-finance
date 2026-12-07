@@ -9,7 +9,7 @@ import {
 } from '../../config/constants';
 import { QuoteExpiredError } from '../../common/errors/provider.errors';
 import type { JupiterQuoteContext } from '../jupiter/jupiter.service';
-import { uiAmountToRaw } from '../jupiter/jupiter.mapper';
+import { positiveUiNumberToRaw } from '../../common/amount';
 import { TitanClient } from './titan.client';
 import { TitanError } from './titan.errors';
 import {
@@ -59,7 +59,10 @@ export class TitanService {
       throw new TitanError('no_wallet', 'Titan quotes require a valid wallet');
     }
     const slippageBps = ctx.slippageBps ?? DEFAULT_SLIPPAGE_BPS;
-    const amountRaw = uiAmountToRaw(ctx.amountUi, ctx.inputDecimals);
+    const amountRaw = positiveUiNumberToRaw(
+      ctx.amountUi,
+      ctx.inputDecimals,
+    ).toString();
     const platformFee = usdcPair(ctx.inputMint, ctx.outputMint)
       ? ctx.platformFee
       : undefined;
@@ -222,6 +225,7 @@ export function isValidWallet(wallet: string | undefined): wallet is string {
   try {
     return bs58.decode(wallet.trim()).length === 32;
   } catch {
+    // Not base58, so not a wallet.
     return false;
   }
 }

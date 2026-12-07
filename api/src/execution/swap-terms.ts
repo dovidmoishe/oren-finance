@@ -1,6 +1,7 @@
 import type { Quote } from '../../types/quote';
 import type { JupiterQuoteRaw } from './jupiter/jupiter.types';
 import { isTitanPayload } from './titan/titan.mapper';
+import { rawToUiNumber } from '../common/amount';
 
 /**
  * Venue-neutral helpers for the amounts a swap quote commits to.
@@ -154,7 +155,7 @@ export function publicQuote<T extends Quote | undefined>(quote: T): T {
     return {
       ...rest,
       ...(floor !== undefined
-        ? { minimumOutputAmount: Number(floor) / 10 ** decimals }
+        ? { minimumOutputAmount: rawToUiNumber(floor, decimals) }
         : {}),
     } as T;
   }

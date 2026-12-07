@@ -1,5 +1,6 @@
 import {
   Injectable,
+  Logger,
   OnModuleDestroy,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -10,6 +11,7 @@ import type { FundingEvent } from './funding.types';
 
 @Injectable()
 export class FundingService implements OnModuleDestroy {
+  private readonly logger = new Logger(FundingService.name);
   private readonly feeds = new Map<
     string,
     { feed: FundingFeed; listeners: Set<Subscriber<FundingEvent>> }
@@ -64,7 +66,11 @@ export class FundingService implements OnModuleDestroy {
               });
             }
           })
-          .catch(() => {
+          .catch((error: unknown) => {
+            // Provider errors may carry credential-bearing URLs; send a fixed message.
+            this.logger.warn(
+              `Initial funding snapshot failed: error=${error instanceof Error ? error.name : 'Error'}`,
+            );
             if (!subscriber.closed)
               subscriber.error(new Error('Unable to load balances'));
           });

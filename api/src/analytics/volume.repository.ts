@@ -52,7 +52,10 @@ export class VolumeRepository {
         and(
           inArray(executionJobs.status, ['pending', 'retry']),
           lte(executionJobs.availableAt, new Date()),
-          or(isNull(executionJobs.lockedAt), lt(executionJobs.lockedAt, staleBefore)),
+          or(
+            isNull(executionJobs.lockedAt),
+            lt(executionJobs.lockedAt, staleBefore),
+          ),
           inArray(executionJobs.kind, ['swap_fill', 'limit_fill']),
         ),
       )
@@ -97,7 +100,11 @@ export class VolumeRepository {
     for (const candidate of candidates) {
       const [row] = await this.db
         .update(executionJobs)
-        .set({ status: 'processing', lockedAt: new Date(), attempts: candidate.attempts + 1 })
+        .set({
+          status: 'processing',
+          lockedAt: new Date(),
+          attempts: candidate.attempts + 1,
+        })
         .where(
           and(
             eq(executionJobs.id, candidate.id),
@@ -261,7 +268,10 @@ export class VolumeRepository {
 
   async retry(job: ExecutionJobRow, error: string): Promise<void> {
     const dead = job.attempts >= 20;
-    const delayMs = Math.min(60 * 60_000, 5_000 * 3 ** Math.max(0, job.attempts - 1));
+    const delayMs = Math.min(
+      60 * 60_000,
+      5_000 * 3 ** Math.max(0, job.attempts - 1),
+    );
     await this.db
       .update(executionJobs)
       .set({
@@ -295,10 +305,14 @@ export class VolumeRepository {
     return toTotals(row);
   }
 
-  async timeSeries(range: VolumeRange, interval: VolumeInterval): Promise<VolumePoint[]> {
-    const bucket = interval === 'hour'
-      ? sql<Date>`date_trunc('hour', ${tradeFills.blockTime})`
-      : sql<Date>`date_trunc('day', ${tradeFills.blockTime})`;
+  async timeSeries(
+    range: VolumeRange,
+    interval: VolumeInterval,
+  ): Promise<VolumePoint[]> {
+    const bucket =
+      interval === 'hour'
+        ? sql<Date>`date_trunc('hour', ${tradeFills.blockTime})`
+        : sql<Date>`date_trunc('day', ${tradeFills.blockTime})`;
     const rows = await this.db
       .select({
         bucket,
@@ -331,7 +345,11 @@ export class VolumeRepository {
       .where(this.rangeWhere(range))
       .groupBy(tradeFills.assetId, tradeFills.ticker)
       .orderBy(sql`sum(${tradeFills.usdNotional}) desc`);
-    return rows.map((row) => ({ assetId: row.assetId, ticker: row.ticker, ...toTotals(row) }));
+    return rows.map((row) => ({
+      assetId: row.assetId,
+      ticker: row.ticker,
+      ...toTotals(row),
+    }));
   }
 
   async features(range: VolumeRange): Promise<FeatureVolume[]> {
@@ -354,16 +372,28 @@ export class VolumeRepository {
     const start = rangeStart(range);
     const time = start ? gte(tradeFills.blockTime, start) : undefined;
     const asset = assetId ? eq(tradeFills.assetId, assetId) : undefined;
-    return time && asset ? and(time, asset) : time ?? asset;
+    return time && asset ? and(time, asset) : (time ?? asset);
   }
 }
 
 function rangeStart(range: VolumeRange): Date | undefined {
-  const duration = range === '24h' ? 86_400_000 : range === '7d' ? 604_800_000 : range === '30d' ? 2_592_000_000 : 0;
+  const duration =
+    range === '24h'
+      ? 86_400_000
+      : range === '7d'
+        ? 604_800_000
+        : range === '30d'
+          ? 2_592_000_000
+          : 0;
   return duration ? new Date(Date.now() - duration) : undefined;
 }
 
-function toTotals(row?: { gross: string | number; buys: string | number; sells: string | number; count: number }): VolumeTotals {
+function toTotals(row?: {
+  gross: string | number;
+  buys: string | number;
+  sells: string | number;
+  count: number;
+}): VolumeTotals {
   const buyVolumeUsd = Number(row?.buys ?? 0);
   const sellVolumeUsd = Number(row?.sells ?? 0);
   return {

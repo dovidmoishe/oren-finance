@@ -1,8 +1,6 @@
 import {
   mapJupiterQuoteToDomain,
   parsePriceImpactPercent,
-  rawAmountToUi,
-  uiAmountToRaw,
 } from './jupiter.mapper';
 import type { JupiterQuoteRaw } from './jupiter.types';
 import type { TokenizedEquity } from '../../../types/equity';
@@ -25,9 +23,7 @@ describe('jupiter.mapper', () => {
     priceImpactPct: '0.03',
   };
 
-  it('converts raw and ui amounts', () => {
-    expect(rawAmountToUi('1000000', 6)).toBe(1);
-    expect(uiAmountToRaw(1.5, 6)).toBe('1500000');
+  it('parses price impact', () => {
     expect(parsePriceImpactPercent('0.03')).toBe(3);
     expect(parsePriceImpactPercent('0.00020743931921022977')).toBeCloseTo(
       0.020743931921022977,

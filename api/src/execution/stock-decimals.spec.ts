@@ -1,5 +1,5 @@
 import { TokensBadRequestError } from '../common/errors/provider.errors';
-import { uiAmountToRaw } from './jupiter/jupiter.mapper';
+import { uiNumberToRaw } from '../common/amount';
 import { StockDecimals } from './stock-decimals';
 
 const variant = {
@@ -33,8 +33,8 @@ describe('StockDecimals', () => {
       rpcReturning(8) as never,
     ).forVariant(variant);
     // 0.00528058 NVDAx is 528,058 raw units, not the 5,281 a 6-decimal guess produced.
-    expect(uiAmountToRaw(0.00528058, resolved.decimals!)).toBe('528058');
-    expect(uiAmountToRaw(0.00528058, 6)).toBe('5281');
+    expect(uiNumberToRaw(0.00528058, resolved.decimals!)).toBe(528_058n);
+    expect(uiNumberToRaw(0.00528058, 6)).toBe(5281n);
   });
 
   it('prefers the mint over a wrong catalog value', async () => {

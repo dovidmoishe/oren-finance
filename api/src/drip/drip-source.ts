@@ -109,6 +109,7 @@ function hostOf(url: string | undefined): string | undefined {
   try {
     return new URL(url).hostname;
   } catch {
+    // Malformed source URLs simply have no host.
     return undefined;
   }
 }
@@ -141,6 +142,7 @@ function xHandle(url: string | undefined): string | undefined {
     }
     return handle;
   } catch {
+    // Malformed URLs carry no handle.
     return undefined;
   }
 }

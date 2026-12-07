@@ -73,10 +73,11 @@ export const TERMINAL_TOOLS = new Set([
 ]);
 
 /** A caller already verified by an Oren MCP sign-in, such as the terminal. */
+/** A caller whose session and wallet were already verified upstream. */
 export interface VerifiedAgentCaller {
   userId: string;
   email?: string;
-  surface: 'terminal';
+  surface: 'terminal' | 'app';
 }
 
 type ResponseInput = unknown[];
@@ -99,7 +100,7 @@ export class AgentService {
 
   async message(
     body: AgentChatRequest,
-    authorization?: string,
+    access?: string | VerifiedAgentCaller,
   ): Promise<AgentChatResponse> {
     const events: AgentStreamEvent[] = [];
     let completed: Extract<
@@ -109,11 +110,7 @@ export class AgentService {
     let failed: Extract<AgentStreamEvent, { type: 'turn_failed' }> | null =
       null;
 
-    for await (const event of this.streamMessage(
-      body,
-      undefined,
-      authorization,
-    )) {
+    for await (const event of this.streamMessage(body, undefined, access)) {
       if (event.type !== 'assistant_delta') events.push(event);
       if (event.type === 'turn_completed') completed = event;
       if (event.type === 'turn_failed') failed = event;
@@ -754,6 +751,7 @@ function parseToolOutput(content: string): unknown {
   try {
     return JSON.parse(content);
   } catch {
+    // Some tools return plain text; pass it through as is.
     return content;
   }
 }

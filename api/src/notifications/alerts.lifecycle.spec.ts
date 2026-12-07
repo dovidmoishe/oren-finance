@@ -48,7 +48,7 @@ run('price alert life cycle with disposable Postgres', () => {
   const ns = `lifecycle_${randomUUID().replaceAll('-', '')}`;
   let admin: ReturnType<typeof postgres>, client: ReturnType<typeof postgres>;
   let jobs: NotificationJobs, alerts: PriceAlerts, polling: PricePolling;
-  const body = (direction: string, target: string) => ({
+  const body = (direction: 'above' | 'below', target: string) => ({
     assetId: 'nvda',
     mint,
     direction,

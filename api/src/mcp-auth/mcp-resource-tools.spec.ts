@@ -8,7 +8,7 @@ import {
 } from '../database/schema';
 import { USDC_MINT } from '../config/constants';
 import type { Quote } from '../../types/quote';
-import { uiAmountToRaw } from '../execution/jupiter/jupiter.mapper';
+import { uiNumberToRaw } from '../common/amount';
 import { rawSellReferenceUsd } from './delegated-amounts';
 import { SignerGateRejection } from './signer-gate.errors';
 
@@ -577,7 +577,7 @@ describe('MCP trade tool exposure', () => {
     'persists and reports exact rounded sell shares (execute scope: %s)',
     async (execute) => {
       const requested = 0.123456789;
-      const raw = uiAmountToRaw(requested, 8);
+      const raw = uiNumberToRaw(requested, 8).toString();
       expect(raw).toBe('12345679');
       const quote = {
         id: 'quote-test',

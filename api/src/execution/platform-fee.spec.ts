@@ -68,7 +68,7 @@ function fixture(failSwaps = 0) {
     }),
   };
   const client = new JupiterClient(
-    { JUPITER_TRACKING_ACCOUNT: 'tracking' } as never,
+    { JUPITER_TRACKING_ACCOUNT: 'tracking' },
     gateway as never,
   );
   return { gateway, service: new JupiterService(client) };

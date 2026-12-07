@@ -18,11 +18,14 @@ function setup(env: Partial<AppEnv>, responses: Response[]) {
       return Promise.resolve(next);
     },
   );
-  const gateway = new JupiterGateway({ JUPITER_MAX_RPS: 1, ...env } as AppEnv, {
-    now,
-    sleep,
-    fetchImpl: fetchImpl as unknown as typeof fetch,
-  });
+  const gateway = new JupiterGateway(
+    { JUPITER_MAX_RPS: 1, ...env },
+    {
+      now,
+      sleep,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    },
+  );
   return { gateway, fetchImpl, sleep, now: () => t };
 }
 

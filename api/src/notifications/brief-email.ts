@@ -89,6 +89,7 @@ function eventClock(zone: string | undefined) {
   try {
     return options(zone || 'America/New_York');
   } catch {
+    // An unknown stored time zone falls back to New York, the market's zone.
     return options('America/New_York');
   }
 }
@@ -99,6 +100,7 @@ function storyLink(value: string) {
     if (url.protocol === 'https:' && !url.username && !url.password)
       return url.href;
   } catch {
+    // Unlinkable stories render without a link.
     return undefined;
   }
 }

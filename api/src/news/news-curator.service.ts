@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { CuratedNewsStory } from '../../types/news';
 import {
   InjectOpenAIClient,
@@ -11,6 +11,7 @@ import type { AppEnv } from '../config/env.schema';
 
 @Injectable()
 export class NewsCurator {
+  private readonly logger = new Logger(NewsCurator.name);
   private readonly budget = new SlidingWindowLimiter(24, 86_400_000);
   private readonly cache = new Map<
     string,
@@ -122,7 +123,11 @@ export class NewsCurator {
       )
         return null;
       return [...new Set(ids as string[])];
-    } catch {
+    } catch (error) {
+      // No curation falls back to the default ordering.
+      this.logger.warn(
+        `News curation failed: error=${error instanceof Error ? error.name : 'Error'}`,
+      );
       return null;
     }
   }

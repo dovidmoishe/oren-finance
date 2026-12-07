@@ -1,5 +1,5 @@
 import { createHash, createPublicKey, randomUUID, verify } from 'node:crypto';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, Logger } from '@nestjs/common';
 import {
   isSponsoredRequest,
   validateSponsoredTransaction,
@@ -66,6 +66,8 @@ import {
   type OwnerProof,
   type OwnerMessage,
 } from '../mcp-auth/grant-owner-proof';
+
+const logger = new Logger('SignerGateService');
 
 type Delegation = typeof mcpTradeDelegations.$inferSelect;
 type Execution = typeof mcpDelegatedExecutions.$inferSelect;
@@ -991,10 +993,11 @@ export class SignerGateService {
       signed = result.signed_transaction;
     } catch (error) {
       const failure = signingFailureDetails(error);
-      console.error(
-        'Privy delegated signing failed',
-        JSON.stringify({ executionId: execution.id, ...failure }),
-      );
+      logger.error({
+        msg: 'Privy delegated signing failed',
+        executionId: execution.id,
+        ...failure,
+      });
       await this.deps.db
         .update(mcpDelegatedExecutions)
         .set({

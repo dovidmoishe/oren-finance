@@ -23,9 +23,17 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export type WaitlistInput = { email: string; source: string; spam: boolean };
 
+/** The sign-up form as sent; every field is checked again in `parseWaitlist`. */
+export type WaitlistBody = {
+  email?: unknown;
+  consent?: unknown;
+  source?: unknown;
+  website?: unknown;
+};
+
 /** Validates the public sign-up body. The honeypot field `website` must stay empty. */
-export function parseWaitlist(body: unknown): WaitlistInput {
-  const value = (body ?? {}) as Record<string, unknown>;
+export function parseWaitlist(body: WaitlistBody | null): WaitlistInput {
+  const value: WaitlistBody = body ?? {};
   const email =
     typeof value.email === 'string' ? value.email.trim().toLowerCase() : '';
   if (!email || email.length > 254 || !EMAIL.test(email))
@@ -112,7 +120,7 @@ export class WaitlistService {
   ) {}
 
   /** Always answers the same way, so the form never reveals who is already on the list. */
-  async join(body: unknown, now = new Date()): Promise<{ ok: true }> {
+  async join(body: WaitlistBody, now = new Date()): Promise<{ ok: true }> {
     const input = parseWaitlist(body);
     if (input.spam) return { ok: true };
     const row = await this.repository.upsert({
@@ -172,12 +180,9 @@ export class WaitlistService {
   }
 
   /** Confirms a pending sign-up from the button on the waitlist page. */
-  async confirm(token: unknown, now = new Date()): Promise<boolean> {
+  async confirm(token: string, now = new Date()): Promise<boolean> {
     const secret = notificationSettings().secret;
-    const id =
-      secret && typeof token === 'string'
-        ? waitlistTokenId(token, 'confirm', secret)
-        : null;
+    const id = secret ? waitlistTokenId(token, 'confirm', secret) : null;
     return id ? this.repository.confirm(id, now) : false;
   }
 
