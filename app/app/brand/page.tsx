@@ -156,10 +156,11 @@ export default function BrandPage() {
         </div>
 
         <ul className={`${panel} mt-[16px] grid grid-cols-2 gap-x-[32px] gap-y-[8px] p-[24px] at-most-767:grid-cols-1`}>
-          <Rule ok>Buttons are black. Lavender marks links, badges, focus rings and selected states.</Rule>
+          <Rule ok>Buttons are black. Lavender marks links, focus rings and selected states.</Rule>
           <Rule ok>Green and red only mean a price moved.</Rule>
           <Rule ok={false}>Fill a large area or a main button with lavender.</Rule>
           <Rule ok={false}>Use sky blue. Others in our space own it.</Rule>
+          <Rule ok={false}>Use pill badges to label a feature, date or state. Say it in the headline or in plain text.</Rule>
         </ul>
       </Section>
 
@@ -215,13 +216,6 @@ export default function BrandPage() {
             <div><p className="text-[14px] font-medium">Text link</p><p className="mt-[2px] text-[12.5px] text-paper-600">Inline and secondary paths.</p><p className="mt-[4px] font-mono text-[10.5px] text-paper-500">text-brand-text</p></div>
             <a className="inline-flex min-h-[40px] w-fit items-center gap-[6px] text-[13.5px] font-medium text-brand-text underline-offset-4 hover:underline focus-visible:rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" href="#buttons">See every update <ArrowRight aria-hidden size={14} /></a>
           </div>
-          <div className="grid grid-cols-[180px_minmax(0,1fr)] items-center gap-[24px] p-[24px] at-most-767:grid-cols-1 at-most-767:gap-[14px] at-most-640:p-[18px]">
-            <div><p className="text-[14px] font-medium">Badge</p><p className="mt-[2px] text-[12.5px] text-paper-600">Names a feature or a state.</p></div>
-            <div className="flex flex-wrap items-center gap-[10px]">
-              <span className="rounded-full border border-brand-line bg-brand-soft px-[10px] py-[4px] text-[12px] font-medium text-brand-text">Price alerts</span>
-              <span className="rounded-full border border-valley-line px-[10px] py-[4px] text-[12px] text-paper-600">In development</span>
-            </div>
-          </div>
         </div>
       </Section>
 
@@ -238,7 +232,7 @@ export default function BrandPage() {
           </div>)}
         </div>
         <div className="mt-[16px] flex flex-wrap items-end gap-[16px]">
-          {([["10px", "rounded-[10px]", "Buttons, inputs"], ["14px", "rounded-[14px]", "Chips, small tiles"], ["20px", "rounded-[20px]", "Panels"], ["24px", "rounded-[24px]", "Cards"], ["Full", "rounded-full", "Pills, avatars"]] as const).map(([label, cls, use]) => <div className="flex items-center gap-[12px]" key={label}>
+          {([["10px", "rounded-[10px]", "Buttons, inputs"], ["14px", "rounded-[14px]", "Chips, small tiles"], ["20px", "rounded-[20px]", "Panels"], ["24px", "rounded-[24px]", "Cards"], ["Full", "rounded-full", "Round icon buttons, avatars"]] as const).map(([label, cls, use]) => <div className="flex items-center gap-[12px]" key={label}>
             <span aria-hidden className={`size-[48px] border border-brand-line bg-brand-soft ${cls}`} />
             <span><span className="block text-[13px] font-medium">{label}</span><span className="text-[12px] text-paper-600">{use}</span></span>
           </div>)}
