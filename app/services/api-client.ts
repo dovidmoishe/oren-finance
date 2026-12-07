@@ -20,7 +20,15 @@ type RequestOptions = Omit<RequestInit, "body"> & {
 };
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const url = buildApiUrl(path, options.query);
+  return requestUrl<T>(buildApiUrl(path, options.query), options);
+}
+
+/**
+ * The same request as `apiRequest`, for an absolute URL outside the `/api`
+ * prefix (the OAuth and MCP routes at the API origin). It keeps the read
+ * timeout, the `ApiError` and the no-retry rule for mutations.
+ */
+export async function requestUrl<T>(url: URL, options: RequestOptions = {}): Promise<T> {
   const isRead = (options.method ?? "GET").toUpperCase() === "GET";
   const started = Date.now();
   // Read-only requests can time out; financial mutations keep their durable

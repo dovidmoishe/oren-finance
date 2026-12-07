@@ -22,8 +22,8 @@ import type {
   QuoteResponse,
 } from '@/types';
 import { TechnicalBriefPanel } from '@/components/stock/technical-brief-panel';
-import { Button, cn, formatCurrency, formatNumber } from '@/components/ui';
-import { useI18n } from '@/i18n/i18n';
+import { Button, cn, formatCurrency, formatDateTime, formatNumber, formatPercent, formatRatioPercent, formatSignedPercent } from '@/components/ui';
+import { useI18n, type Translate } from '@/i18n/i18n';
 import { useQuoteRefresh } from '@/hooks/use-quote-refresh';
 import { useExecutionStore } from '@/store';
 import { BasketProposal } from '@/components/trading/basket-proposal';
@@ -46,7 +46,7 @@ export function AgentArtifacts({
   onReviewLimitOrder,
   onNavigate,
 }: AgentArtifactsProps) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   if (density === 'chips') {
     return (
       <div className="mt-3 flex flex-wrap gap-1.5">
@@ -55,7 +55,7 @@ export function AgentArtifacts({
             className="rounded-full border border-border bg-panel-subtle px-2.5 py-1 text-[11px] font-semibold text-muted"
             key={`${artifact.type}-${index}`}
           >
-            {artifactChipLabel(artifact, locale)}
+            {artifactChipLabel(artifact, locale, t)}
           </span>
         ))}
       </div>
@@ -94,28 +94,28 @@ function AgentArtifactCard({
   onReviewLimitOrder: (proposal: LimitOrderProposal) => void;
   onNavigate?: () => void;
 }) {
-  const { locale } = useI18n();
+  const { locale, timeZone, t } = useI18n();
   switch (artifact.type) {
     case 'research': {
       const report = artifact.data;
       return <div className="rounded-2xl border border-border bg-panel p-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted">Stock research</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t('artifacts.research')}</p>
         <h3 className="mt-1 font-display text-base font-semibold">{report.name} · {report.ticker}</h3>
-        <p className="mt-2 text-sm leading-6 text-muted">{report.analysis.data?.summary ?? 'Analysis is unavailable.'}</p>
-        <p className="mt-2 text-xs text-muted">{report.opinions.data ? `${report.opinions.data.distinctAuthors} cited writers · ${report.opinions.data.coverage} coverage` : 'Writer views unavailable'}{report.portfolio.data ? ` · ${report.portfolio.data.allocationPercent.toFixed(1)}% of your portfolio` : ''}</p>
-        <Link className="mt-3 inline-block text-sm font-medium underline-offset-2 hover:underline" href={`/app/stocks/${encodeURIComponent(report.assetId)}`} onClick={onNavigate}>Open research view</Link>
+        <p className="mt-2 text-sm leading-6 text-muted">{report.analysis.data?.summary ?? t('artifacts.analysisUnavailable')}</p>
+        <p className="mt-2 text-xs text-muted">{report.opinions.data ? t('artifacts.writers', { count: report.opinions.data.distinctAuthors, coverage: report.opinions.data.coverage }) : t('artifacts.writersUnavailable')}{report.portfolio.data ? ` · ${t('artifacts.portfolioShare', { percent: formatRatioPercent(report.portfolio.data.allocationPercent / 100, locale, 1) })}` : ''}</p>
+        <Link className="mt-3 inline-block text-sm font-medium underline-offset-2 hover:underline" href={`/app/stocks/${encodeURIComponent(report.assetId)}`} onClick={onNavigate}>{t('artifacts.openResearch')}</Link>
       </div>;
     }
     case 'portfolio': {
       const portfolio = artifact.data;
       return (
-        <ArtifactShell icon={BriefcaseBusinessIcon} label="Portfolio" tone="pink">
+        <ArtifactShell icon={BriefcaseBusinessIcon} label={t('artifacts.portfolio')} tone="pink">
           <p className="font-display text-2xl font-semibold">
             {formatCurrency(portfolio.totalValueUsd, locale)}
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-            <Metric label="Available" value={formatCurrency(portfolio.availableValueUsd, locale)} />
-            <Metric label="Locked" value={formatCurrency(portfolio.lockedValueUsd, locale)} />
+            <Metric label={t('artifacts.available')} value={formatCurrency(portfolio.availableValueUsd, locale)} />
+            <Metric label={t('artifacts.locked')} value={formatCurrency(portfolio.lockedValueUsd, locale)} />
           </div>
           {portfolio.positions.length ? (
             <div className="mt-3 space-y-2 border-t border-foreground/8 pt-3">
@@ -124,9 +124,7 @@ function AgentArtifactCard({
                   <span className="font-semibold">{position.ticker}</span>
                   <span className="font-mono">
                     {formatCurrency(position.valueUsd, locale)} ·{' '}
-                    {portfolio.totalValueUsd > 0
-                      ? `${formatNumber((position.valueUsd / portfolio.totalValueUsd) * 100, locale, 0)}%`
-                      : '0%'}
+                    {formatRatioPercent(portfolio.totalValueUsd > 0 ? position.valueUsd / portfolio.totalValueUsd : 0, locale, 0)}
                   </span>
                 </div>
               ))}
@@ -138,7 +136,7 @@ function AgentArtifactCard({
     case 'stock': {
       const stock = artifact.data;
       return (
-        <ArtifactShell icon={ChartLineIcon} label="Stock snapshot" tone="plain">
+        <ArtifactShell icon={ChartLineIcon} label={t('artifacts.stockSnapshot')} tone="plain">
           <div className="flex items-center justify-between gap-3">
             <div>
               <p className="font-display text-xl font-semibold">{stock.ticker}</p>
@@ -146,12 +144,12 @@ function AgentArtifactCard({
             </div>
             <div className="text-right">
               <p className="font-mono font-semibold">
-                {stock.priceUsd === undefined ? '—' : formatCurrency(stock.priceUsd, locale)}
+                {formatCurrency(stock.priceUsd, locale)}
               </p>
               <p className={cn('text-xs', (stock.change24hPct ?? 0) >= 0 ? 'text-positive' : 'text-negative')}>
                 {stock.change24hPct === undefined
-                  ? 'No daily change'
-                  : `${stock.change24hPct >= 0 ? '+' : ''}${formatNumber(stock.change24hPct, locale, 2)}%`}
+                  ? t('artifacts.noDailyChange')
+                  : formatSignedPercent(stock.change24hPct, locale)}
               </p>
             </div>
           </div>
@@ -160,7 +158,7 @@ function AgentArtifactCard({
             href={`/app/stocks/${stock.assetId}`}
             onClick={onNavigate}
           >
-            Open stock <ArrowUpRightIcon size={13} strokeWidth={1.5} />
+            {t('artifacts.openStock')} <ArrowUpRightIcon size={13} strokeWidth={1.5} />
           </Link>
         </ArtifactShell>
       );
@@ -168,20 +166,20 @@ function AgentArtifactCard({
     case 'analysis': {
       const analysis = artifact.data;
       return (
-        <ArtifactShell icon={ChartLineIcon} label="Oren analysis" tone="lavender">
+        <ArtifactShell icon={ChartLineIcon} label={t('artifacts.analysis')} tone="lavender">
           <div>
             <p className="font-display text-xl font-semibold">{analysis.ticker}</p>
             <p className="mt-1 text-xs capitalize text-muted">
-              {analysis.riskLabel ? `${analysis.riskLabel} risk` : 'Risk profile unavailable'}
+              {analysis.riskLabel ? t('artifacts.riskLevel', { risk: analysis.riskLabel }) : t('artifacts.riskUnavailable')}
             </p>
           </div>
           {analysis.summary ? (
             <p className="mt-3 text-xs leading-5 text-muted">{analysis.summary}</p>
           ) : null}
           <details className="mt-3 rounded-[15px] border border-foreground/8 bg-panel/40 px-3 py-2">
-            <summary className="cursor-pointer text-xs font-medium text-muted">Show details</summary>
+            <summary className="cursor-pointer text-xs font-medium text-muted">{t('artifacts.showDetails')}</summary>
             <div className="mt-3 flex items-center justify-between gap-3">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">Oren Score</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">{t('artifacts.orenScore')}</p>
               <span className="font-display text-lg font-semibold">{Math.round(analysis.opportunityScore)}</span>
             </div>
             {analysis.technicalBrief ? (
@@ -190,15 +188,15 @@ function AgentArtifactCard({
               </div>
             ) : (
               <div className="mt-3 grid grid-cols-3 gap-2">
-                <Metric label="RSI" value={formatSignal(analysis.signals.rsi14, locale)} />
-                <Metric label="30d momentum" value={formatPercentSignal(analysis.signals.momentum30d, locale)} />
-                <Metric label="30d volatility" value={formatPercentSignal(analysis.signals.volatility30d, locale)} />
+                <Metric label={t('artifacts.rsi')} value={formatSignal(analysis.signals.rsi14, locale)} />
+                <Metric label={t('artifacts.momentum30d')} value={formatPercentSignal(analysis.signals.momentum30d, locale)} />
+                <Metric label={t('artifacts.volatility30d')} value={formatPercentSignal(analysis.signals.volatility30d, locale)} />
               </div>
             )}
             {analysis.highlights.length ? (
               <div className="mt-3 border-t border-foreground/8 pt-3">
                 <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">
-                  Signals &amp; strengths
+                  {t('artifacts.signals')}
                 </p>
                 <ul className="space-y-1.5 text-xs leading-5">
                 {analysis.highlights.slice(0, 3).map((highlight) => (
@@ -210,7 +208,7 @@ function AgentArtifactCard({
               </div>
             ) : null}
             <p className="mt-3 text-[11px] leading-4 text-muted">
-              Risk: {analysis.riskLabel ?? 'unclassified'}. Scores are deterministic signals, not a guarantee of returns.
+              {t('artifacts.riskNote', { risk: analysis.riskLabel ?? t('artifacts.unclassified') })}
             </p>
           </details>
         </ArtifactShell>
@@ -220,9 +218,9 @@ function AgentArtifactCard({
       const context = artifact.data;
       const quote = context.quote;
       const change = quote?.change24hPct;
-      const observedAt = new Date(context.source.observedAt);
+      const observedAt = formatDateTime(context.source.observedAt, locale, timeZone, '');
       return (
-        <ArtifactShell icon={ActivityIcon} label="Bitget Reality" tone="plain">
+        <ArtifactShell icon={ActivityIcon} label={t('artifacts.bitget')} tone="plain">
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="font-display text-xl font-semibold">
@@ -230,17 +228,17 @@ function AgentArtifactCard({
               </p>
               <p className="mt-1 text-xs text-muted">
                 {context.available
-                  ? `Live tokenized-stock venue · ${context.range}`
+                  ? t('artifacts.bitgetLive', { range: context.range })
                   : context.reason === 'BITGET_REALITY_SYMBOL_UNAVAILABLE'
-                    ? 'No matching Bitget Reality market'
-                    : 'Live Bitget context unavailable'}
+                    ? t('artifacts.bitgetNoMarket')
+                    : t('artifacts.bitgetUnavailable')}
               </p>
             </div>
             {quote ? (
               <div className="text-right">
                 <p className="font-mono font-semibold">{formatCurrency(quote.lastPriceUsd, locale)}</p>
                 <p className={cn('text-xs', (change ?? 0) >= 0 ? 'text-positive' : 'text-negative')}>
-                  {change === undefined ? '24h —' : `${change >= 0 ? '+' : ''}${formatNumber(change, locale, 2)}%`}
+                  {change === undefined ? t('artifacts.change24hMissing') : formatSignedPercent(change, locale)}
                 </p>
               </div>
             ) : null}
@@ -248,35 +246,33 @@ function AgentArtifactCard({
           {quote ? (
             <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
               <Metric
-                label="24h turnover"
-                value={quote.turnover24hUsd === undefined ? '—' : formatCurrency(quote.turnover24hUsd, locale)}
+                label={t('artifacts.turnover24h')}
+                value={formatCurrency(quote.turnover24hUsd, locale)}
               />
               <Metric
-                label="Bid / ask spread"
-                value={quote.spreadBps === undefined ? '—' : `${formatNumber(quote.spreadBps, locale, 1)} bps`}
+                label={t('artifacts.spread')}
+                value={quote.spreadBps === undefined ? formatNumber(undefined, locale) : t('artifacts.bps', { value: formatNumber(quote.spreadBps, locale, 1) })}
               />
             </div>
           ) : null}
           {context.comparison ? (
             <div className="mt-2 flex items-center justify-between rounded-[14px] bg-panel-subtle px-3 py-2 text-xs">
-              <span className="text-muted">vs Oren reference</span>
+              <span className="text-muted">{t('artifacts.vsReference')}</span>
               <span className="font-mono font-semibold">
-                {context.comparison.differencePct >= 0 ? '+' : ''}
-                {formatNumber(context.comparison.differencePct, locale, 2)}%
+                {formatSignedPercent(context.comparison.differencePct, locale)}
               </span>
             </div>
           ) : null}
           {context.trading ? (
             <p className="mt-3 text-[11px] leading-4 text-muted">
-              {context.trading.weekendTradable ? 'Weekend trading supported' : 'Standard supported sessions'}
+              {context.trading.weekendTradable ? t('artifacts.weekendTradable') : t('artifacts.standardSessions')}
               {context.trading.supportedPeriods.length
                 ? ` · ${context.trading.supportedPeriods.map(formatSession).join(', ')}`
                 : ''}
             </p>
           ) : null}
           <p className="mt-2 text-[10px] text-muted-2">
-            Bitget Reality · {context.source.stale ? 'cached fallback' : 'observed'}{' '}
-            {Number.isNaN(observedAt.getTime()) ? '' : observedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            {context.source.stale ? t('artifacts.bitgetCached', { time: observedAt }) : t('artifacts.bitgetObserved', { time: observedAt })}
           </p>
           {context.warnings?.length ? (
             <p className="mt-2 rounded-[12px] bg-tone-yellow px-3 py-2 text-[10px] leading-4 text-muted">
@@ -288,7 +284,7 @@ function AgentArtifactCard({
     }
     case 'opportunities':
       return (
-        <ArtifactShell icon={ChartLineIcon} label="Top opportunities" tone="yellow">
+        <ArtifactShell icon={ChartLineIcon} label={t('artifacts.topOpportunities')} tone="yellow">
           <div className="space-y-2">
             {artifact.data.slice(0, 5).map((stock, index) => (
               <Link
@@ -308,11 +304,11 @@ function AgentArtifactCard({
       return <QuoteArtifact key={artifact.data.id} onReview={onReviewQuote} quote={artifact.data} />;
     case 'limit_order':
       return (
-        <ArtifactShell icon={ArrowLeftRightIcon} label="Limit order proposal" tone="lavender">
+        <ArtifactShell icon={ArrowLeftRightIcon} label={t('artifacts.limitProposal')} tone="lavender">
           <div className="flex items-end justify-between gap-3">
             <div>
-              <p className="text-xs uppercase tracking-[0.12em] text-muted capitalize">
-                {artifact.data.side} limit
+              <p className="text-xs uppercase tracking-[0.12em] text-muted">
+                {artifact.data.side === 'buy' ? t('artifacts.buyLimit') : t('artifacts.sellLimit')}
               </p>
               <p className="font-display text-xl font-semibold">{artifact.data.ticker}</p>
             </div>
@@ -321,11 +317,11 @@ function AgentArtifactCard({
             </p>
           </div>
           <div className="mt-3 flex items-center justify-between border-t border-foreground/8 pt-3 text-xs">
-            <span className="text-muted">Notional</span>
+            <span className="text-muted">{t('artifacts.notional')}</span>
             <span className="font-mono">{formatCurrency(artifact.data.amountUsd, locale)}</span>
           </div>
           <div className="mt-2 flex items-center justify-between text-xs">
-            <span className="text-muted">If filled</span>
+            <span className="text-muted">{t('artifacts.ifFilled')}</span>
             <span className="font-mono">
               {formatNumber(artifact.data.takingAmount, locale, 6)} {artifact.data.outputSymbol}
             </span>
@@ -333,7 +329,7 @@ function AgentArtifactCard({
           <MarketSessionNotice session={artifact.data.marketSession} variant="note" />
           {artifact.data.wouldFillImmediately ? (
             <p className="mt-3 rounded-[13px] bg-panel/60 px-3 py-2 text-[11px] leading-4 text-muted">
-              This limit is already through market — it may fill right after you sign.
+              {t('artifacts.throughMarket')}
             </p>
           ) : null}
           <Button
@@ -341,15 +337,15 @@ function AgentArtifactCard({
             onClick={() => onReviewLimitOrder(artifact.data)}
             variant="primary"
           >
-            Review limit order
+            {t('artifacts.reviewLimit')}
           </Button>
         </ArtifactShell>
       );
     case 'limit_orders':
       return (
-        <ArtifactShell icon={ClockIcon} label="Limit orders" tone="plain">
+        <ArtifactShell icon={ClockIcon} label={t('artifacts.limitOrders')} tone="plain">
           {artifact.data.length === 0 ? (
-            <p className="text-xs text-muted">No open limit orders for this wallet.</p>
+            <p className="text-xs text-muted">{t('artifacts.noLimitOrders')}</p>
           ) : (
             <div className="space-y-2">
               {artifact.data.slice(0, 5).map((order) => (
@@ -358,8 +354,7 @@ function AgentArtifactCard({
                   key={order.orderKey}
                 >
                   <span>
-                    <strong className="capitalize">{order.side}</strong>{' '}
-                    {order.ticker ?? '—'} @ {formatCurrency(order.limitPriceUsd, locale)}
+                    {t(order.side === 'buy' ? 'artifacts.orderBuy' : 'artifacts.orderSell', { ticker: order.ticker ?? '—', price: formatCurrency(order.limitPriceUsd, locale) })}
                   </span>
                   <span className="font-mono capitalize text-muted">{order.status}</span>
                 </div>
@@ -374,59 +369,59 @@ function AgentArtifactCard({
       );
     case 'copy_portfolio_proposal':
       return (
-        <ArtifactShell icon={BriefcaseBusinessIcon} label="Copy portfolio" tone="lavender">
+        <ArtifactShell icon={BriefcaseBusinessIcon} label={t('artifacts.copyPortfolio')} tone="lavender">
           <div className="flex items-end justify-between gap-3">
             <div>
-              <p className="text-xs text-muted">Copying {artifact.data.source.displayName}</p>
+              <p className="text-xs text-muted">{t('artifacts.copying', { name: artifact.data.source.displayName })}</p>
               <p className="font-display text-xl font-semibold">{formatCurrency(artifact.data.amountUsd, locale)}</p>
             </div>
             <span className="rounded-full bg-panel/75 px-2 py-1 text-xs font-semibold">
-              {artifact.data.allocations.length} stocks
+              {t('artifacts.stockCount', { count: artifact.data.allocations.length })}
             </span>
           </div>
           <div className="mt-3 flex flex-wrap gap-1.5">
             {artifact.data.allocations.map((allocation) => (
               <span className="rounded-full bg-panel/75 px-2 py-1 text-[11px] font-semibold" key={allocation.assetId}>
-                {allocation.ticker} {formatNumber(allocation.weightPercent, locale, 0)}%
+                {allocation.ticker} {formatRatioPercent(allocation.weightPercent / 100, locale, 0)}
               </span>
             ))}
           </div>
           <p className="mt-3 text-xs leading-5 text-muted">{artifact.data.riskCopy}</p>
           <MarketSessionNotice session={artifact.data.basket.marketSession} variant="note" />
           <Button className="mt-4 w-full" onClick={() => onReviewBasket(artifact.data.basket)} variant="primary">
-            Review copy basket
+            {t('artifacts.reviewCopy')}
           </Button>
         </ArtifactShell>
       );
     case 'trading_calendar':
       return (
-        <ArtifactShell icon={ChartLineIcon} label="Trading calendar" tone="yellow">
+        <ArtifactShell icon={ChartLineIcon} label={t('artifacts.tradingCalendar')} tone="yellow">
           <div className="flex items-end justify-between gap-3">
             <div>
-              <p className="text-xs text-muted">{artifact.data.range.month ?? `${artifact.data.range.start} to ${artifact.data.range.end}`}</p>
+              <p className="text-xs text-muted">{artifact.data.range.month ?? t('artifacts.rangeTo', { start: artifact.data.range.start ?? '', end: artifact.data.range.end ?? '' })}</p>
               <p className="font-display text-xl font-semibold">
                 {formatCurrency(artifact.data.days.reduce((sum, day) => sum + day.pnlUsd, 0), locale)}
               </p>
             </div>
             <span className="rounded-full bg-panel/75 px-2 py-1 text-xs font-semibold">
-              {artifact.data.days.filter((day) => day.hasData).length} days
+              {t('artifacts.dayCount', { count: artifact.data.days.filter((day) => day.hasData).length })}
             </span>
           </div>
           <Link className="mt-4 inline-flex items-center gap-1 text-xs font-semibold" href="/app/calendar">
-            Open calendar <ArrowUpRightIcon size={13} strokeWidth={1.5} />
+            {t('artifacts.openCalendar')} <ArrowUpRightIcon size={13} strokeWidth={1.5} />
           </Link>
         </ArtifactShell>
       );
     case 'trading_calendar_day':
       return (
-        <ArtifactShell icon={ActivityIcon} label="Calendar day" tone="plain">
+        <ArtifactShell icon={ActivityIcon} label={t('artifacts.calendarDay')} tone="plain">
           <div className="flex items-end justify-between gap-3">
             <div>
               <p className="text-xs text-muted">{artifact.data.date}</p>
               <p className="font-display text-xl font-semibold">{formatCurrency(artifact.data.summary.pnlUsd, locale)}</p>
             </div>
             <span className={cn('rounded-full px-2 py-1 text-xs font-semibold', artifact.data.summary.pnlUsd >= 0 ? 'bg-accent-yellow' : 'bg-accent-pink')}>
-              {formatNumber(artifact.data.summary.returnPct, locale, 2)}%
+              {formatSignedPercent(artifact.data.summary.returnPct, locale)}
             </span>
           </div>
           {artifact.data.contributors.length ? (
@@ -446,14 +441,14 @@ function AgentArtifactCard({
         (a, b) => new Date(a.unlockAt).getTime() - new Date(b.unlockAt).getTime(),
       )[0];
       return (
-        <ArtifactShell icon={VaultIcon} label="Vault" tone="lavender">
+        <ArtifactShell icon={VaultIcon} label={t('artifacts.vault')} tone="lavender">
           <p className="font-display text-2xl font-semibold">{formatCurrency(artifact.data.totalLockedValueUsd, locale)}</p>
           <p className="mt-1 text-xs text-muted">
-            {artifact.data.positions.length} locked position{artifact.data.positions.length === 1 ? '' : 's'}
-            {nextUnlock ? ` · next unlock ${nextUnlock.ticker ?? 'asset'}` : ''}
+            {t('artifacts.lockedPositions', { count: artifact.data.positions.length })}
+            {nextUnlock ? ` · ${t('artifacts.nextUnlock', { ticker: nextUnlock.ticker ?? t('artifacts.asset') })}` : ''}
           </p>
           <p className="mt-2 text-xs leading-5 text-muted">
-            Vault UI preview is available, but the onchain program is not live yet so locks cannot be signed.
+            {t('artifacts.vaultNotLive')}
           </p>
         </ArtifactShell>
       );
@@ -463,10 +458,10 @@ case 'prepared_swap':
     case 'prepared_lock':
     case 'prepared_unlock':
       return (
-        <ArtifactShell icon={VaultIcon} label="Prepared action" tone="plain">
-          <p className="text-sm font-semibold">Wallet review required</p>
+        <ArtifactShell icon={VaultIcon} label={t('artifacts.preparedAction')} tone="plain">
+          <p className="text-sm font-semibold">{t('artifacts.walletReview')}</p>
           <p className="mt-1 text-xs leading-5 text-muted">
-            Oren prepared unsigned transaction data. A fresh review artifact is required before anything can be signed.
+            {t('artifacts.preparedNote')}
           </p>
         </ArtifactShell>
       );
@@ -480,7 +475,7 @@ function QuoteArtifact({
   quote: QuoteResponse;
   onReview: (quote: QuoteResponse) => void;
 }) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const seedQuote = useExecutionStore((state) => state.seedQuote);
   const storeQuote = useExecutionStore((state) => state.quote);
   const {
@@ -507,39 +502,39 @@ function QuoteArtifact({
       : quote;
 
   return (
-    <ArtifactShell icon={ArrowLeftRightIcon} label="Executable quote" tone="yellow">
+    <ArtifactShell icon={ArrowLeftRightIcon} label={t('artifacts.executableQuote')} tone="yellow">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-[0.12em] text-muted">{liveQuote.side}</p>
+          <p className="text-xs uppercase tracking-[0.12em] text-muted">{liveQuote.side === 'buy' ? t('artifacts.buy') : t('artifacts.sell')}</p>
           <p className="font-display text-xl font-semibold">{liveQuote.ticker}</p>
         </div>
         <p className="font-mono text-sm font-semibold">{formatCurrency(liveQuote.amountUsd, locale)}</p>
       </div>
       <div className="mt-3 flex items-center justify-between border-t border-foreground/8 pt-3 text-xs">
-        <span className="text-muted">Estimated receive</span>
+        <span className="text-muted">{t('artifacts.estimatedReceive')}</span>
         <span className="font-mono">{formatNumber(liveQuote.outputAmount, locale, 6)} {liveQuote.outputSymbol}</span>
       </div>
       <div className="mt-2 flex items-center justify-between text-xs">
-        <span className="text-muted">Price impact</span>
-        <span className="font-mono">{formatNumber(liveQuote.priceImpactPercent, locale, 2)}%</span>
+        <span className="text-muted">{t('artifacts.priceImpact')}</span>
+        <span className="font-mono">{formatPercent(liveQuote.priceImpactPercent, locale, false)}</span>
       </div>
       <div className="mt-2 flex items-center justify-between text-xs">
-        <span className="text-muted">Quote expiry</span>
+        <span className="text-muted">{t('artifacts.quoteExpiry')}</span>
         <span className="font-mono">
           {isRefreshingQuote
-            ? 'Updating…'
+            ? t('artifacts.updating')
             : expired
-              ? 'Refreshing…'
-              : `${secondsLeft}s left`}
+              ? t('artifacts.refreshing')
+              : t('artifacts.secondsLeft', { seconds: secondsLeft })}
         </span>
       </div>
       <MarketSessionNotice session={liveQuote.marketSession} variant="note" />
       <p className="mt-3 rounded-[13px] bg-panel/60 px-3 py-2 text-[11px] leading-4 text-muted">
         {refreshFailed
-          ? 'Could not refresh this quote. Retry to keep it actionable.'
+          ? t('artifacts.refreshFailed')
           : isRefreshingQuote || expired
-            ? 'Updating the live route so you can still review and sign.'
-            : 'Live quotes can move before signing. Review route, expiry, and wallet details before approval.'}
+            ? t('artifacts.updatingRoute')
+            : t('artifacts.liveQuoteNote')}
       </p>
       {refreshFailed ? (
         <Button
@@ -548,7 +543,7 @@ function QuoteArtifact({
           variant="secondary"
         >
           <ClockIcon size={15} strokeWidth={1.5} />
-          Retry quote refresh
+          {t('artifacts.retryRefresh')}
         </Button>
       ) : (
         <Button
@@ -562,7 +557,7 @@ function QuoteArtifact({
             size={15}
             strokeWidth={1.5}
           />
-          {isRefreshingQuote || expired ? 'Updating quote…' : 'Review quote'}
+          {isRefreshingQuote || expired ? t('artifacts.updatingQuote') : t('artifacts.reviewQuote')}
         </Button>
       )}
     </ArtifactShell>
@@ -609,50 +604,50 @@ function Metric({ label, value }: { label: string; value: string }) {
 }
 
 function formatSignal(value: number | undefined, locale: string) {
-  return value === undefined ? '—' : formatNumber(value, locale, 1);
+  return formatNumber(value, locale, 1);
 }
 
 function formatPercentSignal(value: number | undefined, locale: string) {
-  return value === undefined ? '—' : `${value >= 0 ? '+' : ''}${formatNumber(value, locale, 1)}%`;
+  return formatSignedPercent(value, locale, { maximumFractionDigits: 1 });
 }
 
-function artifactChipLabel(artifact: AgentArtifact, locale: string): string {
+function artifactChipLabel(artifact: AgentArtifact, locale: string, t: Translate): string {
   switch (artifact.type) {
     case 'research':
-      return `${artifact.data.ticker} research`;
+      return t('artifacts.chipResearch', { ticker: artifact.data.ticker });
     case 'portfolio':
-      return `Portfolio ${formatCurrency(artifact.data.totalValueUsd, locale)}`;
+      return t('artifacts.chipPortfolio', { value: formatCurrency(artifact.data.totalValueUsd, locale) });
     case 'stock':
       return artifact.data.ticker;
     case 'analysis':
-      return `${artifact.data.ticker} analysis`;
+      return t('artifacts.chipAnalysis', { ticker: artifact.data.ticker });
     case 'bitget_market':
-      return artifact.data.symbol
-        ? `Bitget ${formatBitgetSymbol(artifact.data.symbol)}`
-        : `Bitget ${artifact.data.ticker}`;
+      return t('artifacts.chipBitget', {
+        symbol: artifact.data.symbol ? formatBitgetSymbol(artifact.data.symbol) : artifact.data.ticker,
+      });
     case 'opportunities':
-      return `${artifact.data.length} opportunities`;
+      return t('artifacts.chipOpportunities', { count: artifact.data.length });
     case 'quote':
-      return `${artifact.data.side} ${artifact.data.ticker}`;
+      return t(artifact.data.side === 'buy' ? 'artifacts.chipBuy' : 'artifacts.chipSell', { ticker: artifact.data.ticker });
     case 'limit_order':
-      return `${artifact.data.side} ${artifact.data.ticker} limit`;
+      return t(artifact.data.side === 'buy' ? 'artifacts.chipBuyLimit' : 'artifacts.chipSellLimit', { ticker: artifact.data.ticker });
     case 'limit_orders':
-      return `${artifact.data.length} limit orders`;
+      return t('artifacts.chipLimitOrders', { count: artifact.data.length });
     case 'basket':
-      return `Basket ${formatCurrency(artifact.data.totalAmountUsd, locale)}`;
+      return t('artifacts.chipBasket', { value: formatCurrency(artifact.data.totalAmountUsd, locale) });
     case 'copy_portfolio_proposal':
-      return `Copy ${artifact.data.source.displayName}`;
+      return t('artifacts.chipCopy', { name: artifact.data.source.displayName });
     case 'trading_calendar':
-      return 'Trading calendar';
+      return t('artifacts.tradingCalendar');
     case 'trading_calendar_day':
       return artifact.data.date;
     case 'vaults':
-      return 'Vault positions';
+      return t('artifacts.vaultPositions');
     case 'prepared_swap':
     case 'prepared_basket':
     case 'prepared_lock':
     case 'prepared_unlock':
-      return 'Prepared action';
+      return t('artifacts.preparedAction');
   }
 }
 

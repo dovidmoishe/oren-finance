@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { Shield as ShieldIcon } from "lucide-react";
 
@@ -7,37 +8,19 @@ import { TradeGrantEditor } from "./trade-grant-editor";
 import { ConnectionNextStep } from "./connection-next-step";
 import { useOrenAuth } from "@/components/auth/auth-context";
 import { mcpApiOrigin } from "@/services/mcp-api-origin";
+import { ApiError } from "@/services/api-client";
+import {
+  getMcpDelegation,
+  postMcpDelegation,
+  type McpDelegation as GrantState,
+  type McpDelegationAction,
+  type McpPendingGrant as PendingGrant,
+} from "@/services/mcp-service";
+import { queryKeys } from "@/lib/query/keys";
 import { validateGrantPermission, validateTrustedTradeSigner, type GrantSettings } from "@/services/mcp-grant-authorization";
-import type { GrantSpendLimits } from "@/services/mcp-grant-settings";
 import { MessageKeyError, useI18n, useShownMessage, shownFromUnknown, shownKey, type ShownMessage } from "@/i18n/i18n";
 import { tradingStatus, type TradingPermission } from "@/services/mcp-trading-status";
 import { Button, formatDateTime } from "@/components/ui";
-
-type PendingGrant = {
-  delegationId: string;
-  wallet: string;
-  signerId: string;
-  policyId: string;
-  perTradeUsd: string;
-  dailyUsd: string;
-  maxSlippageBps: number;
-  allowSell: boolean;
-  expiresAt: string | null;
-};
-type GrantState = TradingPermission & {
-  maxDurationHours?: number;
-  untilRevoked?: boolean;
-  spendLimits?: GrantSpendLimits;
-  sellAvailable?: boolean;
-  pendingGrant?: PendingGrant;
-  delegationId?: string;
-  perTradeUsd?: string;
-  dailyUsd?: string;
-  usedTodayUsd?: string;
-  maxSlippageBps?: number;
-  sides?: string[];
-  expiresAt?: string | null;
-};
 
 export function TradeGrant({ connectionUid, onPermissionChange }: {
   connectionUid?: string;
@@ -51,11 +34,34 @@ export function TradeGrant({ connectionUid, onPermissionChange }: {
     signerId: process.env.NEXT_PUBLIC_MCP_SIGNER_QUORUM_ID ?? "",
     policyId: process.env.NEXT_PUBLIC_MCP_SIGNER_POLICY_ID ?? "",
   };
-  const [grant, setGrant] = useState<GrantState>();
+  const queryClient = useQueryClient();
+  const address = auth.address;
+  const canLoad = Boolean(apiOrigin && ready && authenticated && address && auth.walletKind === "embedded");
+  const delegationKey = queryKeys.mcp.delegation(address ?? "");
+  const delegationQuery = useQuery({
+    queryKey: delegationKey,
+    queryFn: async ({ signal }) => {
+      const token = await getAccessToken();
+      if (!token) throw new MessageKeyError("grant.signInAgain");
+      const value = await getMcpDelegation(token, signal).catch(() => { throw new MessageKeyError("grant.loadFailed"); });
+      if ((value.wallet ?? value.pendingGrant?.wallet ?? address) !== address)
+        throw new MessageKeyError("grant.loadFailed");
+      return value;
+    },
+    enabled: canLoad,
+    staleTime: 0,
+  });
+  const grant = delegationQuery.data;
+  /** Local result of a grant change, shown until the next read replaces it. */
+  const setGrant = useCallback((next: GrantState | ((current: GrantState | undefined) => GrantState)) => {
+    queryClient.setQueryData<GrantState>(delegationKey, (current) => typeof next === "function" ? next(current) : next);
+  }, [delegationKey, queryClient]);
   const [revokeAcknowledged, setRevokeAcknowledged] = useState(false);
   const [cleanupWallet, setCleanupWallet] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<ShownMessage>();
+  const [actionError, setError] = useState<ShownMessage>();
+  // The first read reports a plain "couldn't load"; a manual retry shows its cause.
+  const error = actionError ?? (delegationQuery.isError ? shownKey("grant.loadFailed") : undefined);
   const [notice, setNotice] = useState<ShownMessage>();
   const [showEditor, setShowEditor] = useState(Boolean(connectionUid));
   const externalWallet = auth.walletKind === "external";
@@ -64,32 +70,11 @@ export function TradeGrant({ connectionUid, onPermissionChange }: {
   const errorText = useShownMessage(error);
   const noticeText = useShownMessage(notice);
 
+  const { refetch } = delegationQuery;
   const refresh = useCallback(async () => {
-    if (!apiOrigin || !authenticated || !auth.address || auth.walletKind !== 'embedded') return;
-    const token = await getAccessToken();
-    if (!token) throw new MessageKeyError("grant.signInAgain");
-    const response = await fetch(`${apiOrigin}/mcp/delegation`, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
-    });
-    if (!response.ok)
-      throw new MessageKeyError("grant.loadFailed");
-    const value = (await response.json()) as GrantState;
-    if ((value.wallet ?? value.pendingGrant?.wallet ?? auth.address) !== auth.address)
-      throw new MessageKeyError("grant.loadFailed");
-    setGrant(value);
-  }, [apiOrigin, authenticated, getAccessToken, auth.address, auth.walletKind]);
-
-  useEffect(() => {
-    if (!ready || !authenticated) return;
-    void (async () => {
-      try {
-        await refresh();
-      } catch {
-        setError(shownKey("grant.loadFailed"));
-      }
-    })();
-  }, [ready, authenticated, refresh]);
+    if (!canLoad) return;
+    await refetch({ throwOnError: true });
+  }, [canLoad, refetch]);
 
   useEffect(() => {
     onPermissionChange?.(auth.walletKind === 'external' ? undefined : grant);
@@ -105,35 +90,27 @@ export function TradeGrant({ connectionUid, onPermissionChange }: {
   }
 
   async function post<T>(
-    path: string,
+    path: McpDelegationAction,
     body: Record<string, unknown>,
   ): Promise<T> {
     if (!apiOrigin) throw new MessageKeyError("grant.unavailable");
     const token = await auth.getAccessToken();
     if (!token) throw new MessageKeyError("grant.signInAgain");
-    const response = await fetch(`${apiOrigin}/mcp/delegation/${path}`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(body),
-    });
-    if (!response.ok) {
-      const body = (await response.json().catch(() => null)) as {
-        error?: unknown;
-      } | null;
+    try {
+      return await postMcpDelegation<T>(token, path, body);
+    } catch (cause) {
+      if (!(cause instanceof ApiError)) throw cause;
+      const details = cause.details as { error?: unknown } | undefined;
       const code =
-        typeof body?.error === "string" && /^[a-z_]{1,40}$/.test(body.error)
-          ? `, ${body.error}`
+        typeof details?.error === "string" && /^[a-z_]{1,40}$/.test(details.error)
+          ? `, ${details.error}`
           : "";
-      if (body?.error === "grant_duration_unavailable") {
+      if (details?.error === "grant_duration_unavailable") {
         await refresh().catch(() => undefined);
         throw new MessageKeyError("grant.checkLimits");
       }
-      throw new MessageKeyError("grant.verifyFailed", { status: response.status, code });
+      throw new MessageKeyError("grant.verifyFailed", { status: cause.status, code });
     }
-    return response.json() as Promise<T>;
   }
 
   async function prepare(settings: GrantSettings) {

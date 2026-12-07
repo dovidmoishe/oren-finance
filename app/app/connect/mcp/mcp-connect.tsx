@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useOrenAuth } from '@/components/auth/auth-context';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -15,31 +16,14 @@ import {
 
 import { OrenLogo } from '@/components/brand/oren-logo';
 import { mcpApiOrigin } from '@/services/mcp-api-origin';
+import { getMcpDelegation, getOAuthInteraction, submitOAuthInteraction } from '@/services/mcp-service';
+import { queryKeys } from '@/lib/query/keys';
 import { mcpConnector, mcpConnectorForKind } from '@/services/mcp-connector';
 import { mcpEnrollmentLinks } from '@/services/mcp-enrollment-flow';
-import { tradingStatus, type TradingPermission } from '@/services/mcp-trading-status';
+import { tradingStatus } from '@/services/mcp-trading-status';
 import { useI18n } from '@/i18n/i18n';
 import { formatDateTime, formatNumber } from '@/components/ui';
 import { consentAttributionHeader } from '@/components/growth/growth-collector';
-
-type Interaction = {
-  clientId: string;
-  scope: string;
-  resource: string;
-  clientKind?: string;
-  callbackUrl: string;
-  callbackDestination: string;
-  requiresNativeConsent: boolean;
-};
-type Delegation = TradingPermission & {
-  delegationId?: string;
-  perTradeUsd?: string;
-  dailyUsd?: string;
-  usedTodayUsd?: string;
-  maxSlippageBps?: number;
-  sides?: string[];
-  expiresAt?: string | null;
-};
 
 /** OAuth consent uses Oren's existing Privy sign-in dialog. */
 export function McpConnect({ uid }: { uid: string }) {
@@ -51,18 +35,19 @@ function McpConnection({ uid }: { uid: string }) {
   const auth = useOrenAuth();
   const { locale, timeZone, t } = useI18n();
   const { authenticated, getAccessToken } = auth;
-  const [details, setDetails] = useState<Interaction>();
-  const [error, setError] = useState<string>();
+  const [actionError, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [allowExecute, setAllowExecute] = useState(false);
   const [allowNativeClient, setAllowNativeClient] = useState(false);
-  const [delegation, setDelegation] = useState<Delegation>();
-  const [delegationError, setDelegationError] = useState<string>();
-  const [delegationAttempt, setDelegationAttempt] = useState(0);
   const apiOrigin = mcpApiOrigin();
-  const permissionStatus = tradingStatus(delegation, auth.address);
-  const status = permissionStatus === 'on' && delegation?.executionAvailable === false ? 'unavailable' : permissionStatus;
-  const delegationId = status === 'on' ? delegation?.delegationId : undefined;
+  const interactionQuery = useQuery({
+    queryKey: queryKeys.mcp.interaction(uid),
+    queryFn: ({ signal }) => getOAuthInteraction(uid, signal),
+    enabled: Boolean(uid && apiOrigin),
+    staleTime: Infinity,
+  });
+  const details = interactionQuery.data;
+  const error = actionError ?? (interactionQuery.isError ? 'This connection request expired. Start again in your agent.' : undefined);
   const settingsHref = `${mcpEnrollmentLinks(uid).settings}#chat-trading`;
   const requestsExecute = details?.scope.split(/\s+/).includes('oren.trade.execute') ?? false;
   const needsNativeConsent = details?.requiresNativeConsent === true;
@@ -72,53 +57,26 @@ function McpConnection({ uid }: { uid: string }) {
   const unavailable = !uid || !apiOrigin;
   const requiresEmbeddedWallet = authenticated && auth.walletKind === 'external';
   const embeddedWallet = authenticated && auth.walletKind === 'embedded' ? auth.address : undefined;
+  const delegationQuery = useQuery({
+    queryKey: queryKeys.mcp.delegation(embeddedWallet ?? ''),
+    queryFn: async ({ signal }) => {
+      const token = await getAccessToken();
+      if (!token) throw new Error('Sign in again to view your trading limits.');
+      const value = await getMcpDelegation(token, signal);
+      if (tradingStatus(value, embeddedWallet) === 'unknown') throw new Error('Wallet changed.');
+      return value;
+    },
+    enabled: Boolean(requestsExecute && embeddedWallet && apiOrigin),
+    staleTime: 0,
+  });
+  const delegation = delegationQuery.data;
+  const delegationError = delegationQuery.isError && !delegationQuery.isFetching ? 'Unable to verify your chat trading permission.' : undefined;
+  const permissionStatus = tradingStatus(delegation, auth.address);
+  const status = permissionStatus === 'on' && delegation?.executionAvailable === false ? 'unavailable' : permissionStatus;
+  const delegationId = status === 'on' ? delegation?.delegationId : undefined;
 
-  useEffect(() => {
-    if (!uid || !apiOrigin) return;
-    const controller = new AbortController();
-    void fetch(`${apiOrigin}/oauth/interaction/${encodeURIComponent(uid)}`, {
-      credentials: 'include',
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        if (!response.ok) throw new Error('This connection request expired. Start again in your agent.');
-        return (await response.json()) as Interaction;
-      })
-      .then(setDetails)
-      .catch(() => {
-        if (!controller.signal.aborted)
-          setError('This connection request expired. Start again in your agent.');
-      });
-    return () => controller.abort();
-  }, [uid, apiOrigin]);
-
-  useEffect(() => {
-    if (!requestsExecute || !embeddedWallet || !apiOrigin) return;
-    const controller = new AbortController();
-    void (async () => {
-      try {
-        const token = await getAccessToken();
-        if (!token) throw new Error('Sign in again to view your trading limits.');
-        const response = await fetch(`${apiOrigin}/mcp/delegation`, {
-          headers: { Authorization: `Bearer ${token}` },
-          cache: 'no-store',
-          signal: controller.signal,
-        });
-        if (!response.ok) throw new Error('Unable to verify your chat trading permission.');
-        const value = (await response.json()) as Delegation;
-        if (tradingStatus(value, embeddedWallet) === 'unknown') throw new Error('Wallet changed.');
-        if (!controller.signal.aborted) setDelegation(value);
-      } catch {
-        if (!controller.signal.aborted)
-          setDelegationError('Unable to verify your chat trading permission.');
-      }
-    })();
-    return () => controller.abort();
-  }, [requestsExecute, embeddedWallet, getAccessToken, apiOrigin, delegationAttempt]);
-
-  async function resumeInteraction(response: Response) {
-    const body = (await response.json()) as { redirect?: string };
-    const redirect = new URL(body.redirect ?? '');
+  function resumeInteraction({ redirect: target }: { redirect?: string }) {
+    const redirect = new URL(target ?? '');
     if (redirect.origin !== apiOrigin || !redirect.pathname.startsWith('/oauth/'))
       throw new Error('Invalid authorization redirect.');
     window.location.assign(redirect.href);
@@ -128,13 +86,7 @@ function McpConnection({ uid }: { uid: string }) {
     if (!apiOrigin || !uid) return;
     setBusy(true);
     try {
-      const response = await fetch(`${apiOrigin}/oauth/interaction/${encodeURIComponent(uid)}`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'X-Oren-Consent-Decision': 'deny', ...consentAttributionHeader() },
-      });
-      if (!response.ok) throw new Error();
-      await resumeInteraction(response);
+      resumeInteraction(await submitOAuthInteraction(uid, { 'X-Oren-Consent-Decision': 'deny', ...consentAttributionHeader() }));
     } catch {
       setError('Unable to cancel this connection. Try again.');
       setBusy(false);
@@ -148,18 +100,13 @@ function McpConnection({ uid }: { uid: string }) {
     try {
       const token = await auth.getAccessToken();
       if (!token) throw new Error('Your session expired. Sign in again.');
-      const response = await fetch(`${apiOrigin}/oauth/interaction/${encodeURIComponent(uid)}`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          ...consentAttributionHeader(),
-          ...(needsNativeConsent && allowNativeClient ? { 'X-Oren-Native-Client-Consent': 'true' } : {}),
-          ...(requestsExecute && delegationId ? { 'X-Oren-Trade-Execute-Consent': 'true', 'X-Oren-Delegation-Id': delegationId } : {}),
-        },
-      });
-      if (!response.ok) throw new Error('Unable to authorize this connection. Start again in your agent.');
-      await resumeInteraction(response);
+      const body = await submitOAuthInteraction(uid, {
+        Authorization: `Bearer ${token}`,
+        ...consentAttributionHeader(),
+        ...(needsNativeConsent && allowNativeClient ? { 'X-Oren-Native-Client-Consent': 'true' } : {}),
+        ...(requestsExecute && delegationId ? { 'X-Oren-Trade-Execute-Consent': 'true', 'X-Oren-Delegation-Id': delegationId } : {}),
+      }).catch(() => { throw new Error('Unable to authorize this connection. Start again in your agent.'); });
+      resumeInteraction(body);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Unable to connect.');
       setBusy(false);
@@ -255,10 +202,7 @@ function McpConnection({ uid }: { uid: string }) {
       {error && <p className="mcp-connect-error" role="alert">{error}</p>}
       {delegationError && <div className="mcp-connect-notice">
         <p className="mcp-connect-error" role="alert">{delegationError}</p>
-        <button className="mt-2 text-sm underline underline-offset-4" type="button" onClick={() => {
-          setDelegationError(undefined);
-          setDelegationAttempt(attempt => attempt + 1);
-        }}>{t('connections.tryAgain')}</button>
+        <button className="mt-2 text-sm underline underline-offset-4" type="button" onClick={() => void delegationQuery.refetch()}>{t('connections.tryAgain')}</button>
       </div>}
       {requiresEmbeddedWallet && <div className="mcp-connect-notice" role="status"><p>{t('walletAuth.agentConnection')}</p><Link className="mcp-connect-primary" href={mcpEnrollmentLinks(uid).settings}>{t('nav.settings')}</Link></div>}
       {!auth.configured && <p className="mcp-connect-error" role="alert">Sign-in is temporarily unavailable.</p>}

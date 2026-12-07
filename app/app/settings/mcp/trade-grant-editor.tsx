@@ -6,6 +6,7 @@ import { ChevronRight as ChevronRightIcon, Info as InfoIcon, Shield as ShieldIco
 import type { GrantSettings } from "@/services/mcp-grant-authorization";
 import { grantDurationOptions, parseGrantSettings, type GrantDraft, type GrantSpendLimits } from "@/services/mcp-grant-settings";
 import { useI18n } from "@/i18n/i18n";
+import { formatNumber, formatUnit } from "@/components/ui/utils";
 
 export function TradeGrantEditor({ sellAvailable, maxDurationHours, untilRevoked, spendLimits, busy, signerConfigured, onReview }: {
   sellAvailable: boolean;
@@ -49,12 +50,12 @@ export function TradeGrantEditor({ sellAvailable, maxDurationHours, untilRevoked
           <label className="trade-grant-field">
             <span>{t("grant.perTrade")}</span>
             <span className="trade-grant-input-wrap"><span aria-hidden="true">$</span><input aria-label={t("grant.perTradeAria")} aria-describedby={`${id}-trade`} type="number" inputMode="decimal" min="0.01" max={spendLimits?.maxPerTradeUsd ?? 25} step="0.01" required value={draft.perTradeUsd} onChange={event => update("perTradeUsd", event.target.value)} /><span>USD</span></span>
-            <small id={`${id}-trade`}>{t("grant.perTradeHint", { max: new Intl.NumberFormat(locale).format(spendLimits?.maxPerTradeUsd ?? 25) })}</small>
+            <small id={`${id}-trade`}>{t("grant.perTradeHint", { max: formatNumber(spendLimits?.maxPerTradeUsd ?? 25, locale, 3) })}</small>
           </label>
           <label className="trade-grant-field">
             <span>{t("grant.perDay")}</span>
             <span className="trade-grant-input-wrap"><span aria-hidden="true">$</span><input aria-label={t("grant.perDayAria")} aria-describedby={`${id}-daily`} type="number" inputMode="decimal" min="0.01" max={spendLimits?.maxDailyUsd ?? 50} step="0.01" required value={draft.dailyUsd} onChange={event => update("dailyUsd", event.target.value)} /><span>USD</span></span>
-            <small id={`${id}-daily`}>{t("grant.perDayHint", { max: new Intl.NumberFormat(locale).format(spendLimits?.maxDailyUsd ?? 50) })}</small>
+            <small id={`${id}-daily`}>{t("grant.perDayHint", { max: formatNumber(spendLimits?.maxDailyUsd ?? 50, locale, 3) })}</small>
           </label>
           <label className="trade-grant-field">
             <span>{t("grant.tolerance")}</span>
@@ -66,7 +67,7 @@ export function TradeGrantEditor({ sellAvailable, maxDurationHours, untilRevoked
             <select value={draft.durationHours} onChange={event => update("durationHours", event.target.value)}>
               {durations.map(hours => (
                 <option key={hours} value={String(hours)}>
-                  {hours <= 24 ? t("grant.hours", { count: hours }) : new Intl.NumberFormat(locale, { style: "unit", unit: "day", unitDisplay: "long" }).format(hours / 24)}
+                  {hours <= 24 ? t("grant.hours", { count: hours }) : formatUnit(hours / 24, locale, "day")}
                 </option>
               ))}
             </select>
