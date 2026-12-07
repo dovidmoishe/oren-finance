@@ -1,40 +1,42 @@
 "use client";
 
-import { useCallback } from "react";
 import Link from "next/link";
 import { ChevronRightIcon, CpuIcon, ShieldCheckIcon } from "lucide-react";
 import { formatDateTime } from "@/components/ui";
+import { useOrenAuth } from "@/components/auth/auth-context";
+import { useStrategiesQuery, useStrategyRunsQuery } from "@/hooks/queries/strategies";
 import { useI18n } from "@/i18n/i18n";
-import { AUTHOR_LABEL, changePct, formatUsd } from "@/lib/strategies";
-import { listRuns, listStrategies } from "@/services/strategies-api";
-import { Gate, Pill, Section, StatusPill, useSignedInLoad } from "./parts";
+import { AUTHOR_LABEL, changePct, formatUsd, signedPct } from "@/lib/strategies";
+import { Gate, Pill, Section, StatusPill } from "./parts";
 
 export function StrategiesHome() {
-  const { locale } = useI18n();
-  const load = useCallback(
-    async (token: () => Promise<string | null>, signal: AbortSignal) => {
-      const [s, r] = await Promise.all([listStrategies(token, signal), listRuns(token, signal)]);
-      return { strategies: s.strategies, runs: r.runs };
-    },
-    [],
+  const { locale, t } = useI18n();
+  const auth = useOrenAuth();
+  const userId = auth.authenticated ? auth.userId : undefined;
+  const strategies = useStrategiesQuery(userId, auth.getAccessToken);
+  const runs = useStrategyRunsQuery(userId, auth.getAccessToken);
+  const data = strategies.data && runs.data ? { strategies: strategies.data.strategies, runs: runs.data } : undefined;
+  const error = strategies.error ?? runs.error;
+  const reload = () => {
+    void strategies.refetch();
+    void runs.refetch();
+  };
+  const gate = (
+    <Gate auth={auth} loading={strategies.isPending || runs.isPending} error={error?.message} hasData={!!data} onRetry={reload} />
   );
-  const { data, error, loading, reload, auth } = useSignedInLoad(load);
-  const gate = <Gate auth={auth} loading={loading} error={error} hasData={!!data} onRetry={reload} />;
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-5 px-4 py-6 sm:px-6">
       <header>
-        <h1 className="font-display text-3xl font-medium">Strategies</h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted">
-          A strategy is a set of rules the agent follows. Every one passed Oren&apos;s checks on history since 2000. Start it on paper money with your own limits, and every trade comes with the rule behind it.
-        </p>
+        <h1 className="font-display text-3xl font-medium">{t("strategies.title")}</h1>
+        <p className="mt-2 max-w-2xl text-sm text-muted">{t("strategies.intro")}</p>
       </header>
 
       {!data ? gate : (
         <>
-          <Section title="Your paper runs">
+          <Section title={t("strategies.home.yourRuns")}>
             {data.runs.length === 0 ? (
-              <p className="text-sm text-muted">No runs yet. Pick a strategy below to start one on paper.</p>
+              <p className="text-sm text-muted">{t("strategies.home.noRuns")}</p>
             ) : (
               <ul className="divide-y divide-border">
                 {data.runs.map((run) => {
@@ -49,12 +51,15 @@ export function StrategiesHome() {
                             <span className="text-xs text-muted">{run.assets.join(", ")}</span>
                           </div>
                           <p className="mt-0.5 truncate text-xs text-muted">
-                            {run.holdReasons[0] ?? (run.lastDecisionAt ? `Last decision ${formatDateTime(run.lastDecisionAt, locale)}` : "Waits for the next market session")}
+                            {run.holdReasons[0] ??
+                              (run.lastDecisionAt
+                                ? t("strategies.home.lastDecision", { time: formatDateTime(run.lastDecisionAt, locale) })
+                                : t("strategies.home.waiting"))}
                           </p>
                         </div>
                         <div className="text-right text-sm tabular-nums">
                           <div className="font-medium">{formatUsd(run.valueUsd, locale)}</div>
-                          {change !== null && <div className="text-xs text-muted">{change >= 0 ? "+" : "−"}{Math.abs(change).toFixed(2)}% on paper</div>}
+                          {change !== null && <div className="text-xs text-muted">{t("strategies.home.changeOnPaper", { change: signedPct(change) })}</div>}
                         </div>
                         <ChevronRightIcon className="size-4 text-muted" aria-hidden />
                       </Link>
@@ -65,7 +70,7 @@ export function StrategiesHome() {
             )}
           </Section>
 
-          <Section title="Strategies you can run">
+          <Section title={t("strategies.home.available")}>
             <ul className="grid gap-3 sm:grid-cols-2">
               {data.strategies.map((s) => (
                 <li key={s.id}>
@@ -79,11 +84,11 @@ export function StrategiesHome() {
                     </div>
                     <p className="mt-2 line-clamp-3 text-sm text-muted">{s.summary}</p>
                     <div className="mt-auto flex flex-wrap gap-1.5 pt-3">
-                      <Pill>{AUTHOR_LABEL[s.authorKind]}</Pill>
+                      <Pill>{t(AUTHOR_LABEL[s.authorKind])}</Pill>
                       {s.defaultAssets.length > 0 && <Pill>{s.defaultAssets.slice(0, 4).join(", ")}{s.defaultAssets.length > 4 ? "…" : ""}</Pill>}
-                      {s.costPctPerYear !== null && <Pill>{s.costPctPerYear.toFixed(2)}% a year in costs</Pill>}
-                      {s.changes.length > 0 && <Pill tone="warning">{s.changes.length} change{s.changes.length === 1 ? "" : "s"} from the idea</Pill>}
-                      {s.status === "draft" && <Pill tone="warning">Not checked yet</Pill>}
+                      {s.costPctPerYear !== null && <Pill>{t("strategies.home.costsPill", { pct: s.costPctPerYear.toFixed(2) })}</Pill>}
+                      {s.changes.length > 0 && <Pill tone="warning">{t("strategies.home.changesPill", { count: s.changes.length })}</Pill>}
+                      {s.status === "draft" && <Pill tone="warning">{t("strategies.home.notCheckedYet")}</Pill>}
                     </div>
                   </Link>
                 </li>

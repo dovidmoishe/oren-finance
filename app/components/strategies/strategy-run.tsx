@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeftIcon,
@@ -12,18 +12,21 @@ import {
   RefreshCwIcon,
   SquareIcon,
 } from "lucide-react";
+import { useOrenAuth } from "@/components/auth/auth-context";
 import { Button, cn, formatDateTime } from "@/components/ui";
+import { useChangeStrategyRun, useStrategiesQuery, useStrategyRunQuery, type RunChange } from "@/hooks/queries/strategies";
 import { useI18n } from "@/i18n/i18n";
 import {
+  EVENT_LABEL,
   changePct,
   checkReading,
   costsLastYear,
   formatUsd,
+  signedPct,
   type ParamValue,
   type RunEventType,
   type RunLimits,
 } from "@/lib/strategies";
-import { getRun, listStrategies, runAction, setRunLimits, setRunParams } from "@/services/strategies-api";
 import {
   FormErrors,
   Gate,
@@ -35,22 +38,7 @@ import {
   StatusPill,
   limitErrors,
   paramErrors,
-  useSignedInLoad,
 } from "./parts";
-
-const EVENT_LABEL: Record<RunEventType, string> = {
-  created: "Started",
-  params: "Settings",
-  limits: "Limits",
-  hold: "Stopped",
-  release: "Resumed",
-  decision: "Decision",
-  order: "Order",
-  fill: "Trade",
-  skip: "Skipped",
-  summary: "Day",
-  ended: "Ended",
-};
 
 const EVENT_TONE: Partial<Record<RunEventType, "positive" | "negative" | "warning" | "muted">> = {
   fill: "positive",
@@ -60,60 +48,69 @@ const EVENT_TONE: Partial<Record<RunEventType, "positive" | "negative" | "warnin
 };
 
 export function StrategyRun({ runId }: { runId: string }) {
-  const { locale } = useI18n();
-  const load = useCallback(
-    async (token: () => Promise<string | null>, signal: AbortSignal) => {
-      const [run, list] = await Promise.all([getRun(token, runId, signal), listStrategies(token, signal)]);
-      return { run, maxCostBudgetPct: list.maxCostBudgetPct };
-    },
-    [runId],
-  );
-  const { data, error, loading, reload, auth } = useSignedInLoad(load);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const { locale, t } = useI18n();
+  const auth = useOrenAuth();
+  const userId = auth.authenticated ? auth.userId : undefined;
+  const runQuery = useStrategyRunQuery(userId, runId, auth.getAccessToken);
+  const strategies = useStrategiesQuery(userId, auth.getAccessToken);
+  const change = useChangeStrategyRun(userId, runId, auth.getAccessToken);
   const [editing, setEditing] = useState<null | "params" | "limits">(null);
   const [paramsDraft, setParamsDraft] = useState<Record<string, ParamValue> | null>(null);
   const [limitsDraft, setLimitsDraft] = useState<RunLimits | null>(null);
 
-  const gate = <Gate auth={auth} loading={loading} error={error} hasData={!!data} onRetry={reload} />;
-  if (!data) return <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">{gate}</div>;
-  const { run, maxCostBudgetPct } = data;
+  const run = runQuery.data;
+  const maxCostBudgetPct = strategies.data?.maxCostBudgetPct;
+  const reload = () => {
+    void runQuery.refetch();
+    void strategies.refetch();
+  };
+  if (!run || maxCostBudgetPct === undefined) {
+    const error = runQuery.error ?? strategies.error;
+    return (
+      <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
+        <Gate auth={auth} loading={runQuery.isPending || strategies.isPending} error={error?.message} hasData={false} onRetry={reload} />
+      </div>
+    );
+  }
+  const loading = runQuery.isFetching;
+  const busy = change.isPending;
+  const actionError = change.error ? change.error.message || t("strategies.run.actionFailed") : null;
   const ended = run.status === "ended";
   const paused = run.holdReasons.some((r) => r.startsWith("Paused"));
   const stoppedAtLimit = run.holdReasons.some((r) => r.startsWith("Stopped at a limit"));
   const value = run.book?.lastMarkUsd ?? null;
   const starting = run.book?.startingUsd ?? 10_000;
-  const change = changePct(value, starting);
+  const changeFromStart = changePct(value, starting);
   const spent = costsLastYear(run.book);
   const params = paramsDraft ?? run.params;
   const limits = limitsDraft ?? run.limits;
 
-  async function act(label: string, fn: () => Promise<unknown>) {
-    setBusy(label);
-    setActionError(null);
-    try {
-      await fn();
-      setEditing(null);
-      setParamsDraft(null);
-      setLimitsDraft(null);
-      reload();
-    } catch (e) {
-      setActionError(e instanceof Error ? e.message : "That did not work");
-    } finally {
-      setBusy(null);
-    }
+  function act(next: RunChange) {
+    change.mutate(next, {
+      onSuccess: () => {
+        setEditing(null);
+        setParamsDraft(null);
+        setLimitsDraft(null);
+      },
+    });
   }
 
-  const paramProblems = editing === "params" ? paramErrors(run.paramsSchema, params) : [];
-  const limitProblems = editing === "limits" ? limitErrors(limits, maxCostBudgetPct) : [];
+  const paramProblems = editing === "params" ? paramErrors(run.paramsSchema, params, t) : [];
+  const limitProblems = editing === "limits" ? limitErrors(limits, maxCostBudgetPct, t) : [];
+  const targets = run.decision
+    ? Object.entries(run.decision.targets)
+        .filter(([, w]) => w > 0)
+        .map(([a, w]) => `${a} ${Math.round(w * 100)}%`)
+        .join(", ")
+    : "";
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-6 sm:px-6">
       <div className="flex items-center justify-between gap-3">
         <Link href="/app/strategies" className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
-          <ArrowLeftIcon className="size-4" aria-hidden />Strategies
+          <ArrowLeftIcon className="size-4" aria-hidden />{t("strategies.title")}
         </Link>
-        <Button size="sm" variant="ghost" onClick={reload} disabled={loading} aria-label="Refresh">
+        <Button size="sm" variant="ghost" onClick={reload} disabled={loading} aria-label={t("strategies.run.refresh")}>
           <RefreshCwIcon className={cn("size-4", loading && "animate-spin motion-reduce:animate-none")} aria-hidden />
         </Button>
       </div>
@@ -124,15 +121,17 @@ export function StrategyRun({ runId }: { runId: string }) {
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="font-display text-2xl font-medium">{run.card.name}</h1>
               <StatusPill status={run.status} />
-              <Pill>Paper</Pill>
+              <Pill>{t("strategies.run.paper")}</Pill>
             </div>
-            <p className="mt-1 text-xs text-muted">{run.assets.join(", ")} · started {formatDateTime(run.createdAt, locale)}</p>
+            <p className="mt-1 text-xs text-muted">
+              {t("strategies.run.started", { assets: run.assets.join(", "), time: formatDateTime(run.createdAt, locale) })}
+            </p>
           </div>
           <div className="text-right tabular-nums">
             <div className="text-2xl font-medium">{formatUsd(value, locale)}</div>
-            {change !== null && (
-              <div className={cn("text-xs", change >= 0 ? "text-success" : "text-error")}>
-                {change >= 0 ? "+" : "−"}{Math.abs(change).toFixed(2)}% from {formatUsd(starting, locale)}
+            {changeFromStart !== null && (
+              <div className={cn("text-xs", changeFromStart >= 0 ? "text-success" : "text-error")}>
+                {t("strategies.run.changeFrom", { change: signedPct(changeFromStart), start: formatUsd(starting, locale) })}
               </div>
             )}
           </div>
@@ -143,32 +142,38 @@ export function StrategyRun({ runId }: { runId: string }) {
           </ul>
         )}
         <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-          <div><dt className="text-xs text-muted">Cash</dt><dd className="tabular-nums">{formatUsd(run.book ? Number(run.book.cashUsdcRaw) / 1e6 : null, locale)}</dd></div>
-          <div><dt className="text-xs text-muted">Peak</dt><dd className="tabular-nums">{formatUsd(run.book?.peakUsd, locale)}</dd></div>
-          <div><dt className="text-xs text-muted">Trading costs, 12 months</dt><dd className="tabular-nums">{formatUsd(spent, locale)} of {formatUsd((run.limits.maxCostPctPerYear / 100) * (value ?? starting), locale)}</dd></div>
-          <div><dt className="text-xs text-muted">Next step</dt><dd className="tabular-nums">{ended ? "—" : run.nextAt ? formatDateTime(run.nextAt, locale) : "—"}</dd></div>
+          <div><dt className="text-xs text-muted">{t("strategies.run.cash")}</dt><dd className="tabular-nums">{formatUsd(run.book ? Number(run.book.cashUsdcRaw) / 1e6 : null, locale)}</dd></div>
+          <div><dt className="text-xs text-muted">{t("strategies.run.peak")}</dt><dd className="tabular-nums">{formatUsd(run.book?.peakUsd, locale)}</dd></div>
+          <div><dt className="text-xs text-muted">{t("strategies.run.costs")}</dt>
+            <dd className="tabular-nums">
+              {t("strategies.run.costsOfBudget", {
+                spent: formatUsd(spent, locale),
+                budget: formatUsd((run.limits.maxCostPctPerYear / 100) * (value ?? starting), locale),
+              })}
+            </dd></div>
+          <div><dt className="text-xs text-muted">{t("strategies.run.nextStep")}</dt><dd className="tabular-nums">{ended ? "—" : run.nextAt ? formatDateTime(run.nextAt, locale) : "—"}</dd></div>
         </dl>
         {run.book && Object.keys(run.book.positions).length > 0 && (
-          <p className="mt-3 text-xs text-muted">Holding {Object.keys(run.book.positions).join(", ")}.</p>
+          <p className="mt-3 text-xs text-muted">{t("strategies.run.holding", { assets: Object.keys(run.book.positions).join(", ") })}</p>
         )}
         {!ended && (
           <div className="mt-4 flex flex-wrap gap-2">
             {paused ? (
-              <Button size="sm" variant="primary" disabled={!!busy} onClick={() => act("resume", () => runAction(auth.getAccessToken, run.id, "resume"))}>
-                <PlayIcon className="size-4" aria-hidden />Resume
+              <Button size="sm" variant="primary" disabled={busy} onClick={() => act({ kind: "resume" })}>
+                <PlayIcon className="size-4" aria-hidden />{t("strategies.run.resume")}
               </Button>
             ) : (
-              <Button size="sm" disabled={!!busy} onClick={() => act("pause", () => runAction(auth.getAccessToken, run.id, "pause"))}>
-                <PauseIcon className="size-4" aria-hidden />Pause
+              <Button size="sm" disabled={busy} onClick={() => act({ kind: "pause" })}>
+                <PauseIcon className="size-4" aria-hidden />{t("strategies.run.pause")}
               </Button>
             )}
-            <Button size="sm" disabled={!!busy} onClick={() => setEditing(editing === "params" ? null : "params")}>Change settings</Button>
-            <Button size="sm" variant={stoppedAtLimit ? "primary" : "secondary"} disabled={!!busy} onClick={() => setEditing(editing === "limits" ? null : "limits")}>
-              {stoppedAtLimit ? "Set new limits" : "Change limits"}
+            <Button size="sm" disabled={busy} onClick={() => setEditing(editing === "params" ? null : "params")}>{t("strategies.run.changeSettings")}</Button>
+            <Button size="sm" variant={stoppedAtLimit ? "primary" : "secondary"} disabled={busy} onClick={() => setEditing(editing === "limits" ? null : "limits")}>
+              {stoppedAtLimit ? t("strategies.run.setNewLimits") : t("strategies.run.changeLimits")}
             </Button>
-            <Button size="sm" variant="danger" disabled={!!busy}
-              onClick={() => { if (window.confirm("End this run? It stops for good; its history stays.")) void act("end", () => runAction(auth.getAccessToken, run.id, "end")); }}>
-              <SquareIcon className="size-4" aria-hidden />End run
+            <Button size="sm" variant="danger" disabled={busy}
+              onClick={() => { if (window.confirm(t("strategies.run.endConfirm"))) act({ kind: "end" }); }}>
+              <SquareIcon className="size-4" aria-hidden />{t("strategies.run.end")}
             </Button>
           </div>
         )}
@@ -176,59 +181,56 @@ export function StrategyRun({ runId }: { runId: string }) {
       </section>
 
       {editing === "params" && (
-        <Section title="Change settings">
-          <ParamsForm schema={run.paramsSchema} value={params} assets={run.assets} onChange={setParamsDraft} disabled={!!busy} />
+        <Section title={t("strategies.run.changeSettings")}>
+          <ParamsForm schema={run.paramsSchema} value={params} assets={run.assets} onChange={setParamsDraft} disabled={busy} />
           <div className="mt-3 space-y-2">
             <FormErrors errors={paramProblems} />
-            <Button size="sm" variant="primary" disabled={!!busy || paramProblems.length > 0}
-              onClick={() => act("params", () => setRunParams(auth.getAccessToken, run.id, params))}>Save settings</Button>
-            <p className="text-xs text-muted">New settings apply from the next decision.</p>
+            <Button size="sm" variant="primary" disabled={busy || paramProblems.length > 0}
+              onClick={() => act({ kind: "params", params })}>{t("strategies.run.saveSettings")}</Button>
+            <p className="text-xs text-muted">{t("strategies.run.settingsNext")}</p>
           </div>
         </Section>
       )}
 
       {editing === "limits" && (
-        <Section title={stoppedAtLimit ? "Set new limits" : "Change limits"}>
-          <LimitsForm value={limits} maxCostBudgetPct={maxCostBudgetPct} onChange={setLimitsDraft} disabled={!!busy} />
+        <Section title={stoppedAtLimit ? t("strategies.run.setNewLimits") : t("strategies.run.changeLimits")}>
+          <LimitsForm value={limits} maxCostBudgetPct={maxCostBudgetPct} onChange={setLimitsDraft} disabled={busy} />
           <div className="mt-3 space-y-2">
             <FormErrors errors={limitProblems} />
-            <Button size="sm" variant="primary" disabled={!!busy || limitProblems.length > 0}
-              onClick={() => act("limits", () => setRunLimits(auth.getAccessToken, run.id, limits))}>Approve these limits</Button>
-            {stoppedAtLimit && <p className="text-xs text-muted">Approving new limits lifts the stop. If they are still broken, the run stops again at its next step.</p>}
+            <Button size="sm" variant="primary" disabled={busy || limitProblems.length > 0}
+              onClick={() => act({ kind: "limits", limits })}>{t("strategies.run.approveLimits")}</Button>
+            {stoppedAtLimit && <p className="text-xs text-muted">{t("strategies.run.liftsStop")}</p>}
           </div>
         </Section>
       )}
 
-      <Section title="Latest decision" aside={run.decision ? <span className="text-xs text-muted">{formatDateTime(run.decision.at, locale)}</span> : null}>
+      <Section title={t("strategies.run.latestDecision")} aside={run.decision ? <span className="text-xs text-muted">{formatDateTime(run.decision.at, locale)}</span> : null}>
         {run.decision ? (
           <div className="space-y-3">
-            <p className="text-sm">
-              Targets{" "}
-              {Object.entries(run.decision.targets).filter(([, w]) => w > 0).map(([a, w]) => `${a} ${Math.round(w * 100)}%`).join(", ") || "all cash"}.
-            </p>
+            <p className="text-sm">{targets ? t("strategies.run.targets", { targets }) : t("strategies.run.targetsCash")}</p>
             <ul className="space-y-1.5">
               {run.decision.checks.map((c) => (
                 <li key={c.id} className="flex items-start gap-2 text-sm">
-                  {c.pass ? <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-success" aria-label="Met" /> : <CircleIcon className="mt-0.5 size-4 shrink-0 text-muted" aria-label="Not met" />}
-                  <span>{c.label}{checkReading(c, locale) && <span className="text-muted"> · {checkReading(c, locale)}</span>}</span>
+                  {c.pass ? <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-success" aria-label={t("strategies.run.met")} /> : <CircleIcon className="mt-0.5 size-4 shrink-0 text-muted" aria-label={t("strategies.run.notMet")} />}
+                  <span>{c.label}{checkReading(c, locale, t) && <span className="text-muted"> · {checkReading(c, locale, t)}</span>}</span>
                 </li>
               ))}
             </ul>
           </div>
         ) : (
-          <p className="text-sm text-muted">It decides once each trading day, during market hours.</p>
+          <p className="text-sm text-muted">{t("strategies.run.decidesDaily")}</p>
         )}
       </Section>
 
-      <Section title="What happened">
+      <Section title={t("strategies.run.whatHappened")}>
         {run.events.length === 0 ? (
-          <p className="text-sm text-muted">Nothing yet.</p>
+          <p className="text-sm text-muted">{t("strategies.run.nothingYet")}</p>
         ) : (
           <ol className="space-y-3">
             {run.events.map((e) => (
               <li key={e.id} className="flex gap-3">
                 <div className="w-20 shrink-0 pt-0.5">
-                  <Pill tone={EVENT_TONE[e.type] ?? "muted"}>{e.type === "hold" ? <BanIcon className="size-3" aria-hidden /> : null}{EVENT_LABEL[e.type]}</Pill>
+                  <Pill tone={EVENT_TONE[e.type] ?? "muted"}>{e.type === "hold" ? <BanIcon className="size-3" aria-hidden /> : null}{t(EVENT_LABEL[e.type])}</Pill>
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm">{e.explanation}</p>
@@ -240,11 +242,11 @@ export function StrategyRun({ runId }: { runId: string }) {
         )}
       </Section>
 
-      <Section title="Limits">
+      <Section title={t("strategies.run.limits")}>
         <ul className="space-y-1 text-sm">{run.limitLines.map((l) => <li key={l}>{l}</li>)}</ul>
       </Section>
 
-      <Section title="Rules card">
+      <Section title={t("strategies.detail.rulesCard")}>
         <RulesCardView card={run.card} costBudgetPct={run.limits.maxCostPctPerYear} />
       </Section>
     </div>

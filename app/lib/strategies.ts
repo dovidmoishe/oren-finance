@@ -1,3 +1,4 @@
+import type { MessageKey, Translate } from "@/i18n/i18n";
 import { PAPER_LAB_PR } from "./paper-lab";
 
 /**
@@ -152,10 +153,16 @@ export function changePct(value: number | null | undefined, from: number | null 
   return (100 * (value - from)) / from;
 }
 
+/** A percentage change with its sign, such as "+1.25%" or "−0.40%". */
+export function signedPct(change: number) {
+  return `${change >= 0 ? "+" : "−"}${Math.abs(change).toFixed(2)}%`;
+}
+
 /** A check with its reading, such as "QQQ above its 200-day average (650.99 vs 682.56)". */
-export function checkReading(c: Check, locale: string) {
+export function checkReading(c: Check, locale: string, t: Translate) {
   const n = (v: number) => v.toLocaleString(locale, { maximumFractionDigits: 2 });
-  return c.value === null ? null : `${n(c.value)}${c.threshold !== null ? ` vs ${n(c.threshold)}` : ""}`;
+  if (c.value === null) return null;
+  return c.threshold === null ? n(c.value) : t("strategies.run.reading", { value: n(c.value), threshold: n(c.threshold) });
 }
 
 /** Trading costs paid over the last 12 months, in USD. */
@@ -164,8 +171,22 @@ export function costsLastYear(book: PaperRunBook | null, now = Date.now()) {
   return book.costs.filter((c) => now - Date.parse(c.at) < 365 * 86_400_000).reduce((s, c) => s + c.usd, 0);
 }
 
-export const AUTHOR_LABEL: Record<StrategySummary["authorKind"], string> = {
-  oren: "Built by Oren",
-  agent: "Written by the agent",
-  user: "Yours",
+export const AUTHOR_LABEL: Record<StrategySummary["authorKind"], MessageKey> = {
+  oren: "strategies.author.oren",
+  agent: "strategies.author.agent",
+  user: "strategies.author.user",
+};
+
+export const EVENT_LABEL: Record<RunEventType, MessageKey> = {
+  created: "strategies.event.created",
+  params: "strategies.event.params",
+  limits: "strategies.event.limits",
+  hold: "strategies.event.hold",
+  release: "strategies.event.release",
+  decision: "strategies.event.decision",
+  order: "strategies.event.order",
+  fill: "strategies.event.fill",
+  skip: "strategies.event.skip",
+  summary: "strategies.event.summary",
+  ended: "strategies.event.ended",
 };
