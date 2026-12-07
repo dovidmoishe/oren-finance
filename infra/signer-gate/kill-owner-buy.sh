@@ -10,6 +10,15 @@ compose=(docker compose --env-file .env --env-file .release.env -f deploy.yml)
 # Stop signing immediately, even if restarting the disabled gate later fails.
 "${compose[@]}" --profile delegated-trades stop signer-gate >/dev/null 2>&1 ||
   docker stop oren-signer-gate-1 >/dev/null
+
+# A deploy holds this lock around `compose up`. Wait for it, so a release that
+# read the old env files cannot restart signing after this script finishes.
+# Signing is already stopped above, so waiting here is safe.
+exec 9>/opt/oren/.compose.lock
+flock -w 600 9 || {
+  echo 'Signer gate is stopped, but the deploy lock did not free within 10 minutes; settings were not rewritten. Re-run the kill.' >&2
+  exit 1
+}
 api_file=$(mktemp /opt/oren/.env.api.kill.XXXXXX)
 gate_file=$(mktemp /opt/oren/.env.signer-gate.kill.XXXXXX)
 trap 'rm -f "$api_file" "$gate_file"' EXIT
