@@ -3,6 +3,8 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import { DRIZZLE } from '../config/constants';
 import type { Database } from '../database/database.provider';
 import { tradeApprovals } from '../database/schema';
+import { transition } from '../common/state/transition';
+import { approvalStates, type ApprovalStatus } from './execution-states';
 
 export type ApprovalRow = typeof tradeApprovals.$inferSelect;
 @Injectable()
@@ -88,20 +90,23 @@ export class ApprovalRepository {
       )
       .limit(20);
   }
+  /**
+   * prepared -> signing. Undefined when another request claimed it first, or
+   * the wallet already has an approval in flight (unique partial index).
+   */
   async claim(id: string) {
     try {
       return (
-        await this.db
-          .update(tradeApprovals)
-          .set({ status: 'signing' })
-          .where(
-            and(
-              eq(tradeApprovals.id, id),
-              eq(tradeApprovals.status, 'prepared'),
-            ),
-          )
-          .returning()
-      )[0];
+        (await transition(this.db, {
+          table: tradeApprovals,
+          machine: approvalStates,
+          idColumn: tradeApprovals.id,
+          stateColumn: tradeApprovals.status,
+          stateKey: 'status',
+          id,
+          to: 'signing',
+        })) ?? undefined
+      );
     } catch (error) {
       if (
         (error as { cause?: { code?: string }; code?: string }).cause?.code ===
@@ -112,27 +117,53 @@ export class ApprovalRepository {
       throw error;
     }
   }
-  async patch(
+
+  /**
+   * Move an approval along `approvalStates`, writing `set` in the same
+   * statement. Returns undefined when the row is not in an allowed source
+   * state: another request moved it first. Signed bytes are only stored while
+   * the approval is unexpired.
+   */
+  async transition(
     id: string,
-    values: Partial<
-      Pick<ApprovalRow, 'status' | 'signedTransaction' | 'signature'>
-    >,
-    expectedStatus?: string,
+    to: ApprovalStatus,
+    options: {
+      from?: readonly ApprovalStatus[];
+      set?: Partial<Pick<ApprovalRow, 'signedTransaction' | 'signature'>>;
+    } = {},
+  ) {
+    return (
+      (await transition(this.db, {
+        table: tradeApprovals,
+        machine: approvalStates,
+        idColumn: tradeApprovals.id,
+        stateColumn: tradeApprovals.status,
+        stateKey: 'status',
+        id,
+        to,
+        from: options.from,
+        set: options.set ?? {},
+        where: [
+          to === 'signed'
+            ? sql`${tradeApprovals.expiresAt} > now()`
+            : undefined,
+        ],
+      })) ?? undefined
+    );
+  }
+
+  /** Store the signed bytes of an approval still in `status`; no state change. */
+  async storeSignedTransaction(
+    id: string,
+    signedTransaction: string,
+    status: ApprovalStatus,
   ) {
     return (
       await this.db
         .update(tradeApprovals)
-        .set(values)
+        .set({ signedTransaction })
         .where(
-          and(
-            eq(tradeApprovals.id, id),
-            expectedStatus
-              ? eq(tradeApprovals.status, expectedStatus)
-              : undefined,
-            values.status === 'signed'
-              ? sql`${tradeApprovals.expiresAt} > now()`
-              : undefined,
-          ),
+          and(eq(tradeApprovals.id, id), eq(tradeApprovals.status, status)),
         )
         .returning()
     )[0];

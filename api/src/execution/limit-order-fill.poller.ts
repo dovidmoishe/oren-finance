@@ -74,32 +74,18 @@ export class LimitOrderFillPoller implements OnModuleInit, OnModuleDestroy {
               transactionSignature: signature,
             });
           }
-          const status = remote.status.toLowerCase();
-          if (status.includes('filled')) {
-            await this.orders.updateStatus(
-              local.orderKey,
-              { status: 'filled', closeSignature: remote.closeTx ?? undefined },
-              local.walletAddress,
+          const closed = closedStatus(remote.status);
+          if (!closed) continue;
+          const moved = await this.orders.updateStatus(
+            local.orderKey,
+            { status: closed, closeSignature: remote.closeTx ?? undefined },
+            local.walletAddress,
+          );
+          // Already closed by a confirm or an earlier poll: nothing to move.
+          if (!moved)
+            this.logger.debug(
+              `Limit order already closed: orderKey=${local.orderKey} remote=${closed}`,
             );
-          } else if (status.includes('cancel')) {
-            await this.orders.updateStatus(
-              local.orderKey,
-              {
-                status: 'cancelled',
-                closeSignature: remote.closeTx ?? undefined,
-              },
-              local.walletAddress,
-            );
-          } else if (status.includes('expire')) {
-            await this.orders.updateStatus(
-              local.orderKey,
-              {
-                status: 'expired',
-                closeSignature: remote.closeTx ?? undefined,
-              },
-              local.walletAddress,
-            );
-          }
         }
       }
     } catch (error) {
@@ -109,6 +95,17 @@ export class LimitOrderFillPoller implements OnModuleInit, OnModuleDestroy {
       throw error;
     }
   }
+}
+
+/** Jupiter's history status as the local terminal state, if it is one. */
+export function closedStatus(
+  status: string,
+): 'filled' | 'cancelled' | 'expired' | undefined {
+  const normalized = status.toLowerCase();
+  if (normalized.includes('filled')) return 'filled';
+  if (normalized.includes('cancel')) return 'cancelled';
+  if (normalized.includes('expire')) return 'expired';
+  return undefined;
 }
 
 export function fillSignatures(order: JupiterTriggerOrderRaw): string[] {

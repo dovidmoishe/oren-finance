@@ -16,6 +16,11 @@ import { BasketCache } from './basket-cache';
 import { ExecutionController } from './execution.controller';
 import { ExecutionRepository } from './execution.repository';
 import { ExecutionService } from './execution.service';
+import { QuoteService } from './quote.service';
+import { SwapExecutionService } from './swap-execution.service';
+import { BasketService } from './basket.service';
+import { LimitOrderService } from './limit-order.service';
+import { LimitCancelService } from './limit-cancel.service';
 import { JupiterClient } from './jupiter/jupiter.client';
 import { JupiterGateway } from './jupiter/jupiter-gateway';
 import { JupiterService } from './jupiter/jupiter.service';
@@ -67,6 +72,11 @@ import { OnchainTransactions } from './onchain-transaction';
     StockDecimals,
     ExecutionRepository,
     LimitOrderRepository,
+    QuoteService,
+    SwapExecutionService,
+    BasketService,
+    LimitOrderService,
+    LimitCancelService,
     ExecutionService,
     LimitOrderFillPoller,
     OnchainTransactions,

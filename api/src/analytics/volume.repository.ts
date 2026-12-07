@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   and,
   asc,
@@ -11,12 +11,14 @@ import {
   or,
   sql,
 } from 'drizzle-orm';
-import { DRIZZLE } from '../config/constants';
+import { APP_ENV, DRIZZLE } from '../config/constants';
+import type { AppEnv } from '../config/env.schema';
 import type { Database } from '../database/database.provider';
+import { transition } from '../common/state/transition';
 import { executionJobs, executions, tradeFills } from '../database/schema';
-import { insertJob } from '../notifications/jobs';
-import type { ReceiptEmailFacts } from '../notifications/receipt-email';
-import { notificationSettings } from '../notifications/settings';
+import { executionStates } from '../execution/execution-states';
+import { queueTradeReceipts } from '../notifications/receipt-jobs';
+import { NotificationConfig } from '../notifications/settings';
 import type {
   FeatureVolume,
   StockVolume,
@@ -31,7 +33,13 @@ export type ExecutionJobRow = typeof executionJobs.$inferSelect;
 
 @Injectable()
 export class VolumeRepository {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  private readonly logger = new Logger(VolumeRepository.name);
+
+  constructor(
+    @Inject(DRIZZLE) private readonly db: Database,
+    private readonly notifications: NotificationConfig,
+    @Inject(APP_ENV) private readonly env: Pick<AppEnv, 'SOLANA_NETWORK'>,
+  ) {}
 
   async claimJobs(limit = 25): Promise<ExecutionJobRow[]> {
     const staleBefore = new Date(Date.now() - 5 * 60_000);
@@ -194,46 +202,25 @@ export class VolumeRepository {
         })
         .onConflictDoNothing();
 
-      await tx
-        .update(executions)
-        .set({ status: 'confirmed' })
-        .where(eq(executions.id, fill.executionId));
-      // Queued with the verified fill, so a receipt never goes out for a
-      // trade that did not confirm. Delivery checks the opt-in again.
-      if (notificationSettings().receipts) {
-        const owners = await tx.execute<{
-          user_id: string;
-          time_zone: string;
-        }>(sql`select user_id, time_zone from user_preferences
-          where trade_receipts and ${fill.walletAddress} = any(receipt_wallets)`);
-        for (const owner of owners) {
-          const facts: ReceiptEmailFacts = {
-            executionId: fill.executionId,
-            wallet: fill.walletAddress,
-            ticker: fill.ticker,
-            side: fill.side,
-            stockAmount: String(fill.stockAmount),
-            usdNotional: String(fill.usdNotional),
-            executionPriceUsd: String(fill.executionPriceUsd),
-            tokenMint: fill.tokenMint,
-            transactionSignature: fill.transactionSignature,
-            blockTime: fill.blockTime.toISOString(),
-            timeZone: owner.time_zone,
-            network:
-              process.env.SOLANA_NETWORK?.trim().toLowerCase() === 'devnet'
-                ? 'devnet'
-                : 'mainnet',
-          };
-          await tx.execute(
-            insertJob(
-              owner.user_id,
-              'receipt-email',
-              `receipt-${owner.user_id}-${fill.transactionSignature}-${fill.fillIndex}`,
-              facts,
-            ),
-          );
-        }
-      }
+      const confirmed = await transition(tx, {
+        table: executions,
+        machine: executionStates,
+        idColumn: executions.id,
+        stateColumn: executions.status,
+        stateKey: 'status',
+        id: fill.executionId,
+        to: 'confirmed',
+      });
+      // The fill is on chain either way, so it is still recorded. A row that is
+      // already final (confirmed by another path, or failed) keeps its status;
+      // a verified fill on a failed row needs a look, so it is logged.
+      if (!confirmed)
+        this.logger.warn(
+          `fill_on_final_execution executionId=${fill.executionId} signature=${fill.transactionSignature}`,
+        );
+      // Queued with the verified fill; see queueTradeReceipts.
+      if (this.notifications.settings().receipts)
+        await queueTradeReceipts(tx, fill, this.env.SOLANA_NETWORK);
       await tx
         .update(executionJobs)
         .set({ status: 'completed', completedAt: new Date(), lockedAt: null })
@@ -254,10 +241,16 @@ export class VolumeRepository {
   async completeFailedTransaction(job: ExecutionJobRow): Promise<void> {
     await this.db.transaction(async (tx) => {
       if (job.executionId) {
-        await tx
-          .update(executions)
-          .set({ status: 'failed' })
-          .where(eq(executions.id, job.executionId));
+        // A null result means the row is already final; failing it again is a no-op.
+        await transition(tx, {
+          table: executions,
+          machine: executionStates,
+          idColumn: executions.id,
+          stateColumn: executions.status,
+          stateKey: 'status',
+          id: job.executionId,
+          to: 'failed',
+        });
       }
       await tx
         .update(executionJobs)

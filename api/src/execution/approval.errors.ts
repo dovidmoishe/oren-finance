@@ -5,3 +5,14 @@ export class BroadcastSignatureMismatchError extends Error {
     this.name = 'BroadcastSignatureMismatchError';
   }
 }
+
+/** Another request moved the approval before this one could; re-read its status. */
+export class ApprovalStateChangedError extends Error {
+  constructor(
+    readonly approvalId: string,
+    readonly to: string,
+  ) {
+    super(`Approval ${approvalId} changed before it could move to ${to}`);
+    this.name = 'ApprovalStateChangedError';
+  }
+}

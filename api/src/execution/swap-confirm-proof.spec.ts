@@ -1,3 +1,4 @@
+import { composeExecutionService } from '../test/execution-service.factory';
 // Real ed25519 signatures over versioned messages.
 jest.mock(
   'rpc-websockets',
@@ -18,8 +19,9 @@ import {
   VersionedTransaction,
 } from '@solana/web3.js';
 import bs58 from 'bs58';
-import { ExecutionService } from './execution.service';
+import { ExecutionNotFoundError } from '../common/errors/provider.errors';
 import { QuoteCache } from './quote-cache';
+import { SwapExecutionService } from './swap-execution.service';
 
 function preparedTransfer(payer: Keypair, lamports: number) {
   const message = new TransactionMessage({
@@ -55,7 +57,7 @@ describe('swap confirm signature binding', () => {
       submitAndEnqueue: jest.fn().mockResolvedValue({ id: 'execution-1' }),
     };
     const portfolio = { getPortfolio: jest.fn() };
-    const built = new ExecutionService(
+    const built = composeExecutionService(
       {} as never,
       {} as never,
       {} as never,
@@ -122,5 +124,86 @@ describe('swap confirm signature binding', () => {
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(repository.submitAndEnqueue).not.toHaveBeenCalled();
+  });
+
+  describe('after a restart (empty quote cache)', () => {
+    function restarted(row: Record<string, unknown> | null) {
+      const repository = {
+        findPreparedByQuote: jest.fn().mockResolvedValue(row),
+        submitAndEnqueue: jest.fn().mockResolvedValue({ id: 'execution-1' }),
+      };
+      // A fresh cache: this instance never prepared the quote.
+      const swaps = new SwapExecutionService(
+        {} as never,
+        new QuoteCache(),
+        repository as never,
+      );
+      return { swaps, repository };
+    }
+    const persisted = {
+      id: 'execution-1',
+      walletAddress: wallet,
+      status: 'awaiting_signature',
+      quoteId: 'quote-1',
+      preparedTransaction: prepared.unsigned,
+    };
+
+    it('confirms from the persisted prepared transaction', async () => {
+      const { swaps, repository } = restarted(persisted);
+      await expect(
+        swaps.confirm({
+          quoteId: 'quote-1',
+          executionId: 'execution-1',
+          wallet,
+          signature: prepared.signature,
+        }),
+      ).resolves.toMatchObject({
+        executionId: 'execution-1',
+        status: 'submitted',
+      });
+      expect(repository.findPreparedByQuote).toHaveBeenCalledWith(
+        'quote-1',
+        wallet,
+      );
+      expect(repository.submitAndEnqueue).toHaveBeenCalledWith({
+        executionId: 'execution-1',
+        walletAddress: wallet,
+        transactionSignature: prepared.signature,
+      });
+    });
+
+    it('still rejects a signature for any other transaction', async () => {
+      const { swaps, repository } = restarted(persisted);
+      await expect(
+        swaps.confirm({
+          quoteId: 'quote-1',
+          wallet,
+          signature: other.signature,
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(repository.submitAndEnqueue).not.toHaveBeenCalled();
+    });
+
+    it('reports not found when nothing was prepared for this wallet', async () => {
+      const { swaps } = restarted(null);
+      await expect(
+        swaps.confirm({
+          quoteId: 'quote-1',
+          wallet,
+          signature: prepared.signature,
+        }),
+      ).rejects.toBeInstanceOf(ExecutionNotFoundError);
+    });
+
+    it('ignores a row prepared before bytes were persisted', async () => {
+      const { swaps } = restarted({ ...persisted, preparedTransaction: null });
+      await expect(
+        swaps.confirm({
+          quoteId: 'quote-1',
+          wallet,
+          signature: prepared.signature,
+        }),
+      ).rejects.toBeInstanceOf(ExecutionNotFoundError);
+    });
   });
 });

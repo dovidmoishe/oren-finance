@@ -1,6 +1,8 @@
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import { and, desc, eq } from 'drizzle-orm';
 import { DRIZZLE } from '../config/constants';
+import { transition } from '../common/state/transition';
+import { limitOrderStates } from './execution-states';
 import type { Database } from '../database/database.provider';
 import { limitOrders } from '../database/schema';
 import type {
@@ -24,7 +26,8 @@ export interface UpsertLimitOrderInput {
   takingAmount: number;
   limitPriceUsd: number;
   amountUsd?: number;
-  status: LimitOrderStatus;
+  /** A new order is recorded open once its signature is verified on chain. */
+  status: Extract<LimitOrderStatus, 'open' | 'awaiting_signature'>;
   basis?: LimitZoneBasis;
   openSignature?: string;
   closeSignature?: string;
@@ -35,6 +38,11 @@ export interface UpsertLimitOrderInput {
 export class LimitOrderRepository {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
 
+  /**
+   * Record a newly opened order, or refresh the signatures of one already
+   * indexed. Never re-opens an order that was filled, cancelled or expired:
+   * the existing row is returned unchanged.
+   */
   async upsert(input: UpsertLimitOrderInput): Promise<LimitOrderRow> {
     const existing = await this.findByOrderKey(input.orderKey);
     if (existing) {
@@ -43,22 +51,38 @@ export class LimitOrderRepository {
           'This limit order does not belong to your wallet',
         );
       }
-      const [row] = await this.db
-        .update(limitOrders)
-        .set({
-          status: input.status,
-          openSignature: input.openSignature ?? existing.openSignature,
-          closeSignature: input.closeSignature ?? existing.closeSignature,
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(limitOrders.orderKey, input.orderKey),
-            eq(limitOrders.walletAddress, input.walletAddress),
-          ),
-        )
-        .returning();
-      return row;
+      const signatures = {
+        openSignature: input.openSignature ?? existing.openSignature,
+        closeSignature: input.closeSignature ?? existing.closeSignature,
+        updatedAt: new Date(),
+      };
+      const owned = and(
+        eq(limitOrders.orderKey, input.orderKey),
+        eq(limitOrders.walletAddress, input.walletAddress),
+      );
+      if (existing.status === input.status) {
+        const [row] = await this.db
+          .update(limitOrders)
+          .set(signatures)
+          .where(and(owned, eq(limitOrders.status, input.status)))
+          .returning();
+        return row ?? (await this.findByOrderKey(input.orderKey)) ?? existing;
+      }
+      // A closed order stays closed; the caller gets its current row.
+      if (!limitOrderStates.canTransition(existing.status, input.status))
+        return existing;
+      const moved = await transition(this.db, {
+        table: limitOrders,
+        machine: limitOrderStates,
+        idColumn: limitOrders.orderKey,
+        stateColumn: limitOrders.status,
+        stateKey: 'status',
+        id: input.orderKey,
+        to: input.status,
+        set: signatures,
+        where: [eq(limitOrders.walletAddress, input.walletAddress)],
+      });
+      return moved ?? (await this.findByOrderKey(input.orderKey)) ?? existing;
     }
 
     const [row] = await this.db
@@ -86,6 +110,11 @@ export class LimitOrderRepository {
     return row;
   }
 
+  /**
+   * Close an indexed order (filled, cancelled, expired, failed). Returns null
+   * when the order is not this wallet's or is not in a state that may move to
+   * `status` (for example it was already filled); callers re-read to tell which.
+   */
   async updateStatus(
     orderKey: string,
     patch: {
@@ -94,23 +123,22 @@ export class LimitOrderRepository {
     },
     walletAddress: string,
   ): Promise<LimitOrderRow | null> {
-    const [row] = await this.db
-      .update(limitOrders)
-      .set({
-        status: patch.status,
+    return transition(this.db, {
+      table: limitOrders,
+      machine: limitOrderStates,
+      idColumn: limitOrders.orderKey,
+      stateColumn: limitOrders.status,
+      stateKey: 'status',
+      id: orderKey,
+      to: patch.status,
+      set: {
         ...(patch.closeSignature !== undefined
           ? { closeSignature: patch.closeSignature }
           : {}),
         updatedAt: new Date(),
-      })
-      .where(
-        and(
-          eq(limitOrders.orderKey, orderKey),
-          eq(limitOrders.walletAddress, walletAddress),
-        ),
-      )
-      .returning();
-    return row ?? null;
+      },
+      where: [eq(limitOrders.walletAddress, walletAddress)],
+    });
   }
 
   async findByOrderKey(orderKey: string): Promise<LimitOrderRow | null> {

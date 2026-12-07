@@ -1,3 +1,4 @@
+import { composeExecutionService } from '../test/execution-service.factory';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import type { Quote } from '../../types/quote';
 import { PriceMovedError } from '../common/errors/provider.errors';
@@ -55,7 +56,8 @@ describe('ExecutionService basket support', () => {
   };
   const repository = {
     insert: jest.fn(),
-    updateStatus: jest.fn(),
+    confirmVerified: jest.fn(),
+    findPreparedByQuote: jest.fn(),
     findLatestAwaitingSignature: jest.fn(),
     submitAndEnqueue: jest.fn(),
     findById: jest.fn(),
@@ -99,7 +101,7 @@ describe('ExecutionService basket support', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     baskets = new BasketCache();
-    service = new ExecutionService(
+    service = composeExecutionService(
       router as never,
       trigger as never,
       selector as never,
@@ -134,6 +136,13 @@ describe('ExecutionService basket support', () => {
     });
     expect(repository.insert).toHaveBeenCalledWith(
       expect.objectContaining({ platformFee: quoted.platformFee }),
+    );
+    // Confirm must work after a restart: the quote and bytes are persisted.
+    expect(repository.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        quoteId: quoted.id,
+        preparedTransaction: 'tx',
+      }),
     );
     expect(result.quote.platformFee).toEqual(quoted.platformFee);
   });
@@ -574,6 +583,7 @@ describe('ExecutionService basket support', () => {
       limitOrderCache.getPrepared.mockReturnValue(prepared);
       onchain.assertPreparedTransaction.mockResolvedValue({});
       portfolio.getPortfolio.mockResolvedValue({});
+      repository.confirmVerified.mockResolvedValue({ id: 'execution' });
     });
 
     it('rejects a confirm for a wallet other than the one prepared', async () => {
@@ -585,7 +595,7 @@ describe('ExecutionService basket support', () => {
         }),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(limitOrderRepository.upsert).not.toHaveBeenCalled();
-      expect(repository.updateStatus).not.toHaveBeenCalled();
+      expect(repository.confirmVerified).not.toHaveBeenCalled();
     });
 
     it('rejects a caller-supplied orderKey that differs from Jupiter', async () => {

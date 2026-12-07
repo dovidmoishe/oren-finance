@@ -182,7 +182,8 @@ describe('reviewed platform fee Jupiter requests and net terms', () => {
         '&outputMint=stock&amount=10000000&slippageBps=50',
     );
     expect(publicQuote(q)).not.toHaveProperty('platformFee');
-    expect(publicQuote(q)).not.toHaveProperty('minimumOutputAmount');
+    // The minimum received is always the server's value: Jupiter's threshold.
+    expect(publicQuote(q)).toHaveProperty('minimumOutputAmount', 9.95);
     expect((await service.prepareSwap(q, 'wallet')).transaction).toBe(
       'original-swap-bytes',
     );

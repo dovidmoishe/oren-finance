@@ -11,7 +11,10 @@ import {
   ServiceUnavailableException,
   Optional,
 } from '@nestjs/common';
-import { BroadcastSignatureMismatchError } from './approval.errors';
+import {
+  ApprovalStateChangedError,
+  BroadcastSignatureMismatchError,
+} from './approval.errors';
 import type {
   PreparedLimitCancel,
   PreparedLimitOrder,
@@ -324,14 +327,12 @@ export class ApprovalService {
             row.expiresAt,
           );
           // Preserve the returned hash before any validation or follow-up can fail.
-          row = await this.approvals.patch(
-            row.id,
-            {
-              status: 'submitted',
-              signature: result.signature,
-            },
-            'signing',
-          );
+          const sent = await this.approvals.transition(row.id, 'submitted', {
+            from: ['signing'],
+            set: { signature: result.signature },
+          });
+          if (!sent) throw new ApprovalStateChangedError(row.id, 'submitted');
+          row = sent;
           if (result.signedTransaction) {
             validateSponsoredTransaction(
               row.transaction,
@@ -339,11 +340,12 @@ export class ApprovalService {
               row.wallet,
               result.signature,
             );
-            row = await this.approvals.patch(
-              row.id,
-              { signedTransaction: result.signedTransaction },
-              'submitted',
-            );
+            row =
+              (await this.approvals.storeSignedTransaction(
+                row.id,
+                result.signedTransaction,
+                'submitted',
+              )) ?? row;
           }
           return this.status(authorization, id);
         } catch (error) {
@@ -353,7 +355,9 @@ export class ApprovalService {
             !row.signature &&
             /^privy_rejected_(400|401|403|404|422)$/.test(failure.errorCode)
           )
-            await this.approvals.patch(row.id, { status: 'failed' }, 'signing');
+            await this.approvals.transition(row.id, 'failed', {
+              from: ['signing'],
+            });
           return {
             ...this.view((await this.approvals.get(row.id)) ?? row),
             message:
@@ -381,22 +385,19 @@ export class ApprovalService {
           row.wallet,
         );
         // Persist signed bytes before the first network submission; retry only these bytes.
-        const persisted = await this.approvals.patch(
-          row.id,
-          {
-            status: 'signed',
-            signedTransaction: signed,
-            signature,
-          },
-          'signing',
-        );
+        const persisted = await this.approvals.transition(row.id, 'signed', {
+          from: ['signing'],
+          set: { signedTransaction: signed, signature },
+        });
         if (!persisted)
           throw new BadRequestException(
             'Approval expired before submission. Review the trade again.',
           );
         row = persisted;
       } catch (error) {
-        await this.approvals.patch(row.id, { status: 'failed' }, 'signing');
+        await this.approvals.transition(row.id, 'failed', {
+          from: ['signing'],
+        });
         throw error;
       }
     }
@@ -407,11 +408,9 @@ export class ApprovalService {
       if (signature !== row.signature)
         throw new BroadcastSignatureMismatchError();
       row =
-        (await this.approvals.patch(
-          row.id,
-          { status: 'submitted' },
-          'signed',
-        )) ??
+        (await this.approvals.transition(row.id, 'submitted', {
+          from: ['signed'],
+        })) ??
         (await this.approvals.get(row.id)) ??
         row;
       await this.track(row);
@@ -438,11 +437,9 @@ export class ApprovalService {
       row.expiresAt.getTime() <= Date.now()
     )
       row =
-        (await this.approvals.patch(
-          row.id,
-          { status: 'failed' },
-          'prepared',
-        )) ??
+        (await this.approvals.transition(row.id, 'failed', {
+          from: ['prepared'],
+        })) ??
         (await this.approvals.get(row.id)) ??
         row;
     if (row.status === 'signing' && sponsored(row)) {
@@ -453,11 +450,10 @@ export class ApprovalService {
         );
         if (signature)
           row =
-            (await this.approvals.patch(
-              row.id,
-              { status: 'submitted', signature },
-              'signing',
-            )) ?? row;
+            (await this.approvals.transition(row.id, 'submitted', {
+              from: ['signing'],
+              set: { signature },
+            })) ?? row;
       } catch (error) {
         // Keep ambiguous broadcasts pending, including after original blockhash expiry.
         this.logger.warn(
@@ -471,7 +467,9 @@ export class ApprovalService {
       row.expiresAt.getTime() <= Date.now()
     )
       row =
-        (await this.approvals.patch(row.id, { status: 'failed' }, 'signing')) ??
+        (await this.approvals.transition(row.id, 'failed', {
+          from: ['signing'],
+        })) ??
         (await this.approvals.get(row.id)) ??
         row;
     if (
@@ -479,8 +477,7 @@ export class ApprovalService {
       (row.status === 'signed' || row.status === 'submitted')
     ) {
       const status = await this.rpc.status(row.signature);
-      if (status?.err)
-        row = await this.approvals.patch(row.id, { status: 'failed' });
+      if (status?.err) row = await this.settle(row, 'failed');
       else if (
         !status &&
         !sponsored(row) &&
@@ -490,7 +487,7 @@ export class ApprovalService {
           Number(row.details.blockhashExpiryHeight),
         ))
       )
-        row = await this.approvals.patch(row.id, { status: 'failed' });
+        row = await this.settle(row, 'failed');
       else if (
         status &&
         ['confirmed', 'finalized'].includes(status.confirmationStatus ?? '')
@@ -504,11 +501,12 @@ export class ApprovalService {
             row.wallet,
           );
           if (!row.signedTransaction)
-            row = await this.approvals.patch(
-              row.id,
-              { signedTransaction: signed },
-              'submitted',
-            );
+            row =
+              (await this.approvals.storeSignedTransaction(
+                row.id,
+                signed,
+                'submitted',
+              )) ?? row;
         }
         await this.track(row);
         if (row.kind === 'limit') {
@@ -541,11 +539,17 @@ export class ApprovalService {
           );
         }
         if (row.kind !== 'swap' && !transfer(row))
-          await this.executions.updateStatus(row.executionId, {
-            status: 'confirmed',
+          await this.executions.transitionStatus(row.executionId, 'confirmed', {
+            from: ['awaiting_signature', 'submitted'],
             transactionSignature: confirmedSignature,
           });
-        row = await this.approvals.patch(row.id, { status: 'confirmed' });
+        const settled = await this.approvals.transition(row.id, 'confirmed', {
+          from: ['signed', 'submitted'],
+        });
+        // Another status check confirmed it first; it already ran the hook.
+        if (!settled)
+          return this.view((await this.approvals.get(row.id)) ?? row);
+        row = settled;
         const confirmed = row;
         if (this.onConfirmed)
           // Follow-ups such as partner reporting must not fail a confirmed approval.
@@ -557,6 +561,17 @@ export class ApprovalService {
       }
     }
     return this.view(row);
+  }
+
+  /** signed/submitted -> final. A lost race returns the row as the winner left it. */
+  private async settle(row: ApprovalRow, to: 'failed' | 'confirmed') {
+    return (
+      (await this.approvals.transition(row.id, to, {
+        from: ['signed', 'submitted'],
+      })) ??
+      (await this.approvals.get(row.id)) ??
+      row
+    );
   }
 
   /** Titan routes carry a slot after which their on-chain state is stale. */
@@ -582,8 +597,8 @@ export class ApprovalService {
         transactionSignature: row.signature,
       });
     else
-      await this.executions.updateStatus(row.executionId, {
-        status: 'submitted',
+      await this.executions.transitionStatus(row.executionId, 'submitted', {
+        from: ['awaiting_signature'],
         transactionSignature: row.signature,
       });
   }
