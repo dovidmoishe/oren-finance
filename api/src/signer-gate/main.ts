@@ -20,6 +20,7 @@ import {
   validateSignerGateEnv,
 } from '../config/signer-gate-env';
 import * as schema from '../database/schema';
+import { ScheduledJob } from '../common/jobs/scheduled-jobs';
 import {
   SignerGateService,
   type SignerGateConfig,
@@ -83,13 +84,34 @@ function main() {
     privy,
     auth: new PrivyWalletAuth(config.appId, config.appSecret),
   });
-  process.on('SIGTERM', () => void client.end({ timeout: 5 }));
+  // Every waiting execution has a way out even when no client polls it:
+  // rebroadcast, settle on chain, or release once it can no longer land.
+  const sweeper = new ScheduledJob(
+    {
+      name: 'delegated-execution-sweep',
+      intervalMs: 60_000,
+      firstRunAfterMs: 30_000,
+      run: async () => {
+        await gate.sweep();
+      },
+    },
+    new Logger('SignerGateSweep'),
+  );
+  sweeper.start();
+  process.on('SIGTERM', () => {
+    sweeper.stop();
+    void client.end({ timeout: 5 });
+  });
   createServer((request, response) => {
     void (async () => {
       response.setHeader('Content-Type', 'application/json');
       response.setHeader('Cache-Control', 'no-store');
       if (request.url === '/health' && request.method === 'GET') {
-        response.end(JSON.stringify({ ok: true, signingEnabled: active }));
+        // Null when the switch cannot be read; signing fails closed then too.
+        const signingHalted = await gate.signingHalted().catch(() => null);
+        response.end(
+          JSON.stringify({ ok: true, signingEnabled: active, signingHalted }),
+        );
         return;
       }
       if (!authorized(request.headers.authorization, token)) {

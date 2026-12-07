@@ -1,7 +1,7 @@
+import { DelegationGuard } from '../signer-gate/delegation-guard';
 import {
   gatePolicyFingerprint,
   gatePolicyRulesValid,
-  SignerGateService,
 } from '../signer-gate/signer-gate.service';
 
 jest.mock('@privy-io/node', () =>
@@ -97,16 +97,15 @@ describe('public sell policy compatibility', () => {
       sellsEnabled: true,
       policyHash: gatePolicyFingerprint(p as never),
     };
-    const service = new SignerGateService(
+    const guard = new DelegationGuard(
       config as never,
+      {} as never,
       {
-        privy: { policies: () => ({ get: () => Promise.resolve(p) }) },
+        policies: () => ({ get: () => Promise.resolve(p) }),
       } as never,
+      {} as never,
     );
-    const verify = () =>
-      (
-        service as unknown as { verifyPolicy(): Promise<typeof p> }
-      ).verifyPolicy();
+    const verify = () => guard.verifyPolicy();
     await expect(verify()).resolves.toBe(p);
     p.rules[2].conditions[0].value = '3000000000';
     await expect(verify()).rejects.toThrow('owner-reviewed');

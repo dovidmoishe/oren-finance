@@ -8,6 +8,7 @@ import {
   mcpDelegatedExecutions,
   mcpTradeDelegations,
   mcpTradeIntents,
+  signingControls,
 } from '../database/schema';
 import { SignerGateService } from '../signer-gate/signer-gate.service';
 import { settleTradeBudget } from './trade-budget';
@@ -67,7 +68,8 @@ function fixture(sponsored = true) {
     status: 'executing',
   };
   const delegation = { walletId: 'wallet-id', wallet: 'wallet' };
-  const db = {
+  const db: Record<string, unknown> = {
+    transaction: (callback: (tx: unknown) => unknown) => callback(db),
     select: () => ({
       from: (table: unknown) => ({
         where: () => {
@@ -78,7 +80,9 @@ function fixture(sponsored = true) {
                 ? [intent]
                 : table === mcpTradeDelegations
                   ? [delegation]
-                  : [];
+                  : table === signingControls
+                    ? [{ halted: false }]
+                    : [];
           return Object.assign(Promise.resolve(rows), {
             limit: () => Promise.resolve(rows),
           });
