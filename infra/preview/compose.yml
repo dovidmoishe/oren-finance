@@ -1,7 +1,7 @@
 # Always use the trusted default-branch copy, never the PR's Compose file.
 services:
   db:
-    image: postgres:16.10-alpine
+    image: postgres:16.16-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: oren_preview
