@@ -2,7 +2,7 @@ import "server-only";
 import type { StockDetail } from "@/types";
 import { mapStockDetail } from "@/services/market-service";
 import { cache } from "react";
-import type { SeoStock } from "./seo";
+import { indexedStocks, type CatalogStock, type SeoStock } from "./seo";
 
 const STOCK_REVALIDATE_SECONDS = 60 * 60;
 const SITEMAP_REVALIDATE_SECONDS = 6 * 60 * 60;
@@ -30,11 +30,17 @@ export function serverApiBase() {
   return devProxy && /^https?:\/\//.test(devProxy) ? devProxy : undefined;
 }
 
-function toSeoStock(value: unknown): SeoStock | undefined {
+function toSeoStock(value: unknown): CatalogStock | undefined {
   if (!value || typeof value !== "object") return undefined;
-  const { id, ticker, name, category } = value as Record<string, unknown>;
+  const { id, ticker, name, category, liquidity } = value as Record<string, unknown>;
   if (typeof id !== "string" || typeof ticker !== "string" || typeof name !== "string" || !id || !ticker || !name) return undefined;
-  return { id, ticker, name, ...(typeof category === "string" ? { category } : {}) };
+  return {
+    id,
+    ticker,
+    name,
+    ...(typeof category === "string" ? { category } : {}),
+    ...(typeof liquidity === "number" && Number.isFinite(liquidity) ? { liquidityUsd: liquidity } : {}),
+  };
 }
 
 /** null when the catalog has no such asset; undefined when the API could not answer. */
@@ -69,18 +75,23 @@ async function getStocksPage(base: string, page: number) {
   };
 }
 
-/** Every catalog asset id, or the pages that answered. Empty when the API is unreachable. */
-export async function getSeoStockIds(): Promise<string[]> {
+/** Every catalog stock, or the pages that answered. Empty when the API is unreachable. */
+export const getSeoCatalog = cache(async (): Promise<CatalogStock[]> => {
   const base = serverApiBase();
   if (!base) return [];
   try {
     const first = await getStocksPage(base, 1);
     const pages = Math.min(first.totalPages, MAX_PAGES);
     const rest = await Promise.allSettled(Array.from({ length: pages - 1 }, (_, index) => getStocksPage(base, index + 2)));
-    return [...first.stocks, ...rest.flatMap((result) => (result.status === "fulfilled" ? result.value.stocks : []))].map(stock => stock.id);
+    return [...first.stocks, ...rest.flatMap((result) => (result.status === "fulfilled" ? result.value.stocks : []))];
   } catch {
     return [];
   }
+});
+
+/** Ids of the stocks that belong in search: one per ticker, with a real market. */
+export async function getSeoStockIds(): Promise<string[]> {
+  return indexedStocks(await getSeoCatalog()).map((stock) => stock.id);
 }
 
 export async function getDirectoryPage(page: number) {

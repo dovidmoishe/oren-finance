@@ -154,7 +154,9 @@ export class RateLimitGuard implements CanActivate {
       socket?: { remoteAddress?: string };
     }>();
     if (request.method === 'OPTIONS') return true;
-    const path = request.path.replace(/\/+$/, '');
+    // Express matches routes case-insensitively, so bucket on the lowercased
+    // path or /API/WaitList would reach the handler without hitting a bucket.
+    const path = request.path.toLowerCase().replace(/\/+$/, '');
     if (path.startsWith('/api/health')) return true;
     const ip = clientIp(request);
     // A request counts against every bucket it falls in, specific first.

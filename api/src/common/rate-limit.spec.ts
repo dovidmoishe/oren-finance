@@ -114,6 +114,20 @@ describe('RateLimitGuard', () => {
     }
   });
 
+  it('ignores letter case, which Express routing also ignores', () => {
+    const guard = new RateLimitGuard();
+    for (let i = 0; i < 5; i++)
+      guard.canActivate(context('POST', '/API/WaitList').ctx);
+    expect(() =>
+      guard.canActivate(context('POST', '/api/Waitlist/').ctx),
+    ).toThrow(HttpException);
+    for (let i = 0; i < 595; i++)
+      guard.canActivate(context('GET', '/API/Stocks').ctx);
+    expect(() => guard.canActivate(context('GET', '/Api/stocks').ctx)).toThrow(
+      HttpException,
+    );
+  });
+
   it('applies a generous default to ordinary reads', () => {
     const guard = new RateLimitGuard();
     for (let i = 0; i < 600; i++)

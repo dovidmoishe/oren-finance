@@ -133,3 +133,64 @@ test("structured data cannot close its script tag and matches the visible page",
   assert.deepEqual(plain(production.changelogJsonLd({ ...entry, image: "https://media.example.com/p.jpg" })).image, ["https://media.example.com/p.jpg"]);
   assert.deepEqual(plain(production.changelogJsonLd(entry)).image, ["https://oren.finance/opengraph-image.png"]);
 });
+
+test("only one listing per ticker with a real market is indexed, deepest first", () => {
+  const catalog = [
+    { id: "core-scientific", ticker: "CORZ", name: "Core Scientific", liquidityUsd: 0.24 },
+    { id: "stock-f4ucqqnk", ticker: "CORZ", name: "Core Scientific", liquidityUsd: 0 },
+    { id: "nvidia", ticker: "NVDA", name: "NVIDIA", liquidityUsd: 6_600_000 },
+    { id: "stock-cfdp5ssu", ticker: "DELL", name: "Dell Technologies", liquidityUsd: 54_000 },
+    { id: "dell-old", ticker: "dell", name: "Dell Technologies", liquidityUsd: 9_000 },
+    { id: "toyota", ticker: "TM", name: "Toyota", liquidityUsd: 79 },
+    { id: "planet-labs", ticker: "PL", name: "Planet Labs" },
+    { id: "stock-aq2zxuhq", ticker: "PL", name: "Planet Labs", liquidityUsd: 0 },
+  ];
+  assert.deepEqual(plain(production.indexedStocks(catalog)).map((stock) => stock.id), ["nvidia", "stock-cfdp5ssu"]);
+
+  const index = { index: true, follow: true };
+  const hidden = { index: false, follow: true };
+  const indexing = (id) => plain(production.stockIndexing(catalog.find((stock) => stock.id === id), catalog));
+  assert.deepEqual(indexing("nvidia"), { canonicalId: "nvidia", robots: index });
+  // The deeper listing of a ticker is canonical even under a generated id.
+  assert.deepEqual(indexing("dell-old"), { canonicalId: "stock-cfdp5ssu", robots: index });
+  // Equal (empty) markets fall back to the readable id.
+  assert.deepEqual(indexing("stock-aq2zxuhq"), { canonicalId: "planet-labs", robots: index });
+  assert.deepEqual(indexing("planet-labs"), { canonicalId: "planet-labs", robots: hidden });
+  assert.deepEqual(indexing("toyota"), { canonicalId: "toyota", robots: hidden });
+  // The catalog entry wins over a different ticker from the detail endpoint.
+  assert.deepEqual(plain(production.stockIndexing({ id: "stock-f4ucqqnk", ticker: "CORZON", name: "Core Scientific (Ondo Tokenized)", liquidityUsd: 0 }, catalog)), { canonicalId: "core-scientific", robots: index });
+  // Without a catalog the page stays indexable under its own id.
+  assert.deepEqual(plain(production.stockIndexing(catalog[5], [])), { canonicalId: "toyota", robots: index });
+});
+
+test("stock pages link to their liquidity neighbours", () => {
+  const indexed = Array.from({ length: 10 }, (_, index) => ({ id: `s${index}`, ticker: `T${index}`, name: `S${index}` }));
+  const ids = (id) => plain(production.relatedStocks(id, indexed, 4)).map((stock) => stock.id);
+  assert.deepEqual(ids("s0"), ["s1", "s2", "s3", "s4"]);
+  assert.deepEqual(ids("s5"), ["s3", "s4", "s6", "s7"]);
+  assert.deepEqual(ids("s9"), ["s5", "s6", "s7", "s8"]);
+  assert.deepEqual(ids("unlisted"), ["s0", "s1", "s2", "s3"]);
+});
+
+test("stock questions come from catalog facts and match the structured data", () => {
+  assert.equal(production.variantIssuer({ name: "Nvidia - Backpack Securities", symbol: "NVDA", issuer: "NVDA" }), "Backpack Securities");
+  assert.equal(production.variantIssuer({ name: "SpaceX - Backpack Securities", symbol: "SPCX", issuer: "Backpack Securities" }), "Backpack Securities");
+  assert.equal(production.variantIssuer({ name: "SP500 xStock", symbol: "SPYx" }), "xStocks");
+  assert.equal(production.variantIssuer({ name: "Direxion Daily Semi Bull 3X ETF (Ondo Tokenized)", symbol: "SOXLON" }), "Ondo");
+  assert.equal(production.variantIssuer({ name: "Mystery", symbol: "M" }), undefined);
+
+  const faq = plain(production.stockFaq({
+    name: "NVIDIA", ticker: "NVDA", category: "equity", priceUsd: 131.2588, change24hPct: -2.745,
+    source: "Tokens.xyz", retrievedAt: "2026-12-07T13:49:28.709Z", issuers: ["Backpack Securities"],
+  }));
+  assert.deepEqual(faq.map((item) => item.question), ["What is tokenized NVIDIA?", "How do I buy NVDA on Solana?", "What is the NVDA price on Solana?"]);
+  assert.match(faq[0].answer, /track the price of NVIDIA \(NVDA\) shares\. Oren lists a version from Backpack Securities\./);
+  assert.equal(faq[2].answer, "On December 7, 2026, tokenized NVIDIA traded at $131.26, down 2.75% over 24 hours, according to Tokens.xyz. The price on this page updates live.");
+  assert.equal(production.stockFaq({ name: "X", ticker: "X", issuers: [] }).length, 2);
+  assert.match(plain(production.stockFaq({ name: "SPDR S&P 500 ETF", ticker: "SPY", issuers: ["A", "B", "C"] }))[0].answer, /ETF shares\. Oren lists versions from A, B and C\./);
+
+  const ld = plain(production.stockJsonLd({ path: "/app/stocks/nvidia", name: "NVIDIA", faq }));
+  assert.deepEqual(ld["@graph"].map((node) => node["@type"]), ["BreadcrumbList", "FAQPage"]);
+  assert.deepEqual(ld["@graph"][0].itemListElement.map((item) => item.item), ["https://oren.finance/", "https://oren.finance/app/markets", "https://oren.finance/app/stocks/nvidia"]);
+  assert.deepEqual(ld["@graph"][1].mainEntity.map((item) => item.name), faq.map((item) => item.question));
+});
