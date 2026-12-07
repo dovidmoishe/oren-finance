@@ -2,6 +2,7 @@ import type Provider from 'oidc-provider';
 import { createMcpOAuthAdapter } from './oauth-adapter';
 import type { Database } from '../database/database.provider';
 import type { AppEnv } from '../config/env.schema';
+import { TRADE_CONNECTION_TTL_MS } from './grant-duration';
 
 export interface McpOAuthRuntime {
   provider: Provider;
@@ -238,8 +239,9 @@ export async function createMcpOAuthRuntime(
     issueRefreshToken: () => true,
     ttl: {
       AccessToken: 600,
-      RefreshToken: 7 * 24 * 60 * 60,
-      Grant: 7 * 24 * 60 * 60,
+      // oidc-provider takes seconds. Same lifetime as trade consent and the resource gate.
+      RefreshToken: TRADE_CONNECTION_TTL_MS / 1000,
+      Grant: TRADE_CONNECTION_TTL_MS / 1000,
     },
     findAccount: (_context, accountId) => ({
       accountId,
