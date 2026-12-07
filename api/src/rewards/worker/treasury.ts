@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { PrivyClient } from '@privy-io/node';
 import {
   ACCOUNT_SIZE,
@@ -23,7 +23,6 @@ import { QUOTE_TTL_MS, USDC_MINT } from '../../config/constants';
 import { assertFinancialExecutionEnabled } from '../../config/deployment';
 import type { TreasurySettings } from '../../config/rewards-worker-env';
 import type { JupiterClient } from '../../execution/jupiter/jupiter.client';
-import { normalizePolicySemantics } from '../../signer-gate/policy-semantics.cjs';
 import {
   assertFreshQuoteSlot,
   assertWithinCap,
@@ -43,13 +42,12 @@ import {
   PayoutSignatureMismatchError,
   PayoutSimulationFailedError,
   RecipientOwnershipChangedError,
-  TreasuryPolicyMismatchError,
   TreasuryShortfallError,
-  TreasuryWalletChangedError,
   UnexpectedPayoutReceiptError,
   UnsupportedRewardMintError,
 } from '../payout.errors';
 import type { PayoutAward, SignedPayout } from './payout-award';
+import { verifyTreasurySigner } from './treasury-signer';
 
 export type ReconcileOutcome =
   | 'pending'
@@ -103,7 +101,7 @@ export class Treasury {
       throw new RecipientOwnershipChangedError(
         `Award ${award.id} wallet is no longer the account's`,
       );
-    await this.verifySigner();
+    await verifyTreasurySigner(this.privy, this.settings);
 
     const info = await this.rpc.getAccountInfo(mint, 'finalized');
     if (
@@ -313,45 +311,6 @@ export class Treasury {
       before = oldest.signature;
     }
     throw notProven('treasury history is too long to read in full');
-  }
-
-  /** The pinned Privy wallet, its single restricted signer and the exact reviewed policy. */
-  private async verifySigner(): Promise<void> {
-    const s = this.settings;
-    const wallet = await this.privy.wallets().get(s.walletId);
-    const signer = wallet.additional_signers?.[0];
-    if (
-      wallet.chain_type !== 'solana' ||
-      wallet.address !== this.source.toBase58() ||
-      wallet.owner_id !== s.ownerId ||
-      wallet.owner_id === signer?.signer_id ||
-      wallet.additional_signers?.length !== 1 ||
-      signer?.signer_id !== s.signerId ||
-      signer.override_policy_ids?.length !== 1 ||
-      signer.override_policy_ids[0] !== s.policyId
-    )
-      throw new TreasuryWalletChangedError(
-        'Treasury wallet, owner or signer changed',
-      );
-    const policy = await this.privy.policies().get(s.policyId);
-    const digest = createHash('sha256')
-      .update(JSON.stringify(normalizePolicySemantics(policy)))
-      .digest('hex');
-    if (
-      policy.chain_type !== 'solana' ||
-      !policy.owner_id ||
-      policy.owner_id === signer.signer_id ||
-      digest !== s.policySha256 ||
-      !policy.rules.length ||
-      policy.rules.some(
-        (rule) =>
-          rule.action === 'ALLOW' &&
-          (rule.method !== 'signTransaction' || !rule.conditions.length),
-      )
-    )
-      throw new TreasuryPolicyMismatchError(
-        'Treasury policy differs from the reviewed policy',
-      );
   }
 
   /** The exact output of a fresh $5 USDC purchase quote. */
