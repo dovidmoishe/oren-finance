@@ -10,6 +10,7 @@ import { useOrenAuth } from "@/components/auth/auth-context";
 import { RestoreActions, restoreBlocked } from "@/components/auth/restore-actions";
 import { useT } from "@/i18n/i18n";
 import { usePortfolioStore } from "@/store/portfolio-store";
+import { weeklyRewardsEnabled } from "@/services/environment";
 import { useWalletStore } from "@/store/wallet-store";
 import type { PortfolioRange } from "@/types";
 import { PortfolioSkeleton } from "./portfolio-skeleton";
@@ -103,7 +104,7 @@ export function PortfolioDashboard() {
         />
         <PortfolioAllocation className={rise[5]} hidden={hidden} portfolio={current} />
       </div>
-      {process.env.NEXT_PUBLIC_WEEKLY_REWARDS_ENABLED === "true" && auth.userId && !hidden && <WeeklyRewards key={auth.userId} />}
+      {weeklyRewardsEnabled && auth.userId && !hidden && <WeeklyRewards key={auth.userId} />}
       <PortfolioTables
         activity={activityQuery.data ?? []}
         className={cn(dashboardCard, "scroll-mt-28 p-3 @lg:p-5", rise[6])}

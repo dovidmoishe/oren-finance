@@ -1,108 +1,51 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { useLocale } from "next-intl";
 import { useOrenAuth } from "@/components/auth/auth-context";
-import { Button } from "@/components/ui";
+import { Button, formatCurrency, formatDateTime } from "@/components/ui";
+import { useClaimWeeklyReward, useWeeklyRewardsQuery } from "@/hooks/queries/rewards";
 import { useT } from "@/i18n/i18n";
-import { apiRequest } from "@/services/api-client";
+import type { WeeklyAward, WeeklyRewardsSummary } from "@/services/rewards-service";
 
-type Award = {
-  id: string;
-  ticker: string;
-  deadline: string;
-  status: "available" | "pending" | "paused" | "paid" | "expired";
-  signature: string | null;
-  amount: string | null;
-};
-type Summary = {
-  enabled: boolean;
-  current?: { volume: string; trades: number; endsAt: string } | null;
-  awards?: Award[];
-};
-
+/** The signed-in account's weekly stock bonus. Renders nothing while rewards are off. */
 export function WeeklyRewards() {
-  const { getAccessToken } = useOrenAuth();
+  const { userId, getAccessToken } = useOrenAuth();
+  const query = useWeeklyRewardsQuery(userId, getAccessToken);
+  const claim = useClaimWeeklyReward(userId, getAccessToken);
+  return (
+    <WeeklyRewardsCard
+      claimError={claim.isError}
+      claiming={claim.isPending ? claim.variables : undefined}
+      data={query.data}
+      loadError={query.isError}
+      onClaim={(id) => claim.mutate(id)}
+      onRetry={() => {
+        claim.reset();
+        void query.refetch();
+      }}
+    />
+  );
+}
+
+export interface WeeklyRewardsCardProps {
+  data: WeeklyRewardsSummary | undefined;
+  loadError: boolean;
+  claimError: boolean;
+  /** The award being claimed, if any. */
+  claiming: string | undefined;
+  onClaim: (awardId: string) => void;
+  onRetry: () => void;
+}
+
+export function WeeklyRewardsCard({ data, loadError, claimError, claiming, onClaim, onRetry }: WeeklyRewardsCardProps) {
   const t = useT();
   const locale = useLocale();
-  const [data, setData] = useState<Summary>();
-  const [error, setError] = useState(false);
-  const [busy, setBusy] = useState("");
-  const [refresh, setRefresh] = useState(0);
-  const tokenHeaders = useCallback(async () => {
-    const token = await getAccessToken();
-    if (!token) throw new Error("Session unavailable");
-    return { Authorization: "Bearer " + token };
-  }, [getAccessToken]);
-  const pending =
-    data?.awards?.some(
-      (a) => a.status === "pending" || a.status === "paused",
-    ) ?? false;
-  useEffect(() => {
-    const controller = new AbortController();
-    const load = async () => {
-      try {
-        const result = await apiRequest<Summary>("rewards/weekly/me", {
-          headers: await tokenHeaders(),
-          cache: "no-store",
-          signal: controller.signal,
-        });
-        if (!controller.signal.aborted) {
-          setData(result);
-          setError(false);
-        }
-      } catch {
-        if (!controller.signal.aborted) setError(true);
-      }
-    };
-    void load();
-    const timer = setInterval(
-      () => {
-        if (!document.hidden) void load();
-      },
-      pending ? 10000 : 60000,
-    );
-    return () => {
-      controller.abort();
-      clearInterval(timer);
-    };
-  }, [refresh, pending, tokenHeaders]);
-  async function claim(id: string) {
-    setBusy(id);
-    setError(false);
-    try {
-      const result = await apiRequest<{ status: "pending" | "paid" }>(
-        "rewards/weekly/" + id + "/claim",
-        { method: "POST", headers: await tokenHeaders() },
-      );
-      setData(
-        (d) =>
-          d && {
-            ...d,
-            awards: d.awards?.map((a) =>
-              a.id === id ? { ...a, status: result.status } : a,
-            ),
-          },
-      );
-      setRefresh((v) => v + 1);
-    } catch {
-      setError(true);
-    } finally {
-      setBusy("");
-    }
-  }
-  if (data?.enabled === false || (!data && !error)) return null;
-  const date = (d: string) =>
-    new Intl.DateTimeFormat(locale, {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(new Date(d));
+  if (data?.enabled === false || (!data && !loadError)) return null;
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const date = (value: string) => formatDateTime(value, locale, timeZone);
   return (
-    <section
-      className="rounded-2xl border border-border bg-panel p-5"
-      aria-labelledby="weekly-title"
-    >
+    <section className="rounded-2xl border border-border bg-panel p-5" aria-labelledby="weekly-title">
       <h2 id="weekly-title" className="text-lg font-semibold">
         {t("weekly.title")}
       </h2>
@@ -110,81 +53,74 @@ export function WeeklyRewards() {
         <>
           <p className="mt-2 text-sm font-medium tabular-nums">
             {t("weekly.progress", {
-              volume: new Intl.NumberFormat(locale, {
-                style: "currency",
-                currency: "USD",
-              }).format(Number(data.current.volume)),
+              // Display only; the server ranks on the exact amount.
+              volume: formatCurrency(Number(data.current.volume), locale),
               trades: data.current.trades,
             })}
           </p>
-          <p className="mt-1 text-sm text-muted">
-            {t("weekly.rules", { date: date(data.current.endsAt) })}
-          </p>
+          <p className="mt-1 text-sm text-muted">{t("weekly.rules", { date: date(data.current.endsAt) })}</p>
         </>
       )}
       <ul aria-live="polite">
-        {data?.awards?.map((a) => (
-          <li
-            key={a.id}
-            className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-sm"
-          >
-            <div>
-              <p className="font-medium">
-                {t("weekly.award", { stock: a.ticker })}
-              </p>
-              <p className="text-muted">
-                {a.status === "available"
-                  ? t("weekly.deadline", { date: date(a.deadline) })
-                  : a.status === "paid"
-                    ? t("weekly.paid", {
-                        amount: a.amount ?? "",
-                        stock: a.ticker,
-                      })
-                    : a.status === "expired"
-                      ? t("weekly.expired")
-                      : a.status === "paused"
-                        ? t("weekly.paused")
-                        : t("weekly.pending")}
-              </p>
-            </div>
-            {a.status === "available" && (
-              <Button
-                variant="primary"
-                className="min-h-11"
-                disabled={!!busy}
-                onClick={() => void claim(a.id)}
-              >
-                {busy === a.id ? t("weekly.claiming") : t("weekly.claim")}
-              </Button>
-            )}
-            {a.status === "paid" && a.signature && (
-              <a
-                className="inline-flex min-h-11 items-center gap-1 underline"
-                href={
-                  "https://explorer.solana.com/tx/" +
-                  encodeURIComponent(a.signature)
-                }
-                target="_blank"
-                rel="noreferrer"
-              >
-                {t("weekly.receipt")}
-                <ExternalLink size={14} aria-hidden />
-              </a>
-            )}
-          </li>
+        {data?.awards.map((award) => (
+          <AwardItem award={award} busy={Boolean(claiming)} claiming={claiming === award.id} date={date} key={award.id} onClaim={onClaim} />
         ))}
       </ul>
-      {error && (
+      {(loadError || claimError) && (
         <p role="alert" className="mt-3 text-sm">
           {t("weekly.error")}{" "}
-          <button
-            className="underline"
-            onClick={() => setRefresh((v) => v + 1)}
-          >
+          <button className="underline" onClick={onRetry} type="button">
             {t("common.retry")}
           </button>
         </p>
       )}
     </section>
+  );
+}
+
+function AwardItem({
+  award,
+  busy,
+  claiming,
+  date,
+  onClaim,
+}: {
+  award: WeeklyAward;
+  busy: boolean;
+  claiming: boolean;
+  date: (value: string) => string;
+  onClaim: (awardId: string) => void;
+}) {
+  const t = useT();
+  const detail = {
+    available: t("weekly.deadline", { date: date(award.deadline) }),
+    paid: t("weekly.paid", { amount: award.amount ?? "—", stock: award.ticker }),
+    expired: t("weekly.expired"),
+    paused: t("weekly.paused"),
+    pending: t("weekly.pending"),
+  }[award.status];
+  return (
+    <li className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-sm">
+      <div>
+        <p className="font-medium">{t("weekly.award", { stock: award.ticker })}</p>
+        <p className="text-muted">{detail}</p>
+      </div>
+      {award.status === "available" && (
+        <Button variant="primary" className="min-h-11" disabled={busy} onClick={() => onClaim(award.id)}>
+          {claiming ? t("weekly.claiming") : t("weekly.claim")}
+        </Button>
+      )}
+      {award.status === "paid" && award.signature && (
+        <a
+          className="inline-flex min-h-11 items-center gap-1 underline"
+          href={`https://explorer.solana.com/tx/${encodeURIComponent(award.signature)}`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {t("weekly.receipt")}
+          <ExternalLink size={14} aria-hidden />
+        </a>
+      )}
+    </li>
   );
 }
