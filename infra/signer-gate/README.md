@@ -56,7 +56,7 @@ rows without silently rewriting old financial intent data; source checks also
 reject inconsistent legacy rows before signing.
 
 Offline checks: `npm run test:mcp:guard`, focused `trade-budget.spec.ts`, and
-`app/tests/mcp-grant-authorization.test.mjs`. With an explicitly configured local
+`app/tests/unit/mcp-grant-authorization.test.ts`. With an explicitly configured local
 `oren_mcp_test` Postgres, run `trade-budget.integration.spec.ts`, apply
 `infra/signer-gate/roles.sql` using disposable role passwords, then run
 `api/scripts/test-signer-gate-roles.mjs`. Never point these at production.

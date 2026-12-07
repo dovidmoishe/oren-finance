@@ -9,9 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "npm run test:unit && npm run test:legacy",
-    "test:unit": "vitest run",
-    "test:legacy": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/support/i18n-english.mjs --test tests/*.test.mjs",
+    "test": "vitest run",
     "validate:logo": "node scripts/validate-oren-logo.mjs",
     "validate:changelog": "node scripts/validate-changelog.mjs",
     "validate:translations": "node scripts/validate-translations.mjs"

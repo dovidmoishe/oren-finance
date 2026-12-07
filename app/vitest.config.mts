@@ -5,7 +5,11 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [react()],
   resolve: {
-    alias: { "@": fileURLToPath(new URL(".", import.meta.url)) },
+    alias: {
+      "@": fileURLToPath(new URL(".", import.meta.url)),
+      // Server modules import `server-only`, which throws outside Next's server build.
+      "server-only": fileURLToPath(new URL("./tests/unit/support/server-only.ts", import.meta.url)),
+    },
   },
   test: {
     environment: "jsdom",
