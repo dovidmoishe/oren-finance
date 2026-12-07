@@ -16,6 +16,8 @@ allowBuilds:
   '@reown/appkit': false
   '@stellar/stellar-sdk': false
   blake-hash: false
+  # Vitest's esbuild ships its binary as a platform package; the install script only checks it.
+  esbuild: false
   bufferutil: false
   keccak: false
   protobufjs: false
