@@ -4,7 +4,7 @@
 #
 # Prerequisites: rustup (the toolchain comes from rust-toolchain.toml) and
 # cargo-build-sbf at the pinned version:
-#   cargo install cargo-build-sbf --version $(SBF_CLI_VERSION) --locked
+#   cargo +1.95.0 install cargo-build-sbf --version $(SBF_CLI_VERSION) --locked
 # cargo-build-sbf downloads the pinned platform tools on first use.
 
 SBF_CLI_VERSION ?= 4.6.0

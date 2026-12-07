@@ -16,7 +16,7 @@ the time has passed. Nobody, including Oren, can move the tokens before then.
 ## Build and test
 
 ```bash
-cargo install cargo-build-sbf --version 4.6.0 --locked   # once
+cargo +1.95.0 install cargo-build-sbf --version 4.6.0 --locked   # once; the tool needs rustc 1.95+
 make -C program ci     # fmt, clippy, SBF build, LiteSVM tests, IDL check
 make -C program test   # build target/deploy/program.so, then cargo test
 make -C program idl    # regenerate idl/program.json after an interface change

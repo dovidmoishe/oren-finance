@@ -320,6 +320,8 @@ jobs:
       # Keep in step with program/Makefile.
       SBF_CLI_VERSION: 4.6.0
       PLATFORM_TOOLS: v1.58
+      # cargo-build-sbf itself needs a newer rustc than the program pins.
+      SBF_CLI_RUST: 1.95.0
       CARGO_TERM_COLOR: always
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -348,7 +350,8 @@ jobs:
       - name: Install the pinned Solana SBF build tools
         run: |
           if [[ "$(cargo-build-sbf --version 2>/dev/null | head -n1)" != "cargo-build-sbf $SBF_CLI_VERSION" ]]; then
-            cargo install cargo-build-sbf --version "$SBF_CLI_VERSION" --locked --force
+            rustup toolchain install "$SBF_CLI_RUST" --profile minimal
+            cargo +"$SBF_CLI_RUST" install cargo-build-sbf --version "$SBF_CLI_VERSION" --locked --force
           fi
           cargo-build-sbf --version
       - name: Format and lint
