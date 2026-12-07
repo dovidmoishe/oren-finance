@@ -6,7 +6,7 @@ import type {
 import { tooManyRequests } from '../common/rate-limit';
 import { AgentService } from './agent.service';
 import { CompanyBriefService } from './company-brief.service';
-import { AgentToolRegistry } from './tools/agent-tool.registry';
+import { agentToolRegistryForTest } from './tools/agent-tool.registry.testing';
 
 jest.mock('@privy-io/node', () => ({ PrivyClient: jest.fn() }));
 
@@ -705,21 +705,11 @@ describe('AgentService', () => {
     const market = { getStock: jest.fn().mockResolvedValue(stock) };
     const research = { getStock: jest.fn() };
     const companyBrief = new CompanyBriefService(openai as never, env);
-    const registry = new AgentToolRegistry(
-      {} as never,
-      {} as never,
-      market as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      undefined,
-      research as never,
-      undefined,
+    const registry = agentToolRegistryForTest({
+      market,
+      research,
       companyBrief,
-    );
+    });
     service = new AgentService(
       repository as never,
       registry,
