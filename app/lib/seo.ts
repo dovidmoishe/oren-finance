@@ -131,7 +131,152 @@ const BLOG_POST_PATHS = [
 /** Oren Wrapped's landing pages: the main one, and one for each search people make. */
 export const WRAPPED_PATHS = ["/wrapped", "/wrapped/crypto", "/wrapped/stocks"];
 
-const STATIC_ROUTES = ["/", "/agents", "/autonomous", "/token", "/roadmap", "/brand", "/changelog", "/blog", NVIDIA_GUIDE_PATH, ...BLOG_POST_PATHS, "/app/markets", ...WRAPPED_PATHS];
+/** Catalog stock with the market numbers that decide whether it belongs in search. */
+export type CatalogStock = SeoStock & { liquidityUsd?: number };
+
+/**
+ * Below this, a stock page has no market to show, so it stays out of the sitemap and
+ * carries noindex. Thin pages for untraded tokens kept Google from indexing the rest.
+ */
+export const MIN_INDEXED_LIQUIDITY_USD = 10_000;
+
+/** Ids the catalog generates for newer listings, like stock-f4ucqqnk. */
+const isGeneratedId = (id: string) => /^stock-[a-z0-9]+$/i.test(id);
+const tickerKey = (stock: SeoStock) => stock.ticker.trim().toUpperCase();
+
+/** Within one ticker, the deeper market wins, then a readable id. */
+function outranks(a: CatalogStock, b: CatalogStock) {
+  const liquidity = (a.liquidityUsd ?? 0) - (b.liquidityUsd ?? 0);
+  if (liquidity !== 0) return liquidity > 0;
+  return isGeneratedId(b.id) && !isGeneratedId(a.id);
+}
+
+/** The catalog entry search engines should see for each ticker, keyed by ticker. */
+function primaryByTicker(catalog: CatalogStock[]) {
+  const primary = new Map<string, CatalogStock>();
+  for (const stock of catalog) {
+    const current = primary.get(tickerKey(stock));
+    if (!current || outranks(stock, current)) primary.set(tickerKey(stock), stock);
+  }
+  return primary;
+}
+
+/** One stock per ticker with a real market, deepest first. These go in the sitemap. */
+export function indexedStocks(catalog: CatalogStock[]): CatalogStock[] {
+  return [...primaryByTicker(catalog).values()]
+    .filter((stock) => (stock.liquidityUsd ?? 0) >= MIN_INDEXED_LIQUIDITY_USD)
+    .sort((a, b) => (b.liquidityUsd ?? 0) - (a.liquidityUsd ?? 0));
+}
+
+/**
+ * Canonical id and robots for one stock page. Another listing of the same ticker points
+ * at the primary one; a primary without a real market is kept out of results.
+ * An empty catalog (API unreachable) leaves the page indexable under its own id.
+ */
+export function stockIndexing(page: CatalogStock, catalog: CatalogStock[]): { canonicalId: string; robots: Metadata["robots"] } {
+  // The detail endpoint can name a different ticker than the catalog list (CORZON vs CORZ),
+  // so the catalog's own entry decides when it has one.
+  const stock = catalog.find((entry) => entry.id === page.id) ?? page;
+  const primary = primaryByTicker(catalog).get(tickerKey(stock));
+  if (!primary) return { canonicalId: stock.id, robots: INDEX };
+  if (primary.id !== stock.id) return { canonicalId: primary.id, robots: INDEX };
+  return { canonicalId: stock.id, robots: (stock.liquidityUsd ?? 0) >= MIN_INDEXED_LIQUIDITY_USD ? INDEX : PRIVATE_ROBOTS };
+}
+
+/**
+ * Indexed stocks to link from a stock page: its neighbours by liquidity, so links spread
+ * across the directory instead of every page pointing at the same few.
+ */
+export function relatedStocks(stockId: string, indexed: CatalogStock[], count = 6): CatalogStock[] {
+  const others = indexed.filter((stock) => stock.id !== stockId);
+  const at = indexed.findIndex((stock) => stock.id === stockId);
+  const start = at < 0 ? 0 : Math.max(0, Math.min(at - Math.floor(count / 2), others.length - count));
+  return others.slice(start, start + count);
+}
+
+export type StockFacts = {
+  name: string;
+  ticker: string;
+  category?: string;
+  priceUsd?: number;
+  change24hPct?: number;
+  source?: string;
+  retrievedAt?: string;
+  /** Issuer names of the tokenized versions, deduplicated by the caller. */
+  issuers: string[];
+};
+
+/** The issuer behind a tokenized version, from the catalog field or the token's name. */
+export function variantIssuer(variant: { name?: string; symbol?: string; issuer?: string }): string | undefined {
+  const issuer = variant.issuer?.trim();
+  if (issuer && issuer !== variant.symbol) return issuer;
+  const name = variant.name ?? "";
+  const suffix = / - ([^-]+)$/.exec(name)?.[1]?.trim();
+  if (suffix) return suffix;
+  if (/\bxStock\b/i.test(name)) return "xStocks";
+  if (/\(Ondo Tokenized\)/i.test(name)) return "Ondo";
+  return undefined;
+}
+
+const usd = (value: number) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: value >= 1 ? 2 : 6 }).format(value);
+
+function listOf(items: string[]) {
+  if (items.length <= 2) return items.join(" and ");
+  return `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+}
+
+/**
+ * Questions answered on every stock page, built only from catalog facts. The same list
+ * renders on the page and in its FAQPage structured data.
+ */
+export function stockFaq(stock: StockFacts): { question: string; answer: string }[] {
+  const label = `${stock.name} (${stock.ticker})`;
+  const shares = stock.category === "etf" || /\bETF\b/i.test(stock.name) ? "ETF shares" : stock.category === "index" ? "index" : "shares";
+  const issuers = stock.issuers.length ? ` Oren lists ${stock.issuers.length === 1 ? "a version" : "versions"} from ${listOf(stock.issuers)}.` : "";
+  const faq = [
+    {
+      question: `What is tokenized ${stock.name}?`,
+      answer: `Tokenized ${stock.name} is a token on Solana designed to track the price of ${label} ${shares}.${issuers} Each issuer sets its own terms for backing and redemption, so check them before you buy.`,
+    },
+    {
+      question: `How do I buy ${stock.ticker} on Solana?`,
+      answer: `Sign in to Oren with a Solana wallet, open ${stock.name} and choose an amount in USDC. Review the route and fees, then sign the swap in your wallet. You can also ask Oren's agent to prepare the order for you to review.`,
+    },
+  ];
+  const at = stock.retrievedAt ? new Date(stock.retrievedAt) : undefined;
+  if (typeof stock.priceUsd === "number" && stock.priceUsd > 0 && at && Number.isFinite(at.getTime())) {
+    const day = at.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+    const change = typeof stock.change24hPct === "number" && Number.isFinite(stock.change24hPct)
+      ? `, ${stock.change24hPct >= 0 ? "up" : "down"} ${Math.abs(stock.change24hPct).toFixed(2)}% over 24 hours`
+      : "";
+    faq.push({
+      question: `What is the ${stock.ticker} price on Solana?`,
+      answer: `On ${day}, tokenized ${stock.name} traded at ${usd(stock.priceUsd)}${change}${stock.source ? `, according to ${stock.source}` : ""}. The price on this page updates live.`,
+    });
+  }
+  return faq;
+}
+
+/** Breadcrumbs and the visible questions for one stock page. */
+export function stockJsonLd({ path, name, faq }: { path: string; name: string; faq: { question: string; answer: string }[] }) {
+  const crumbs = [{ name: SITE_NAME, path: "/" }, { name: "Markets", path: "/app/markets" }, { name, path }];
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: crumbs.map((crumb, index) => ({ "@type": "ListItem", position: index + 1, name: crumb.name, item: absoluteUrl(crumb.path) })),
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: faq.map((item) => ({ "@type": "Question", name: item.question, acceptedAnswer: { "@type": "Answer", text: item.answer } })),
+      },
+    ],
+  };
+}
+
+const STATIC_ROUTES =["/", "/agents", "/autonomous", "/token", "/roadmap", "/brand", "/changelog", "/blog", NVIDIA_GUIDE_PATH, ...BLOG_POST_PATHS, "/app/markets", ...WRAPPED_PATHS];
 
 export function sitemapEntries({
   changelog,
