@@ -5,6 +5,7 @@
   "author": "",
   "private": true,
   "license": "SEE LICENSE IN ../LICENSE",
+  "packageManager": "pnpm@11.22.0",
   "scripts": {
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
@@ -14,10 +15,11 @@
     "start:prod": "node dist/src/main",
     "start:notifications": "node dist/src/notifications/main",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
+    "lint:check": "eslint \"{src,apps,libs,test}/**/*.ts\"",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "jest",
-    "test:mcp:guard": "jest --config jest.delegated.config.cjs --runInBand",
-    "test:withdrawals": "jest --config jest.withdrawal.config.cjs --runInBand",
+    "test:mcp:guard": "jest --selectProjects mcp-guard --runInBand",
+    "test:withdrawals": "jest --selectProjects withdrawals --runInBand",
     "test:mcp:gate": "node --test scripts/test-signer-gate-lifecycle.mjs",
     "test:approval:crypto": "node --test scripts/test-approval-crypto.mjs scripts/test-native-ata-sponsorship.mjs",
     "test:mcp:registration": "node scripts/test-mcp-oauth-registration.mjs",
@@ -27,7 +29,8 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "test:bitget:live": "node scripts/bitget-live-smoke.mjs",
     "test:bitget:agent-live": "node scripts/bitget-agent-live-smoke.mjs",
-    "db:generate": "drizzle-kit generate",
+    "db:generate": "node -e \"console.error('Migrations are hand-written: see lib/db/README.md'); process.exit(1)\"",
+    "db:check": "node lib/db/check-migrations.mjs",
     "db:migrate": "node lib/db/migrate.mjs",
     "db:sync-stocks": "node lib/db/sync-stocks.mjs",
     "db:studio": "drizzle-kit studio"
@@ -39,7 +42,6 @@
     "@modelcontextprotocol/node": "^2.1.2",
     "@modelcontextprotocol/server": "^2.4.0",
     "@nestjs/common": "^11.2.3",
-    "@nestjs/config": "^12.0.0",
     "@nestjs/core": "^11.2.3",
     "@nestjs/platform-express": "^11.2.3",
     "@privy-io/node": "^0.36.0",
@@ -56,8 +58,11 @@
     "express": "^5.2.1",
     "ioredis": "^6.0.0",
     "mmdb-lib": "3.0.5",
+    "nestjs-pino": "^5.3.2",
     "oidc-provider": "^9.13.3",
     "openai": "^7.15.0",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
     "postgres": "^3.4.9",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
@@ -90,26 +95,5 @@
     "tsx": "^4.23.13",
     "typescript": "^5.7.3",
     "typescript-eslint": "^8.20.0"
-  },
-  "jest": {
-    "moduleFileExtensions": [
-      "js",
-      "json",
-      "ts"
-    ],
-    "rootDir": "src",
-    "testRegex": ".*\\.spec\\.ts$",
-    "transform": {
-      "^.+\\.(t|j)s$": "ts-jest"
-    },
-    "moduleNameMapper": {
-      "^@solana/web3\\.js$": "<rootDir>/test/solana-web3.mock.ts",
-      "^@solana/spl-token$": "<rootDir>/test/solana-spl-token.mock.ts"
-    },
-    "collectCoverageFrom": [
-      "**/*.(t|j)s"
-    ],
-    "coverageDirectory": "../coverage",
-    "testEnvironment": "node"
   }
 }
