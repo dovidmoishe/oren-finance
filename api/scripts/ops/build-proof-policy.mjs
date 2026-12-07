@@ -9,7 +9,7 @@ import {
   TOKEN_PROGRAM_ID,
 } from '@solana/spl-token';
 
-config({ path: fileURLToPath(new URL('../.env', import.meta.url)), quiet: true });
+config({ path: fileURLToPath(new URL('../../.env', import.meta.url)), quiet: true });
 
 const JUPITER = 'JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4';
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
@@ -37,9 +37,9 @@ const wallet = new PublicKey(walletAddress);
 const stock = new PublicKey(stockMint);
 const inputMint = side === 'buy' ? USDC : stock.toBase58();
 const outputMint = side === 'buy' ? stock.toBase58() : USDC;
-const idlPath = fileURLToPath(new URL('../.proof/jupiter-shared-route.idl.json', import.meta.url));
+const idlPath = fileURLToPath(new URL('../../.proof/jupiter-shared-route.idl.json', import.meta.url));
 if (!existsSync(idlPath))
-  throw new Error('First run inspect-onchain-idl.mjs with PROOF_WRITE_CANDIDATE=true');
+  throw new Error('First run scripts/ops/inspect-onchain-idl.mjs with PROOF_WRITE_CANDIDATE=true');
 const idl = JSON.parse(readFileSync(idlPath, 'utf8'));
 const route = idl.instructions?.[0];
 if (
@@ -140,11 +140,11 @@ const idlConditionCount = policy.rules.flatMap((rule) => rule.conditions)
 const aggregateIdlBytes = idlConditionCount * idlBytes;
 if (aggregateIdlBytes > 128 * 1024)
   throw new Error('Policy exceeds Privy aggregate IDL limit');
-const outputDirectory = fileURLToPath(new URL('../.proof/', import.meta.url));
+const outputDirectory = fileURLToPath(new URL('../../.proof/', import.meta.url));
 mkdirSync(outputDirectory, { recursive: true });
 const policyJson = JSON.stringify(policy);
 writeFileSync(
-  fileURLToPath(new URL(`../.proof/jupiter-${side}.policy.json`, import.meta.url)),
+  fileURLToPath(new URL(`../../.proof/jupiter-${side}.policy.json`, import.meta.url)),
   policyJson,
   { flag: 'w', mode: 0o600 },
 );
