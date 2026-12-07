@@ -1,9 +1,9 @@
+use crate::{error::ErrorCode, events::TokensWithdrawn, state::LockBoxState, token_extensions};
 use anchor_lang::prelude::*;
 use anchor_spl::token_interface::{
     close_account, transfer_checked, CloseAccount, Mint, TokenAccount, TokenInterface,
     TransferChecked,
 };
-use crate::{error::ErrorCode, state::LockBoxState, token_extensions};
 
 #[derive(Accounts)]
 pub struct WithdrawTokens<'info> {
@@ -43,11 +43,14 @@ pub struct WithdrawTokens<'info> {
     pub token_program: Interface<'info, TokenInterface>,
 }
 
-pub fn handler(ctx: Context<WithdrawTokens>) -> Result<()> {
+pub fn handle_withdraw_tokens(ctx: Context<WithdrawTokens>) -> Result<()> {
     let current_time = Clock::get()?.unix_timestamp;
     let lockbox = &ctx.accounts.lockbox;
 
-    require!(current_time >= lockbox.unlock_time, ErrorCode::TokenStillLocked);
+    require!(
+        current_time >= lockbox.unlock_time,
+        ErrorCode::TokenStillLocked
+    );
 
     let user_key = ctx.accounts.user.key();
     let mint_key = ctx.accounts.token_mint.key();
@@ -69,24 +72,39 @@ pub fn handler(ctx: Context<WithdrawTokens>) -> Result<()> {
             authority: ctx.accounts.lockbox.to_account_info(),
         };
         let cpi_ctx = CpiContext::new_with_signer(cpi_program, cpi_accounts, signer_wrapper);
-        transfer_checked(cpi_ctx, amount_to_withdraw, ctx.accounts.token_mint.decimals)?;
+        transfer_checked(
+            cpi_ctx,
+            amount_to_withdraw,
+            ctx.accounts.token_mint.decimals,
+        )?;
     }
 
     // Close the empty vault and refund its rent. Token-2022 refuses to close
     // an account holding withheld transfer fees; failing here would strand the
     // withdraw, so that vault stays open and the next lock reuses it.
     let vault_info = ctx.accounts.token_vault.to_account_info();
-    if token_extensions::withheld_transfer_fees(&vault_info)? == 0 {
+    let vault_closed = token_extensions::withheld_transfer_fees(&vault_info)? == 0;
+    if vault_closed {
         let cpi_accounts = CloseAccount {
             account: vault_info,
             destination: ctx.accounts.user.to_account_info(),
             authority: ctx.accounts.lockbox.to_account_info(),
         };
-        close_account(CpiContext::new_with_signer(cpi_program, cpi_accounts, signer_wrapper))?;
-    } else {
-        msg!("Vault holds withheld transfer fees; leaving it open for reuse");
+        close_account(CpiContext::new_with_signer(
+            cpi_program,
+            cpi_accounts,
+            signer_wrapper,
+        ))?;
     }
 
-    msg!("Tokens unlocked and returned successfully!");
+    emit!(TokensWithdrawn {
+        owner: user_key,
+        mint: mint_key,
+        lockbox: ctx.accounts.lockbox.key(),
+        vault: ctx.accounts.token_vault.key(),
+        amount_withdrawn: amount_to_withdraw,
+        unlock_time: ctx.accounts.lockbox.unlock_time,
+        vault_closed,
+    });
     Ok(())
 }

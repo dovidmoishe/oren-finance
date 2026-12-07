@@ -1,0 +1,18 @@
+# Generates program/idl/program.json from the program source with the same
+# library the Anchor CLI uses (`anchor idl build`), so CI and contributors need
+# no Anchor CLI install. Kept out of the program workspace on purpose: it is a
+# host tool, never built for SBF.
+[package]
+name = "idl-gen"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89.0"
+publish = false
+license-file = "../../../LICENSE"
+
+[workspace]
+
+[dependencies]
+anchor-lang-idl = { version = "=0.1.4", features = ["build"] }
+anyhow = "1"
+serde_json = "1"

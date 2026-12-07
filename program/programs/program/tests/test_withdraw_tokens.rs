@@ -1,6 +1,8 @@
 mod common;
 
 use common::{TestContext, INITIAL_MINT_AMOUNT, LOCK_AMOUNT};
+use program::events::TokensWithdrawn;
+use solana_signer::Signer;
 
 #[test]
 fn test_withdraw_rejects_before_unlock_time() {
@@ -11,12 +13,12 @@ fn test_withdraw_rejects_before_unlock_time() {
         .expect("lock_tokens should succeed");
 
     let result = ctx.send_withdraw_tokens();
-    assert!(result.is_err(), "withdraw should fail while tokens are locked");
-    assert_eq!(ctx.vault_balance(), LOCK_AMOUNT);
-    assert_eq!(
-        ctx.user_token_balance(),
-        INITIAL_MINT_AMOUNT - LOCK_AMOUNT
+    assert!(
+        result.is_err(),
+        "withdraw should fail while tokens are locked"
     );
+    assert_eq!(ctx.vault_balance(), LOCK_AMOUNT);
+    assert_eq!(ctx.user_token_balance(), INITIAL_MINT_AMOUNT - LOCK_AMOUNT);
 }
 
 #[test]
@@ -77,10 +79,16 @@ fn test_lock_again_after_withdraw() {
     assert_eq!(lockbox.total_deposited, 2 * LOCK_AMOUNT);
     assert_eq!(lockbox.unlock_time, second_unlock);
     assert_eq!(ctx.vault_balance(), 2 * LOCK_AMOUNT);
-    assert_eq!(ctx.user_token_balance(), INITIAL_MINT_AMOUNT - 2 * LOCK_AMOUNT);
+    assert_eq!(
+        ctx.user_token_balance(),
+        INITIAL_MINT_AMOUNT - 2 * LOCK_AMOUNT
+    );
 
     let result = ctx.send_withdraw_tokens();
-    assert!(result.is_err(), "the new lock must enforce its own unlock time");
+    assert!(
+        result.is_err(),
+        "the new lock must enforce its own unlock time"
+    );
 }
 
 #[test]
@@ -95,7 +103,34 @@ fn test_top_up_after_withdraw_requires_new_lock() {
         .expect("withdraw should succeed after unlock time");
 
     let result = ctx.send_top_up_vault(LOCK_AMOUNT);
-    assert!(result.is_err(), "top-up must not reuse an expired, withdrawn lock");
+    assert!(
+        result.is_err(),
+        "top-up must not reuse an expired, withdrawn lock"
+    );
     assert_eq!(ctx.user_token_balance(), INITIAL_MINT_AMOUNT);
     assert!(!ctx.vault_exists());
+}
+
+#[test]
+fn test_withdraw_emits_withdrawn_event() {
+    let mut ctx = TestContext::new();
+    let unlock_time = ctx.future_unlock_time(3_600);
+    ctx.send_lock_tokens(LOCK_AMOUNT, unlock_time)
+        .expect("lock_tokens should succeed");
+    let (lockbox, vault) = (ctx.lockbox_pda().0, ctx.vault_address());
+    ctx.warp_past_unlock(unlock_time);
+
+    ctx.send_withdraw_tokens()
+        .expect("withdraw should succeed after unlock time");
+
+    let events = ctx.events::<TokensWithdrawn>();
+    assert_eq!(events.len(), 1);
+    let event = &events[0];
+    assert_eq!(event.owner, ctx.user.pubkey());
+    assert_eq!(event.mint, ctx.mint);
+    assert_eq!(event.lockbox, lockbox);
+    assert_eq!(event.vault, vault);
+    assert_eq!(event.amount_withdrawn, LOCK_AMOUNT);
+    assert_eq!(event.unlock_time, unlock_time);
+    assert!(event.vault_closed);
 }

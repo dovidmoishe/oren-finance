@@ -7,6 +7,5 @@ pub struct LockBoxState {
     pub total_deposited: u64,
     pub token_mint: Pubkey,
     pub unlock_time: i64,
-    pub bump: u8
+    pub bump: u8,
 }
-
