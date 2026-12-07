@@ -2,7 +2,6 @@ import 'reflect-metadata';
 import { gateFailureCode } from './failure-code';
 import { createServer } from 'node:http';
 import { timingSafeEqual } from 'node:crypto';
-import { Connection } from '@solana/web3.js';
 import { PrivyClient } from '@privy-io/node';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
@@ -14,22 +13,17 @@ import { JupiterGateway } from '../execution/jupiter/jupiter-gateway';
 import { JupiterClient } from '../execution/jupiter/jupiter.client';
 import { TokensClient } from '../tokens/tokens.client';
 import { TokensService } from '../tokens/tokens.service';
-import type { AppEnv } from '../config/env.schema';
+import { ConsoleLogger, Logger } from '@nestjs/common';
+import { createSolanaConnection } from '../alchemy/solana-connection';
+import {
+  signerGateClientEnv,
+  validateSignerGateEnv,
+} from '../config/signer-gate-env';
 import * as schema from '../database/schema';
 import {
   SignerGateService,
   type SignerGateConfig,
 } from './signer-gate.service';
-
-function required(key: string) {
-  const value = process.env[key]?.trim();
-  if (!value) throw new Error(`Signer gate requires ${key}`);
-  return value;
-}
-
-function enabled(key: string) {
-  return process.env[key] === 'true';
-}
 
 async function readBody(request: AsyncIterable<Buffer | string>) {
   let text = '';
@@ -40,6 +34,8 @@ async function readBody(request: AsyncIterable<Buffer | string>) {
   return JSON.parse(text) as Record<string, unknown>;
 }
 
+const logger = new Logger('SignerGate');
+
 function authorized(value: string | undefined, token: string) {
   const actual = value?.replace(/^Bearer\s+/i, '') ?? '';
   const left = Buffer.from(actual);
@@ -48,99 +44,52 @@ function authorized(value: string | undefined, token: string) {
 }
 
 function main() {
-  if (process.env.DEPLOYMENT_ENV !== 'production')
-    throw new Error('The signer gate runs only in production');
-  const active = enabled('SIGNER_GATE_ENABLED');
-  const port = Number(process.env.SIGNER_GATE_PORT ?? '3001');
-  if (!Number.isInteger(port) || port < 1 || port > 65535)
-    throw new Error('Invalid signer gate port');
-  let gate: SignerGateService | undefined;
-  let token: string | undefined;
-  {
-    token = required('SIGNER_GATE_API_TOKEN');
-    if (token.length < 32)
-      throw new Error('Signer gate API token is too short');
-    const publicAccess = enabled('SIGNER_GATE_PUBLIC');
-    const allowedUsers = new Set(
-      (process.env.SIGNER_GATE_ALLOWED_USERS ?? '')
-        .split(',')
-        .map((item) => item.trim())
-        .filter(Boolean),
-    );
-    if (allowedUsers.has('*'))
-      throw new Error(
-        'Use SIGNER_GATE_PUBLIC=true instead of a wildcard allowlist',
-      );
-    if (!publicAccess && allowedUsers.size === 0)
-      throw new Error(
-        'Signer gate requires SIGNER_GATE_ALLOWED_USERS or SIGNER_GATE_PUBLIC=true',
-      );
-    const config: SignerGateConfig = {
-      enabled: active,
-      appId: required('PRIVY_APP_ID'),
-      appSecret: required('PRIVY_APP_SECRET'),
-      apiPublicKeyDerBase64: required('SIGNER_GATE_API_PUBLIC_KEY'),
-      gatePrivateKeyDerBase64: required('SIGNER_GATE_PRIVATE_KEY'),
-      signerQuorumId: required('SIGNER_GATE_QUORUM_ID'),
-      policyId: required('SIGNER_GATE_POLICY_ID'),
-      policyOwnerId: required('SIGNER_GATE_POLICY_OWNER_ID'),
-      policyHash: required('SIGNER_GATE_POLICY_HASH'),
-      allowedUsers,
-      publicAccess,
-      buysEnabled: enabled('SIGNER_GATE_BUYS_ENABLED'),
-      sellsEnabled: enabled('SIGNER_GATE_SELLS_ENABLED'),
-      gasSponsorship: enabled('SIGNER_GATE_GAS_SPONSORSHIP'),
-      simulationPayer: process.env.PRIVY_GAS_SIMULATION_PAYER?.trim(),
-    };
-    if (config.gasSponsorship && !config.simulationPayer)
-      throw new Error(
-        'Signer gate sponsorship requires PRIVY_GAS_SIMULATION_PAYER',
-      );
-    const env = {
-      ALCHEMY_API_KEY: required('ALCHEMY_API_KEY'),
-      SOLANA_NETWORK: 'mainnet',
-      JUPITER_API_KEY: process.env.JUPITER_API_KEY,
-      JUPITER_MAX_RPS: 1,
-      TOKENS_API_BASE_URL:
-        process.env.TOKENS_API_BASE_URL ?? 'https://api.tokens.xyz',
-      TOKENS_API_KEY: required('TOKENS_API_KEY'),
-    } as AppEnv;
-    const databaseUrl = required('POSTGRES_URL');
-    if (new URL(databaseUrl).username !== 'oren_signer_gate')
-      throw new Error('Signer gate requires its restricted database role');
-    const client = postgres(databaseUrl, { max: 5 });
-    const db = drizzle(client, { schema });
-    const privy = new PrivyClient({
-      appId: config.appId,
-      appSecret: config.appSecret,
-    });
-    const alchemy = new AlchemyClient(env);
-    const jupiter = new JupiterClient(env, new JupiterGateway(env));
-    gate = new SignerGateService(config, {
-      db,
-      jupiter,
-      tokens: new TokensService(new TokensClient(env)),
-      rpc: new ApprovalRpc(alchemy),
-      connection: new Connection(
-        `https://solana-mainnet.g.alchemy.com/v2/${env.ALCHEMY_API_KEY}`,
-        'confirmed',
-      ),
-      privy,
-      auth: new PrivyWalletAuth(config.appId, config.appSecret),
-    });
-    process.on('SIGTERM', () => void client.end({ timeout: 5 }));
-  }
+  Logger.overrideLogger(new ConsoleLogger({ json: true, colors: false }));
+  const env = validateSignerGateEnv(process.env);
+  const clientEnv = signerGateClientEnv(env);
+  const active = env.SIGNER_GATE_ENABLED;
+  const token = env.SIGNER_GATE_API_TOKEN;
+  const config: SignerGateConfig = {
+    enabled: active,
+    appId: env.PRIVY_APP_ID,
+    appSecret: env.PRIVY_APP_SECRET,
+    apiPublicKeyDerBase64: env.SIGNER_GATE_API_PUBLIC_KEY,
+    gatePrivateKeyDerBase64: env.SIGNER_GATE_PRIVATE_KEY,
+    signerQuorumId: env.SIGNER_GATE_QUORUM_ID,
+    policyId: env.SIGNER_GATE_POLICY_ID,
+    policyOwnerId: env.SIGNER_GATE_POLICY_OWNER_ID,
+    policyHash: env.SIGNER_GATE_POLICY_HASH,
+    allowedUsers: new Set(env.SIGNER_GATE_ALLOWED_USERS),
+    publicAccess: env.SIGNER_GATE_PUBLIC,
+    buysEnabled: env.SIGNER_GATE_BUYS_ENABLED,
+    sellsEnabled: env.SIGNER_GATE_SELLS_ENABLED,
+    gasSponsorship: env.SIGNER_GATE_GAS_SPONSORSHIP,
+    simulationPayer: env.PRIVY_GAS_SIMULATION_PAYER,
+  };
+  const client = postgres(env.POSTGRES_URL, { max: 5 });
+  const db = drizzle(client, { schema });
+  const privy = new PrivyClient({
+    appId: config.appId,
+    appSecret: config.appSecret,
+  });
+  const alchemy = new AlchemyClient(clientEnv);
+  const jupiter = new JupiterClient({}, new JupiterGateway(clientEnv));
+  const gate = new SignerGateService(config, {
+    db,
+    jupiter,
+    tokens: new TokensService(new TokensClient(clientEnv)),
+    rpc: new ApprovalRpc(alchemy),
+    connection: createSolanaConnection(clientEnv),
+    privy,
+    auth: new PrivyWalletAuth(config.appId, config.appSecret),
+  });
+  process.on('SIGTERM', () => void client.end({ timeout: 5 }));
   createServer((request, response) => {
     void (async () => {
       response.setHeader('Content-Type', 'application/json');
       response.setHeader('Cache-Control', 'no-store');
       if (request.url === '/health' && request.method === 'GET') {
         response.end(JSON.stringify({ ok: true, signingEnabled: active }));
-        return;
-      }
-      if (!gate || !token) {
-        response.statusCode = 503;
-        response.end(JSON.stringify({ error: 'disabled' }));
         return;
       }
       if (!authorized(request.headers.authorization, token)) {
@@ -221,10 +170,10 @@ function main() {
         response.statusCode = 409;
         const code = gateFailureCode(error);
         response.end(JSON.stringify({ error: code }));
-        console.error('Signer gate request rejected', code);
+        logger.error({ msg: 'Signer gate request rejected', code });
       }
     })();
-  }).listen(port, '0.0.0.0');
+  }).listen(env.SIGNER_GATE_PORT, '0.0.0.0');
 }
 
 main();

@@ -51,6 +51,7 @@ export function platformFeeConfig(
     if (explicit && derived && explicit !== derived) throw new Error();
     return { bps, account: explicit ?? derived! };
   } catch {
+    // Invalid fee settings disable the fee; validateEnv flags PLATFORM_FEE_CONFIG_INVALID.
     return undefined;
   }
 }

@@ -4,6 +4,7 @@ import { APP_ENV } from '../config/constants';
 import type { AppEnv } from '../config/env.schema';
 import { AlchemyUnavailableError } from '../common/errors/provider.errors';
 import type { AlchemyRpcResponse } from './alchemy.types';
+import { solanaRpcUrl } from './solana-connection';
 
 @Injectable()
 export class AlchemyClient {
@@ -11,10 +12,10 @@ export class AlchemyClient {
   private readonly rpcUrl: string;
   private id = 1;
 
-  constructor(@Inject(APP_ENV) env: AppEnv) {
-    const network =
-      env.SOLANA_NETWORK === 'devnet' ? 'solana-devnet' : 'solana-mainnet';
-    this.rpcUrl = `https://${network}.g.alchemy.com/v2/${env.ALCHEMY_API_KEY}`;
+  constructor(
+    @Inject(APP_ENV) env: Pick<AppEnv, 'SOLANA_NETWORK' | 'ALCHEMY_API_KEY'>,
+  ) {
+    this.rpcUrl = solanaRpcUrl(env);
   }
 
   get endpoint(): string {
@@ -49,6 +50,7 @@ export class AlchemyClient {
     }
 
     if (!response.ok) {
+      // An unreadable error body still raises from the status line.
       const text = await response.text().catch(() => '');
       throw new AlchemyUnavailableError(
         `Alchemy HTTP ${response.status}: ${text || response.statusText}`,

@@ -1,11 +1,39 @@
+import { join } from 'node:path';
+import { Logger } from '@nestjs/common';
+import { config as dotenv } from 'dotenv';
+import { z } from 'zod';
 import { deploymentCapabilities } from './deployment';
 import { DEFAULT_VAULT_PROGRAM_ID } from './constants';
 import {
   platformFeeConfig,
   type PlatformFeeConfig,
 } from './platform-fee-config';
+import {
+  baseUrl,
+  bps,
+  choice,
+  flag,
+  integerAtLeast,
+  InvalidEnvError,
+  list,
+  optionalPositiveNumber,
+  parseEnv,
+  positiveNumber,
+  requiredText,
+  text,
+} from './env-fields';
 
 export type SolanaNetwork = 'mainnet' | 'devnet';
+
+const LOG_LEVELS = [
+  'fatal',
+  'error',
+  'warn',
+  'info',
+  'debug',
+  'trace',
+] as const;
+export type LogLevel = (typeof LOG_LEVELS)[number];
 
 /**
  * How market swaps are routed.
@@ -188,110 +216,24 @@ export interface AppEnv {
   GROWTH_GEOIP_DB_PATH?: string;
   /** How many reverse-proxy hops may set X-Forwarded-For. Never stored. */
   TRUST_PROXY_HOPS: number;
+  NODE_ENV?: string;
+  /** pino level for API logs. Default info. */
+  LOG_LEVEL: LogLevel;
+  /** Process-manager hints: SEC fetches run only in a single worker process. */
+  NODE_APP_INSTANCE?: string;
+  WEB_CONCURRENCY?: string;
+  /** MCP OAuth stays off unless exactly "true"; see createMcpOAuthRuntime. */
+  MCP_OAUTH_ENABLED?: string;
+  MCP_OAUTH_ISSUER?: string;
+  MCP_APP_ORIGIN?: string;
+  MCP_OAUTH_STORAGE_KEY?: string;
+  MCP_OAUTH_COOKIE_KEYS?: string;
+  MCP_OAUTH_JWKS?: string;
 }
 
-const REQUIRED = ['POSTGRES_URL', 'TOKENS_API_KEY', 'ALCHEMY_API_KEY'] as const;
-
-type EnvSource = NodeJS.ProcessEnv | Record<string, unknown>;
-
-function readEnv(env: EnvSource, key: string): string | undefined {
-  const raw = env[key];
-  if (raw == null) return undefined;
-  const value =
-    typeof raw === 'string'
-      ? raw.trim()
-      : typeof raw === 'number' || typeof raw === 'boolean'
-        ? String(raw)
-        : '';
-  return value || undefined;
-}
-
-function requireEnv(env: EnvSource, key: string): string {
-  const value = readEnv(env, key);
-  if (!value) {
-    throw new Error(`Missing required environment variable: ${key}`);
-  }
-  return value;
-}
-
-function readBool(env: EnvSource, key: string, fallback: boolean): boolean {
-  const raw = readEnv(env, key);
-  if (raw == null) return fallback;
-  const normalized = raw.toLowerCase();
-  if (['1', 'true', 'yes', 'on'].includes(normalized)) return true;
-  if (['0', 'false', 'no', 'off'].includes(normalized)) return false;
-  return fallback;
-}
-
-function readPositiveInt(
-  env: EnvSource,
-  key: string,
-  fallback: number,
-): number {
-  return readBoundedInt(env, key, fallback, 1);
-}
-
-function readNonNegativeInt(
-  env: EnvSource,
-  key: string,
-  fallback: number,
-): number {
-  return readBoundedInt(env, key, fallback, 0);
-}
-
-function readBoundedInt(
-  env: EnvSource,
-  key: string,
-  fallback: number,
-  minimum: number,
-): number {
-  const raw = readEnv(env, key);
-  const value = Number(raw ?? fallback);
-  if (!Number.isInteger(value) || value < minimum) {
-    throw new Error(`${key} must be an integer >= ${minimum}, got "${raw}"`);
-  }
-  return value;
-}
-
-function readPositiveNumber(
-  env: EnvSource,
-  key: string,
-  fallback: number,
-): number {
-  const raw = readEnv(env, key);
-  const value = raw == null ? fallback : Number(raw);
-  if (!Number.isFinite(value) || value <= 0) {
-    throw new Error(`${key} must be a positive number, got "${raw}"`);
-  }
-  return value;
-}
-
-function readSwapRouterMode(env: EnvSource): SwapRouterMode {
-  const raw = (readEnv(env, 'SWAP_ROUTER_MODE') ?? 'jupiter').toLowerCase();
-  if (!SWAP_ROUTER_MODES.includes(raw as SwapRouterMode)) {
-    throw new Error(
-      `SWAP_ROUTER_MODE must be one of ${SWAP_ROUTER_MODES.join(', ')}, got "${raw}"`,
-    );
-  }
-  return raw as SwapRouterMode;
-}
-
-/** Integer basis points in 1..10000. */
-function readBps(env: EnvSource, key: string, fallback: number): number {
-  const raw = readEnv(env, key);
-  const value = raw == null ? fallback : Number(raw);
-  if (!Number.isInteger(value) || value < 1 || value > 10_000) {
-    throw new Error(`${key} must be an integer from 1 to 10000, got "${raw}"`);
-  }
-  return value;
-}
-
-function readList(env: EnvSource, key: string): string[] {
-  return (readEnv(env, key) ?? '')
-    .split(',')
-    .map((item) => item.trim())
-    .filter(Boolean);
-}
+const PRIVY_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const SEC_EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+const logger = new Logger('Config');
 
 /**
  * lite-api.jup.ag is being retired; api.jup.ag serves the same paths.
@@ -305,8 +247,8 @@ export function migrateJupiterUrl(url: string | undefined): string | undefined {
     if (parsed.hostname === 'lite-api.jup.ag') {
       parsed.hostname = 'api.jup.ag';
       const migrated = parsed.toString().replace(/\/$/, '');
-      console.warn(
-        `[env] ${trimmed} uses the retired lite-api.jup.ag host; using ${migrated} instead. Update the env var.`,
+      logger.warn(
+        `${trimmed} uses the retired lite-api.jup.ag host; using ${migrated} instead. Update the env var.`,
       );
       return migrated;
     }
@@ -317,11 +259,6 @@ export function migrateJupiterUrl(url: string | undefined): string | undefined {
 }
 
 /**
- * Nest ConfigModule loads `.env` into the object passed to `validate`
- * *before* those values are assigned to `process.env`. Always read from
- * that object (falling back to process.env when called later).
- */
-/**
  * Browser origins allowed by the general CORS handler. Outside production an
  * unset value keeps the permissive `*` default for local work. In production
  * `*` is never used: fall back to the app origin (MCP_APP_ORIGIN, then
@@ -329,370 +266,378 @@ export function migrateJupiterUrl(url: string | undefined): string | undefined {
  * explicit CORS_ORIGIN keeps working while still being locked to the app.
  */
 export function resolveCorsOrigin(
-  env: EnvSource,
+  settings: {
+    configured: string | undefined;
+    appOrigin: string | undefined;
+    domain: string | undefined;
+  },
   environment: string | undefined,
 ): string {
-  const configured = readEnv(env, 'CORS_ORIGIN');
+  const { configured, appOrigin, domain } = settings;
   if (environment !== 'production') return configured ?? '*';
   if (configured && configured !== '*') return configured;
 
-  const domain = readEnv(env, 'DOMAIN');
-  const candidate =
-    readEnv(env, 'MCP_APP_ORIGIN') ??
-    (domain ? `https://${domain}` : undefined);
+  const candidate = appOrigin ?? (domain ? `https://${domain}` : undefined);
   if (!candidate)
-    throw new Error(
+    throw new InvalidEnvError(
       'CORS_ORIGIN must name the app origin in production (or set MCP_APP_ORIGIN or DOMAIN)',
     );
   let origin: string;
   try {
     origin = new URL(candidate).origin;
   } catch {
-    throw new Error(`Cannot derive a CORS origin from "${candidate}"`);
+    throw new InvalidEnvError(
+      `Cannot derive a CORS origin from "${candidate}"`,
+    );
   }
   if (origin === 'null')
-    throw new Error(`Cannot derive a CORS origin from "${candidate}"`);
-  console.warn(
+    throw new InvalidEnvError(
+      `Cannot derive a CORS origin from "${candidate}"`,
+    );
+  logger.warn(
     `CORS_ORIGIN is ${configured ? '"*"' : 'unset'} in production; allowing only ${origin}. Set CORS_ORIGIN explicitly.`,
   );
   return origin;
 }
 
-export function validateEnv(env: EnvSource = process.env): AppEnv {
-  const missing = REQUIRED.filter((key) => !readEnv(env, key));
-  if (missing.length > 0) {
-    throw new Error(
-      `Missing required environment variables: ${missing.join(', ')}`,
-    );
-  }
-
-  const network = (readEnv(env, 'SOLANA_NETWORK') ?? 'mainnet').toLowerCase();
-  if (network !== 'mainnet' && network !== 'devnet') {
-    throw new Error(
-      `SOLANA_NETWORK must be "mainnet" or "devnet", got "${network}"`,
-    );
-  }
-
-  const portRaw = readEnv(env, 'PORT');
-  const port = Number(portRaw ?? 3000);
-  if (!Number.isFinite(port) || port <= 0) {
-    throw new Error(`Invalid PORT: ${portRaw}`);
-  }
-
-  const deployment = deploymentCapabilities(env);
-  const platformFee = platformFeeConfig(env);
-  const feeBps = readEnv(env, 'PLATFORM_FEE_BPS') ?? '0';
-  const platformFeeInvalid =
-    !platformFee &&
-    (readBool(env, 'PLATFORM_FEE_CONFIG_INVALID', false) ||
-      !/^\d+$/.test(feeBps) ||
-      Number(feeBps) !== 0);
-  const reviewedSponsorship = readBool(
-    env,
-    'PRIVY_REVIEWED_GAS_SPONSORSHIP',
-    false,
-  );
-  const mcpSponsorship = readBool(env, 'PRIVY_MCP_GAS_SPONSORSHIP', false);
-  const simulationPayer = readEnv(env, 'PRIVY_GAS_SIMULATION_PAYER');
-  if (reviewedSponsorship || mcpSponsorship) {
-    if (deployment.environment === 'preview' || network !== 'mainnet')
-      throw new Error(
-        'Trade gas sponsorship requires a non-preview mainnet deployment',
-      );
-    requireEnv(env, 'PRIVY_APP_ID');
-    requireEnv(env, 'PRIVY_APP_SECRET');
-    if (
-      !simulationPayer ||
-      !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(simulationPayer)
-    )
-      throw new Error(
-        'Trade gas sponsorship requires PRIVY_GAS_SIMULATION_PAYER',
-      );
-  }
-  const delegatedEnabled = readBool(env, 'MCP_DELEGATED_TRADES_ENABLED', false);
-  const delegatedUsers = readList(env, 'MCP_DELEGATED_TRADES_ALLOWED_USERS');
-  const delegatedPublic =
-    delegatedEnabled && readBool(env, 'MCP_DELEGATED_TRADES_PUBLIC', false);
-  if (delegatedEnabled) {
-    if (deployment.environment === 'preview')
-      throw new Error('Delegated trades cannot be enabled in a PR preview');
-    if (readEnv(env, 'MCP_OAUTH_ENABLED') !== 'true')
-      throw new Error('Delegated trades require MCP OAuth');
-    if (delegatedUsers.includes('*'))
-      throw new Error(
-        'Use MCP_DELEGATED_TRADES_PUBLIC=true instead of a wildcard allowlist',
-      );
-    if (!delegatedPublic && delegatedUsers.length === 0)
-      throw new Error(
-        'Delegated trades require an explicit user allowlist or MCP_DELEGATED_TRADES_PUBLIC=true',
-      );
-    for (const key of [
-      'PRIVY_MCP_SIGNER_QUORUM_ID',
-      'PRIVY_MCP_SIGNER_PRIVATE_KEY',
-      'PRIVY_POLICY_ADMIN_QUORUM_ID',
-      'SIGNER_GATE_URL',
-      'SIGNER_GATE_API_TOKEN',
-    ])
-      requireEnv(env, key);
-    if (!DELEGATED_SIGNING_READY)
-      throw new Error(
-        'Delegated signing is blocked pending funded Jupiter proof and rollout',
-      );
-    if (
-      new URL(requireEnv(env, 'POSTGRES_URL')).username !== 'oren_api_runtime'
-    )
-      throw new Error(
-        'Delegated trades require the restricted API database role',
-      );
-  }
-  return {
-    DEPLOYMENT_ENV: deployment.environment,
-    PREVIEW_PR_NUMBER: deployment.prNumber,
-    COMMIT_SHA: deployment.commitSha,
-    PORT: port,
-    CORS_ORIGIN: resolveCorsOrigin(env, deployment.environment),
-    POSTGRES_URL: requireEnv(env, 'POSTGRES_URL'),
-    TOKENS_API_BASE_URL: (
-      readEnv(env, 'TOKENS_API_BASE_URL') ?? 'https://api.tokens.xyz'
-    ).replace(/\/$/, ''),
-    TOKENS_API_KEY: requireEnv(env, 'TOKENS_API_KEY'),
-    ALCHEMY_API_KEY: requireEnv(env, 'ALCHEMY_API_KEY'),
-    SOLANA_NETWORK: network,
-    PRIVY_APP_ID: readEnv(env, 'PRIVY_APP_ID'),
-    PRIVY_APP_SECRET: readEnv(env, 'PRIVY_APP_SECRET'),
-    PRIVY_REVIEWED_GAS_SPONSORSHIP: reviewedSponsorship,
-    PRIVY_MCP_GAS_SPONSORSHIP: mcpSponsorship,
-    PRIVY_GAS_SIMULATION_PAYER: simulationPayer,
-    PLATFORM_FEE_BPS: platformFee?.bps ?? 0,
-    PLATFORM_FEE_CONFIG: platformFee,
-    PLATFORM_FEE_USDC_ACCOUNT: readEnv(env, 'PLATFORM_FEE_USDC_ACCOUNT'),
-    PLATFORM_FEE_OWNER: readEnv(env, 'PLATFORM_FEE_OWNER'),
-    PLATFORM_FEE_CONFIG_INVALID: platformFeeInvalid,
-    TITAN_PLATFORM_FEE_ENABLED: readBool(
-      env,
-      'TITAN_PLATFORM_FEE_ENABLED',
-      false,
-    ),
-    MCP_DELEGATED_TRADES_ENABLED: delegatedEnabled,
-    MCP_DELEGATED_BUYS_ENABLED:
-      delegatedEnabled && readBool(env, 'MCP_DELEGATED_BUYS_ENABLED', false),
-    MCP_DELEGATED_SELLS_ENABLED:
-      delegatedEnabled && readBool(env, 'MCP_DELEGATED_SELLS_ENABLED', false),
-    MCP_DELEGATED_TRADES_ALLOWED_USERS: delegatedUsers,
-    MCP_DELEGATED_TRADES_PUBLIC: delegatedPublic,
-    MCP_DELEGATED_MAX_PER_TRADE_USD: readPositiveNumber(
-      env,
-      'MCP_DELEGATED_MAX_PER_TRADE_USD',
-      25,
-    ),
-    MCP_DELEGATED_MAX_DAILY_USD: readPositiveNumber(
-      env,
-      'MCP_DELEGATED_MAX_DAILY_USD',
-      50,
-    ),
-    PRIVY_MCP_SIGNER_QUORUM_ID: readEnv(env, 'PRIVY_MCP_SIGNER_QUORUM_ID'),
-    PRIVY_MCP_SIGNER_POLICY_ID: readEnv(env, 'PRIVY_MCP_SIGNER_POLICY_ID'),
-    PRIVY_MCP_SIGNER_PRIVATE_KEY: readEnv(env, 'PRIVY_MCP_SIGNER_PRIVATE_KEY'),
-    SIGNER_GATE_URL: readEnv(env, 'SIGNER_GATE_URL'),
-    SIGNER_GATE_API_TOKEN: readEnv(env, 'SIGNER_GATE_API_TOKEN'),
-    PRIVY_POLICY_ADMIN_QUORUM_ID: readEnv(env, 'PRIVY_POLICY_ADMIN_QUORUM_ID'),
-    ALCHEMY_SOLANA_WS_URL: readEnv(env, 'ALCHEMY_SOLANA_WS_URL'),
-    JUPITER_API_URL:
-      migrateJupiterUrl(readEnv(env, 'JUPITER_API_URL')) ??
-      DEFAULT_JUPITER_API_URL,
-    JUPITER_TRIGGER_API_URL: migrateJupiterUrl(
-      readEnv(env, 'JUPITER_TRIGGER_API_URL'),
-    ),
-    JUPITER_TRACKING_ACCOUNT: readEnv(env, 'JUPITER_TRACKING_ACCOUNT'),
-    JUPITER_API_KEY: readEnv(env, 'JUPITER_API_KEY'),
-    JUPITER_MAX_RPS: readPositiveNumber(
-      env,
-      'JUPITER_MAX_RPS',
-      readEnv(env, 'JUPITER_API_KEY') ? JUPITER_KEYED_RPS : JUPITER_KEYLESS_RPS,
-    ),
-    TITAN_API_KEY: readEnv(env, 'TITAN_API_KEY'),
-    TITAN_API_URL: (
-      readEnv(env, 'TITAN_API_URL') ?? DEFAULT_TITAN_API_URL
-    ).replace(/\/$/, ''),
-    TITAN_MAX_RPS: readPositiveNumber(env, 'TITAN_MAX_RPS', 1),
-    TITAN_EXTRA_PROGRAM_IDS: readList(env, 'TITAN_EXTRA_PROGRAM_IDS'),
-    TITAN_MAX_PRICE_DEVIATION_BPS: readBps(
-      env,
-      'TITAN_MAX_PRICE_DEVIATION_BPS',
-      DEFAULT_TITAN_MAX_PRICE_DEVIATION_BPS,
-    ),
-    SWAP_ROUTER_MODE: readSwapRouterMode(env),
-    DUNE_API_KEY: readEnv(env, 'DUNE_API_KEY'),
-    DUNE_API_BASE_URL: (
-      readEnv(env, 'DUNE_API_BASE_URL') ?? 'https://api.dune.com/api/v1'
-    ).replace(/\/$/, ''),
-    DUNE_UPLOAD_NAMESPACE: readEnv(env, 'DUNE_UPLOAD_NAMESPACE'),
-    OPENAI_API_KEY: readEnv(env, 'OPENAI_API_KEY'),
-    OPENAI_MODEL: readEnv(env, 'OPENAI_MODEL') || 'gpt-5-mini',
-    ANTHROPIC_API_KEY: readEnv(env, 'ANTHROPIC_API_KEY'),
-    BITGET_API_BASE_URL: (
-      readEnv(env, 'BITGET_API_BASE_URL') ?? 'https://api.bitget.com'
-    ).replace(/\/$/, ''),
-    BITGET_REQUEST_TIMEOUT_MS: readPositiveInt(
-      env,
-      'BITGET_REQUEST_TIMEOUT_MS',
-      8000,
-    ),
-    DRIP_ENABLED: readBool(env, 'DRIP_ENABLED', false),
-    DRIP_PUBLIC_RESEARCH_ENABLED: readBool(
-      env,
-      'DRIP_PUBLIC_RESEARCH_ENABLED',
-      false,
-    ),
-    DRIP_API_KEY: readEnv(env, 'DRIP_API_KEY'),
-    DRIP_API_BASE_URL: (
-      readEnv(env, 'DRIP_API_BASE_URL') ?? DEFAULT_DRIP_API_BASE_URL
-    ).replace(/\/$/, ''),
-    DRIP_REQUEST_TIMEOUT_MS: readPositiveInt(
-      env,
-      'DRIP_REQUEST_TIMEOUT_MS',
-      DEFAULT_DRIP_REQUEST_TIMEOUT_MS,
-    ),
-    SENVIOK_API_KEY: readEnv(env, 'SENVIOK_API_KEY'),
-    SENVIOK_FROM: readEnv(env, 'SENVIOK_FROM'),
-    MORNING_BRIEF_ENABLED: readEnv(env, 'MORNING_BRIEF_ENABLED'),
-    PRICE_ALERTS_ENABLED: readEnv(env, 'PRICE_ALERTS_ENABLED'),
-    PRICE_ALERTS_PUBLIC: readEnv(env, 'PRICE_ALERTS_PUBLIC'),
-    TOKENS_ALERT_TIMESTAMPS_VERIFIED: readEnv(
-      env,
-      'TOKENS_ALERT_TIMESTAMPS_VERIFIED',
-    ),
-    NOTIFICATION_ALERT_MINTS: readEnv(env, 'NOTIFICATION_ALERT_MINTS'),
-    NOTIFICATION_QUOTE_MAX_TRADE_AGE_SECONDS: readEnv(
-      env,
-      'NOTIFICATION_QUOTE_MAX_TRADE_AGE_SECONDS',
-    ),
-    NOTIFICATION_REDIS_URL: readEnv(env, 'NOTIFICATION_REDIS_URL'),
-    NOTIFICATION_APP_ORIGIN: readEnv(env, 'NOTIFICATION_APP_ORIGIN'),
-    NOTIFICATION_API_ORIGIN: readEnv(env, 'NOTIFICATION_API_ORIGIN'),
-    NOTIFICATION_UNSUBSCRIBE_SECRET: readEnv(
-      env,
-      'NOTIFICATION_UNSUBSCRIBE_SECRET',
-    ),
-    NOTIFICATION_TOKENS_PER_MINUTE: readEnv(
-      env,
-      'NOTIFICATION_TOKENS_PER_MINUTE',
-    ),
-    NOTIFICATION_EMAIL_PER_MINUTE: readEnv(
-      env,
-      'NOTIFICATION_EMAIL_PER_MINUTE',
-    ),
-    NOTIFICATION_PILOT_USERS: readEnv(env, 'NOTIFICATION_PILOT_USERS'),
-    NOTIFICATION_FIXTURE_MODE: readEnv(env, 'NOTIFICATION_FIXTURE_MODE'),
-    NOTIFICATION_FIXTURE_RECIPIENT: readEnv(
-      env,
-      'NOTIFICATION_FIXTURE_RECIPIENT',
-    ),
-    VAULT_PROGRAM_ID:
-      readEnv(env, 'VAULT_PROGRAM_ID') || DEFAULT_VAULT_PROGRAM_ID,
-    VAULT_PROGRAM_LIVE: readBool(env, 'VAULT_PROGRAM_LIVE', false),
-    PRIVATE_BALANCE_ENABLED: readBool(env, 'PRIVATE_BALANCE_ENABLED', false),
-    GLOAM_SOLANA_BASE_URL: gloamBaseUrl(readEnv(env, 'GLOAM_SOLANA_BASE_URL')),
-    GLOAM_PARTNER_API_KEY: gloamPartnerKey(
-      readEnv(env, 'GLOAM_PARTNER_API_KEY'),
-    ),
-    PRIVATE_BALANCE_MAX_ADD_USDC: readPositiveInt(
-      env,
-      'PRIVATE_BALANCE_MAX_ADD_USDC',
-      1000,
-    ),
-    SEC_CONTACT_EMAIL: secContactEmail(readEnv(env, 'SEC_CONTACT_EMAIL')),
-    BLS_API_KEY: readEnv(env, 'BLS_API_KEY'),
-    BEA_API_KEY: readEnv(env, 'BEA_API_KEY'),
-    CENSUS_API_KEY: readEnv(env, 'CENSUS_API_KEY'),
-    ...growthEnv(env),
-  };
-}
-
-function gloamPartnerKey(value: string | undefined): string | undefined {
-  if (!value) return undefined;
-  if (!/^gloam_(live|test)_[A-Za-z0-9_-]+$/.test(value))
-    throw new Error(
-      'GLOAM_PARTNER_API_KEY must be a Gloam API key (gloam_live_... or gloam_test_...)',
-    );
-  return value;
-}
+const gloamPartnerKey = () =>
+  text().transform((value, ctx) => {
+    if (!value || /^gloam_(live|test)_[A-Za-z0-9_-]+$/.test(value))
+      return value;
+    ctx.addIssue({
+      code: 'custom',
+      message: 'must be a Gloam API key (gloam_live_... or gloam_test_...)',
+    });
+    return z.NEVER;
+  });
 
 /** An https origin with no path, so the forwarder's fixed sub-paths cannot be redirected. */
-function gloamBaseUrl(value: string | undefined): string {
-  if (!value) return 'https://www.gloam.trade';
-  let url: URL;
-  try {
-    url = new URL(value);
-  } catch {
-    throw new Error('GLOAM_SOLANA_BASE_URL must be a URL');
-  }
-  if (
-    url.protocol !== 'https:' ||
-    url.pathname !== '/' ||
-    url.search ||
-    url.hash
-  )
-    throw new Error(
-      'GLOAM_SOLANA_BASE_URL must be an https origin with no path',
+const gloamBaseUrl = () =>
+  text().transform((value, ctx) => {
+    if (!value) return 'https://www.gloam.trade';
+    let url: URL;
+    try {
+      url = new URL(value);
+    } catch {
+      ctx.addIssue({ code: 'custom', message: 'must be a URL' });
+      return z.NEVER;
+    }
+    if (
+      url.protocol !== 'https:' ||
+      url.pathname !== '/' ||
+      url.search ||
+      url.hash
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'must be an https origin with no path',
+      });
+      return z.NEVER;
+    }
+    return url.origin;
+  });
+
+/** Unset or invalid disables SEC fetches rather than failing boot. */
+const secContactEmail = () =>
+  text().transform((value) =>
+    value && value.length <= 254 && SEC_EMAIL.test(value) ? value : undefined,
+  );
+
+const growthHosts = () =>
+  list().transform((hosts) =>
+    hosts.length > 0 ? hosts : ['localhost', '127.0.0.1'],
+  );
+
+/**
+ * Raw environment fields. Cross-field rules and derived values are applied in
+ * `appEnvSchema` below.
+ */
+const appEnvFields = z.object({
+  // Read raw: deploymentCapabilities applies its own rules to these.
+  DEPLOYMENT_ENV: z.unknown().optional(),
+  NODE_ENV: text(),
+  PREVIEW_PR_NUMBER: z.unknown().optional(),
+  COMMIT_SHA: z.unknown().optional(),
+  PORT: text().transform((value, ctx) => {
+    const port = Number(value ?? 3000);
+    if (Number.isFinite(port) && port > 0) return port;
+    ctx.addIssue({ code: 'custom', message: `is invalid: ${value}` });
+    return z.NEVER;
+  }),
+  CORS_ORIGIN: text(),
+  DOMAIN: text(),
+  MCP_APP_ORIGIN: text(),
+  MCP_OAUTH_ENABLED: text(),
+  MCP_OAUTH_ISSUER: text(),
+  MCP_OAUTH_STORAGE_KEY: text(),
+  MCP_OAUTH_COOKIE_KEYS: text(),
+  MCP_OAUTH_JWKS: text(),
+  POSTGRES_URL: requiredText(),
+  TOKENS_API_BASE_URL: baseUrl('https://api.tokens.xyz'),
+  TOKENS_API_KEY: requiredText(),
+  ALCHEMY_API_KEY: requiredText(),
+  SOLANA_NETWORK: choice<SolanaNetwork>(
+    ['mainnet', 'devnet'],
+    'mainnet',
+    (value) => `must be "mainnet" or "devnet", got "${value}"`,
+  ),
+  PRIVY_APP_ID: text(),
+  PRIVY_APP_SECRET: text(),
+  PRIVY_REVIEWED_GAS_SPONSORSHIP: flag(false),
+  PRIVY_MCP_GAS_SPONSORSHIP: flag(false),
+  PRIVY_GAS_SIMULATION_PAYER: text(),
+  PLATFORM_FEE_BPS: text(),
+  PLATFORM_FEE_USDC_ACCOUNT: text(),
+  PLATFORM_FEE_OWNER: text(),
+  PLATFORM_FEE_CONFIG_INVALID: flag(false),
+  TITAN_PLATFORM_FEE_ENABLED: flag(false),
+  MCP_DELEGATED_TRADES_ENABLED: flag(false),
+  MCP_DELEGATED_BUYS_ENABLED: flag(false),
+  MCP_DELEGATED_SELLS_ENABLED: flag(false),
+  MCP_DELEGATED_TRADES_ALLOWED_USERS: list(),
+  MCP_DELEGATED_TRADES_PUBLIC: flag(false),
+  MCP_DELEGATED_MAX_PER_TRADE_USD: positiveNumber(25),
+  MCP_DELEGATED_MAX_DAILY_USD: positiveNumber(50),
+  PRIVY_MCP_SIGNER_QUORUM_ID: text(),
+  PRIVY_MCP_SIGNER_POLICY_ID: text(),
+  PRIVY_MCP_SIGNER_PRIVATE_KEY: text(),
+  SIGNER_GATE_URL: text(),
+  SIGNER_GATE_API_TOKEN: text(),
+  PRIVY_POLICY_ADMIN_QUORUM_ID: text(),
+  ALCHEMY_SOLANA_WS_URL: text(),
+  JUPITER_API_URL: text().transform(
+    (value) => migrateJupiterUrl(value) ?? DEFAULT_JUPITER_API_URL,
+  ),
+  JUPITER_TRIGGER_API_URL: text().transform(migrateJupiterUrl),
+  JUPITER_TRACKING_ACCOUNT: text(),
+  JUPITER_API_KEY: text(),
+  JUPITER_MAX_RPS: optionalPositiveNumber(),
+  TITAN_API_KEY: text(),
+  TITAN_API_URL: baseUrl(DEFAULT_TITAN_API_URL),
+  TITAN_MAX_RPS: positiveNumber(1),
+  TITAN_EXTRA_PROGRAM_IDS: list(),
+  TITAN_MAX_PRICE_DEVIATION_BPS: bps(DEFAULT_TITAN_MAX_PRICE_DEVIATION_BPS),
+  SWAP_ROUTER_MODE: choice<SwapRouterMode>(
+    SWAP_ROUTER_MODES,
+    'jupiter',
+    (value) => `must be one of ${SWAP_ROUTER_MODES.join(', ')}, got "${value}"`,
+  ),
+  DUNE_API_KEY: text(),
+  DUNE_API_BASE_URL: baseUrl('https://api.dune.com/api/v1'),
+  DUNE_UPLOAD_NAMESPACE: text(),
+  OPENAI_API_KEY: text(),
+  OPENAI_MODEL: text().transform((value) => value || 'gpt-5-mini'),
+  ANTHROPIC_API_KEY: text(),
+  BITGET_API_BASE_URL: baseUrl('https://api.bitget.com'),
+  BITGET_REQUEST_TIMEOUT_MS: integerAtLeast(1, 8000),
+  DRIP_ENABLED: flag(false),
+  DRIP_PUBLIC_RESEARCH_ENABLED: flag(false),
+  DRIP_API_KEY: text(),
+  DRIP_API_BASE_URL: baseUrl(DEFAULT_DRIP_API_BASE_URL),
+  DRIP_REQUEST_TIMEOUT_MS: integerAtLeast(1, DEFAULT_DRIP_REQUEST_TIMEOUT_MS),
+  SENVIOK_API_KEY: text(),
+  SENVIOK_FROM: text(),
+  MORNING_BRIEF_ENABLED: text(),
+  PRICE_ALERTS_ENABLED: text(),
+  PRICE_ALERTS_PUBLIC: text(),
+  TOKENS_ALERT_TIMESTAMPS_VERIFIED: text(),
+  NOTIFICATION_ALERT_MINTS: text(),
+  NOTIFICATION_QUOTE_MAX_TRADE_AGE_SECONDS: text(),
+  NOTIFICATION_REDIS_URL: text(),
+  NOTIFICATION_APP_ORIGIN: text(),
+  NOTIFICATION_API_ORIGIN: text(),
+  NOTIFICATION_UNSUBSCRIBE_SECRET: text(),
+  NOTIFICATION_TOKENS_PER_MINUTE: text(),
+  NOTIFICATION_EMAIL_PER_MINUTE: text(),
+  NOTIFICATION_PILOT_USERS: text(),
+  NOTIFICATION_FIXTURE_MODE: text(),
+  NOTIFICATION_FIXTURE_RECIPIENT: text(),
+  VAULT_PROGRAM_ID: text().transform(
+    (value) => value || DEFAULT_VAULT_PROGRAM_ID,
+  ),
+  VAULT_PROGRAM_LIVE: flag(false),
+  PRIVATE_BALANCE_ENABLED: flag(false),
+  GLOAM_SOLANA_BASE_URL: gloamBaseUrl(),
+  GLOAM_PARTNER_API_KEY: gloamPartnerKey(),
+  PRIVATE_BALANCE_MAX_ADD_USDC: integerAtLeast(1, 1000),
+  SEC_CONTACT_EMAIL: secContactEmail(),
+  LOG_LEVEL: choice(
+    LOG_LEVELS,
+    'info',
+    (value) => `must be one of ${LOG_LEVELS.join(', ')}, got "${value}"`,
+  ),
+  NODE_APP_INSTANCE: text(),
+  WEB_CONCURRENCY: text(),
+  BLS_API_KEY: text(),
+  BEA_API_KEY: text(),
+  CENSUS_API_KEY: text(),
+  GROWTH_COLLECT_ENABLED: flag(true),
+  GROWTH_RAW_RETENTION_DAYS: integerAtLeast(1, 30),
+  GROWTH_IDEMPOTENCY_RETENTION_DAYS: integerAtLeast(1, 90),
+  GROWTH_SESSION_IDLE_MINUTES: integerAtLeast(1, 30),
+  GROWTH_ATTRIBUTION_WINDOW_DAYS: integerAtLeast(1, 7),
+  GROWTH_ATTRIBUTION_MODEL: choice(
+    ['first', 'last'] as const,
+    'first',
+    () => 'must be first or last',
+  ),
+  GROWTH_MIN_COMPARISON_SAMPLE: integerAtLeast(1, 30),
+  GROWTH_ROLLUP_INTERVAL_MS: integerAtLeast(1, 900_000),
+  GROWTH_HASH_KEY: text(),
+  GROWTH_EXCLUDE_HOSTS: growthHosts(),
+  GROWTH_GEOIP_ENABLED: flag(true),
+  GROWTH_GEOIP_DB_PATH: text(),
+  TRUST_PROXY_HOPS: integerAtLeast(0, 1),
+});
+
+type AppEnvFields = z.output<typeof appEnvFields>;
+
+function requireSet(fields: AppEnvFields, keys: (keyof AppEnvFields)[]) {
+  const missing = keys.filter((key) => !fields[key]);
+  if (missing.length > 0)
+    throw new InvalidEnvError(
+      `Missing required environment variable: ${missing.join(', ')}`,
     );
-  return url.origin;
 }
 
-function growthEnv(env: EnvSource) {
-  const model = (
-    readEnv(env, 'GROWTH_ATTRIBUTION_MODEL') ?? 'first'
-  ).toLowerCase();
-  if (model !== 'first' && model !== 'last') {
-    throw new Error('GROWTH_ATTRIBUTION_MODEL must be first or last');
+function checkGasSponsorship(
+  fields: AppEnvFields,
+  environment: AppEnv['DEPLOYMENT_ENV'],
+) {
+  if (
+    !fields.PRIVY_REVIEWED_GAS_SPONSORSHIP &&
+    !fields.PRIVY_MCP_GAS_SPONSORSHIP
+  )
+    return;
+  if (environment === 'preview' || fields.SOLANA_NETWORK !== 'mainnet')
+    throw new InvalidEnvError(
+      'Trade gas sponsorship requires a non-preview mainnet deployment',
+    );
+  requireSet(fields, ['PRIVY_APP_ID', 'PRIVY_APP_SECRET']);
+  const payer = fields.PRIVY_GAS_SIMULATION_PAYER;
+  if (!payer || !PRIVY_ADDRESS.test(payer))
+    throw new InvalidEnvError(
+      'Trade gas sponsorship requires PRIVY_GAS_SIMULATION_PAYER',
+    );
+}
+
+function checkDelegatedTrades(
+  fields: AppEnvFields,
+  environment: AppEnv['DEPLOYMENT_ENV'],
+) {
+  if (!fields.MCP_DELEGATED_TRADES_ENABLED) return;
+  const users = fields.MCP_DELEGATED_TRADES_ALLOWED_USERS;
+  if (environment === 'preview')
+    throw new InvalidEnvError(
+      'Delegated trades cannot be enabled in a PR preview',
+    );
+  if (fields.MCP_OAUTH_ENABLED !== 'true')
+    throw new InvalidEnvError('Delegated trades require MCP OAuth');
+  if (users.includes('*'))
+    throw new InvalidEnvError(
+      'Use MCP_DELEGATED_TRADES_PUBLIC=true instead of a wildcard allowlist',
+    );
+  if (!fields.MCP_DELEGATED_TRADES_PUBLIC && users.length === 0)
+    throw new InvalidEnvError(
+      'Delegated trades require an explicit user allowlist or MCP_DELEGATED_TRADES_PUBLIC=true',
+    );
+  requireSet(fields, [
+    'PRIVY_MCP_SIGNER_QUORUM_ID',
+    'PRIVY_MCP_SIGNER_PRIVATE_KEY',
+    'PRIVY_POLICY_ADMIN_QUORUM_ID',
+    'SIGNER_GATE_URL',
+    'SIGNER_GATE_API_TOKEN',
+  ]);
+  if (!DELEGATED_SIGNING_READY)
+    throw new InvalidEnvError(
+      'Delegated signing is blocked pending funded Jupiter proof and rollout',
+    );
+  if (new URL(fields.POSTGRES_URL).username !== 'oren_api_runtime')
+    throw new InvalidEnvError(
+      'Delegated trades require the restricted API database role',
+    );
+}
+
+function deployment(fields: AppEnvFields) {
+  try {
+    return deploymentCapabilities(fields);
+  } catch (error) {
+    throw new InvalidEnvError(
+      error instanceof Error ? error.message : 'Invalid deployment metadata',
+    );
   }
-  const attributionModel: 'first' | 'last' =
-    model === 'last' ? 'last' : 'first';
-  const hosts = readList(env, 'GROWTH_EXCLUDE_HOSTS');
-  return {
-    GROWTH_COLLECT_ENABLED: readBool(env, 'GROWTH_COLLECT_ENABLED', true),
-    GROWTH_RAW_RETENTION_DAYS: readPositiveInt(
-      env,
-      'GROWTH_RAW_RETENTION_DAYS',
-      30,
-    ),
-    GROWTH_IDEMPOTENCY_RETENTION_DAYS: readPositiveInt(
-      env,
-      'GROWTH_IDEMPOTENCY_RETENTION_DAYS',
-      90,
-    ),
-    GROWTH_SESSION_IDLE_MINUTES: readPositiveInt(
-      env,
-      'GROWTH_SESSION_IDLE_MINUTES',
-      30,
-    ),
-    GROWTH_ATTRIBUTION_WINDOW_DAYS: readPositiveInt(
-      env,
-      'GROWTH_ATTRIBUTION_WINDOW_DAYS',
-      7,
-    ),
-    GROWTH_ATTRIBUTION_MODEL: attributionModel,
-    GROWTH_MIN_COMPARISON_SAMPLE: readPositiveInt(
-      env,
-      'GROWTH_MIN_COMPARISON_SAMPLE',
-      30,
-    ),
-    GROWTH_ROLLUP_INTERVAL_MS: readPositiveInt(
-      env,
-      'GROWTH_ROLLUP_INTERVAL_MS',
-      900_000,
-    ),
-    GROWTH_HASH_KEY: readEnv(env, 'GROWTH_HASH_KEY'),
-    GROWTH_EXCLUDE_HOSTS: hosts.length > 0 ? hosts : ['localhost', '127.0.0.1'],
-    GROWTH_GEOIP_ENABLED: readBool(env, 'GROWTH_GEOIP_ENABLED', true),
-    GROWTH_GEOIP_DB_PATH: readEnv(env, 'GROWTH_GEOIP_DB_PATH'),
-    TRUST_PROXY_HOPS: readNonNegativeInt(env, 'TRUST_PROXY_HOPS', 1),
-  };
 }
 
-function secContactEmail(value: string | undefined): string | undefined {
-  if (!value || value.length > 254) return undefined;
-  return /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(value)
-    ? value
-    : undefined;
+/** The API's whole environment: parse once at boot with `loadAppEnv`. */
+export const appEnvSchema = appEnvFields.transform((fields): AppEnv => {
+  // Raw deployment fields are replaced by the validated capabilities below.
+  const {
+    DEPLOYMENT_ENV: _deploymentEnv,
+    PREVIEW_PR_NUMBER: _prNumber,
+    COMMIT_SHA: _commitSha,
+    DOMAIN,
+    CORS_ORIGIN,
+    ...values
+  } = fields;
+  const capabilities = deployment(fields);
+  checkGasSponsorship(fields, capabilities.environment);
+  checkDelegatedTrades(fields, capabilities.environment);
+  const platformFee = platformFeeConfig(fields);
+  const feeBps = fields.PLATFORM_FEE_BPS ?? '0';
+  const delegated = fields.MCP_DELEGATED_TRADES_ENABLED;
+  return {
+    ...values,
+    DEPLOYMENT_ENV: capabilities.environment,
+    PREVIEW_PR_NUMBER: capabilities.prNumber,
+    COMMIT_SHA: capabilities.commitSha,
+    CORS_ORIGIN: resolveCorsOrigin(
+      {
+        configured: CORS_ORIGIN,
+        appOrigin: fields.MCP_APP_ORIGIN,
+        domain: DOMAIN,
+      },
+      capabilities.environment,
+    ),
+    PLATFORM_FEE_BPS: platformFee?.bps ?? 0,
+    PLATFORM_FEE_CONFIG: platformFee,
+    PLATFORM_FEE_CONFIG_INVALID:
+      !platformFee &&
+      (fields.PLATFORM_FEE_CONFIG_INVALID ||
+        !/^\d+$/.test(feeBps) ||
+        Number(feeBps) !== 0),
+    MCP_DELEGATED_BUYS_ENABLED: delegated && fields.MCP_DELEGATED_BUYS_ENABLED,
+    MCP_DELEGATED_SELLS_ENABLED:
+      delegated && fields.MCP_DELEGATED_SELLS_ENABLED,
+    MCP_DELEGATED_TRADES_PUBLIC:
+      delegated && fields.MCP_DELEGATED_TRADES_PUBLIC,
+    JUPITER_MAX_RPS:
+      fields.JUPITER_MAX_RPS ??
+      (fields.JUPITER_API_KEY ? JUPITER_KEYED_RPS : JUPITER_KEYLESS_RPS),
+  };
+});
+
+/** Parses an environment source. Throws InvalidEnvError listing every problem. */
+export function validateEnv(source: Record<string, unknown>): AppEnv {
+  return parseEnv(appEnvSchema, source);
+}
+
+let loaded: AppEnv | undefined;
+
+/**
+ * The API's validated environment, parsed once per process. Loads `.env`
+ * from the working directory (or `api/.env` from the repo root) first; set
+ * variables win over the file. Provided to Nest as APP_ENV.
+ */
+export function loadAppEnv(): AppEnv {
+  loaded ??= validateEnv(loadDotenv());
+  return loaded;
+}
+
+/** Fills unset variables from `.env` files, as the API always has, and returns process.env. */
+function loadDotenv(): NodeJS.ProcessEnv {
+  dotenv({
+    path: [join(process.cwd(), '.env'), join(process.cwd(), 'api', '.env')],
+    quiet: true,
+  });
+  return process.env;
 }

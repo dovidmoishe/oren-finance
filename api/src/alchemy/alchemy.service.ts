@@ -7,6 +7,7 @@ import type {
   WalletTransaction,
 } from '../../types/providers/alchemy-provider';
 import { AlchemyClient } from './alchemy.client';
+import { rawToUiNumberOrNaN } from '../common/amount';
 import type {
   AlchemyDasAsset,
   AlchemySignatureInfo,
@@ -61,7 +62,7 @@ export class AlchemyService implements AlchemyProvider {
       const decimals = tokenAmount.decimals ?? 0;
       const uiAmount =
         tokenAmount.uiAmount ??
-        (decimals > 0 ? amount / 10 ** decimals : amount);
+        rawToUiNumberOrNaN(tokenAmount.amount, decimals);
       if (!options?.includeEmpty && (!uiAmount || uiAmount <= 0)) continue;
       accounts.push({
         address: item.pubkey ?? '',
@@ -99,7 +100,7 @@ export class AlchemyService implements AlchemyProvider {
         const decimals = tokenAmount.decimals ?? 0;
         const uiAmount =
           tokenAmount.uiAmount ??
-          (decimals > 0 ? amount / 10 ** decimals : amount);
+          rawToUiNumberOrNaN(tokenAmount.amount, decimals);
         if (!options?.includeEmpty && (!uiAmount || uiAmount <= 0)) continue;
         accounts.push({
           address: item.pubkey ?? '',

@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { migrateJupiterUrl, validateEnv } from './env.schema';
 
 const required = {
@@ -33,8 +34,11 @@ describe('validateEnv — Jupiter', () => {
       }),
     ).toThrow();
   });
+  let warn: jest.SpyInstance;
   beforeEach(() => {
-    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
   });
   afterEach(() => jest.restoreAllMocks());
 
@@ -64,7 +68,7 @@ describe('validateEnv — Jupiter', () => {
     });
     expect(env.JUPITER_API_URL).toBe('https://api.jup.ag/swap/v1');
     expect(env.JUPITER_TRIGGER_API_URL).toBe('https://api.jup.ag/trigger/v1');
-    expect(console.warn).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledTimes(2);
     expect(migrateJupiterUrl('https://jupiter.example/swap/v1')).toBe(
       'https://jupiter.example/swap/v1',
     );
@@ -235,7 +239,9 @@ describe('validateEnv — Drip', () => {
 describe('validateEnv — CORS_ORIGIN', () => {
   let warn: jest.SpyInstance;
   beforeEach(() => {
-    warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
   });
   afterEach(() => warn.mockRestore());
 
