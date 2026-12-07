@@ -22,6 +22,8 @@ function row(
     platformFeeMint: null,
     featureSource: type.startsWith('limit') ? 'limit_order' : 'agent',
     transactionSignature: 'sig',
+    quoteId: null,
+    preparedTransaction: null,
     status: 'confirmed',
     createdAt: new Date('2026-09-15T12:00:00.000Z'),
     submittedAt: new Date('2026-09-15T12:00:00.000Z'),

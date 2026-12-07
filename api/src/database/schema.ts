@@ -66,7 +66,12 @@ export const tradeApprovals = pgTable(
     transaction: text('transaction').notNull(),
     signedTransaction: text('signed_transaction'),
     signature: text('signature'),
-    status: text('status').notNull().default('prepared'),
+    status: text('status')
+      .$type<
+        'prepared' | 'signing' | 'signed' | 'submitted' | 'confirmed' | 'failed'
+      >()
+      .notNull()
+      .default('prepared'),
     details: jsonb('details').$type<Record<string, unknown>>().notNull(),
     feeLamports: text('fee_lamports').notNull(),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
@@ -264,6 +269,20 @@ export const mcpApiTradeAuthorizations = pgTable(
   (table) => [index('mcp_api_authorizations_grant_idx').on(table.delegationId)],
 );
 
+/** API-verified definite failures; they no longer count against the API budget. */
+export const mcpApiTradeFailures = pgTable('mcp_api_trade_failures', {
+  intentId: uuid('intent_id')
+    .primaryKey()
+    .references(() => mcpApiTradeAuthorizations.intentId),
+  chainSignature: text('chain_signature').notNull(),
+  reason: text('reason')
+    .$type<'chain_failure' | 'expired_unlanded'>()
+    .notNull(),
+  verifiedAt: timestamp('verified_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
 /** A reserved amount remains charged until confirmation or definite failure. */
 export const mcpBudgetReservations = pgTable(
   'mcp_budget_reservations',
@@ -334,8 +353,25 @@ export const mcpDelegatedExecutions = pgTable(
   },
   (table) => [
     uniqueIndex('mcp_delegated_execution_intent_idx').on(table.intentId),
+    index('mcp_delegated_execution_waiting_idx')
+      .on(table.updatedAt)
+      .where(
+        sql`${table.state} IN ('challenged', 'signing', 'pending', 'signed', 'broadcast')`,
+      ),
   ],
 );
+
+/** Single-row out-of-band switch. Only the admin role writes it; see infra/runbooks. */
+export const signingControls = pgTable('signing_controls', {
+  id: smallint('id').primaryKey().default(1),
+  delegatedSigningHalted: boolean('delegated_signing_halted')
+    .notNull()
+    .default(false),
+  reason: text('reason'),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
 
 /** Redacted lifecycle records; no token, raw error, or transaction bytes. */
 export const mcpAuditEvents = pgTable(
@@ -580,6 +616,10 @@ export const executions = pgTable(
       .notNull()
       .default('direct'),
     transactionSignature: text('transaction_signature'),
+    /** Quote the prepared transaction came from; confirm looks it up here after a restart. */
+    quoteId: text('quote_id'),
+    /** Exact unsigned transaction the wallet was asked to sign. */
+    preparedTransaction: text('prepared_transaction'),
     status: executionStatusEnum('status').notNull().default('preparing'),
     createdAt: timestamp('created_at', { withTimezone: true })
       .defaultNow()
@@ -596,6 +636,9 @@ export const executions = pgTable(
     uniqueIndex('executions_transaction_signature_idx').on(
       table.transactionSignature,
     ),
+    index('executions_quote_id_idx')
+      .on(table.quoteId)
+      .where(sql`${table.quoteId} IS NOT NULL`),
   ],
 );
 
