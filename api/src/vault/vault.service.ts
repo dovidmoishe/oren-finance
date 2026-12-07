@@ -1,3 +1,4 @@
+import { latestUnlockAt, UNLOCK_TOO_FAR_MESSAGE } from './vault-limits';
 import { assertFinancialExecutionEnabled } from '../config/deployment';
 import {
   BadRequestException,
@@ -84,6 +85,10 @@ export class VaultService {
     const unlockAt = toDate(input.unlockAt);
     if (unlockAt.getTime() <= Date.now()) {
       throw new BadRequestException('unlockAt must be in the future');
+    }
+    // Agent tools call this directly, not through the DTO.
+    if (unlockAt > latestUnlockAt()) {
+      throw new BadRequestException(UNLOCK_TOO_FAR_MESSAGE);
     }
     if (!Number.isFinite(input.amount) || input.amount <= 0) {
       throw new BadRequestException('amount must be > 0');

@@ -6,6 +6,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  MaxDate,
   Min,
   MinLength,
 } from 'class-validator';
@@ -23,8 +24,9 @@ import type {
 import type { AuthSession } from '../auth/auth-session';
 import { CurrentSession } from '../auth/current-session.decorator';
 import { VaultService } from './vault.service';
+import { latestUnlockAt, UNLOCK_TOO_FAR_MESSAGE } from './vault-limits';
 
-class PrepareLockDto implements PostPrepareLockRequest {
+export class PrepareLockDto implements PostPrepareLockRequest {
   @IsIn(['lock'])
   action!: 'lock';
 
@@ -50,6 +52,8 @@ class PrepareLockDto implements PostPrepareLockRequest {
 
   @Type(() => Date)
   @IsDate()
+  // The vault program rejects unlock times more than ten years out.
+  @MaxDate(() => latestUnlockAt(), { message: UNLOCK_TOO_FAR_MESSAGE })
   unlockAt!: Date;
 }
 
