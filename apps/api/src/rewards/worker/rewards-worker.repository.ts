@@ -17,11 +17,7 @@ import {
   rewardReviews,
   rewardWeeks,
 } from '../../database/schema';
-import {
-  ACTIVE_PAYOUT_STATES,
-  payoutStates,
-  type RewardPayoutStatus,
-} from '../payout-states';
+import { ACTIVE_PAYOUT_STATES, payoutStates } from '../payout-states';
 import {
   type Candidate,
   meetsThresholds,
@@ -31,10 +27,12 @@ import {
   weekEnd,
 } from '../ranking';
 import { rankingQuery } from '../ranking.query';
-import type { PayoutAward, SignedPayout } from './payout-award';
+import type { PayoutAward } from './payout-award';
+import { LockedPayout, type PayoutTransaction } from './locked-payout';
 
-type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
-type Executor = Database | Transaction;
+export { LockedPayout } from './locked-payout';
+
+type Executor = Database | PayoutTransaction;
 
 /** Alert key set once the operator has been told about a finalized failure. */
 export const CHAIN_FAILURE_ALERT = 'chain-failure';
@@ -61,86 +59,6 @@ const payoutColumns = {
   expiryHeight: rewardAwards.expiryHeight,
   preparedSlot: rewardAwards.preparedSlot,
 };
-
-/**
- * Writes on one locked award inside the payout transaction. Status moves go
- * through `transition`, so a move from the wrong state changes nothing.
- */
-export class LockedPayout {
-  constructor(
-    private readonly tx: Transaction,
-    readonly award: PayoutAward,
-  ) {}
-
-  private move(
-    to: RewardPayoutStatus,
-    set: Parameters<
-      typeof transition<typeof rewardAwards, RewardPayoutStatus>
-    >[1]['set'],
-    from?: readonly RewardPayoutStatus[],
-  ) {
-    return transition(this.tx, {
-      table: rewardAwards,
-      machine: payoutStates,
-      idColumn: rewardAwards.id,
-      stateColumn: rewardAwards.status,
-      stateKey: 'status',
-      id: this.award.id,
-      to,
-      from,
-      set,
-    });
-  }
-
-  recordSigned(signed: SignedPayout) {
-    return this.move('signed', {
-      signedTx: signed.bytes,
-      signature: signed.signature,
-      rawAmount: signed.amount,
-      decimals: signed.decimals,
-      expiryHeight: signed.height,
-      preparedSlot: signed.slot,
-      issue: null,
-      alertedIssue: null,
-    });
-  }
-
-  markPaid(fee: number, rent: number) {
-    return this.move('paid', {
-      paidAt: new Date(),
-      networkFeeLamports: sql`${rewardAwards.networkFeeLamports} + ${fee}`,
-      rentLamports: rent,
-      issue: null,
-    });
-  }
-
-  markFailed(fee: number) {
-    return this.move('failed', {
-      issue: 'Finalized transaction failed',
-      alertedIssue: null,
-      networkFeeLamports: sql`${rewardAwards.networkFeeLamports} + ${fee}`,
-    });
-  }
-
-  /** signed -> unconfirmed; an award already unconfirmed stays as it is. */
-  markUnconfirmed() {
-    return this.move('unconfirmed', {}, ['signed']);
-  }
-
-  async recordIssue(issue: string) {
-    await this.tx
-      .update(rewardAwards)
-      .set({ issue })
-      .where(eq(rewardAwards.id, this.award.id));
-  }
-
-  async markAlerted(alertKey: string) {
-    await this.tx
-      .update(rewardAwards)
-      .set({ alertedIssue: alertKey })
-      .where(eq(rewardAwards.id, this.award.id));
-  }
-}
 
 /**
  * The rewards worker's and operator CLI's database access. Uses the worker's
