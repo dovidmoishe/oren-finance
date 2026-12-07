@@ -75,9 +75,9 @@ One accent, from the mountains in the paintings and the violet edge of the masco
 | --- | --- | --- | --- | --- |
 | Brand | `--brand` | `#6e5ba1` (`--lilac-600`) | `#b5a8dc` | Focus rings, icons, avatars, small solid marks |
 | Brand text | `--brand-text` | `#574683` (`--lilac-700`) | `#c7bde7` | Links and accent labels |
-| Brand soft | `--brand-soft` | `#f7f5ff` (`--lilac-50`) | `#282238` | Badge and agent-note grounds |
+| Brand soft | `--brand-soft` | `#f7f5ff` (`--lilac-50`) | `#282238` | Agent-note grounds and soft fills |
 | Brand tint | `--brand-tint` | `#eee9ff` (`--lilac-100`) | `#352d49` | Hover, selected rows, glows |
-| Brand line | `--brand-line` | `#ded6fb` (`--lilac-200`) | `#453c5f` | Badge borders |
+| Brand line | `--brand-line` | `#ded6fb` (`--lilac-200`) | `#453c5f` | Soft borders and dividers on lavender |
 
 `--link`, `--focus`, `--avatar`, `--info-action`, `--accent-lavender` and `--tone-lavender` all point at this scale.
 
@@ -110,7 +110,8 @@ The `<Button>` in `app/components/ui/button.tsx` is the only button. It is quiet
 - `ghost`: toolbars and low-stakes actions.
 - `danger`: destructive actions only.
 - Corners are 10px. Pills are for round icon buttons. Page calls to action use `size="xl"` (44px).
-- Text links use `text-brand-text`. Badges use `bg-brand-soft` with a `border-brand-line` ring.
+- Text links use `text-brand-text`.
+- No pill badges. Name a feature or state in plain text or in the headline.
 - Lifted surfaces use one warm plum shadow: `shadow-ring` at rest, `shadow-soft` on hover, `shadow-lift` for floating panels. Panels have 20px corners, cards 24px.
 
 ### Page copy
@@ -128,7 +129,7 @@ Marketing pages lead with the headline. Keep words to the minimum the page needs
 
 - The paintings carry the color. UI surfaces are white or warm white, with ink text.
 - Buttons are black. The accent never fills a large area or a main button.
-- The accent marks small things: links, badges, focus rings, selected states, and the agent's notes.
+- The accent marks small things: links, focus rings, selected states, and the agent's notes.
 - Green and red in the UI only mean a price went up or down. The grass green lives in the paintings, not on links or buttons.
 - Warnings are amber-brown with an icon.
 - No sky blue. Other brands in our space use it, and the old Tailwind sky links are gone.
@@ -150,14 +151,25 @@ Both are 16:9 at 1600×900. The template is [templates/post.html](templates/post
 Every post has the same parts, in the same places:
 
 1. OREN lockup, top left.
-2. One accent badge naming the feature, such as "Price alerts".
-3. A two-line headline: the statement in ink, the payoff in muted grey.
-4. One body line.
-5. The mascot.
+2. A two-line headline: the statement in ink, the payoff in muted grey.
+3. One body line.
+4. The mascot.
+
+## Email
+
+Every Oren email is built from the shared layout in `api/src/notifications/email-layout.ts`. Don't hand-write a new email shell.
+
+- The OREN lockup sits on the paper ground above a white card.
+- The card opens on a painting from `app/public/email/` (valley, lake or garden) that fades into white mist.
+- The headline is the same two lines as a post: the statement in ink, the payoff in muted grey.
+- Figures use Geist with tabular numbers. Green and red only for price moves.
+- One black button, with at most one text link beside it.
+- The footer says why the person got the email and how to stop it.
+- No pill badges, no dark headers, no second accent color.
 
 ## Voice and copy
 
-Each graphic has a badge, a two-line headline, and one body line. No more.
+Each graphic has a two-line headline and one body line. No more.
 
 - Plain words. Say what the person can do.
 - The statement and the payoff are each one short sentence, usually under six words.
@@ -166,7 +178,6 @@ Each graphic has a badge, a two-line headline, and one body line. No more.
 
 The approved example:
 
-- Badge: Price alerts
 - Statement: Your stock moved.
 - Payoff: You'll know.
 - Body: Price alerts are open to everyone. Turn them on in Preferences at oren.finance.
@@ -197,7 +208,7 @@ The mascot can look toward the idea by moving its eyes, as the template's `oren-
 
 - One idea per graphic, with the mascot looking at it.
 - A painting from the world, or warm mist, as the ground.
-- Ink statement, muted payoff, one body line, one lavender badge.
+- Ink statement, muted payoff, one body line.
 - Onest for words, Geist for numbers.
 - The official mascot, added on top.
 - The OREN lockup, top left.
@@ -211,6 +222,7 @@ The mascot can look toward the idea by moving its eyes, as the template's `oren-
 - Don't put eyebrow or kicker labels above a headline on a page.
 - Don't paint the mascot into a scene or change its colors.
 - Don't add a second idea, a second headline, or a row of benefits.
+- Never use pill badges: the rounded, tinted label chips (lavender or any other color) that name a feature, date or state. Not in posts, emails, pages or the app. Say it in the headline or in plain text.
 - Don't show made-up numbers, prices or tickers.
 - Don't hype, promise performance, or use an em dash.
 - Don't borrow another company's name, palette or layout.

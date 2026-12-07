@@ -18,16 +18,14 @@ Approved looks:
 
 Posts are built from [templates/post.html](templates/post.html), not generated whole by an image model. That keeps the words exact and the mascot official.
 
-1. Write the copy first: badge, statement, payoff, body. It must follow the voice rules in brand.md.
+1. Write the copy first: statement, payoff, body. It must follow the voice rules in brand.md.
 2. Pick the template by setting `data-template` on `.frame`:
    - `scene` for launches and big news, with a painting behind.
    - `plain` for everyday updates and tips, on warm mist.
-3. Replace the badge text, the headline, the second line inside the headline's `<span>`, and the body line. Change nothing else.
+3. Replace the headline, the second line inside the headline's `<span>`, and the body line. Change nothing else.
 4. For a scene post, keep the default valley painting or point `--scene` at another painting in `app/public`. Adjust `--scene-position` so the mist area sits behind the text.
 5. Open the file in a browser with a 1600×900 viewport and screenshot the `.frame` element. Any headless browser works. Wait for fonts to load first, because Onest comes from Google Fonts.
 6. Export JPEG or PNG at 1600×900.
-
-The badge icon is a Lucide icon drawn inline. To change it, paste another Lucide icon's paths into the badge `<svg>`.
 
 ## Make a new painted scene
 
@@ -51,7 +49,7 @@ Check the image, not the prompt.
 
 - One idea. The mascot looks toward the headline.
 - The words match the brief exactly, including apostrophes and oren.finance.
-- Statement in ink, payoff in muted grey, one body line, one lavender badge.
+- Statement in ink, payoff in muted grey, one body line. No pill badge.
 - Text sits on mist or sky, not on busy painting.
 - The mascot is the official art: two pill eyes, no mouth, no limbs, cyan-to-violet rim, black face.
 - No sky blue. No green or red outside of price moves.
