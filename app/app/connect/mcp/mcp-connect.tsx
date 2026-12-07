@@ -47,12 +47,12 @@ function McpConnection({ uid }: { uid: string }) {
     staleTime: Infinity,
   });
   const details = interactionQuery.data;
-  const error = actionError ?? (interactionQuery.isError ? 'This connection request expired. Start again in your agent.' : undefined);
+  const error = actionError ?? (interactionQuery.isError ? t('mcpConnect.expired') : undefined);
   const settingsHref = `${mcpEnrollmentLinks(uid).settings}#chat-trading`;
   const requestsExecute = details?.scope.split(/\s+/).includes('oren.trade.execute') ?? false;
   const needsNativeConsent = details?.requiresNativeConsent === true;
   const connector = mcpConnectorForKind(details?.clientKind) ?? mcpConnector(details?.callbackUrl);
-  const appName = connector?.name ?? 'your app';
+  const appName = connector?.name ?? t('mcpConnect.yourApp');
   const scopes = details?.scope.split(/\s+/) ?? [];
   const unavailable = !uid || !apiOrigin;
   const requiresEmbeddedWallet = authenticated && auth.walletKind === 'external';
@@ -70,7 +70,7 @@ function McpConnection({ uid }: { uid: string }) {
     staleTime: 0,
   });
   const delegation = delegationQuery.data;
-  const delegationError = delegationQuery.isError && !delegationQuery.isFetching ? 'Unable to verify your chat trading permission.' : undefined;
+  const delegationError = delegationQuery.isError && !delegationQuery.isFetching ? t('mcpConnect.permissionCheckFailed') : undefined;
   const permissionStatus = tradingStatus(delegation, auth.address);
   const status = permissionStatus === 'on' && delegation?.executionAvailable === false ? 'unavailable' : permissionStatus;
   const delegationId = status === 'on' ? delegation?.delegationId : undefined;
@@ -78,7 +78,7 @@ function McpConnection({ uid }: { uid: string }) {
   function resumeInteraction({ redirect: target }: { redirect?: string }) {
     const redirect = new URL(target ?? '');
     if (redirect.origin !== apiOrigin || !redirect.pathname.startsWith('/oauth/'))
-      throw new Error('Invalid authorization redirect.');
+      throw new Error(t('mcpConnect.invalidRedirect'));
     window.location.assign(redirect.href);
   }
 
@@ -88,7 +88,7 @@ function McpConnection({ uid }: { uid: string }) {
     try {
       resumeInteraction(await submitOAuthInteraction(uid, { 'X-Oren-Consent-Decision': 'deny', ...consentAttributionHeader() }));
     } catch {
-      setError('Unable to cancel this connection. Try again.');
+      setError(t('mcpConnect.cancelFailed'));
       setBusy(false);
     }
   }
@@ -99,16 +99,16 @@ function McpConnection({ uid }: { uid: string }) {
     setError(undefined);
     try {
       const token = await auth.getAccessToken();
-      if (!token) throw new Error('Your session expired. Sign in again.');
+      if (!token) throw new Error(t('mcpConnect.sessionExpired'));
       const body = await submitOAuthInteraction(uid, {
         Authorization: `Bearer ${token}`,
         ...consentAttributionHeader(),
         ...(needsNativeConsent && allowNativeClient ? { 'X-Oren-Native-Client-Consent': 'true' } : {}),
         ...(requestsExecute && delegationId ? { 'X-Oren-Trade-Execute-Consent': 'true', 'X-Oren-Delegation-Id': delegationId } : {}),
-      }).catch(() => { throw new Error('Unable to authorize this connection. Start again in your agent.'); });
+      }).catch(() => { throw new Error(t('mcpConnect.authorizeFailed')); });
       resumeInteraction(body);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Unable to connect.');
+      setError(cause instanceof Error ? cause.message : t('mcpConnect.connectFailed'));
       setBusy(false);
     }
   }
@@ -124,96 +124,96 @@ function McpConnection({ uid }: { uid: string }) {
           </div>
         </div>
         <header className="mcp-connect-heading">
-          <h1 id="connection-title">{details ? `Connect Oren to ${appName}` : 'Connect to Oren'}</h1>
-          {!auth.authenticated && <p>Sign in to continue.</p>}
+          <h1 id="connection-title">{details ? t('mcpConnect.titleForApp', { app: appName }) : t('mcpConnect.title')}</h1>
+          {!auth.authenticated && <p>{t('mcpConnect.signInToContinue')}</p>}
         </header>
-        {!details && !error && !unavailable && <p className="mcp-connect-loading" role="status">Loading your connection request…</p>}
+        {!details && !error && !unavailable && <p className="mcp-connect-loading" role="status">{t('mcpConnect.loading')}</p>}
         {details && <>
           <div className="[margin-top:26px] [padding-top:4px] [border-top:1px_solid_var(--border)]">
             {scopes.includes('oren.read') && <div className="mcp-connect-permission">
               <ChartLineIcon size={20} />
-              <div><h3>View your portfolio and market data</h3></div>
+              <div><h3>{t('mcpConnect.scopeRead')}</h3></div>
             </div>}
             {scopes.includes('oren.trade.prepare') && <div className="mcp-connect-permission">
               <WalletIcon size={20} />
-              <div><h3>Prepare trades for your review</h3></div>
+              <div><h3>{t('mcpConnect.scopePrepare')}</h3></div>
             </div>}
             {scopes.includes('oren.agent') && <div className="mcp-connect-permission">
               <SquareTerminalIcon size={20} />
-              <div><h3>Chat with Oren&apos;s agent from your terminal</h3></div>
+              <div><h3>{t('mcpConnect.scopeAgent')}</h3></div>
             </div>}
             {requestsExecute && <div className="mcp-connect-permission">
               <ShieldIcon size={20} />
-              <div><h3>Place trades within your limits</h3></div>
+              <div><h3>{t('mcpConnect.scopeExecute')}</h3></div>
             </div>}
-            {!requestsExecute && <p className="mcp-connect-review-note">Trades need your review and signature in Oren.</p>}
+            {!requestsExecute && <p className="mcp-connect-review-note">{t('mcpConnect.reviewNote')}</p>}
           </div>
           {needsNativeConsent ? <div className="mcp-connect-notice">
-            <h2>Confirm your app</h2>
-            <p>Oren cannot verify which local app receives access. Another app on your device could use this address.</p>
+            <h2>{t('mcpConnect.confirmApp')}</h2>
+            <p>{t('mcpConnect.cannotVerify')}</p>
             <p className="[overflow-wrap:anywhere]">{details.callbackUrl}</p>
             <label className="mcp-connect-checkbox">
             <input checked={allowNativeClient} className="mt-1" onChange={(event) => setAllowNativeClient(event.target.checked)} type="checkbox" />
-            <span>I started this connection from an app I trust on this device.</span>
+            <span>{t('mcpConnect.trustApp')}</span>
             </label>
-          </div> : <p className="mcp-connect-destination">Connecting to <strong>{details.callbackDestination}</strong></p>}
+          </div> : <p className="mcp-connect-destination">{t.rich('mcpConnect.connectingTo', { destination: details.callbackDestination, strong: (chunks) => <strong>{chunks}</strong> })}</p>}
           {requestsExecute && status === 'on' && delegation && <div className="mcp-connect-notice">
-            <h2>Your trading limits</h2>
+            <h2>{t('mcpConnect.limitsTitle')}</h2>
             <dl className="mcp-connect-limits">
-              <div><dt>Per trade</dt><dd>${delegation.perTradeUsd}</dd></div>
-              <div><dt>Rolling 24 hours</dt><dd>${delegation.dailyUsd}</dd></div>
-              <div><dt>Used in this window</dt><dd>${delegation.usedTodayUsd}</dd></div>
-              <div><dt>Allowed trades</dt><dd>{delegation.sides?.join(' and ')}</dd></div>
-              <div><dt>Price tolerance</dt><dd>{delegation.maxSlippageBps == null ? 'Unavailable' : `${formatNumber(delegation.maxSlippageBps / 100, locale, 2)}%`}</dd></div>
-              <div><dt>Permission</dt><dd>{delegation.expiresAt === null ? t("grant.untilRevoked") : delegation.expiresAt ? formatDateTime(delegation.expiresAt, locale, timeZone, t("common.unknown")) : t("common.unknown")}</dd></div>
+              <div><dt>{t('mcpConnect.perTrade')}</dt><dd>${delegation.perTradeUsd}</dd></div>
+              <div><dt>{t('mcpConnect.rolling24h')}</dt><dd>${delegation.dailyUsd}</dd></div>
+              <div><dt>{t('mcpConnect.usedInWindow')}</dt><dd>${delegation.usedTodayUsd}</dd></div>
+              <div><dt>{t('mcpConnect.allowedTrades')}</dt><dd>{delegation.sides?.join(' and ')}</dd></div>
+              <div><dt>{t('mcpConnect.priceTolerance')}</dt><dd>{delegation.maxSlippageBps == null ? t('mcpConnect.unavailable') : `${formatNumber(delegation.maxSlippageBps / 100, locale, 2)}%`}</dd></div>
+              <div><dt>{t('mcpConnect.permission')}</dt><dd>{delegation.expiresAt === null ? t("grant.untilRevoked") : delegation.expiresAt ? formatDateTime(delegation.expiresAt, locale, timeZone, t("common.unknown")) : t("common.unknown")}</dd></div>
             </dl>
             <label className="mcp-connect-checkbox">
             <input checked={allowExecute} className="mt-1" onChange={(event) => setAllowExecute(event.target.checked)} type="checkbox" />
-            <span>I allow {appName} to trade within these limits while this connection and trading permission are active.</span>
+            <span>{t('mcpConnect.allowExecute', { app: appName })}</span>
             </label>
           </div>}
           {requestsExecute && status === 'renew' && <div className="mcp-connect-notice">
-            <h2>Chat trading needs renewal</h2>
-            <p>Replace your old wallet permission in Agent connections, then return here to finish connecting.</p>
-            <Link className="mcp-connect-primary" href={settingsHref}>Renew chat trading</Link>
+            <h2>{t('mcpConnect.renewTitle')}</h2>
+            <p>{t('mcpConnect.renewBody')}</p>
+            <Link className="mcp-connect-primary" href={settingsHref}>{t('mcpConnect.renewAction')}</Link>
           </div>}
           {requestsExecute && status === 'pending' && <div className="mcp-connect-notice">
-            <h2>Chat trading awaits wallet approval</h2>
-            <p>Activate your permission in Agent connections, then return here to finish connecting.</p>
-            <Link className="mcp-connect-primary" href={settingsHref}>Finish chat trading setup</Link>
+            <h2>{t('mcpConnect.pendingTitle')}</h2>
+            <p>{t('mcpConnect.pendingBody')}</p>
+            <Link className="mcp-connect-primary" href={settingsHref}>{t('mcpConnect.pendingAction')}</Link>
           </div>}
           {requestsExecute && status === 'off' && <div className="mcp-connect-notice">
-            <h2>Chat trading is off</h2>
-            <p>Set your trading limits, then return here to finish connecting.</p>
-            <Link className="mcp-connect-primary" href={settingsHref}>Set up chat trading</Link>
+            <h2>{t('mcpConnect.offTitle')}</h2>
+            <p>{t('mcpConnect.offBody')}</p>
+            <Link className="mcp-connect-primary" href={settingsHref}>{t('mcpConnect.offAction')}</Link>
           </div>}
           {requestsExecute && status === 'unavailable' && <div className="mcp-connect-notice">
-            <h2>Chat trading is unavailable</h2>
-            <p>Chat trading is currently unavailable for this account. Check Agent connections for your wallet permission.</p>
-            <Link className="mcp-connect-primary" href={settingsHref}>View Agent connections</Link>
+            <h2>{t('mcpConnect.unavailableTitle')}</h2>
+            <p>{t('mcpConnect.unavailableBody')}</p>
+            <Link className="mcp-connect-primary" href={settingsHref}>{t('mcpConnect.unavailableAction')}</Link>
           </div>}
-          {requestsExecute && embeddedWallet && !delegation && !delegationError && <p className="mcp-connect-loading" role="status">Checking your trading limits…</p>}
+          {requestsExecute && embeddedWallet && !delegation && !delegationError && <p className="mcp-connect-loading" role="status">{t('mcpConnect.checkingLimits')}</p>}
           <details className="mcp-connect-details">
-            <summary>Connection details</summary>
-            <dl><dt>Connection ID</dt><dd>{details.clientId}</dd><dt>Return address</dt><dd>{details.callbackUrl}</dd></dl>
+            <summary>{t('mcpConnect.details')}</summary>
+            <dl><dt>{t('mcpConnect.connectionId')}</dt><dd>{details.clientId}</dd><dt>{t('mcpConnect.returnAddress')}</dt><dd>{details.callbackUrl}</dd></dl>
           </details>
         </>}
-      {unavailable && <p className="mcp-connect-error" role="alert">{!uid ? 'Open a new connection from your app to get started.' : 'Connections are temporarily unavailable. Please try again later.'}</p>}
+      {unavailable && <p className="mcp-connect-error" role="alert">{!uid ? t('mcpConnect.startFromApp') : t('mcpConnect.temporarilyUnavailable')}</p>}
       {error && <p className="mcp-connect-error" role="alert">{error}</p>}
       {delegationError && <div className="mcp-connect-notice">
         <p className="mcp-connect-error" role="alert">{delegationError}</p>
         <button className="mt-2 text-sm underline underline-offset-4" type="button" onClick={() => void delegationQuery.refetch()}>{t('connections.tryAgain')}</button>
       </div>}
       {requiresEmbeddedWallet && <div className="mcp-connect-notice" role="status"><p>{t('walletAuth.agentConnection')}</p><Link className="mcp-connect-primary" href={mcpEnrollmentLinks(uid).settings}>{t('nav.settings')}</Link></div>}
-      {!auth.configured && <p className="mcp-connect-error" role="alert">Sign-in is temporarily unavailable.</p>}
+      {!auth.configured && <p className="mcp-connect-error" role="alert">{t('mcpConnect.signInUnavailable')}</p>}
       {!auth.authenticated ? (
         <button className="mcp-connect-primary" disabled={unavailable || !details || !auth.configured || !auth.ready} onClick={auth.open} type="button">
-          {auth.ready ? 'Sign in to Oren' : 'Loading sign-in…'}
+          {auth.ready ? t('mcpConnect.signIn') : t('mcpConnect.loadingSignIn')}
           <ChevronRightIcon size={18} />
         </button>
       ) : (
         <button className="mcp-connect-primary" disabled={unavailable || !details || !embeddedWallet || busy || (needsNativeConsent && !allowNativeClient) || (requestsExecute && (!allowExecute || !delegationId))} onClick={() => void authorize()} type="button">
-          {busy ? 'Connecting…' : auth.address ? (connector ? `Connect to ${appName}` : 'Allow connection') : 'Getting your account ready…'}
+          {busy ? t('mcpConnect.connecting') : auth.address ? (connector ? t('mcpConnect.connectToApp', { app: appName }) : t('mcpConnect.allowConnection')) : t('mcpConnect.gettingReady')}
           {!busy && <ChevronRightIcon size={18} />}
         </button>
       )}
@@ -221,7 +221,7 @@ function McpConnection({ uid }: { uid: string }) {
       {!auth.authenticated && <p className="mcp-connect-sign-in-note">{t('walletAuth.optionalEmail')}</p>}
       </section>
       <p className="mcp-connect-footer">
-        You can disconnect anytime in <Link href={mcpEnrollmentLinks(uid).settings}>Agent connections</Link>.
+        {t.rich('mcpConnect.footer', { link: (chunks) => <Link href={mcpEnrollmentLinks(uid).settings}>{chunks}</Link> })}
       </p>
     </main>
   );

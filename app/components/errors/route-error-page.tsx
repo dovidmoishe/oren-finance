@@ -5,19 +5,57 @@ import { ChevronLeft as ChevronLeftIcon, RefreshCw as RefreshCwIcon } from "luci
 import Link from "next/link";
 import { OrenLogo } from "@/components/brand/oren-logo";
 import { Button } from "@/components/ui";
+import { useT } from "@/i18n/i18n";
+
+export interface RouteErrorCopy {
+  eyebrow: string;
+  title: string;
+  description: string;
+  tryAgain: string;
+  back: string;
+  note: string;
+  imageAlt: string;
+}
+
+/**
+ * The global error boundary replaces the root layout, so it renders without the
+ * translation provider. It shows this English copy; routes inside the app pass
+ * their translated copy from `useRouteErrorCopy`.
+ */
+export const ENGLISH_ROUTE_ERROR_COPY: RouteErrorCopy = {
+  eyebrow: "Temporary detour",
+  title: "We lost the trail for a moment.",
+  description: "Oren couldn’t finish loading this page. If you were submitting a trade, check your wallet activity before trying again.",
+  tryAgain: "Try again",
+  back: "Back to dashboard",
+  note: "Oren proposes. Your wallet approves. A page error does not tell us whether a transaction was submitted.",
+  imageAlt: "A sunrise path pausing at a quiet break before continuing toward the mountains",
+};
+
+/** The error page copy in the visitor's language. Needs the translation provider. */
+export function useRouteErrorCopy(): RouteErrorCopy {
+  const t = useT();
+  return {
+    eyebrow: t("errors.eyebrow"),
+    title: t("errors.title"),
+    description: t("errors.description"),
+    tryAgain: t("errors.tryAgain"),
+    back: t("errors.back"),
+    note: t("errors.note"),
+    imageAlt: t("errors.imageAlt"),
+  };
+}
 
 interface RouteErrorPageProps {
   reset?: () => void;
   embedded?: boolean;
-  title?: string;
-  description?: string;
+  copy?: RouteErrorCopy;
 }
 
 export function RouteErrorPage({
   reset,
   embedded = false,
-  title = "We lost the trail for a moment.",
-  description = "Oren couldn’t finish loading this page. If you were submitting a trade, check your wallet activity before trying again.",
+  copy = ENGLISH_ROUTE_ERROR_COPY,
 }: RouteErrorPageProps) {
   const Container = embedded ? "div" : "main";
   return (
@@ -30,26 +68,26 @@ export function RouteErrorPage({
           </Link>
 
           <div className="my-auto max-w-xl py-16">
-            <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-brand-text">Temporary detour</p>
+            <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-brand-text">{copy.eyebrow}</p>
             <h1 className="mt-5 text-pretty font-display text-[clamp(3rem,6vw,6.6rem)] font-semibold leading-[0.88] tracking-[-0.065em]">
-              {title}
+              {copy.title}
             </h1>
-            <p className="mt-7 max-w-lg text-base leading-7 text-valley-muted sm:text-lg">{description}</p>
+            <p className="mt-7 max-w-lg text-base leading-7 text-valley-muted sm:text-lg">{copy.description}</p>
             <div className="mt-9 flex flex-wrap gap-3">
               {reset ? (
                 <Button size="xl" onClick={reset} variant="primary">
                   <RefreshCwIcon color="currentColor" size={17} strokeWidth={1.5} />
-                  Try again
+                  {copy.tryAgain}
                 </Button>
               ) : null}
               <Button size="xl" href="/app" variant="secondary">
                 <ChevronLeftIcon color="currentColor" size={17} strokeWidth={1.5} />
-                Back to dashboard
+                {copy.back}
               </Button>
             </div>
           </div>
 
-          <p className="text-xs leading-5 text-valley-muted/85">Oren proposes. Your wallet approves. A page error does not tell us whether a transaction was submitted.</p>
+          <p className="text-xs leading-5 text-valley-muted/85">{copy.note}</p>
         </div>
 
         <div className="relative min-h-[42vh] overflow-hidden border-t border-valley-line lg:min-h-0 lg:border-l lg:border-t-0">
@@ -57,7 +95,7 @@ export function RouteErrorPage({
               production VPS cannot load sharp's x64-v2 binary. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            alt="A sunrise path pausing at a quiet break before continuing toward the mountains"
+            alt={copy.imageAlt}
             className="absolute inset-0 h-full w-full object-cover object-center lg:object-[58%_center]"
             src="/oren-error-landscape.png"
           />

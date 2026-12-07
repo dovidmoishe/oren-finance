@@ -72,7 +72,8 @@
     "failed": "邮件发送失败——提醒未送达",
     "active": "进行中",
     "detail": "当 Tokens.xyz 观测到价格穿越目标时，我们会发送邮件。如果价格已越过目标，将等待下一次穿越。",
-    "error": "无法更新提醒。请检查目标价和现有提醒后重试。"
+    "error": "无法更新提醒。请检查目标价和现有提醒后重试。",
+    "targetUsd": "${target} USD"
   },
   "preferences": {
     "title": "偏好设置",
@@ -353,6 +354,7 @@
     "amountExceeds": "数量超过可用数量（{available}）。",
     "chooseDate": "请选择解锁日期。",
     "dateFuture": "解锁日期必须在未来。",
+    "dateTooFar": "解锁日期最多只能在 {years} 年后。",
     "position": "持仓",
     "asset": "资产",
     "earlyWithdraw": "{count, plural, other {{ticker} 将在 # 天后解锁，不支持提前提取。}}",
@@ -661,7 +663,8 @@
     "direction": "交易方向",
     "buy": "买入",
     "sell": "卖出",
-    "limitOrder": "限价单"
+    "limitOrder": "限价单",
+    "platformFeeAmount": "{percent}% · {amount} USDC"
   },
   "basket": {
     "stockMix": "股票组合",
@@ -708,6 +711,7 @@
     "volatilityRisk": "30 根日线的每日收益波动率为 {percent}。",
     "outlookTitle": "市场展望",
     "opportunity": "机会",
+    "scoreMax": "/ 100",
     "riskLabel": "{label}风险",
     "trend": "趋势",
     "momentum7d": "7 根日线动量",
@@ -878,7 +882,9 @@
     "copyBody": "复制会生成一个按比例分配的组合提议。每笔交易仍需你查看并签名。",
     "none": "无",
     "pnl": "盈亏",
-    "updated": "更新时间"
+    "updated": "更新时间",
+    "rankName": "#{rank} {name}",
+    "rankNumber": "#{rank}"
   },
   "trader": {
     "copyPortfolio": "复制投资组合",
@@ -1086,7 +1092,11 @@
     "statusChecking": "正在检查…",
     "turnOn": "开启聊天交易",
     "turnOff": "关闭聊天交易",
-    "renewAction": "续期聊天交易"
+    "renewAction": "续期聊天交易",
+    "nextStepTitle": "完成连接你的智能体",
+    "nextStepBody": "你的交易权限已生效。你的智能体仍需要你的批准才能使用它。",
+    "nextStepContinue": "继续连接",
+    "nextStepReturn": "请返回你的智能体应用并连接 Oren，以在这些限额内批准访问。"
   },
   "agent": {
     "contextGeneral": "常规对话",
@@ -1494,5 +1504,72 @@
     "approvalMismatch": "此批准已与代理请求不符。请获取新的报价。",
     "approveFailed": "无法批准此交易。",
     "loadFailed": "无法加载请求。"
+  },
+  "mcpConnect": {
+    "title": "连接到 Oren",
+    "titleForApp": "将 Oren 连接到 {app}",
+    "yourApp": "你的应用",
+    "signInToContinue": "登录以继续。",
+    "loading": "正在加载你的连接请求…",
+    "scopeRead": "查看你的投资组合和市场数据",
+    "scopePrepare": "准备交易供你审核",
+    "scopeAgent": "在终端中与 Oren 的智能体聊天",
+    "scopeExecute": "在你的限额内下单交易",
+    "reviewNote": "交易需要你在 Oren 中审核并签名。",
+    "confirmApp": "确认你的应用",
+    "cannotVerify": "Oren 无法验证哪个本地应用会获得访问权限。你设备上的其他应用也可能使用此地址。",
+    "trustApp": "我是从这台设备上我信任的应用发起此连接的。",
+    "connectingTo": "正在连接到 <strong>{destination}</strong>",
+    "limitsTitle": "你的交易限额",
+    "perTrade": "每笔交易",
+    "rolling24h": "滚动 24 小时",
+    "usedInWindow": "本时段已用",
+    "allowedTrades": "允许的交易",
+    "priceTolerance": "价格容差",
+    "unavailable": "不可用",
+    "permission": "权限",
+    "allowExecute": "我允许 {app} 在此连接和交易权限有效期间，在这些限额内进行交易。",
+    "renewTitle": "聊天交易需要续期",
+    "renewBody": "请在“智能体连接”中替换旧的钱包权限，然后回到这里完成连接。",
+    "renewAction": "续期聊天交易",
+    "pendingTitle": "聊天交易正在等待钱包批准",
+    "pendingBody": "请在“智能体连接”中激活权限，然后回到这里完成连接。",
+    "pendingAction": "完成聊天交易设置",
+    "offTitle": "聊天交易已关闭",
+    "offBody": "请设置交易限额，然后回到这里完成连接。",
+    "offAction": "设置聊天交易",
+    "unavailableTitle": "聊天交易不可用",
+    "unavailableBody": "此账户目前无法使用聊天交易。请在“智能体连接”中检查你的钱包权限。",
+    "unavailableAction": "查看智能体连接",
+    "checkingLimits": "正在检查你的交易限额…",
+    "details": "连接详情",
+    "connectionId": "连接 ID",
+    "returnAddress": "返回地址",
+    "startFromApp": "请从你的应用中发起新的连接以开始。",
+    "temporarilyUnavailable": "连接暂时不可用，请稍后再试。",
+    "signInUnavailable": "登录暂时不可用。",
+    "signIn": "登录 Oren",
+    "loadingSignIn": "正在加载登录…",
+    "connecting": "正在连接…",
+    "connectToApp": "连接到 {app}",
+    "allowConnection": "允许连接",
+    "gettingReady": "正在准备你的账户…",
+    "footer": "你可以随时在<link>智能体连接</link>中断开连接。",
+    "expired": "此连接请求已过期。请在你的智能体中重新开始。",
+    "permissionCheckFailed": "无法验证你的聊天交易权限。",
+    "invalidRedirect": "授权重定向无效。",
+    "cancelFailed": "无法取消此连接，请重试。",
+    "sessionExpired": "你的会话已过期，请重新登录。",
+    "authorizeFailed": "无法授权此连接。请在你的智能体中重新开始。",
+    "connectFailed": "无法连接。"
+  },
+  "errors": {
+    "eyebrow": "暂时绕行",
+    "title": "我们暂时迷路了。",
+    "description": "Oren 无法完成加载此页面。如果你刚才在提交交易，请先检查钱包活动再重试。",
+    "tryAgain": "重试",
+    "back": "返回仪表板",
+    "note": "Oren 提出建议，你的钱包负责批准。页面错误无法告诉我们交易是否已提交。",
+    "imageAlt": "日出时的小径在一处静谧的停歇点稍作停留，然后继续通往群山"
   }
 }

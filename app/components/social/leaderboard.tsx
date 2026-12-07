@@ -272,7 +272,7 @@ function LeaderboardTableRow({ row }: { row: LeaderboardRow }) {
       className="grid min-w-[940px] grid-cols-[80px_minmax(240px,1.3fr)_130px_130px_150px_150px_120px] items-center border-t border-border px-4 py-4 text-sm transition-colors hover:bg-panel-subtle"
       href={`/app/leaderboard/${row.slug}`}
     >
-      <div className="font-display text-xl font-semibold">#{row.rank}</div>
+      <div className="font-display text-xl font-semibold">{t("leaderboard.rankNumber", { rank: String(row.rank) })}</div>
       <div className="flex min-w-0 items-center gap-3">
         <TraderAvatar row={row} />
         <div className="min-w-0">
@@ -297,7 +297,7 @@ function LeaderboardMobileRow({ row }: { row: LeaderboardRow }) {
         <div className="flex min-w-0 items-center gap-3">
           <TraderAvatar row={row} />
           <div className="min-w-0">
-            <p className="font-display text-lg font-semibold">#{row.rank} {row.displayName}</p>
+            <p className="font-display text-lg font-semibold">{t("leaderboard.rankName", { rank: String(row.rank), name: row.displayName })}</p>
             <p className="font-mono text-xs text-muted">{row.walletPreview}</p>
           </div>
         </div>

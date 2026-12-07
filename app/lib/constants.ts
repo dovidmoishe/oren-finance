@@ -10,3 +10,10 @@ export const MARKET_QUOTE_SLIPPAGE_BPS = 50;
 
 /** Limit orders fill at the limit price, so they request no slippage. */
 export const LIMIT_ORDER_SLIPPAGE_BPS = 0;
+
+/**
+ * The vault program rejects an unlock time more than ten years away
+ * (`MAX_LOCK_SECONDS`, counted as 366-day years). Ten calendar years always
+ * fits inside that, so the lock form caps its date at this many years.
+ */
+export const MAX_VAULT_LOCK_YEARS = 10;

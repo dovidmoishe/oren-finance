@@ -14,10 +14,19 @@ const eslintConfig = defineConfig([
   {
     // Product UI copy goes through t(). Marketing pages, the blog and Wrapped
     // are English-only and keep their copy inline, so they are not checked.
+    // The crawlable SEO copy in components/seo is English like the page
+    // metadata, and the preview banner only shows on staff review deployments.
     files: ["app/app/**/*.tsx", "app/settings/**/*.tsx", "app/connect/**/*.tsx", "components/**/*.tsx"],
-    ignores: ["components/landing/**", "components/wrapped/**", "components/brand/**", "components/changelog/**", "components/seo/**"],
+    ignores: ["components/landing/**", "components/wrapped/**", "components/brand/**", "components/changelog/**", "components/seo/**", "components/preview-banner.tsx"],
     rules: {
-      "react/jsx-no-literals": ["warn", { allowedStrings: ["·", "—", "–", "%", "/", "(", ")", "×", "•", "$", "+", "-", ":", "…", "|", "&middot;"] }],
+      "react/jsx-no-literals": ["error", {
+        allowedStrings: [
+          "·", "—", "–", "%", "/", "(", ")", "×", "•", "$", "+", "-", ":", "…", "...", "|", "&middot;",
+          // Names that read the same in every language: the brand, the network,
+          // and currency and token codes.
+          "Oren", "Solana", "USD", "USDC", "SOL",
+        ],
+      }],
     },
   },
   // Override default ignores of eslint-config-next.

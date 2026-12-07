@@ -72,7 +72,8 @@
     "failed": "Échec de l’e-mail – alerte non remise",
     "active": "Active",
     "detail": "Vous recevrez un e-mail dès que Tokens.xyz observe un franchissement. Si le seuil est déjà dépassé, l’alerte attend le prochain franchissement.",
-    "error": "Impossible de modifier l’alerte. Vérifiez le prix cible et vos alertes actives."
+    "error": "Impossible de modifier l’alerte. Vérifiez le prix cible et vos alertes actives.",
+    "targetUsd": "${target} USD"
   },
   "preferences": {
     "title": "Préférences",
@@ -353,6 +354,7 @@
     "amountExceeds": "Le montant dépasse la quantité disponible ({available}).",
     "chooseDate": "Choisissez une date de déverrouillage.",
     "dateFuture": "La date de déverrouillage doit être dans le futur.",
+    "dateTooFar": "La date de déverrouillage ne peut pas dépasser {years} ans.",
     "position": "Position",
     "asset": "Actif",
     "earlyWithdraw": "{count, plural, one {{ticker} se déverrouille dans # jour. Le retrait anticipé n’est pas possible.} other {{ticker} se déverrouille dans # jours. Le retrait anticipé n’est pas possible.}}",
@@ -661,7 +663,8 @@
     "direction": "Sens de l’ordre",
     "buy": "Acheter",
     "sell": "Vendre",
-    "limitOrder": "Ordre limite"
+    "limitOrder": "Ordre limite",
+    "platformFeeAmount": "{percent}% · {amount} USDC"
   },
   "basket": {
     "stockMix": "Panier d’actions",
@@ -708,6 +711,7 @@
     "volatilityRisk": "La volatilité des rendements quotidiens sur 30 bougies est de {percent}.",
     "outlookTitle": "Perspectives du marché",
     "opportunity": "Opportunité",
+    "scoreMax": "/ 100",
     "riskLabel": "Risque {label}",
     "trend": "Tendance",
     "momentum7d": "Momentum sur 7 bougies",
@@ -878,7 +882,9 @@
     "copyBody": "La copie crée une proposition de panier proportionnelle. Vous examinez et signez toujours chaque transaction.",
     "none": "Aucune",
     "pnl": "P&L",
-    "updated": "Mis à jour"
+    "updated": "Mis à jour",
+    "rankName": "#{rank} {name}",
+    "rankNumber": "#{rank}"
   },
   "trader": {
     "copyPortfolio": "Copier le portefeuille",
@@ -1086,7 +1092,11 @@
     "statusChecking": "Vérification…",
     "turnOn": "Activer le trading dans le chat",
     "turnOff": "Désactiver le trading dans le chat",
-    "renewAction": "Renouveler le trading dans le chat"
+    "renewAction": "Renouveler le trading dans le chat",
+    "nextStepTitle": "Terminez la connexion de votre agent",
+    "nextStepBody": "Votre autorisation de trading est active. Votre agent a encore besoin de votre accord pour l’utiliser.",
+    "nextStepContinue": "Continuer la connexion",
+    "nextStepReturn": "Revenez dans l’app de votre agent et connectez Oren pour approuver l’accès dans ces limites."
   },
   "agent": {
     "contextGeneral": "Conversation générale",
@@ -1494,5 +1504,72 @@
     "approvalMismatch": "Cette approbation ne correspond plus à la demande de l’agent. Obtenez une nouvelle cotation.",
     "approveFailed": "Impossible d’approuver cette transaction.",
     "loadFailed": "Impossible de charger la demande."
+  },
+  "mcpConnect": {
+    "title": "Se connecter à Oren",
+    "titleForApp": "Connecter Oren à {app}",
+    "yourApp": "votre app",
+    "signInToContinue": "Connectez-vous pour continuer.",
+    "loading": "Chargement de votre demande de connexion…",
+    "scopeRead": "Consulter votre portefeuille et les données de marché",
+    "scopePrepare": "Préparer des transactions pour que vous les vérifiiez",
+    "scopeAgent": "Discuter avec l’agent d’Oren depuis votre terminal",
+    "scopeExecute": "Passer des transactions dans vos limites",
+    "reviewNote": "Les transactions nécessitent votre vérification et votre signature dans Oren.",
+    "confirmApp": "Confirmez votre app",
+    "cannotVerify": "Oren ne peut pas vérifier quelle app locale reçoit l’accès. Une autre app de votre appareil pourrait utiliser cette adresse.",
+    "trustApp": "J’ai lancé cette connexion depuis une app de confiance sur cet appareil.",
+    "connectingTo": "Connexion à <strong>{destination}</strong>",
+    "limitsTitle": "Vos limites de trading",
+    "perTrade": "Par transaction",
+    "rolling24h": "24 heures glissantes",
+    "usedInWindow": "Utilisé sur cette période",
+    "allowedTrades": "Transactions autorisées",
+    "priceTolerance": "Tolérance de prix",
+    "unavailable": "Indisponible",
+    "permission": "Autorisation",
+    "allowExecute": "J’autorise {app} à trader dans ces limites tant que cette connexion et l’autorisation de trading sont actives.",
+    "renewTitle": "Le trading par chat doit être renouvelé",
+    "renewBody": "Remplacez l’ancienne autorisation de votre portefeuille dans Connexions d’agents, puis revenez ici pour terminer la connexion.",
+    "renewAction": "Renouveler le trading par chat",
+    "pendingTitle": "Le trading par chat attend l’approbation du portefeuille",
+    "pendingBody": "Activez votre autorisation dans Connexions d’agents, puis revenez ici pour terminer la connexion.",
+    "pendingAction": "Terminer la configuration du trading par chat",
+    "offTitle": "Le trading par chat est désactivé",
+    "offBody": "Définissez vos limites de trading, puis revenez ici pour terminer la connexion.",
+    "offAction": "Configurer le trading par chat",
+    "unavailableTitle": "Le trading par chat est indisponible",
+    "unavailableBody": "Le trading par chat est actuellement indisponible pour ce compte. Vérifiez l’autorisation de votre portefeuille dans Connexions d’agents.",
+    "unavailableAction": "Voir les connexions d’agents",
+    "checkingLimits": "Vérification de vos limites de trading…",
+    "details": "Détails de la connexion",
+    "connectionId": "ID de connexion",
+    "returnAddress": "Adresse de retour",
+    "startFromApp": "Ouvrez une nouvelle connexion depuis votre app pour commencer.",
+    "temporarilyUnavailable": "Les connexions sont temporairement indisponibles. Réessayez plus tard.",
+    "signInUnavailable": "La connexion est temporairement indisponible.",
+    "signIn": "Se connecter à Oren",
+    "loadingSignIn": "Chargement de la connexion…",
+    "connecting": "Connexion…",
+    "connectToApp": "Se connecter à {app}",
+    "allowConnection": "Autoriser la connexion",
+    "gettingReady": "Préparation de votre compte…",
+    "footer": "Vous pouvez vous déconnecter à tout moment dans <link>Connexions d’agents</link>.",
+    "expired": "Cette demande de connexion a expiré. Recommencez depuis votre agent.",
+    "permissionCheckFailed": "Impossible de vérifier votre autorisation de trading par chat.",
+    "invalidRedirect": "Redirection d’autorisation invalide.",
+    "cancelFailed": "Impossible d’annuler cette connexion. Réessayez.",
+    "sessionExpired": "Votre session a expiré. Reconnectez-vous.",
+    "authorizeFailed": "Impossible d’autoriser cette connexion. Recommencez depuis votre agent.",
+    "connectFailed": "Connexion impossible."
+  },
+  "errors": {
+    "eyebrow": "Détour temporaire",
+    "title": "Nous avons perdu la piste un instant.",
+    "description": "Oren n’a pas pu terminer le chargement de cette page. Si vous soumettiez une transaction, vérifiez l’activité de votre portefeuille avant de réessayer.",
+    "tryAgain": "Réessayer",
+    "back": "Retour au tableau de bord",
+    "note": "Oren propose. Votre portefeuille approuve. Une erreur de page ne nous indique pas si une transaction a été soumise.",
+    "imageAlt": "Un chemin au lever du soleil marquant une pause tranquille avant de continuer vers les montagnes"
   }
 }

@@ -61,6 +61,11 @@ function sampleValues(names) {
   return Object.fromEntries(names.map((name) => [name, name === "count" ? 1 : "x"]));
 }
 
+/** Rich-text tags such as `<link>…</link>`, which the component renders with `t.rich`. */
+function collectTags(message) {
+  return [...new Set([...message.matchAll(/<(\w+)>/g)].map((match) => match[1]))].sort();
+}
+
 const files = readdirSync(dir).filter((name) => name.endsWith(".json")).sort();
 const catalogs = new Map(files.map((file) => [file, JSON.parse(readFileSync(new URL(file, dir), "utf8"))]));
 const english = catalogs.get("en.json");
@@ -102,6 +107,10 @@ for (const [file, messages] of catalogs) {
     const actualArgs = collectArguments(text).join(",");
     const expectedArgs = collectArguments(expected).join(",");
     if (actualArgs !== expectedArgs) problem(`${file}: ${key} has {${actualArgs}} but English has {${expectedArgs}}`);
+    const actualTags = collectTags(text).join(",");
+    const expectedTags = collectTags(expected).join(",");
+    if (actualTags !== expectedTags) problem(`${file}: ${key} has tags <${actualTags}> but English has <${expectedTags}>`);
+    const tags = Object.fromEntries(collectTags(expected).map((tag) => [tag, (chunks) => chunks]));
     const englishPlural = expected.includes(", plural,");
     const translatedPlural = text.includes(", plural,");
     if (englishPlural !== translatedPlural) problem(`${file}: ${key} ${englishPlural ? "must be a plural" : "must not be a plural"}`);
@@ -109,7 +118,8 @@ for (const [file, messages] of catalogs) {
     const names = collectArguments(expected);
     for (const count of [0, 1, 2, 5]) {
       try {
-        const formatted = translator(key, { ...sampleValues(names), ...(names.includes("count") ? { count } : {}) });
+        const values = { ...sampleValues(names), ...(names.includes("count") ? { count } : {}) };
+        const formatted = expectedTags ? translator.markup(key, { ...values, ...tags }) : translator(key, values);
         if (typeof formatted !== "string" || !formatted.trim()) problem(`${file}: ${key} formatted empty`);
       } catch (error) {
         problem(`${file}: ${key} failed to format (${error instanceof Error ? error.message.split("\n")[0] : error})`);

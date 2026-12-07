@@ -38,15 +38,13 @@ import type { VaultPosition } from "@/types";
 import { useI18n } from "@/i18n/i18n";
 import { VaultReviewModal, type VaultReviewDetails } from "./vault-review-modal";
 import { ValleyPanel } from "@/components/brand/valley-panel";
+import { MAX_VAULT_LOCK_YEARS } from "@/lib/constants";
+import { maximumUnlockDate, minimumUnlockDate, unlockDateProblem, unlockDateToInstant } from "@/lib/vault-lock";
 
 function defaultUnlockDate() {
   const date = new Date();
   date.setUTCDate(date.getUTCDate() + 90);
   return date.toISOString().slice(0, 10);
-}
-
-function minimumUnlockDate() {
-  return new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
 }
 
 function daysUntil(iso: string) {
@@ -88,6 +86,7 @@ export function VaultDashboard() {
   const [amount, setAmount] = useState("");
   const [unlockDate, setUnlockDate] = useState(defaultUnlockDate);
   const [minUnlockDate] = useState(minimumUnlockDate);
+  const [maxUnlockDate] = useState(maximumUnlockDate);
   const [formError, setFormError] = useState<string>();
   const [review, setReview] = useState<VaultReviewDetails>();
 
@@ -118,11 +117,10 @@ export function VaultDashboard() {
     if (parsedAmount > selected.availableQuantity) {
       return t("vault.amountExceeds", { available: formatNumber(selected.availableQuantity, locale) });
     }
-    if (!unlockDate) return t("vault.chooseDate");
-    const unlockAt = new Date(`${unlockDate}T00:00:00.000Z`);
-    if (Number.isNaN(unlockAt.getTime()) || unlockAt.getTime() <= Date.now()) {
-      return t("vault.dateFuture");
-    }
+    const dateProblem = unlockDateProblem(unlockDate);
+    if (dateProblem === "missing") return t("vault.chooseDate");
+    if (dateProblem === "notFuture") return t("vault.dateFuture");
+    if (dateProblem === "tooFar") return t("vault.dateTooFar", { years: MAX_VAULT_LOCK_YEARS });
     return undefined;
   }
 
@@ -131,7 +129,7 @@ export function VaultDashboard() {
     setFormError(validationError);
     if (validationError || !selected) return;
 
-    const unlockAt = new Date(`${unlockDate}T00:00:00.000Z`).toISOString();
+    const unlockAt = unlockDateToInstant(unlockDate).toISOString();
     setReview({
       mode: "lock",
       ticker: selected.ticker,
@@ -322,6 +320,7 @@ export function VaultDashboard() {
                   <span className="font-medium">{t("vault.unlockDate")}</span>
                   <input
                     className="h-10 w-full min-w-0 rounded-lg border border-border bg-panel px-3 text-sm outline-none focus-visible:outline-2 focus-visible:outline-focus"
+                    max={maxUnlockDate}
                     min={minUnlockDate}
                     onChange={(event) => setUnlockDate(event.target.value)}
                     type="date"

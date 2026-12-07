@@ -72,7 +72,8 @@
     "failed": "Email gagal – peringatan tidak terkirim",
     "active": "Aktif",
     "detail": "Kami akan mengirim email saat Tokens.xyz melihat harga melintasi target. Jika harga sudah melewati target, peringatan menunggu pelintasan baru.",
-    "error": "Peringatan gagal diperbarui. Periksa target dan peringatan aktif, lalu coba lagi."
+    "error": "Peringatan gagal diperbarui. Periksa target dan peringatan aktif, lalu coba lagi.",
+    "targetUsd": "${target} USD"
   },
   "preferences": {
     "title": "Preferensi",
@@ -353,6 +354,7 @@
     "amountExceeds": "Jumlah melebihi kuantitas yang tersedia ({available}).",
     "chooseDate": "Pilih tanggal buka kunci.",
     "dateFuture": "Tanggal buka kunci harus di masa depan.",
+    "dateTooFar": "Tanggal buka kunci paling lama {years} tahun dari sekarang.",
     "position": "Posisi",
     "asset": "Aset",
     "earlyWithdraw": "{count, plural, other {{ticker} terbuka dalam # hari. Penarikan lebih awal tidak tersedia.}}",
@@ -661,7 +663,8 @@
     "direction": "Arah transaksi",
     "buy": "Beli",
     "sell": "Jual",
-    "limitOrder": "Limit order"
+    "limitOrder": "Limit order",
+    "platformFeeAmount": "{percent}% · {amount} USDC"
   },
   "basket": {
     "stockMix": "Campuran saham",
@@ -708,6 +711,7 @@
     "volatilityRisk": "Volatilitas imbal hasil harian selama 30 candle adalah {percent}.",
     "outlookTitle": "Prospek pasar",
     "opportunity": "Peluang",
+    "scoreMax": "/ 100",
     "riskLabel": "Risiko {label}",
     "trend": "Tren",
     "momentum7d": "Momentum 7 candle",
@@ -878,7 +882,9 @@
     "copyBody": "Menyalin akan membuat usulan keranjang proporsional. Anda tetap meninjau dan menandatangani setiap transaksi.",
     "none": "Tidak ada",
     "pnl": "P&L",
-    "updated": "Diperbarui"
+    "updated": "Diperbarui",
+    "rankName": "#{rank} {name}",
+    "rankNumber": "#{rank}"
   },
   "trader": {
     "copyPortfolio": "Salin portofolio",
@@ -1086,7 +1092,11 @@
     "statusChecking": "Memeriksa…",
     "turnOn": "Aktifkan trading di chat",
     "turnOff": "Nonaktifkan trading di chat",
-    "renewAction": "Perbarui trading di chat"
+    "renewAction": "Perbarui trading di chat",
+    "nextStepTitle": "Selesaikan koneksi agen Anda",
+    "nextStepBody": "Izin trading Anda aktif. Agen Anda masih memerlukan persetujuan Anda untuk menggunakannya.",
+    "nextStepContinue": "Lanjutkan koneksi",
+    "nextStepReturn": "Kembali ke aplikasi agen Anda dan hubungkan Oren untuk menyetujui akses dalam batas ini."
   },
   "agent": {
     "contextGeneral": "Percakapan umum",
@@ -1494,5 +1504,72 @@
     "approvalMismatch": "Persetujuan ini tidak lagi cocok dengan permintaan agen. Dapatkan kuotasi baru.",
     "approveFailed": "Tidak dapat menyetujui transaksi ini.",
     "loadFailed": "Tidak dapat memuat permintaan."
+  },
+  "mcpConnect": {
+    "title": "Hubungkan ke Oren",
+    "titleForApp": "Hubungkan Oren ke {app}",
+    "yourApp": "aplikasi Anda",
+    "signInToContinue": "Masuk untuk melanjutkan.",
+    "loading": "Memuat permintaan koneksi Anda…",
+    "scopeRead": "Melihat portofolio dan data pasar Anda",
+    "scopePrepare": "Menyiapkan transaksi untuk Anda tinjau",
+    "scopeAgent": "Mengobrol dengan agen Oren dari terminal Anda",
+    "scopeExecute": "Melakukan transaksi dalam batas Anda",
+    "reviewNote": "Transaksi memerlukan tinjauan dan tanda tangan Anda di Oren.",
+    "confirmApp": "Konfirmasi aplikasi Anda",
+    "cannotVerify": "Oren tidak dapat memverifikasi aplikasi lokal mana yang menerima akses. Aplikasi lain di perangkat Anda bisa menggunakan alamat ini.",
+    "trustApp": "Saya memulai koneksi ini dari aplikasi tepercaya di perangkat ini.",
+    "connectingTo": "Menghubungkan ke <strong>{destination}</strong>",
+    "limitsTitle": "Batas trading Anda",
+    "perTrade": "Per transaksi",
+    "rolling24h": "24 jam bergulir",
+    "usedInWindow": "Terpakai di periode ini",
+    "allowedTrades": "Transaksi yang diizinkan",
+    "priceTolerance": "Toleransi harga",
+    "unavailable": "Tidak tersedia",
+    "permission": "Izin",
+    "allowExecute": "Saya mengizinkan {app} bertransaksi dalam batas ini selama koneksi dan izin trading ini aktif.",
+    "renewTitle": "Trading lewat chat perlu diperbarui",
+    "renewBody": "Ganti izin dompet lama Anda di Koneksi agen, lalu kembali ke sini untuk menyelesaikan koneksi.",
+    "renewAction": "Perbarui trading lewat chat",
+    "pendingTitle": "Trading lewat chat menunggu persetujuan dompet",
+    "pendingBody": "Aktifkan izin Anda di Koneksi agen, lalu kembali ke sini untuk menyelesaikan koneksi.",
+    "pendingAction": "Selesaikan penyiapan trading lewat chat",
+    "offTitle": "Trading lewat chat nonaktif",
+    "offBody": "Atur batas trading Anda, lalu kembali ke sini untuk menyelesaikan koneksi.",
+    "offAction": "Siapkan trading lewat chat",
+    "unavailableTitle": "Trading lewat chat tidak tersedia",
+    "unavailableBody": "Trading lewat chat saat ini tidak tersedia untuk akun ini. Periksa izin dompet Anda di Koneksi agen.",
+    "unavailableAction": "Lihat Koneksi agen",
+    "checkingLimits": "Memeriksa batas trading Anda…",
+    "details": "Detail koneksi",
+    "connectionId": "ID koneksi",
+    "returnAddress": "Alamat kembali",
+    "startFromApp": "Buka koneksi baru dari aplikasi Anda untuk memulai.",
+    "temporarilyUnavailable": "Koneksi sedang tidak tersedia. Silakan coba lagi nanti.",
+    "signInUnavailable": "Masuk sedang tidak tersedia.",
+    "signIn": "Masuk ke Oren",
+    "loadingSignIn": "Memuat masuk…",
+    "connecting": "Menghubungkan…",
+    "connectToApp": "Hubungkan ke {app}",
+    "allowConnection": "Izinkan koneksi",
+    "gettingReady": "Menyiapkan akun Anda…",
+    "footer": "Anda dapat memutuskan koneksi kapan saja di <link>Koneksi agen</link>.",
+    "expired": "Permintaan koneksi ini kedaluwarsa. Mulai lagi dari agen Anda.",
+    "permissionCheckFailed": "Tidak dapat memverifikasi izin trading lewat chat Anda.",
+    "invalidRedirect": "Pengalihan otorisasi tidak valid.",
+    "cancelFailed": "Tidak dapat membatalkan koneksi ini. Coba lagi.",
+    "sessionExpired": "Sesi Anda telah berakhir. Masuk lagi.",
+    "authorizeFailed": "Tidak dapat mengotorisasi koneksi ini. Mulai lagi dari agen Anda.",
+    "connectFailed": "Tidak dapat terhubung."
+  },
+  "errors": {
+    "eyebrow": "Jalan memutar sementara",
+    "title": "Kami sempat kehilangan jejak.",
+    "description": "Oren tidak dapat selesai memuat halaman ini. Jika Anda sedang mengirim transaksi, periksa aktivitas dompet sebelum mencoba lagi.",
+    "tryAgain": "Coba lagi",
+    "back": "Kembali ke dasbor",
+    "note": "Oren mengusulkan. Dompet Anda menyetujui. Kesalahan halaman tidak memberi tahu kami apakah transaksi telah dikirim.",
+    "imageAlt": "Jalan setapak saat matahari terbit berhenti sejenak sebelum berlanjut ke arah pegunungan"
   }
 }

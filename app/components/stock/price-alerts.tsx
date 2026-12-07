@@ -100,7 +100,7 @@ function AlertPanel({ stock, getAccessToken, userId }: {
         <ul className="divide-y divide-border">
           {result.alerts.map((alert) => (
             <li key={alert.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-              <span>{alert.variant} · {t(`priceAlerts.${alert.direction}`)} ${alert.target} USD · {t(`priceAlerts.${alert.state}`)}</span>
+              <span>{alert.variant} · {t(`priceAlerts.${alert.direction}`)} {t("priceAlerts.targetUsd", { target: alert.target })} · {t(`priceAlerts.${alert.state}`)}</span>
               <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => mutate({ remove: alert.id })}>
                 {t("priceAlerts.cancel")}
               </Button>

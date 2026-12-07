@@ -72,7 +72,8 @@
     "failed": "Email failed – alert not delivered",
     "active": "Active",
     "detail": "We’ll email you once Tokens.xyz observes the price cross your target. The price must not already be beyond it.",
-    "error": "Couldn’t update the price alert. Check the target and your active alerts, then try again."
+    "error": "Couldn’t update the price alert. Check the target and your active alerts, then try again.",
+    "targetUsd": "${target} USD"
   },
   "preferences": {
     "title": "Preferences",
@@ -353,6 +354,7 @@
     "amountExceeds": "Amount exceeds available quantity ({available}).",
     "chooseDate": "Choose an unlock date.",
     "dateFuture": "Unlock date must be in the future.",
+    "dateTooFar": "Unlock date can be at most {years} years away.",
     "position": "Position",
     "asset": "Asset",
     "earlyWithdraw": "{count, plural, one {{ticker} unlocks in # day. Early withdraw is not available.} other {{ticker} unlocks in # days. Early withdraw is not available.}}",
@@ -661,7 +663,8 @@
     "direction": "Trade direction",
     "buy": "Buy",
     "sell": "Sell",
-    "limitOrder": "Limit order"
+    "limitOrder": "Limit order",
+    "platformFeeAmount": "{percent}% · {amount} USDC"
   },
   "basket": {
     "stockMix": "Stock mix",
@@ -708,6 +711,7 @@
     "volatilityRisk": "Daily-return volatility over 30 bars is {percent}.",
     "outlookTitle": "Market outlook",
     "opportunity": "Opportunity",
+    "scoreMax": "/ 100",
     "riskLabel": "{label} risk",
     "trend": "Trend",
     "momentum7d": "7-bar momentum",
@@ -878,7 +882,9 @@
     "copyBody": "Copying creates a proportional basket proposal. You still review and sign every transaction.",
     "none": "None",
     "pnl": "P&L",
-    "updated": "Updated"
+    "updated": "Updated",
+    "rankName": "#{rank} {name}",
+    "rankNumber": "#{rank}"
   },
   "trader": {
     "copyPortfolio": "Copy portfolio",
@@ -1086,7 +1092,11 @@
     "statusChecking": "Checking…",
     "turnOn": "Turn on chat trading",
     "turnOff": "Turn off chat trading",
-    "renewAction": "Renew chat trading"
+    "renewAction": "Renew chat trading",
+    "nextStepTitle": "Finish connecting your agent",
+    "nextStepBody": "Your trading permission is active. Your agent still needs your approval to use it.",
+    "nextStepContinue": "Continue connection",
+    "nextStepReturn": "Return to your agent app and connect Oren to approve access within these limits."
   },
   "agent": {
     "contextGeneral": "General conversation",
@@ -1494,5 +1504,72 @@
     "approvalMismatch": "This approval no longer matches the agent request. Get a fresh quote.",
     "approveFailed": "Unable to approve this trade.",
     "loadFailed": "Unable to load request."
+  },
+  "mcpConnect": {
+    "title": "Connect to Oren",
+    "titleForApp": "Connect Oren to {app}",
+    "yourApp": "your app",
+    "signInToContinue": "Sign in to continue.",
+    "loading": "Loading your connection request…",
+    "scopeRead": "View your portfolio and market data",
+    "scopePrepare": "Prepare trades for your review",
+    "scopeAgent": "Chat with Oren's agent from your terminal",
+    "scopeExecute": "Place trades within your limits",
+    "reviewNote": "Trades need your review and signature in Oren.",
+    "confirmApp": "Confirm your app",
+    "cannotVerify": "Oren cannot verify which local app receives access. Another app on your device could use this address.",
+    "trustApp": "I started this connection from an app I trust on this device.",
+    "connectingTo": "Connecting to <strong>{destination}</strong>",
+    "limitsTitle": "Your trading limits",
+    "perTrade": "Per trade",
+    "rolling24h": "Rolling 24 hours",
+    "usedInWindow": "Used in this window",
+    "allowedTrades": "Allowed trades",
+    "priceTolerance": "Price tolerance",
+    "unavailable": "Unavailable",
+    "permission": "Permission",
+    "allowExecute": "I allow {app} to trade within these limits while this connection and trading permission are active.",
+    "renewTitle": "Chat trading needs renewal",
+    "renewBody": "Replace your old wallet permission in Agent connections, then return here to finish connecting.",
+    "renewAction": "Renew chat trading",
+    "pendingTitle": "Chat trading awaits wallet approval",
+    "pendingBody": "Activate your permission in Agent connections, then return here to finish connecting.",
+    "pendingAction": "Finish chat trading setup",
+    "offTitle": "Chat trading is off",
+    "offBody": "Set your trading limits, then return here to finish connecting.",
+    "offAction": "Set up chat trading",
+    "unavailableTitle": "Chat trading is unavailable",
+    "unavailableBody": "Chat trading is currently unavailable for this account. Check Agent connections for your wallet permission.",
+    "unavailableAction": "View Agent connections",
+    "checkingLimits": "Checking your trading limits…",
+    "details": "Connection details",
+    "connectionId": "Connection ID",
+    "returnAddress": "Return address",
+    "startFromApp": "Open a new connection from your app to get started.",
+    "temporarilyUnavailable": "Connections are temporarily unavailable. Please try again later.",
+    "signInUnavailable": "Sign-in is temporarily unavailable.",
+    "signIn": "Sign in to Oren",
+    "loadingSignIn": "Loading sign-in…",
+    "connecting": "Connecting…",
+    "connectToApp": "Connect to {app}",
+    "allowConnection": "Allow connection",
+    "gettingReady": "Getting your account ready…",
+    "footer": "You can disconnect anytime in <link>Agent connections</link>.",
+    "expired": "This connection request expired. Start again in your agent.",
+    "permissionCheckFailed": "Unable to verify your chat trading permission.",
+    "invalidRedirect": "Invalid authorization redirect.",
+    "cancelFailed": "Unable to cancel this connection. Try again.",
+    "sessionExpired": "Your session expired. Sign in again.",
+    "authorizeFailed": "Unable to authorize this connection. Start again in your agent.",
+    "connectFailed": "Unable to connect."
+  },
+  "errors": {
+    "eyebrow": "Temporary detour",
+    "title": "We lost the trail for a moment.",
+    "description": "Oren couldn’t finish loading this page. If you were submitting a trade, check your wallet activity before trying again.",
+    "tryAgain": "Try again",
+    "back": "Back to dashboard",
+    "note": "Oren proposes. Your wallet approves. A page error does not tell us whether a transaction was submitted.",
+    "imageAlt": "A sunrise path pausing at a quiet break before continuing toward the mountains"
   }
 }
