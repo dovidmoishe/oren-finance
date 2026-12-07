@@ -19,6 +19,7 @@ import { AdminModule } from './admin/admin.module';
 import { HealthModule } from './health/health.module';
 import { IntelligenceModule } from './intelligence/intelligence.module';
 import { MarketModule } from './market/market.module';
+import { McpModule } from './mcp/mcp.module';
 import { NewsModule } from './news/news.module';
 import { PortfolioModule } from './portfolio/portfolio.module';
 import { GloamPartnerModule } from './private-balance/gloam-partner';
@@ -72,6 +73,7 @@ import { WrappedModule } from './wrapped/wrapped.module';
     WaitlistModule,
     CommunityModule,
     WrappedModule,
+    McpModule,
   ],
 })
 export class AppModule {}

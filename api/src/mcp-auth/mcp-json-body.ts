@@ -47,14 +47,13 @@ export function mcpRegistrationBody(
 }
 
 /**
- * Custom /mcp routes are mounted before Nest adds its parser in listen().
+ * JSON-only parser for /mcp, installed by `registerBodyParsers`.
  *
- * The parser has to be scoped to /mcp so /oauth can keep reading the raw body.
- * It must not be the middleware function express.json() returns: that function
- * is named jsonParser, and Nest's ExpressAdapter treats any root middleware
- * with that name as the global JSON parser and then skips installing one.
- * Mounting it directly makes every other JSON POST, including both agent
- * message routes, arrive with an empty body.
+ * It is scoped to /mcp so /oauth can keep reading the raw body. It is not the
+ * function express.json() returns, which is named jsonParser: Nest's
+ * ExpressAdapter treats a root middleware with that name as its global JSON
+ * parser and would skip installing one if the app ever re-enabled Nest's
+ * own parsers.
  */
 export function registerMcpJsonBodyParser(app: Express) {
   app.use(

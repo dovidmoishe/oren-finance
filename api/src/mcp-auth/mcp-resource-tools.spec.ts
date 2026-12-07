@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { McpServer } from '@modelcontextprotocol/server';
 import { handleMcpRequest, type McpResourceDeps } from './mcp-resource';
+import { mcpRepositoriesFor } from '../mcp/repositories/mcp-repositories.testing';
 import {
   mcpConnections,
   mcpDelegatedExecutions,
@@ -90,7 +91,7 @@ async function registeredTools(
     ? jest.fn().mockRejectedValue(new Error('unavailable'))
     : jest.fn().mockResolvedValue(review?.reconciled);
   const deps = {
-    db: {
+    ...mcpRepositoriesFor({
       update: () => ({ set }),
       select: () => ({
         from: (table: unknown) => ({
@@ -126,7 +127,7 @@ async function registeredTools(
         }),
       }),
       insert: () => ({ values }),
-    },
+    }),
     auth: { verifyMcpWallet: jest.fn().mockResolvedValue(undefined) },
     oauth: {
       resource: 'https://api.oren.finance/mcp',
