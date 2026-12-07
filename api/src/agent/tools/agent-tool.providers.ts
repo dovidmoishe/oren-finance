@@ -14,6 +14,7 @@ import { GetTradingCalendarDayTool } from './portfolio/get-trading-calendar-day.
 import { GetTradingCalendarTool } from './portfolio/get-trading-calendar.tool';
 import { GetCompanyBriefTool } from './research/get-company-brief.tool';
 import { GetStockResearchTool } from './research/get-stock-research.tool';
+import { GetTradingSkillTool } from './research/get-trading-skill.tool';
 import { GetLeaderboardTool } from './social/get-leaderboard.tool';
 import { GetTraderProfileTool } from './social/get-trader-profile.tool';
 import { PrepareCopyPortfolioTool } from './social/prepare-copy-portfolio.tool';
@@ -38,6 +39,7 @@ import { PrepareUnlockTool } from './vault/prepare-unlock.tool';
  * means adding its class here; the registry needs no change.
  */
 export const AGENT_TOOL_TYPES: readonly Type<AgentTool>[] = [
+  GetTradingSkillTool,
   GetPortfolioTool,
   GetPortfolioActivityTool,
   GetTradingCalendarTool,

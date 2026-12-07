@@ -87,6 +87,24 @@ describe('preview capabilities', () => {
       expect(() => guard.canActivate(context(method, path))).toThrow(
         ForbiddenException,
       );
+    const run = '/api/me/strategy-runs/00000000-0000-4000-8000-000000000000';
+    for (const [method, path] of [
+      ['POST', '/api/me/strategy-runs'],
+      ['POST', `${run}/pause`],
+      ['POST', `${run}/resume`],
+      ['POST', `${run}/end`],
+      ['PUT', `${run}/params`],
+      ['PUT', `${run}/limits`],
+    ])
+      expect(guard.canActivate(context(method, path))).toBe(true);
+    for (const [method, path] of [
+      ['POST', `${run}/live`],
+      ['POST', '/api/me/strategy-runs/x/../../execution/prepare'],
+      ['PUT', `${run}/grant`],
+    ])
+      expect(() => guard.canActivate(context(method, path))).toThrow(
+        ForbiddenException,
+      );
     expect(guard.canActivate(context('POST', '/api/growth/collect'))).toBe(
       true,
     );

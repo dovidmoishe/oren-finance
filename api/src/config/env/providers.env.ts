@@ -12,6 +12,12 @@ export interface ProvidersEnv {
   OPENAI_API_KEY?: string;
   OPENAI_MODEL: string;
   ANTHROPIC_API_KEY?: string;
+  /** Cencori project key (`csk_...`): model turns for Oren's own agent loop (`src/agent-loop`). */
+  CENCORI_API_KEY?: string;
+  CENCORI_BASE_URL: string;
+  /** CoinGecko key: daily prices for ETFs Tokens has no stock-market feed for (`src/coingecko`). */
+  COINGECKO_API_KEY?: string;
+  COINGECKO_BASE_URL: string;
   BITGET_API_BASE_URL: string;
   BITGET_REQUEST_TIMEOUT_MS: number;
   /** Server-side Drip integration switch. */
@@ -51,6 +57,10 @@ export const providerFields = {
   OPENAI_API_KEY: text(),
   OPENAI_MODEL: text().transform((value) => value || 'gpt-5-mini'),
   ANTHROPIC_API_KEY: text(),
+  CENCORI_API_KEY: text(),
+  CENCORI_BASE_URL: baseUrl('https://api.cencori.com/v1'),
+  COINGECKO_API_KEY: text(),
+  COINGECKO_BASE_URL: baseUrl('https://pro-api.coingecko.com/api/v3'),
   BITGET_API_BASE_URL: baseUrl('https://api.bitget.com'),
   BITGET_REQUEST_TIMEOUT_MS: integerAtLeast(1, 8000),
   DRIP_ENABLED: flag(false),

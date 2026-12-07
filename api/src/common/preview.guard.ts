@@ -78,6 +78,18 @@ export class PreviewGuard implements CanActivate {
         /^\/api\/wrapped\/[\w-]{12}$/.test(path))
     )
       return true;
+    // Strategy runs are paper only (the controller fixes mode 'paper'); they never sign or move money.
+    // A live mode must not ride on this exception.
+    if (
+      (request.method === 'POST' &&
+        (path === '/api/me/strategy-runs' ||
+          /^\/api\/me\/strategy-runs\/[\da-f-]{36}\/(pause|resume|end)$/i.test(
+            path,
+          ))) ||
+      (request.method === 'PUT' &&
+        /^\/api\/me\/strategy-runs\/[\da-f-]{36}\/(params|limits)$/i.test(path))
+    )
+      return true;
     if (request.method === 'POST' && path.startsWith('/api/admin/auth/')) {
       return true;
     }
