@@ -20,11 +20,13 @@ function compile(path, resolve = () => undefined) {
 
 const cn = (...values) => values.filter(Boolean).join(" ");
 const layer = compile("../components/calendar/market-layer.ts");
+const formatters = compile("../components/ui/utils.ts");
 const stubs = (id) => {
   if (id === "lucide-react") return new Proxy({}, { get: () => () => null });
-  if (id === "@/components/ui/utils") return { cn };
+  if (id === "@/components/ui/utils") return { ...formatters, cn };
   if (id === "@/components/ui")
     return {
+      ...formatters,
       cn,
       formatDate: (date) => date,
       weekdayLabels: () => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],

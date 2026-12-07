@@ -49,9 +49,10 @@ interface ApiNewsFeed {
   items: Array<Omit<NewsItem, "id"> & { id?: string }>;
 }
 
-export function getStocks(page = 1, limit = 20) {
+export function getStocks(page = 1, limit = 20, signal?: AbortSignal) {
   return apiRequest<ApiStocksPage>("/stocks", {
     query: { page, limit },
+    signal,
   }).then((response): StocksPage => ({
     items: response.items.map(mapStockSummary),
     pagination: response.pagination,
@@ -80,16 +81,18 @@ export interface LandingSnapshot {
   };
 }
 
-let landingRequest: Promise<LandingSnapshot> | undefined;
-let landingSnapshot: LandingSnapshot | undefined;
-let landingFetchedAt = 0;
-export function getLandingSnapshot(): Promise<LandingSnapshot> {
-  if (landingSnapshot && Date.now() - landingFetchedAt < 60_000) return Promise.resolve(landingSnapshot);
-  if (landingRequest) return landingRequest;
-  landingRequest = apiRequest<LandingSnapshot>('/markets/landing-snapshot', { signal: AbortSignal.timeout(12_000) }).then(value => {
-    landingSnapshot = value; landingFetchedAt = Date.now(); return value;
-  }).finally(() => { landingRequest = undefined; });
-  return landingRequest;
+/** The landing page's sample market data. Gives up after 12 seconds so the demo can fall back. */
+export function getLandingSnapshot(signal?: AbortSignal): Promise<LandingSnapshot> {
+  // Not AbortSignal.any: older Safari versions on the landing page lack it.
+  const deadline = new AbortController();
+  const timer = setTimeout(() => deadline.abort(), 12_000);
+  const cancel = () => deadline.abort(signal?.reason);
+  signal?.addEventListener("abort", cancel, { once: true });
+  if (signal?.aborted) cancel();
+  return apiRequest<LandingSnapshot>("/markets/landing-snapshot", { signal: deadline.signal }).finally(() => {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", cancel);
+  });
 }
 
 
@@ -143,12 +146,12 @@ export async function getMarketForYou(getAccessToken: () => Promise<string | nul
   };
 }
 
-export function getTrendingStocks() {
-  return apiRequest<ApiStockSummary[]>("/markets/trending").then((stocks) => stocks.map(mapStockSummary));
+export function getTrendingStocks(signal?: AbortSignal) {
+  return apiRequest<ApiStockSummary[]>("/markets/trending", { signal }).then((stocks) => stocks.map(mapStockSummary));
 }
 
-export function getMarketOpportunities() {
-  return apiRequest<ApiStockSummary[]>("/markets/opportunities").then((stocks) => stocks.map(mapStockSummary));
+export function getMarketOpportunities(signal?: AbortSignal) {
+  return apiRequest<ApiStockSummary[]>("/markets/opportunities", { signal }).then((stocks) => stocks.map(mapStockSummary));
 }
 
 export function mapStockSummary(stock: ApiStockSummary): StockSummary {

@@ -33,11 +33,8 @@ import {
 import {
   useAgentStore,
   useExecutionStore,
-  useExploreStore,
   usePortfolioStore,
   usePrivateBalanceStore,
-  useSocialStore,
-  useVaultStore,
   useWalletStore,
 } from "@/store";
 import {
@@ -58,6 +55,8 @@ import {
 import { AuthContext } from "./auth-context";
 import { setAgentTokenProvider } from "@/services/agent-service";
 import { forgetSnapshots } from "@/services/private-balance/snapshot-store";
+import { getQueryClient } from "@/lib/query/client";
+import { queryKeys } from "@/lib/query/keys";
 import { EmailLogin } from "./email-login";
 import { PersonalizationDialog } from "./personalization-dialog";
 import { WalletModalContext } from "./wallet-modal-context";
@@ -82,14 +81,17 @@ function readSelection(): WalletSelection | undefined {
 
 function clearWalletData() {
   invalidateWalletSession();
+  // Cancels in-flight reads too, so a late response cannot refill the cache.
+  // Wallet, account and agent-connection reads all belong to this session.
+  const client = getQueryClient();
+  for (const queryKey of [queryKeys.wallet.all, queryKeys.account.all, queryKeys.market.forYouAll, queryKeys.mcp.all]) {
+    client.removeQueries({ queryKey });
+  }
   useWalletStore.getState().reset();
   usePortfolioStore.getState().reset();
-  useExploreStore.getState().resetPrivateFeeds();
   useExecutionStore.getState().resetAll();
-  useVaultStore.getState().reset();
   // Ends the worker that holds the private balance key.
   usePrivateBalanceStore.getState().reset();
-  useSocialStore.getState().clearCopy();
   void useAgentStore.getState().initialize();
 }
 

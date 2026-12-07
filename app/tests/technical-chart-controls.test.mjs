@@ -19,7 +19,7 @@ function harness() {
   vm.runInNewContext(compile('../components/charts/market-chart.tsx'), { exports, Intl, require(id) {
     if (id === 'react') return { useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = i === 0 ? session : initial; return [slots[i], value => { slots[i] = typeof value === 'function' ? value(slots[i]) : value; }]; }, useRef: () => ({ current: null }), useMemo: fn => fn(), useEffect() {}, useId: () => 'indicator-menu' };
     if (id === 'lucide-react') return new Proxy({}, { get: () => () => null });
-    if (id === '@/components/ui') return { cn: (...args) => args.filter(Boolean).join(' '), formatCurrency: n => `$${n ?? 0}`, formatDate: () => '', formatPercent: n => `${n ?? 0}%`, Tabs: () => null };
+    if (id === '@/components/ui') return { cn: (...args) => args.filter(Boolean).join(' '), formatCompactNumber: n => String(n ?? 0), formatCurrency: n => `$${n ?? 0}`, formatDate: () => '', formatPercent: n => `${n ?? 0}%`, Tabs: () => null };
     if (id === '@/components/theme/theme-script') return {};
     if (id === '@/i18n/i18n') return { useI18n: () => ({ locale: 'en', timeZone: 'UTC', t }) };
     if (id === './kline-data') return model;

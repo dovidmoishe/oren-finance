@@ -3,9 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { OrenLogo } from "@/components/brand/oren-logo";
-import { LANDING_STOCKS as STOCKS, loadLandingCloses } from "./landing-closes";
+import { LANDING_STOCKS as STOCKS, useLandingCloses } from "./landing-closes";
 import { PAINTING, RIDGE, SKYLINE_MASK, blendHeights, ridgeFillPath, ridgeHeights, ridgePeriod, ridgePoints, ridgeRimPath } from "./ridgeline";
 
 /** The mascot stands on the peninsula that reaches into the lake (painting pixels). */
@@ -31,35 +31,24 @@ export function RidgelineHero() {
   const rimRef = useRef<SVGPathElement>(null);
   const glowRef = useRef<SVGPathElement>(null);
   const shownRef = useRef<number[] | null>(null);
-  const [series, setSeries] = useState<Record<string, Series>>({});
-  const [status, setStatus] = useState<Status>("loading");
-  const [selected, setSelected] = useState(0);
+  // Real daily closes for the four stocks, in one request shared with the feature tiles.
+  const closes = useLandingCloses();
+  const series = useMemo(() => {
+    const next: Record<string, Series> = {};
+    for (const stock of STOCKS) {
+      const entry = closes.data?.[stock.id];
+      const heights = entry ? ridgeHeights(entry.closes) : [];
+      if (entry && heights.length) next[stock.id] = { heights, from: entry.from, to: entry.to };
+    }
+    return next;
+  }, [closes.data]);
+  const status: Status = closes.isPending ? "loading" : Object.keys(series).length ? "ready" : "error";
+  // Until someone picks, start on the first stock that has closes, so one missing chart never stalls the hero.
+  const [picked, setSelected] = useState<number>();
+  const selected = picked ?? Math.max(0, STOCKS.findIndex((item) => series[item.id]));
   const [pinned, setPinned] = useState(false);
   const [morphing, setMorphing] = useState(false);
   const [sweep, setSweep] = useState(0);
-
-  // Real daily closes for the four stocks, in one request shared with the feature tiles.
-  useEffect(() => {
-    let cancelled = false;
-    loadLandingCloses()
-      .then((closes) => {
-        if (cancelled) return;
-        const next: Record<string, Series> = {};
-        for (const stock of STOCKS) {
-          const entry = closes[stock.id];
-          const heights = entry ? ridgeHeights(entry.closes) : [];
-          if (entry && heights.length) next[stock.id] = { heights, from: entry.from, to: entry.to };
-        }
-        setSeries(next);
-        // Start on the first stock that has closes, so one missing chart never stalls the hero.
-        setSelected(Math.max(0, STOCKS.findIndex((item) => next[item.id])));
-        setStatus(Object.keys(next).length ? "ready" : "error");
-      })
-      .catch(() => {
-        if (!cancelled) setStatus("error");
-      });
-    return () => { cancelled = true; };
-  }, []);
 
   const stock = STOCKS[selected];
   const target = series[stock.id];
@@ -136,7 +125,8 @@ export function RidgelineHero() {
     if (status !== "ready" || pinned || !node || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let timer: ReturnType<typeof setInterval> | undefined;
     const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting && !timer) timer = setInterval(() => setSelected((value) => {
+      if (entry.isIntersecting && !timer) timer = setInterval(() => setSelected((current) => {
+        const value = current ?? Math.max(0, STOCKS.findIndex((item) => series[item.id]));
         // Skip stocks whose closes did not load.
         for (let step = 1; step <= STOCKS.length; step++) {
           const next = (value + step) % STOCKS.length;

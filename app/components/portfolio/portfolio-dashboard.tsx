@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { MarketChartRange } from "@/components/charts/market-chart";
 import { Button, ErrorState, cn } from "@/components/ui";
 import { ValleyPanel } from "@/components/brand/valley-panel";
 import { usePortfolioRefresh } from "@/hooks/use-portfolio-refresh";
+import { usePortfolioActivityQuery, usePortfolioHistoryQuery, usePortfolioQuery } from "@/hooks/queries/portfolio";
 import { useOrenAuth } from "@/components/auth/auth-context";
 import { RestoreActions, restoreBlocked } from "@/components/auth/restore-actions";
 import { useT } from "@/i18n/i18n";
@@ -29,42 +30,25 @@ export function PortfolioDashboard() {
   const t = useT();
   const wallet = useWalletStore((state) => state.address);
   const connected = useWalletStore((state) => state.connected);
-  const portfolio = usePortfolioStore((state) => state.portfolio);
-  const history = usePortfolioStore((state) => state.history);
-  const historyKey = usePortfolioStore((state) => state.historyKey);
-  const activity = usePortfolioStore((state) => state.activity);
-  const isLoading = usePortfolioStore((state) => state.isLoading);
-  const isHistoryLoading = usePortfolioStore((state) => state.isHistoryLoading);
-  const historyError = usePortfolioStore((state) => state.historyError);
-  const error = usePortfolioStore((state) => state.error);
-  const reset = usePortfolioStore((state) => state.reset);
   const selectedRange = usePortfolioStore((state) => state.selectedRange);
   const selectRange = usePortfolioStore((state) => state.selectRange);
   const range = (Object.keys(chartRangeToPortfolioRange) as MarketChartRange[]).find((key) => chartRangeToPortfolioRange[key] === selectedRange) ?? "7D";
   const [hidden, setHidden] = useState(false);
-  const refresh = usePortfolioRefresh(chartRangeToPortfolioRange[range]);
-  const loadPortfolio = usePortfolioStore((state) => state.loadPortfolio);
-  const loadActivity = usePortfolioStore((state) => state.loadActivity);
-  const loadHistory = usePortfolioStore((state) => state.loadHistory);
+  const refresh = usePortfolioRefresh();
+  const activeWallet = connected ? wallet : undefined;
+  const portfolioQuery = usePortfolioQuery(activeWallet);
+  const activityQuery = usePortfolioActivityQuery(activeWallet);
+  const historyQuery = usePortfolioHistoryQuery(activeWallet, selectedRange);
+  const portfolio = portfolioQuery.data;
+  const history = historyQuery.data;
+  const historyError = historyQuery.error?.message;
+  // Portfolio and activity fail separately; each shows its own message.
+  const error = portfolioQuery.error?.message ?? activityQuery.error?.message;
 
-  useEffect(() => {
-    if (!wallet || !connected) {
-      reset();
-      return;
-    }
-    void loadPortfolio(wallet, false);
-    void loadActivity(wallet);
-  }, [connected, loadActivity, loadPortfolio, reset, wallet]);
-
-  useEffect(() => {
-    if (wallet && connected) void loadHistory(wallet, selectedRange, false);
-  }, [connected, loadHistory, selectedRange, wallet]);
-
-  const historyMatches = historyKey === `${wallet}:${selectedRange}`;
-  const chartData = useMemo(() => (historyMatches ? history : []).map((snapshot) => ({
+  const chartData = useMemo(() => (history ?? []).map((snapshot) => ({
     timestamp: Date.parse(snapshot.timestamp),
     value: snapshot.totalValueUsd,
-  })), [history, historyMatches]);
+  })), [history]);
 
   if (!connected) {
     if (!auth.ready && !restoreBlocked(auth)) {
@@ -93,13 +77,13 @@ export function PortfolioDashboard() {
 
   const current = portfolio?.wallet === wallet ? portfolio : undefined;
   if (!current) {
-    return error && !isLoading ? <ErrorState description={error} onRetry={() => void refresh()} /> : <PortfolioSkeleton />;
+    return error && !portfolioQuery.isFetching ? <ErrorState description={error} onRetry={() => void refresh()} /> : <PortfolioSkeleton />;
   }
 
   return (
     <div className="mx-auto max-w-[90rem] space-y-3 @lg:space-y-4">
       {error ? <ErrorState description={error} onRetry={() => void refresh()} /> : null}
-      {historyError && history.length > 0 ? <p className="text-sm text-muted" role="status">{t("common.chartUnavailable")}: {historyError}</p> : null}
+      {historyError && chartData.length > 0 ? <p className="text-sm text-muted" role="status">{t("common.chartUnavailable")}: {historyError}</p> : null}
       <PortfolioStatTiles
         hidden={hidden}
         onDeposit={auth.openDeposit}
@@ -110,20 +94,20 @@ export function PortfolioDashboard() {
         <PortfolioValueChart
           className={rise[4]}
           data={chartData}
-          error={history.length === 0 ? historyError : undefined}
+          error={chartData.length === 0 ? historyError : undefined}
           hidden={hidden}
-          loading={!historyMatches || isHistoryLoading}
+          loading={historyQuery.isPending}
           onRangeChange={(next) => selectRange(chartRangeToPortfolioRange[next])}
           range={range}
         />
         <PortfolioAllocation className={rise[5]} hidden={hidden} portfolio={current} />
       </div>
       <PortfolioTables
-        activity={activity}
+        activity={activityQuery.data ?? []}
         className={cn(dashboardCard, "scroll-mt-28 p-3 @lg:p-5", rise[6])}
         id="portfolio-positions"
         hidden={hidden}
-        isLoading={isLoading}
+        isLoading={portfolioQuery.isFetching}
         onRefresh={() => void refresh()}
         positions={current.positions}
       />

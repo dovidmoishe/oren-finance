@@ -96,5 +96,6 @@ test("compact USD liquidity follows the active locale", () => {
   assert.match(en, /\$1\.20?M/);
   assert.notEqual(de, en);
   assert.match(de, /1,2/);
-  assert.equal(format.formatCompactCurrency(undefined, "en"), format.formatCompactCurrency(0, "en"));
+  // Unknown is not zero.
+  assert.equal(format.formatCompactCurrency(undefined, "en"), "—");
 });

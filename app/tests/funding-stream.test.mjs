@@ -10,7 +10,9 @@ function loadStream(fetch) {
   const source = readFileSync(new URL('../services/funding-stream.ts', import.meta.url), 'utf8');
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
     exports, fetch, AbortController, TextDecoder, setTimeout, clearTimeout,
-    require: () => ({ buildApiUrl: (path) => new URL(path, 'https://oren.test') }),
+    require: (id) => id === '../lib/constants'
+      ? { USDC_MINT: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v' }
+      : { buildApiUrl: (path) => new URL(path, 'https://oren.test') },
   });
   return exports;
 }
@@ -88,7 +90,9 @@ function loadHook() {
         useEffect(callback) { cleanup = callback(); },
         useState(initial) { const index = states.length; states.push(initial); return [initial, (value) => { states[index] = typeof value === 'function' ? value(states[index]) : value; }]; },
       };
-      if (id === '@/store') return { useWalletStore: { getState: () => ({ address: 'wallet' }) }, usePortfolioStore: { getState: () => ({ loadPortfolio: async () => {} }) } };
+      if (id === '@/store') return { useWalletStore: { getState: () => ({ address: 'wallet' }) } };
+      if (id === '@/hooks/queries/portfolio') return { refreshWalletPortfolio: async () => {} };
+      if (id === '@/lib/query/client') return { getQueryClient: () => ({}) };
       if (id === '@/services/funding-stream') return { FundingStreamError: class extends Error {}, streamFunding: (...args) => new Promise((resolve) => streams.push({ args, resolve })) };
       throw new Error(id);
     },

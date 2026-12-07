@@ -13,7 +13,7 @@ import {
 import Image from "next/image";
 import { useState } from "react";
 import { InterfaceIcon } from "@/components/ui/interface-icon";
-import { Button, cn, formatCurrency } from "@/components/ui";
+import { Button, cn, formatCurrency, formatRatioPercent, formatSignedCurrency } from "@/components/ui";
 import { IconChip, StatTile, dashboardCard, rise } from "@/components/ui/dashboard-card";
 import { useRollingNumber } from "@/hooks/use-rolling-number";
 import { useI18n } from "@/i18n/i18n";
@@ -75,7 +75,7 @@ export function PortfolioStatTiles({ portfolio, hidden, onToggleHidden, onDeposi
 }) {
   const { locale, t } = useI18n();
   const change = portfolio.changeUsd;
-  const changeValue = change === undefined ? "—" : (change > 0 ? "+" : "") + formatCurrency(change, locale);
+  const changeValue = formatSignedCurrency(change, locale);
   const changeColor = !hidden && change ? change > 0 ? "text-positive" : "text-negative" : "text-muted";
   const holdings = portfolio.positions.filter(({ valueUsd }) => valueUsd > 0);
   const invested = holdings.reduce((sum, position) => sum + position.valueUsd, 0);
@@ -165,7 +165,7 @@ export function PortfolioAllocation({ portfolio, hidden, className }: { portfoli
   if (other > 0) allocations.push({ key: "other", label: t("portfolio.otherAssets"), value: other, fill: "bg-border-strong", stroke: "text-border-strong" });
   if (portfolio.cashValueUsd > 0) allocations.push({ key: "cash", label: t("cashFlow.cash"), value: portfolio.cashValueUsd, fill: "bg-foreground/55", stroke: "text-foreground/55" });
   const total = allocations.reduce((sum, { value }) => sum + value, 0);
-  const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 });
+  const percent = (ratio: number) => formatRatioPercent(ratio, locale, 1);
   const balance = (value: number) => hidden ? masked : formatCurrency(value, locale);
   const metrics = [
     { label: t("portfolio.colAvailable"), value: portfolio.availableValueUsd },
@@ -209,7 +209,7 @@ export function PortfolioAllocation({ portfolio, hidden, className }: { portfoli
             </svg>
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-content-center justify-items-center text-center">
               <span className="text-xl font-medium tracking-[-0.03em] font-money tabular-nums">
-                {percent.format((active ? active.value : invested) / total)}
+                {percent((active ? active.value : invested) / total)}
               </span>
               <span className="mt-0.5 max-w-24 truncate text-xs text-muted">{active ? active.label : t("portfolio.invested")}</span>
             </div>
@@ -226,7 +226,7 @@ export function PortfolioAllocation({ portfolio, hidden, className }: { portfoli
                   <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", fill)} />
                   {label}
                 </span>
-                <span className="text-muted font-money tabular-nums">{percent.format(value / total)}</span>
+                <span className="text-muted font-money tabular-nums">{percent(value / total)}</span>
                 <span className="text-end font-medium font-money tabular-nums">{balance(value)}</span>
               </li>
             ))}

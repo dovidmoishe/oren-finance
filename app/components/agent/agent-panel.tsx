@@ -14,7 +14,9 @@ import { useWallet } from '@/components/auth/wallet-context';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useAgentStore, usePortfolioStore, useStockStore } from '@/store';
+import { useAgentStore } from '@/store';
+import { usePortfolioQuery } from '@/hooks/queries/portfolio';
+import { useViewedStock } from '@/hooks/queries/stock';
 import type { BasketResponse, LimitOrderProposal, QuoteResponse } from '@/types';
 import { useWalletModal } from '@/components/auth/wallet-modal-context';
 import { Button, cn } from '@/components/ui';
@@ -51,11 +53,11 @@ export function AgentPanel({ controlsContainer }: { controlsContainer?: HTMLElem
   const t = useT();
   const { connected, publicKey } = useWallet();
   const { setVisible } = useWalletModal();
-  const selectedStock = useStockStore((state) => state.selected);
-  const portfolio = usePortfolioStore((state) => state.portfolio);
-  const loadPortfolio = usePortfolioStore((state) => state.loadPortfolio);
+  const selectedStock = useViewedStock(pathname);
   const walletAddress = publicKey?.toBase58();
   const panelOpen = useAgentStore((state) => state.panelOpen);
+  // Warms the portfolio the agent answers about once the panel opens.
+  usePortfolioQuery(panelOpen ? walletAddress : undefined);
   const expanded = useAgentStore((state) => state.expanded);
   const hydrated = useAgentStore((state) => state.hydrated);
   const threadId = useAgentStore((state) => state.threadId);
@@ -105,11 +107,6 @@ export function AgentPanel({ controlsContainer }: { controlsContainer?: HTMLElem
   useEffect(() => {
     void initialize(walletAddress);
   }, [initialize, walletAddress]);
-
-  useEffect(() => {
-    if (!panelOpen || !walletAddress || portfolio?.wallet === walletAddress) return;
-    void loadPortfolio(walletAddress);
-  }, [loadPortfolio, panelOpen, portfolio?.wallet, walletAddress]);
 
   useEffect(() => {
     if (!panelOpen) return;

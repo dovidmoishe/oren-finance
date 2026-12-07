@@ -5,8 +5,9 @@ import { ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon } from
 import { useEffect, useMemo, useState } from "react";
 import { useOrenAuth } from "@/components/auth/auth-context";
 import { RestoreActions, restoreBlocked } from "@/components/auth/restore-actions";
-import { Button, Card, ErrorState, Skeleton, cn, formatMonth } from "@/components/ui";
-import { useAgentStore, usePortfolioStore, useWalletStore } from "@/store";
+import { Button, Card, ErrorState, Skeleton, cn, formatMonth, formatSignedCurrency } from "@/components/ui";
+import { useTradingCalendarDayQuery, useTradingCalendarQuery } from "@/hooks/queries/portfolio";
+import { useAgentStore, useWalletStore } from "@/store";
 import type { UsEquitySessionResponse } from "@/types";
 import { useI18n } from "@/i18n/i18n";
 import { DayPanel, MarketSources } from "./day-panel";
@@ -119,12 +120,6 @@ export function TradingCalendar() {
   const hydrated = useHydrated();
   const wallet = useWalletStore((state) => state.address);
   const connected = useWalletStore((state) => state.connected);
-  const calendar = usePortfolioStore((state) => state.calendar);
-  const calendarDay = usePortfolioStore((state) => state.calendarDay);
-  const error = usePortfolioStore((state) => state.error);
-  const loadCalendar = usePortfolioStore((state) => state.loadCalendar);
-  const loadCalendarDay = usePortfolioStore((state) => state.loadCalendarDay);
-  const reset = usePortfolioStore((state) => state.reset);
   const viewerTimeZone = useMemo(() => browserTimeZone(), []);
   const [linked] = useState(linkedState);
   const [chosenMonth, setMonth] = useState(linked.date?.slice(0, 7));
@@ -160,18 +155,17 @@ export function TradingCalendar() {
     if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);
   }, [hydrated, layerChoice, selectedDate]);
 
-  useEffect(() => {
-    if (!wallet || !connected) {
-      reset();
-      return;
-    }
-    if (showPortfolio) void loadCalendar(wallet, { month, timeZone });
-  }, [connected, loadCalendar, month, reset, showPortfolio, timeZone, wallet]);
-
-  useEffect(() => {
-    if (!wallet || !connected || !showPortfolio || !activeDate) return;
-    void loadCalendarDay(wallet, activeDate, { timeZone });
-  }, [activeDate, connected, loadCalendarDay, showPortfolio, timeZone, wallet]);
+  const portfolioWallet = connected && showPortfolio ? wallet : undefined;
+  const calendarQuery = useTradingCalendarQuery(portfolioWallet, { month, timeZone });
+  const dayQuery = useTradingCalendarDayQuery(portfolioWallet, activeDate, { timeZone });
+  const calendar = calendarQuery.data;
+  const calendarDay = dayQuery.data;
+  // The month and the selected day load separately; either failure shows with its own retry.
+  const portfolioError = calendarQuery.error ?? dayQuery.error;
+  const retryPortfolio = () => {
+    if (calendarQuery.isError) void calendarQuery.refetch();
+    if (dayQuery.isError) void dayQuery.refetch();
+  };
 
   const dates = useMemo(() => monthDates(month), [month]);
   const portfolioDays = useMemo(
@@ -244,8 +238,6 @@ export function TradingCalendar() {
     });
   };
 
-  const signedCompact = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1, signDisplay: "exceptZero" });
-
   return (
     <div className="space-y-6">
       <h1 className="sr-only">{t("calendar.title")}</h1>
@@ -257,7 +249,7 @@ export function TradingCalendar() {
           </h2>
           {showPortfolio && hasMonthPnl ? (
             <span className={cn("font-money text-sm font-medium tabular-nums", monthPnl > 0 ? "text-positive" : monthPnl < 0 ? "text-negative" : "text-muted")}>
-              {t("calendar.thisMonth", { value: signedCompact.format(monthPnl) })}
+              {t("calendar.thisMonth", { value: formatSignedCurrency(monthPnl, locale, { compact: true }) })}
             </span>
           ) : null}
         </div>
@@ -292,7 +284,7 @@ export function TradingCalendar() {
           ) : null}
         </div>
       ) : null}
-      {connected && showPortfolio && error ? <ErrorState description={error} onRetry={() => wallet && loadCalendar(wallet, { month, timeZone })} /> : null}
+      {connected && showPortfolio && portfolioError ? <ErrorState description={portfolioError.message} onRetry={retryPortfolio} /> : null}
       {showMarket && market.error ? <ErrorState description={t("calendar.market.loadFailed")} onRetry={market.retry} /> : null}
 
       {!hydrated ? (

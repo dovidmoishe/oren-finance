@@ -1,12 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, BookOpen, ChevronDown, FileText, MessageSquareText, RefreshCw, ChartPie } from "lucide-react";
 import { useOrenAuth } from "@/components/auth/auth-context";
-import {
-  getStockResearch,
-  recordResearchSourceOpen,
-} from "@/services/research-service";
+import { Button, formatCompactCurrency, formatCurrencyWords, formatDate } from "@/components/ui";
+import { useStockResearch } from "@/hooks/queries/stock";
+import { recordResearchSourceOpen } from "@/services/research-service";
 import type {
   CompanyCitationView,
   CompanyMetricView,
@@ -14,7 +12,7 @@ import type {
   CompanyResearchData,
   StockResearch,
 } from "@/types";
-import { MessageKeyError, useI18n, useShownMessage, shownFromUnknown, type MessageKey, type ShownMessage, type Translate } from "@/i18n/i18n";
+import { useI18n, useShownMessage, shownFromUnknown, type MessageKey, type Translate } from "@/i18n/i18n";
 import { OrenLogo } from "@/components/brand/oren-logo";
 
 const researchFeatures = [
@@ -26,16 +24,11 @@ const researchFeatures = [
 export function StockResearchPanel({ assetId }: { assetId: string }) {
   const auth = useOrenAuth();
   const { locale, timeZone, t } = useI18n();
-  const [loadedReport, setReport] = useState<StockResearch>();
-  const [reportWallet, setReportWallet] = useState<string>();
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<ShownMessage>();
-  const requestId = useRef(0);
   const wallet = auth.address;
-  const report =
-    wallet && reportWallet === wallet && loadedReport?.assetId === assetId
-      ? loadedReport
-      : undefined;
+  const getAccessToken = auth.getAccessToken;
+  const research = useStockResearch(assetId, wallet, getAccessToken);
+  const report: StockResearch | undefined = wallet ? research.data : undefined;
+  const loading = research.isFetching;
   const bullishView = report?.opinions.data?.items.find(
     (item) =>
       item.stance === "BULLISH" && item.action?.toUpperCase() !== "EXIT",
@@ -46,37 +39,8 @@ export function StockResearchPanel({ assetId }: { assetId: string }) {
       item.action?.toUpperCase() !== "EXIT" &&
       item.author.toLowerCase() !== bullishView?.author.toLowerCase(),
   );
-  const errorText = useShownMessage(error);
-  const getAccessToken = auth.getAccessToken;
-
-  const refresh = useCallback(async () => {
-    if (!wallet) return;
-    const current = ++requestId.current;
-    setLoading(true);
-    setError(undefined);
-    try {
-      const token = await getAccessToken();
-      if (!token) throw new MessageKeyError("research.signInToLoad");
-      const next = await getStockResearch(assetId, wallet, token);
-      if (current !== requestId.current) return;
-      setReport(next);
-      setReportWallet(wallet);
-    } catch (cause) {
-      if (current === requestId.current)
-        setError(shownFromUnknown(cause, "research.unavailable"));
-    } finally {
-      if (current === requestId.current) setLoading(false);
-    }
-  }, [assetId, wallet, getAccessToken]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => void refresh(), 0);
-    const activeRequestId = requestId;
-    return () => {
-      clearTimeout(timer);
-      activeRequestId.current++;
-    };
-  }, [refresh]);
+  // A refetch in flight hides the last error, as a manual retry did before.
+  const errorText = useShownMessage(research.isError && !research.isFetching ? shownFromUnknown(research.error, "research.unavailable") : undefined);
 
   const recordSource = () => {
     if (!wallet) return;
@@ -104,14 +68,13 @@ export function StockResearchPanel({ assetId }: { assetId: string }) {
             </p>
           </div>
         </div>
-        {wallet && <button
-          className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border bg-panel px-3 text-xs font-medium hover:bg-panel-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50"
+        {wallet && <Button
           disabled={loading}
-          onClick={() => void refresh()}
-          type="button"
+          onClick={() => void research.refetch()}
+          size="sm"
         >
           <RefreshCw aria-hidden="true" className={loading ? "animate-spin motion-reduce:animate-none" : undefined} size={13} strokeWidth={1.5} />{loading ? t("research.refreshing") : t("research.refresh")}
-        </button>}
+        </Button>}
       </div>
       {!wallet && (auth.ready === false || auth.authenticated) ? <p className="mt-5 text-sm text-muted" role="status">{t(auth.ready === false ? "account.loading" : "portfolio.preparingDescription")}</p> : !wallet ? (
         <div className="mt-5 flex flex-col items-start justify-between gap-5 border-t border-border/70 pt-5 @2xl/research:flex-row @2xl/research:items-center">
@@ -121,7 +84,7 @@ export function StockResearchPanel({ assetId }: { assetId: string }) {
               {researchFeatures.map(({ icon: Icon, label }) => <li className="flex items-center gap-1.5" key={label}><Icon aria-hidden="true" size={13} strokeWidth={1.5} />{t(label)}</li>)}
             </ul>
           </div>
-          <button className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-foreground px-4 text-xs font-semibold text-panel hover:bg-foreground/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50" disabled={auth.configured === false} onClick={auth.open} type="button">{t("account.signIn")}<ArrowRight aria-hidden="true" size={14} strokeWidth={1.5} /></button>
+          <Button className="shrink-0" disabled={auth.configured === false} onClick={auth.open} variant="primary">{t("account.signIn")}<ArrowRight aria-hidden="true" size={14} strokeWidth={1.5} /></Button>
         </div>
       ) : null}
       {loading && !report && <div className="mt-5 flex items-center gap-2.5 rounded-xl bg-panel-subtle p-4 text-sm text-muted" role="status"><OrenLogo className="shrink-0" size={22} state="processing" />{t("research.loading")}</div>}
@@ -306,19 +269,7 @@ export function StockResearchPanel({ assetId }: { assetId: string }) {
 }
 
 function dateLabel(t: Translate, value: string | undefined, locale: string, timeZone: string) {
-  const missing = t("research.timeUnavailable");
-  if (!value) return missing;
-  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  const date = dateOnly
-    ? new Date(Date.UTC(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3])))
-    : new Date(value);
-  if (Number.isNaN(date.getTime())) return missing;
-  return new Intl.DateTimeFormat(locale, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: dateOnly ? "UTC" : timeZone,
-  }).format(date);
+  return formatDate(value, locale, timeZone, t("research.timeUnavailable"));
 }
 
 const FILING_LINK_CLASS =
@@ -329,7 +280,7 @@ const SEC_ARCHIVE = "https://www.sec.gov/Archives/edgar/data/";
 const COMPANY_DISCLAIMER =
   "Filing facts, not the Oren Score, not a recommendation.";
 
-function CompanyFilings({
+export function CompanyFilings({
   company,
   onOpenSource,
 }: {
@@ -573,10 +524,7 @@ function MetricFact({
 }
 
 function companyAmount(value: number, locale: string, plain: boolean) {
-  if (!plain) return new Intl.NumberFormat(locale, { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2 }).format(value);
-  const words = new Intl.NumberFormat(locale, { notation: "compact", compactDisplay: "long", maximumFractionDigits: 2 }).format(Math.abs(value));
-  return new Intl.NumberFormat(locale, { style: "currency", currency: "USD", currencyDisplay: "narrowSymbol", maximumFractionDigits: 0 })
-    .formatToParts(value < 0 ? -0 : 0).map((part) => part.type === "integer" ? words : part.value).join("");
+  return plain ? formatCurrencyWords(value, locale) : formatCompactCurrency(value, locale);
 }
 
 function companyCards(

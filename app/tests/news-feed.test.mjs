@@ -41,7 +41,6 @@ test('public trending never sends a token or wallet and missing auth does not ma
 
 const story = { id: 'one', headline: 'NVIDIA reports quarterly results', summary: 'The company published its latest results.', source: 'Company newsroom', url: 'https://example.com/results', publishedAt: '2026-11-19T10:00:00Z', stocks: [{ assetId: 'nvda', ticker: 'NVDA', name: 'NVIDIA' }] };
 const baseFeed = { items: [story], selection: 'agent', state: 'ready', stocks: story.stocks, totalHoldings: 1, partial: false, generatedAt: '2026-11-19T11:00:00Z' };
-const { exploreFeedKey } = load('../store/explore-store.ts', { '@/services/news-feed-service': {} });
 
 function fixture({ feed = baseFeed, auth = { ready: true, authenticated: true, address: 'wallet', userId: 'owner' }, busy = false, error = false, loading = false } = {}) {
   const calls = [];
@@ -49,12 +48,9 @@ function fixture({ feed = baseFeed, auth = { ready: true, authenticated: true, a
   const explore = {
     selectedScope: 'for-you',
     selectScope: (scope) => { explore.selectedScope = scope; },
-    feeds: {
-      [exploreFeedKey('for-you', auth.userId, auth.address)]: { feed, error, isLoading: loading },
-      trending: { feed, error, isLoading: loading },
-    },
-    loadFeed: (...args) => { calls.push(['load', ...args]); return Promise.resolve(); },
   };
+  // The feed query itself is covered in tests/unit/news-feed.test.tsx.
+  const useNewsFeed = () => ({ data: feed, isError: error, isFetching: loading, isPending: false, refetch: () => calls.push(['refetch']) });
   const hooks = { useEffect() {}, useLayoutEffect() {}, useRef: (value) => ({ current: value }) };
   const exports = load('../components/news/news-page.tsx', {
     react: hooks,
@@ -62,8 +58,9 @@ function fixture({ feed = baseFeed, auth = { ready: true, authenticated: true, a
     '@/components/auth/auth-context': { useOrenAuth: () => auth },
     '@/components/brand/oren-logo': { OrenLogo: () => null },
     '@/components/brand/valley-panel': { ValleyPanel: ({ title, description, action, className }) => createElement('section', { className }, createElement('h2', null, title), description ? createElement('p', null, description) : null, action) },
-    '@/components/ui': { cn: (...values) => values.filter(Boolean).join(' '), Button: ({ children, ...props }) => createElement('button', props, children) },
-    '@/store': { exploreFeedKey, useExploreStore: (select) => select(explore), useAgentStore: (select) => select(store) },
+    '@/components/ui': { cn: (...values) => values.filter(Boolean).join(' '), Button: ({ children, ...props }) => createElement('button', props, children), formatDateTime: (value) => value },
+    '@/hooks/queries/news': { useNewsFeed },
+    '@/store': { useExploreStore: (select) => select(explore), useAgentStore: (select) => select(store) },
   }, '\nexport { NewsFeedSection, StoryRow };');
   return { ...exports, calls, auth,
     renderPage(scope = explore.selectedScope) { explore.selectedScope = scope; return renderToStaticMarkup(createElement(exports.ExplorePage)); },

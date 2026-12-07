@@ -1,76 +1,54 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState, type FormEvent } from "react";
 import { useOrenAuth } from "@/components/auth/auth-context";
 import { Button } from "@/components/ui";
 import { useT } from "@/i18n/i18n";
-import { apiRequest } from "@/services/api-client";
+import { queryKeys } from "@/lib/query/keys";
+import { createPriceAlert, deletePriceAlert, listPriceAlerts, type NewPriceAlert, type PriceAlert } from "@/services/price-alert-service";
 import type { StockDetail } from "@/types";
-
-type Alert = {
-  id: string; variant: string; direction: "above" | "below"; target: string;
-  state: "active" | "triggered" | "failed";
-};
-type AlertList = { enabled: boolean; variants: string[]; alerts: Alert[] };
 const inputClass = "mt-1 block w-full rounded-xl border border-border bg-background px-3 py-2 text-sm";
 
 export function StockPriceAlerts({ stock }: { stock: StockDetail }) {
   const auth = useOrenAuth();
   if (!auth.ready || !auth.authenticated || !auth.userId || stock.category !== "equity") return null;
-  return <AlertPanel key={`${auth.userId}-${auth.email ?? ''}-${stock.assetId}`} stock={stock} getAccessToken={auth.getAccessToken} />;
+  return <AlertPanel key={`${auth.userId}-${auth.email ?? ''}-${stock.assetId}`} stock={stock} getAccessToken={auth.getAccessToken} userId={auth.userId} />;
 }
 
-function AlertPanel({ stock, getAccessToken }: {
+type AlertChange = { create: NewPriceAlert } | { remove: string };
+
+function AlertPanel({ stock, getAccessToken, userId }: {
   stock: StockDetail;
   getAccessToken: () => Promise<string | null>;
+  userId: string;
 }) {
   const t = useT();
-  const [result, setResult] = useState<AlertList>();
+  const client = useQueryClient();
   const [opened, setOpened] = useState(false);
   const [mint, setMint] = useState("");
-  const [direction, setDirection] = useState<Alert["direction"]>("above");
+  const [direction, setDirection] = useState<PriceAlert["direction"]>("above");
   const [target, setTarget] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
-  const request = useRef<AbortController | null>(null);
-  const tokenProvider = useRef(getAccessToken);
-  useLayoutEffect(() => { tokenProvider.current = getAccessToken; }, [getAccessToken]);
-  useLayoutEffect(() => () => request.current?.abort(), []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    request.current = controller;
-    void authenticated<AlertList>(tokenProvider.current, controller.signal, "", { assetId: stock.assetId })
-      .then((data) => { if (!controller.signal.aborted) setResult(data); })
-      .catch(() => {})
-      .finally(() => { if (request.current === controller) request.current = null; });
-    return () => controller.abort();
-  }, [stock.assetId]);
-
-  async function mutate(body?: object, id?: string) {
-    if (request.current) return;
-    const controller = new AbortController();
-    request.current = controller;
-    setBusy(true);
-    setError(false);
-    try {
-      if (id) {
-        await authenticated(tokenProvider.current, controller.signal, `/${encodeURIComponent(id)}`, undefined, undefined, "DELETE");
-      } else {
-        await authenticated(tokenProvider.current, controller.signal, "", undefined, body, "POST");
-      }
-      const refreshed = await authenticated<AlertList>(tokenProvider.current, controller.signal, "", { assetId: stock.assetId });
-      if (!controller.signal.aborted) {
-        setResult(refreshed);
-        if (!id) { setTarget(""); setOpened(false); }
-      }
-    } catch {
-      if (!controller.signal.aborted) setError(true);
-    } finally {
-      if (request.current === controller) request.current = null;
-      if (!controller.signal.aborted) setBusy(false);
-    }
-  }
+  const queryKey = queryKeys.account.priceAlerts(userId, stock.assetId);
+  // A failed load leaves the panel out, as alerts are optional.
+  const { data: result } = useQuery({
+    queryKey,
+    queryFn: ({ signal }) => listPriceAlerts(getAccessToken, stock.assetId, signal),
+  });
+  const change = useMutation({
+    mutationFn: (request: AlertChange) =>
+      "remove" in request ? deletePriceAlert(getAccessToken, request.remove) : createPriceAlert(getAccessToken, request.create),
+    // The list is reloaded before the form closes, so the new alert is already shown.
+    onSuccess: async (_, request) => {
+      await client.invalidateQueries({ queryKey });
+      if ("create" in request) { setTarget(""); setOpened(false); }
+    },
+  });
+  const busy = change.isPending;
+  const error = change.isError;
+  const mutate = (request: AlertChange) => {
+    if (!busy) change.mutate(request);
+  };
 
   if (!result || (!result.enabled && !result.alerts.length)) return null;
   const eligible = stock.variants.filter((variant) => result.variants.includes(variant.mint));
@@ -78,7 +56,7 @@ function AlertPanel({ stock, getAccessToken }: {
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!selectedMint) return;
-    void mutate({ assetId: stock.assetId, mint: selectedMint, direction, target: target.trim().replace(",", ".") });
+    mutate({ create: { assetId: stock.assetId, mint: selectedMint, direction, target: target.trim().replace(",", ".") } });
   }
 
   return (
@@ -123,7 +101,7 @@ function AlertPanel({ stock, getAccessToken }: {
           {result.alerts.map((alert) => (
             <li key={alert.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
               <span>{alert.variant} · {t(`priceAlerts.${alert.direction}`)} ${alert.target} USD · {t(`priceAlerts.${alert.state}`)}</span>
-              <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void mutate(undefined, alert.id)}>
+              <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => mutate({ remove: alert.id })}>
                 {t("priceAlerts.cancel")}
               </Button>
             </li>
@@ -132,20 +110,4 @@ function AlertPanel({ stock, getAccessToken }: {
       )}
     </section>
   );
-}
-
-async function authenticated<T>(
-  getAccessToken: () => Promise<string | null>,
-  signal: AbortSignal,
-  path: string,
-  query?: Record<string, string>,
-  body?: object,
-  method = "GET",
-) {
-  const token = await getAccessToken();
-  signal.throwIfAborted();
-  if (!token) throw new Error("Sign in to manage price alerts");
-  return apiRequest<T>(`/me/price-alerts${path}`, {
-    method, body, query, signal, cache: "no-store", headers: { Authorization: `Bearer ${token}` },
-  });
 }

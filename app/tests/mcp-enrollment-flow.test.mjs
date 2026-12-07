@@ -27,6 +27,7 @@ function loadComponent(path, mocks = {}) {
         .replace(/\{(\w+)\}/g, (_, name) => String(values[name])),
     }) };
     if (id === '@/components/ui/interface-icon') return { InterfaceIcon: () => null };
+    if (id === '@/components/ui/utils') return loadComponent('../components/ui/utils.ts');
     if (id === 'lucide-react') return new Proxy({}, { get: () => () => null });
     return require(id);
   } });

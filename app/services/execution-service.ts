@@ -104,11 +104,12 @@ export function confirmLimitOrder(
 
 export function listLimitOrders(
   wallet: string,
-  options?: { includeHistory?: boolean },
+  options?: { includeHistory?: boolean; signal?: AbortSignal },
 ) {
   const query = options?.includeHistory ? "?includeHistory=true" : "";
   return apiRequest<LimitOrderRecord[]>(
     `/execution/limit-orders/${encodeURIComponent(wallet)}${query}`,
+    { signal: options?.signal },
   );
 }
 

@@ -55,31 +55,6 @@ function loadStore(name, services) {
   return Object.values(exports)[0];
 }
 
-test('old portfolio response cannot overwrite the next wallet', async () => {
-  const old = deferred();
-  const store = loadStore('portfolio', { getPortfolio: (wallet) => wallet === 'old' ? old.promise : Promise.resolve({ wallet: 'new' }) });
-  const pending = store.getState().loadPortfolio('old');
-  invalidateWalletSession();
-  store.getState().reset();
-  await store.getState().loadPortfolio('new');
-  old.resolve({ wallet: 'old' });
-  await pending;
-  assert.equal(store.getState().portfolio.wallet, 'new');
-  assert.equal(store.getState().wallet, 'new');
-});
-
-test('late portfolio failure cannot replace the next wallet state', async () => {
-  const old = deferred();
-  const store = loadStore('portfolio', { getPortfolio: () => old.promise });
-  const pending = store.getState().loadPortfolio('old');
-  invalidateWalletSession();
-  store.getState().reset();
-  old.reject(new Error('previous account failed'));
-  await pending;
-  assert.equal(store.getState().error, undefined);
-  assert.equal(store.getState().portfolio, undefined);
-});
-
 test('prepared trade from a signed-out session stays cleared', async () => {
   const old = deferred();
   const store = loadStore('execution', { prepareExecution: () => old.promise });

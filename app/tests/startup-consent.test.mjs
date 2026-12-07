@@ -179,11 +179,10 @@ function growthCollector(consentState) {
     window: { location: { search: "", host: "oren.finance", pathname: "/" } },
     document: { referrer: "", addEventListener() {}, removeEventListener() {} },
     navigator: { userAgent: "test" },
-    fetch: async (url, init) => { posts.push(JSON.parse(init.body)); },
     require(id) {
       if (id === "react") return { useEffect: (effect) => effect() };
       if (id === "next/navigation") return { usePathname: () => "/" };
-      if (id === "@/services/api-client") return { buildApiUrl: (path) => path };
+      if (id === "@/services/growth-service") return { sendGrowthEvent: async (body) => { posts.push(body); } };
       if (id === "@/lib/consent") return { analyticsAllowed: () => consentState === "granted" };
       if (id === "@/lib/use-consent") return { useConsent: () => consentState };
       if (id === "@/lib/growth-client.mjs") return {

@@ -6,8 +6,8 @@ import { ArrowUpRight, Check, PenLine, ShieldCheck } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { AGENT_CLIENTS } from "@/app/agents/agent-client-data";
 import { OrenLogo } from "@/components/brand/oren-logo";
-import { cn } from "@/components/ui";
-import { LANDING_STOCKS, loadLandingCloses, type LandingCloses } from "./landing-closes";
+import { cn, formatCurrency } from "@/components/ui";
+import { LANDING_STOCKS, useLandingCloses, type LandingCloses } from "./landing-closes";
 import { ridgeHeights, ridgePeriod } from "./ridgeline";
 import { stockLogos } from "./stock-logos";
 import { useLandingReveal } from "./use-landing-reveal";
@@ -26,7 +26,8 @@ const integrations = [
 type Status = "loading" | "ready" | "error";
 
 const tileClass = "desk-tile reveal-rise relative isolate flex min-w-0 flex-col overflow-hidden rounded-[24px] bg-paper-50 at-most-700:rounded-[20px]";
-const usd = (value: number) => `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+// The landing page is English, so prices use US formatting.
+const usd = (value: number) => formatCurrency(value, "en-US");
 
 function TileText({ title, copy, href, label, className }: { title: string; copy: string; href: string; label: string; className?: string }) {
   return <div className={cn("px-[28px] at-most-700:px-[22px]", className)}>
@@ -179,7 +180,7 @@ function BudgetTile() {
           <output className="font-money text-[22px] font-medium tracking-[-.03em] tabular-nums text-valley-ink transition-opacity data-[active=false]:opacity-35" data-active={active} htmlFor={`${id}-limit`}>${limit}</output>
         </div>
         <div className="relative mt-[6px] h-[24px]">
-          <span aria-hidden className="absolute inset-x-0 top-[9px] h-[6px] rounded-full bg-black/[.07]"><span className="block h-full rounded-full bg-brand transition-opacity" style={{ width: `${((limit - LIMIT.min) / (LIMIT.max - LIMIT.min)) * 100}%`, opacity: active ? 1 : .3 }} /></span>
+          <span aria-hidden className="absolute inset-x-0 top-[9px] h-[6px] rounded-full bg-black/[.07]"><span className={cn("block h-full rounded-full bg-brand transition-opacity", active ? "opacity-100" : "opacity-30")} style={{ width: `${((limit - LIMIT.min) / (LIMIT.max - LIMIT.min)) * 100}%` }} /></span>
           <input aria-valuetext={`$${limit} per trade`} className="desk-range" disabled={!active} id={`${id}-limit`} max={LIMIT.max} min={LIMIT.min} onChange={(event) => setLimit(Number(event.target.value))} step={1} type="range" value={limit} />
         </div>
 
@@ -274,12 +275,12 @@ function PortfolioTile() {
       <div className="rounded-[18px] bg-white p-[16px] shadow-lift" onPointerLeave={() => setFocus(null)}>
         <p className="text-[12.5px] font-medium text-valley-muted">Sample portfolio</p>
         <div aria-hidden className="mt-[12px] flex h-[58px] gap-[4px]">
-          {HOLDINGS.map((holding, index) => <span className="desk-holding foundations-animated grid place-items-center rounded-[12px] transition-[flex-grow,opacity] duration-500 ease-[cubic-bezier(.22,1,.36,1)]" key={holding.ticker} onPointerEnter={() => setFocus(index)} style={{ "--index": index, background: holding.tone, flexGrow: holding.weight + (focus === index ? 14 : 0), flexBasis: 0, opacity: focus === null || focus === index ? 1 : .45 } as CSSProperties}>
+          {HOLDINGS.map((holding, index) => <span className={cn("desk-holding foundations-animated grid basis-0 place-items-center rounded-[12px] transition-[flex-grow,opacity] duration-500 ease-[cubic-bezier(.22,1,.36,1)]", focus === null || focus === index ? "opacity-100" : "opacity-45")} key={holding.ticker} onPointerEnter={() => setFocus(index)} style={{ "--index": index, background: holding.tone, flexGrow: holding.weight + (focus === index ? 14 : 0) } as CSSProperties}>
             <Image alt="" className="rounded-full outline-2 outline-white/70" height={24} src={stockLogos[holding.ticker]} width={24} />
           </span>)}
         </div>
         <ul className="mt-[12px] grid">
-          {HOLDINGS.map((holding, index) => <li className="flex items-center justify-between gap-[10px] border-t border-paper-200 py-[9px] text-[13.5px] transition-opacity duration-300 first:border-t-0" key={holding.ticker} onPointerEnter={() => setFocus(index)} style={{ opacity: focus === null || focus === index ? 1 : .45 }}>
+          {HOLDINGS.map((holding, index) => <li className={cn("flex items-center justify-between gap-[10px] border-t border-paper-200 py-[9px] text-[13.5px] transition-opacity duration-300 first:border-t-0", focus === null || focus === index ? "opacity-100" : "opacity-45")} key={holding.ticker} onPointerEnter={() => setFocus(index)}>
             <span className="flex items-center gap-[9px] text-paper-800"><span aria-hidden className="size-[9px] rounded-[3px]" style={{ background: holding.tone }} />{holding.name}</span>
             <span className="font-money tabular-nums text-valley-ink">{holding.weight}%</span>
           </li>)}
@@ -313,11 +314,17 @@ function ClientsTile() {
   </article>;
 }
 
+const NO_CLOSES: LandingCloses = {};
+
 export function ProductFoundations() {
   const root = useRef<HTMLElement>(null);
-  const [closes, setCloses] = useState<LandingCloses>({});
-  const [status, setStatus] = useState<Status>("loading");
-  const [selected, setSelected] = useState(0);
+  const landing = useLandingCloses();
+  const closes = landing.data ?? NO_CLOSES;
+  const first = LANDING_STOCKS.findIndex((stock) => closes[stock.id]);
+  const status: Status = landing.isPending ? "loading" : first < 0 ? "error" : "ready";
+  // Until someone picks a stock, highlight the first one that has closes.
+  const [picked, setSelected] = useState<number>();
+  const selected = picked ?? Math.max(0, first);
   useLandingReveal(root);
 
   useEffect(() => {
@@ -331,19 +338,6 @@ export function ProductFoundations() {
     return () => { observer.disconnect(); document.removeEventListener("visibilitychange", sync); };
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-    loadLandingCloses()
-      .then((next) => {
-        if (cancelled) return;
-        const first = LANDING_STOCKS.findIndex((stock) => next[stock.id]);
-        setCloses(next);
-        setSelected(Math.max(0, first));
-        setStatus(first < 0 ? "error" : "ready");
-      })
-      .catch(() => { if (!cancelled) setStatus("error"); });
-    return () => { cancelled = true; };
-  }, []);
 
   return <section className="foundations-section reveal-group" ref={root} data-animate="false" aria-labelledby="foundations-heading" id="features">
     <div className="foundations-integrations reveal-rise" data-reveal="ready" aria-label="Oren integrations">

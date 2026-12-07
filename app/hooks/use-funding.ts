@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { FundingStreamError, streamFunding, type FundingSnapshot } from '@/services/funding-stream';
-import { usePortfolioStore, useWalletStore } from '@/store';
+import { refreshWalletPortfolio } from '@/hooks/queries/portfolio';
+import { getQueryClient } from '@/lib/query/client';
+import { useWalletStore } from '@/store';
 
 export type FundingStatus = 'connecting' | 'live' | 'reconnecting' | 'paused' | 'unavailable';
 export function useFunding(wallet: string, getAccessToken: () => Promise<string | null>) {
@@ -32,7 +34,7 @@ export function useFunding(wallet: string, getAccessToken: () => Promise<string 
             latestSlot = event.data.slot;
             if (previous && (BigInt(event.data.usdcAtomic) > BigInt(previous.usdcAtomic) || BigInt(event.data.solLamports) > BigInt(previous.solLamports))) {
               setReceived(true);
-              if (useWalletStore.getState().address === wallet) void usePortfolioStore.getState().loadPortfolio(wallet, true);
+              if (useWalletStore.getState().address === wallet) void refreshWalletPortfolio(getQueryClient(), wallet);
             }
             previous = event.data;
             attempts = 0;

@@ -4,7 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUp, ArrowUpRight, Check, ChevronDown, Loader2, ShieldCheck, Wallet } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { OrenLogo } from "@/components/brand/oren-logo";
+import { queryKeys } from "@/lib/query/keys";
 import { formatRelativeTime } from "@/components/ui/utils";
 import { getLandingSnapshot, getStockAnalysis, getStockCharts } from "@/services/market-service";
 import { stockLogos } from "./stock-logos";
@@ -29,52 +31,54 @@ const NEXT_PROMPTS = ["Set a limit buy for Apple", "What moved Tesla today?", "H
 type Approval = "waiting" | "sheet" | "signing" | "submitted" | "confirmed" | "done" | "rejected";
 
 /** Real data for the three stocks: the landing snapshot plus each stock's chart and analysis. */
-function useChatStocks() {
-  const [stocks, setStocks] = useState<ChatStock[] | null>(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    const others = ["apple", "tesla"];
-    Promise.allSettled([
-      getLandingSnapshot(),
-      getStockCharts(others, "1M", controller.signal, "1D"),
-      ...others.map((id) => getStockAnalysis(id, controller.signal)),
-    ]).then(([snapshotResult, chartsResult, ...analysisResults]) => {
-      if (controller.signal.aborted) return;
-      const snapshot = snapshotResult.status === "fulfilled" ? snapshotResult.value : undefined;
-      const charts = chartsResult.status === "fulfilled" ? chartsResult.value : {};
-      const inputs: StockInput[] = [];
-      for (const meta of STOCKS) {
-        const live = snapshot?.data.stocks.find((stock) => stock.ticker === meta.ticker);
-        if (!snapshot || !live) continue;
-        const isNvidia = meta.id === "nvidia";
-        const analysisResult = isNvidia ? undefined : analysisResults[others.indexOf(meta.id)];
-        const analysis = isNvidia ? snapshot.data.analysis : analysisResult?.status === "fulfilled" ? analysisResult.value : undefined;
-        const closes = isNvidia
-          ? snapshot.data.candles.map((candle) => candle.close)
-          : (charts[meta.id]?.candles ?? []).slice(-24).map((candle) => candle.close);
-        inputs.push({
-          id: meta.id,
-          ticker: meta.ticker,
-          name: meta.name,
-          price: live.price,
-          change24h: live.priceChange24h,
-          closes,
-          source: snapshot.data.source,
-          retrievedAt: snapshot.retrievedAt,
-          analysis: analysis && {
-            opportunityScore: analysis.opportunityScore,
-            regime: analysis.technicalBrief?.regime,
-            momentum7d: analysis.signals?.momentum7d,
-            volatility30d: analysis.signals?.volatility30d,
-          },
-        });
-      }
-      const ready = inputs.filter(usable).map((input) => chatStock(input));
-      setStocks(ready.length ? ready : [chatStock(SAMPLE_STOCK, true)]);
+async function loadChatStocks(signal: AbortSignal): Promise<ChatStock[]> {
+  const others = ["apple", "tesla"];
+  const [snapshotResult, chartsResult, ...analysisResults] = await Promise.allSettled([
+    getLandingSnapshot(signal),
+    getStockCharts(others, "1M", signal, "1D"),
+    ...others.map((id) => getStockAnalysis(id, signal)),
+  ]);
+  const snapshot = snapshotResult.status === "fulfilled" ? snapshotResult.value : undefined;
+  const charts = chartsResult.status === "fulfilled" ? chartsResult.value : {};
+  const inputs: StockInput[] = [];
+  for (const meta of STOCKS) {
+    const live = snapshot?.data.stocks.find((stock) => stock.ticker === meta.ticker);
+    if (!snapshot || !live) continue;
+    const isNvidia = meta.id === "nvidia";
+    const analysisResult = isNvidia ? undefined : analysisResults[others.indexOf(meta.id)];
+    const analysis = isNvidia ? snapshot.data.analysis : analysisResult?.status === "fulfilled" ? analysisResult.value : undefined;
+    const closes = isNvidia
+      ? snapshot.data.candles.map((candle) => candle.close)
+      : (charts[meta.id]?.candles ?? []).slice(-24).map((candle) => candle.close);
+    inputs.push({
+      id: meta.id,
+      ticker: meta.ticker,
+      name: meta.name,
+      price: live.price,
+      change24h: live.priceChange24h,
+      closes,
+      source: snapshot.data.source,
+      retrievedAt: snapshot.retrievedAt,
+      analysis: analysis && {
+        opportunityScore: analysis.opportunityScore,
+        regime: analysis.technicalBrief?.regime,
+        momentum7d: analysis.signals?.momentum7d,
+        volatility30d: analysis.signals?.volatility30d,
+      },
     });
-    return () => controller.abort();
-  }, []);
-  return stocks;
+  }
+  const ready = inputs.filter(usable).map((input) => chatStock(input));
+  // Any missing piece falls back to the sample stock, so the demo always plays.
+  return ready.length ? ready : [chatStock(SAMPLE_STOCK, true)];
+}
+
+function useChatStocks() {
+  const { data } = useQuery({
+    queryKey: queryKeys.landing.chatStocks(),
+    queryFn: ({ signal }) => loadChatStocks(signal),
+    staleTime: 60_000,
+  });
+  return data ?? null;
 }
 
 /**

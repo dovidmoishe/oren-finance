@@ -1,14 +1,9 @@
-import assert from 'node:assert/strict';
-import test from 'node:test';
-import vm from 'node:vm';
-import { readFileSync } from 'node:fs';
-import ts from 'typescript';
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import * as chat from "@/components/landing/agent-chat-script";
+import type { StockInput } from "@/components/landing/agent-chat-script";
 
-const source = readFileSync(new URL('../components/landing/agent-chat-script.ts', import.meta.url), 'utf8');
-const chat = {};
-vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports: chat });
-
-const base = {
+const base: StockInput = {
   id: 'nvidia', ticker: 'NVDA', name: 'NVIDIA', price: 148.58, change24h: -1.37,
   closes: [180, 176, 171, 168, 166, 160, 158, 155, 152, 150, 149, 148.58],
   source: 'Tokens.xyz', retrievedAt: '2026-11-27T19:00:00Z',
@@ -52,7 +47,7 @@ test('the wallet review timeline stops at the draft', () => {
   const stock = chat.chatStock({ ...base, price: 160 });
   const texts = { question: stock.question, answer: stock.answer, offer: stock.offerText };
   const line = chat.chatTimeline(texts);
-  const at = (t) => chat.chatView(t, line, texts);
+  const at = (t: number) => chat.chatView(t, line, texts);
   const [askEnd, researchEnd, proposeEnd] = line.chapterEnds;
   assert.equal(at(0).welcome, true);
   assert.equal(at(askEnd).asked, true);

@@ -102,8 +102,10 @@ function session(createWallet, { deployment = "production", pathname = "/app", o
       };
       if (id === '@privy-io/react-auth/solana') return { useStandardWallets: () => standardSdk, useWallets: () => walletSdk, useCreateWallet: () => ({ createWallet }), useSignMessage: () => ({ signMessage: (...args) => messageSigner(...args) }), useSignTransaction: () => ({ signTransaction: input => transactionSigner(input) }) };
       if (id === 'next/navigation') return { usePathname: () => pathname };
-      if (id === '@/store') return Object.fromEntries(['useAgentStore','useExecutionStore','useExploreStore','usePortfolioStore','usePrivateBalanceStore','useSocialStore','useVaultStore','useWalletStore'].map(k => [k, store]));
+      if (id === '@/store') return Object.fromEntries(['useAgentStore','useExecutionStore','usePortfolioStore','usePrivateBalanceStore','useWalletStore'].map(k => [k, store]));
       if (id === '@/services/wallet-session') return { invalidateWalletSession() {}, walletSessionIsCurrent: () => () => true };
+      if (id === '@/lib/query/client') return { getQueryClient: () => ({ removeQueries() { resets++; } }) };
+      if (id === '@/lib/query/keys') return { queryKeys: { wallet: { all: ['wallet'] }, account: { all: ['account'] }, market: { forYouAll: ['market', 'for-you'] }, mcp: { all: ['mcp'] } } };
       if (id === '@/services/approval-service') return { getApprovalAuthorizationRequest: async () => authorizationRequest };
       if (id === '@/services/agent-service') return { setAgentTokenProvider() {} };
       if (id === '@/services/private-balance/snapshot-store') return { forgetSnapshots() {} };

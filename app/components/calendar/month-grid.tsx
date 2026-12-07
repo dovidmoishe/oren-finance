@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type KeyboardEvent } from "react";
-import { cn, weekdayLabels } from "@/components/ui";
+import { cn, formatSignedCurrency, weekdayLabels } from "@/components/ui";
 import { useI18n } from "@/i18n/i18n";
 import type { MarketEvent, TradingCalendarDaySummary } from "@/types";
 import { isHighImpact, kindRank, sessionShare, weekdayOf, type MarketDay } from "./market-layer";
@@ -64,8 +64,6 @@ export function MonthGrid({
     keyboard.current = true;
     onMove(step);
   };
-  const signedCompact = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1, signDisplay: "exceptZero" });
-  const signedMoney = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", signDisplay: "exceptZero" });
   const dayName = new Intl.DateTimeFormat(locale, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
   const marketStatus = (market: MarketDay | undefined) =>
     !market
@@ -102,7 +100,7 @@ export function MonthGrid({
           const label = [
             dayName.format(new Date(`${date}T00:00:00Z`)),
             isToday ? t("calendar.today") : null,
-            portfolio?.hasData ? t("calendar.summary.pnl", { value: signedMoney.format(portfolio.pnlUsd) }) : null,
+            portfolio?.hasData ? t("calendar.summary.pnl", { value: formatSignedCurrency(portfolio.pnlUsd, locale) }) : null,
             marketStatus(market),
             mark.kinds.length ? mark.kinds.map((kind) => t(`calendar.market.kind.${kind}`)).join(", ") : null,
           ].filter(Boolean).join(" · ");
@@ -157,7 +155,7 @@ export function MonthGrid({
 
               {portfolio?.hasData ? (
                 <span className="mt-auto mb-1.5 max-w-full truncate font-money text-[10px] font-medium tabular-nums sm:mb-2 sm:text-xs">
-                  {signedCompact.format(portfolio.pnlUsd)}
+                  {formatSignedCurrency(portfolio.pnlUsd, locale, { compact: true })}
                 </span>
               ) : null}
 

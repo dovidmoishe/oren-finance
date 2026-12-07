@@ -420,6 +420,12 @@ function dashboardRequire(auth) {
       useAgentStore: (select) => select({ isSending: false, setPanelOpen() {}, newChat() {}, sendMessage() {} }),
     };
     if (id === "@/hooks/use-portfolio-refresh") return { usePortfolioRefresh: () => async () => {} };
+    // Signed out, every wallet query is disabled and idle.
+    if (id === "@/hooks/queries/portfolio") {
+      const idle = () => ({ isPending: true, isFetching: false, refetch: async () => {} });
+      return { usePortfolioQuery: idle, usePortfolioActivityQuery: idle, usePortfolioHistoryQuery: idle, useTradingCalendarQuery: idle, useTradingCalendarDayQuery: idle, useRefreshPortfolio: () => async () => {} };
+    }
+    if (id === "@/hooks/queries/vault") return { useVaultsQuery: () => ({ isPending: true, isFetching: false, refetch: async () => {} }) };
     if (id === "./portfolio-skeleton") return { PortfolioSkeleton: () => null };
     if (id === "./portfolio-summary-card") return { PortfolioStatTiles: () => null, PortfolioAllocation: () => null, dashboardCard: "" };
     if (id === "./portfolio-tables") return { PortfolioTables: () => null };

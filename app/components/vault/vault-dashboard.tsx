@@ -8,7 +8,7 @@ import {
   Vault as VaultIcon,
 } from "lucide-react";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useOrenAuth } from "@/components/auth/auth-context";
 import { RestoreActions, restoreBlocked } from "@/components/auth/restore-actions";
 import {
@@ -29,8 +29,11 @@ import {
   formatCurrency,
   formatDate,
   formatNumber,
+  MISSING_VALUE,
 } from "@/components/ui";
-import { usePortfolioStore, useVaultStore, useWalletStore } from "@/store";
+import { useWalletStore } from "@/store";
+import { usePortfolioQuery, useRefreshPortfolio } from "@/hooks/queries/portfolio";
+import { useVaultsQuery } from "@/hooks/queries/vault";
 import type { VaultPosition } from "@/types";
 import { useI18n } from "@/i18n/i18n";
 import { VaultReviewModal, type VaultReviewDetails } from "./vault-review-modal";
@@ -70,16 +73,16 @@ export function VaultDashboard() {
   const wallet = useWalletStore((state) => state.address);
   const connected = useWalletStore((state) => state.connected);
 
-  const portfolio = usePortfolioStore((state) => state.portfolio);
-  const loadPortfolio = usePortfolioStore((state) => state.loadPortfolio);
-
-  const summary = useVaultStore((state) => state.summary);
-  const positions = useVaultStore((state) => state.positions);
-  const programLive = useVaultStore((state) => state.programLive);
-  const isLoading = useVaultStore((state) => state.isLoading);
-  const error = useVaultStore((state) => state.error);
-  const loadVaults = useVaultStore((state) => state.loadVaults);
-  const resetVault = useVaultStore((state) => state.reset);
+  const activeWallet = connected ? wallet : undefined;
+  const portfolioQuery = usePortfolioQuery(activeWallet);
+  const portfolio = portfolioQuery.data;
+  const refreshPortfolio = useRefreshPortfolio(activeWallet);
+  const vaults = useVaultsQuery(activeWallet);
+  const summary = vaults.data;
+  const positions = useMemo(() => summary?.positions ?? [], [summary]);
+  const programLive = summary?.programLive ?? false;
+  const isLoading = vaults.isFetching || portfolioQuery.isFetching;
+  const error = vaults.error?.message;
 
   const [assetId, setAssetId] = useState("");
   const [amount, setAmount] = useState("");
@@ -93,15 +96,6 @@ export function VaultDashboard() {
     [portfolio?.positions],
   );
   const selected = lockable.find((position) => position.assetId === assetId) ?? lockable[0];
-
-  useEffect(() => {
-    if (!wallet || !connected) {
-      resetVault();
-      return;
-    }
-    void loadVaults(wallet);
-    void loadPortfolio(wallet);
-  }, [connected, loadPortfolio, loadVaults, resetVault, wallet]);
 
   const upcoming = useMemo(
     () =>
@@ -202,9 +196,8 @@ export function VaultDashboard() {
         <Button
           disabled={!financialExecutionEnabled || isLoading || !wallet}
           onClick={() => {
-            if (!wallet) return;
-            void loadVaults(wallet);
-            void loadPortfolio(wallet, true);
+            void vaults.refetch();
+            void refreshPortfolio();
           }}
           variant="secondary"
         >
@@ -235,7 +228,7 @@ export function VaultDashboard() {
       {error ? (
         <ErrorState
           description={error}
-          onRetry={() => wallet && void loadVaults(wallet)}
+          onRetry={() => void vaults.refetch()}
           title={t("vault.loadFailed")}
         />
       ) : null}
@@ -253,11 +246,11 @@ export function VaultDashboard() {
         <dl className="grid divide-y divide-border @md:grid-cols-3 @md:divide-x @md:divide-y-0">
           <Metric
             label={t("vault.totalLocked")}
-            value={isLoading && !summary ? "—" : formatCurrency(summary?.totalLockedValueUsd, locale)}
+            value={formatCurrency(summary?.totalLockedValueUsd, locale)}
           />
           <Metric
             label={t("vault.activeLocks")}
-            value={isLoading && !summary ? "—" : String(positions.length)}
+            value={summary ? String(positions.length) : MISSING_VALUE}
           />
           <Metric
             detail={

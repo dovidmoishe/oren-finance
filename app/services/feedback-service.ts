@@ -24,6 +24,7 @@ export function submitFeedback(
 export function listFeedback(
   walletAddress: string,
   token: string,
+  signal?: AbortSignal,
 ): Promise<FeedbackTicket[]> {
-  return apiRequest<FeedbackTicket[]>("/feedback", options(walletAddress, token));
+  return apiRequest<FeedbackTicket[]>("/feedback", { ...options(walletAddress, token), signal });
 }

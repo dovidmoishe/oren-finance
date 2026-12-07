@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/seo/json-ld";
 import { StockDetail } from "@/components/stock";
+import { formatCompactCurrency, formatCurrency, formatPercent } from "@/components/ui/utils";
 import { indexedStocks, pageMetadata, relatedStocks, stockFaq, stockIndexing, stockJsonLd, stockSeo, variantIssuer } from "@/lib/seo";
 import { getSeoCatalog, getSeoStock } from "@/lib/seo-data";
 import type { StockDetail as StockDetailData } from "@/types";
@@ -19,8 +20,9 @@ export async function generateMetadata({ params }: PageProps<"/app/stocks/[asset
   return pageMetadata({ ...stockSeo(stock), path: stockSeo({ ...stock, id: canonicalId }).path, robots });
 }
 
+// The crawlable "About" copy is English, so its numbers are too.
 const usd = (value: number, compact = false) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", ...(compact ? { notation: "compact", maximumFractionDigits: 1 } : { maximumFractionDigits: value >= 1 ? 2 : 6 }) }).format(value);
+  compact ? formatCompactCurrency(value, "en-US", 1) : formatCurrency(value, "en-US", value >= 1 ? 2 : 6);
 
 function issuersOf(detail: StockDetailData) {
   return [...new Set(detail.variants.map(variantIssuer).filter((issuer): issuer is string => Boolean(issuer)))];
@@ -47,7 +49,7 @@ export default async function StockPage({ params }: PageProps<"/app/stocks/[asse
   }) : [];
   const stats = detail ? [
     { label: "Price", value: typeof detail.priceUsd === "number" && detail.priceUsd > 0 ? usd(detail.priceUsd) : undefined },
-    { label: "24h change", value: typeof detail.change24hPct === "number" ? `${detail.change24hPct >= 0 ? "+" : ""}${detail.change24hPct.toFixed(2)}%` : undefined },
+    { label: "24h change", value: typeof detail.change24hPct === "number" ? formatPercent(detail.change24hPct, "en-US") : undefined },
     { label: "24h volume", value: typeof detail.volume24hUsd === "number" ? usd(detail.volume24hUsd, true) : undefined },
     { label: "Liquidity", value: typeof detail.liquidityUsd === "number" ? usd(detail.liquidityUsd, true) : undefined },
   ].filter((stat): stat is { label: string; value: string } => Boolean(stat.value)) : [];
@@ -95,5 +97,5 @@ export default async function StockPage({ params }: PageProps<"/app/stocks/[asse
       </ul>
     </nav>}
   </> : undefined;
-  return <StockDetail about={about} key={assetId} assetId={assetId} initialTitle={stock ? `${stock.name} (${stock.ticker})` : undefined} />;
+  return <StockDetail about={about} key={assetId} assetId={assetId} initialStock={detail} initialTitle={stock ? `${stock.name} (${stock.ticker})` : undefined} />;
 }
