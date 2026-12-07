@@ -54,7 +54,9 @@ function fixture(
       set: (values: Partial<typeof mcpApiTradeGrants.$inferSelect>) => ({
         where: () => {
           if (saved) Object.assign(saved, values);
-          return Promise.resolve();
+          return Object.assign(Promise.resolve(), {
+            returning: () => Promise.resolve(saved ? [saved] : []),
+          });
         },
       }),
     }),
