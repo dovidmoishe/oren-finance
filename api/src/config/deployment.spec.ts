@@ -51,12 +51,13 @@ describe('preview capabilities', () => {
     );
   });
   it('allows research but rejects new write routes and authorization requests', () => {
-    Object.assign(process.env, preview);
-    const guard = new PreviewGuard();
+    const guard = new PreviewGuard(preview);
     const context = (method: string, path: string) =>
       ({
         switchToHttp: () => ({ getRequest: () => ({ method, path }) }),
-      }) as ExecutionContext;
+        getHandler: () => () => undefined,
+        getClass: () => class {},
+      }) as unknown as ExecutionContext;
     for (const path of [
       '/api/stocks',
       '/api/portfolio/wallet/funding',

@@ -3,7 +3,7 @@ import { sql, type SQL } from 'drizzle-orm';
 import { DRIZZLE } from '../config/constants';
 import type { Database } from '../database/database.provider';
 import type { SenviokSendFailure } from './senviok-error';
-import { notificationSettings } from './settings';
+import { NotificationConfig } from './settings';
 import {
   BRIEF_GRACE_MS,
   BRIEF_SCHEDULE_BATCH,
@@ -15,6 +15,8 @@ import {
 
 export type Kind =
   'brief' | 'brief-email' | 'alert-email' | 'reminder-email' | 'receipt-email';
+export type UnsubscribeKind =
+  'brief-email' | 'alert-email' | 'reminder-email' | 'receipt-email';
 export type Job = {
   id: string;
   user_id: string;
@@ -37,7 +39,10 @@ type Due = BriefSchedule & {
 
 @Injectable()
 export class NotificationJobs {
-  constructor(@Inject(DRIZZLE) readonly db: Database) {}
+  constructor(
+    @Inject(DRIZZLE) readonly db: Database,
+    private readonly config: NotificationConfig,
+  ) {}
 
   /**
    * Arm and admit Morning Briefs for opted-in users.
@@ -48,7 +53,7 @@ export class NotificationJobs {
    * Returns how many stored due times fell outside the grace window.
    */
   async schedule(now: Date) {
-    const config = notificationSettings();
+    const config = this.config.settings();
     if (!config.briefs) return 0;
     const perMinute = briefAdmitPerMinute(config);
     const horizon = BRIEF_GRACE_MS / MINUTE_MS;
@@ -286,6 +291,51 @@ export class NotificationJobs {
       }
       await tx.execute(increment(scope, minute.minute));
       return true;
+    });
+  }
+
+  /**
+   * The email kind behind an unsubscribe link's job, or null. With `apply`,
+   * also turns that kind of email off for the account and cancels its queued
+   * jobs, in one transaction.
+   */
+  async unsubscribe(
+    id: string,
+    apply: boolean,
+  ): Promise<UnsubscribeKind | null> {
+    return this.db.transaction(async (tx) => {
+      const [source] = await tx.execute<{
+        user_id: string;
+        kind: UnsubscribeKind;
+      }>(sql`
+        select user_id, kind from notification_jobs where id = ${id} and kind in ('brief-email','alert-email','reminder-email','receipt-email')`);
+      if (!source || !apply) return source?.kind ?? null;
+      const { user_id: userId, kind } = source;
+      if (kind === 'brief-email') {
+        await tx.execute(
+          sql`update user_preferences set morning_brief = false, brief_due_at = null where user_id = ${userId}`,
+        );
+      } else if (kind === 'receipt-email') {
+        await tx.execute(
+          sql`update user_preferences set trade_receipts = false where user_id = ${userId}`,
+        );
+      } else if (kind === 'reminder-email') {
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtext(${`reminders-${userId}`}))`,
+        );
+        await tx.execute(sql`update release_reminders set state = 'canceled'
+          where user_id = ${userId} and state in ('active','sent','failed')`);
+      } else {
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtext(${`alerts-${userId}`}))`,
+        );
+        await tx.execute(sql`update price_alerts set state = 'canceled'
+          where user_id = ${userId} and state in ('active','triggered','failed')`);
+      }
+      await tx.execute(sql`update notification_jobs set state = 'canceled', updated_at = now()
+        where user_id = ${userId} and state in ('pending','running')
+          and (kind = ${kind} or (${kind} = 'brief-email' and kind = 'brief'))`);
+      return kind;
     });
   }
 }

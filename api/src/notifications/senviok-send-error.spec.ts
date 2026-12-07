@@ -4,6 +4,7 @@ import type { SQL } from 'drizzle-orm';
 import { NotificationDelivery } from './delivery';
 import { NotificationJobs, type Job } from './jobs';
 import { redactSendError, type SenviokSendFailure } from './senviok-error';
+import { NotificationConfig, type NotificationEnv } from './settings';
 import { NotificationWorker, senviokConfigSummary } from './worker';
 
 jest.mock('@privy-io/node', () => ({ PrivyClient: jest.fn() }));
@@ -11,7 +12,8 @@ jest.mock('@privy-io/node', () => ({ PrivyClient: jest.fn() }));
 const apiKey = 'svk_live_TESTKEYVALUE123';
 const recipient = 'alerts-user@example.com';
 const mint = 'NVDAVuiB7hwd3m5Wa1JuHNovPaPG6BH1QNztbKFxNjv';
-const savedEnv = { ...process.env };
+let notificationEnv: NotificationEnv = {};
+const config = () => new NotificationConfig(notificationEnv);
 
 function alertJob(): Job {
   return {
@@ -36,7 +38,7 @@ function alertJob(): Job {
 }
 
 function enableAlerts() {
-  Object.assign(process.env, {
+  notificationEnv = {
     DEPLOYMENT_ENV: 'test',
     NOTIFICATION_FIXTURE_MODE: 'false',
     NOTIFICATION_APP_ORIGIN: 'https://oren.example',
@@ -51,7 +53,7 @@ function enableAlerts() {
     MORNING_BRIEF_ENABLED: 'false',
     SENVIOK_API_KEY: apiKey,
     SENVIOK_FROM: 'updates@oren.finance',
-  });
+  };
 }
 
 function providerError(status: number, body: unknown) {
@@ -97,6 +99,7 @@ function harness(sendEmail: jest.Mock) {
         .mockResolvedValue({ email: recipient, wallet: null }),
     } as never,
     { sendEmail },
+    config(),
   );
   const warn = jest
     .spyOn((delivery as unknown as { logger: Logger }).logger, 'warn')
@@ -121,10 +124,6 @@ function expectNoSecrets(text: string) {
 describe('Senviok send failures', () => {
   beforeEach(() => {
     enableAlerts();
-  });
-
-  afterEach(() => {
-    process.env = { ...savedEnv };
   });
 
   it('redacts keys and emails before truncating', () => {
@@ -273,12 +272,15 @@ describe('notification job error columns', () => {
 
   it('binds status and message on failure and clears them when a send is accepted', async () => {
     const queries: SQL[] = [];
-    const jobs = new NotificationJobs({
-      execute: (query: SQL) => {
-        queries.push(query);
-        return Promise.resolve([]);
-      },
-    } as never);
+    const jobs = new NotificationJobs(
+      {
+        execute: (query: SQL) => {
+          queries.push(query);
+          return Promise.resolve([]);
+        },
+      } as never,
+      config(),
+    );
     const job = alertJob();
     await jobs.failSend(job, { status: 401, message: 'unauthorized' });
     await jobs.retry(job, true, { status: 429, message: 'rate_limited' });
@@ -341,11 +343,12 @@ describe('senviok config summary', () => {
   });
 
   it('logs the summary when the worker starts', async () => {
-    const saved = { ...process.env };
-    process.env.MORNING_BRIEF_ENABLED = 'false';
-    process.env.PRICE_ALERTS_ENABLED = 'false';
-    process.env.SENVIOK_API_KEY = apiKey;
-    process.env.SENVIOK_FROM = 'Oren Updates <updates@oren.finance>';
+    notificationEnv = {
+      MORNING_BRIEF_ENABLED: 'false',
+      PRICE_ALERTS_ENABLED: 'false',
+      SENVIOK_API_KEY: apiKey,
+      SENVIOK_FROM: 'Oren Updates <updates@oren.finance>',
+    };
     const log = jest
       .spyOn(Logger.prototype, 'log')
       .mockImplementation(() => undefined);
@@ -355,6 +358,7 @@ describe('senviok config summary', () => {
       {} as never,
       {} as never,
       {} as never,
+      config(),
     );
     try {
       worker.onApplicationBootstrap();
@@ -366,7 +370,6 @@ describe('senviok config summary', () => {
     } finally {
       log.mockRestore();
       await worker.onModuleDestroy();
-      process.env = saved;
     }
   });
 });

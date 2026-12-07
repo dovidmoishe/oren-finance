@@ -23,7 +23,7 @@ import {
 import {
   alertMintAllowed,
   alertUserAllowed,
-  notificationSettings,
+  NotificationConfig,
 } from './settings';
 
 type Alert = {
@@ -78,10 +78,11 @@ export class PriceAlerts {
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly jobs: NotificationJobs,
     private readonly tokens: TokensService,
+    private readonly config: NotificationConfig,
   ) {}
 
   async list(userId: string, eligible: boolean, assetId?: string) {
-    const config = notificationSettings();
+    const config = this.config.settings();
     const enabled =
       eligible && config.alerts && alertUserAllowed(userId, config);
     const rows = await this.db.execute<Alert>(sql`select * from price_alerts
@@ -105,7 +106,7 @@ export class PriceAlerts {
   }
 
   async create(userId: string, eligible: boolean, body: NewAlert) {
-    const config = notificationSettings();
+    const config = this.config.settings();
     if (!config.alerts || !alertUserAllowed(userId, config))
       throw new ServiceUnavailableException('Price alerts are unavailable');
     if (!eligible)
@@ -206,10 +207,11 @@ export class PricePolling {
   constructor(
     private readonly jobs: NotificationJobs,
     private readonly tokens: TokensService,
+    private readonly config: NotificationConfig,
   ) {}
 
   async scan() {
-    const config = notificationSettings();
+    const config = this.config.settings();
     if (!config.alerts || !config.tokensPerMinute) return;
     // Public alerts cover every rule. The pilot list applies only while
     // PRICE_ALERTS_PUBLIC is off.

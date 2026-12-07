@@ -28,7 +28,7 @@ import { NotificationJobs, type Job } from './jobs';
 import { providerQuote } from './quotes';
 import type { BriefMarketEvent } from './brief-email';
 import { BRIEF_GRACE_MS } from './schedule';
-import { notificationSettings } from './settings';
+import { NotificationConfig } from './settings';
 
 class SnapshotBudgetExhausted extends Error {}
 const ACCOUNT_HISTORY_LIMIT = 80;
@@ -50,6 +50,7 @@ export class MorningBrief {
     private readonly news: NewsService,
     @InjectOpenAIClient() private readonly openai: OpenAIClient,
     @Inject(APP_ENV) private readonly env: AppEnv,
+    private readonly config: NotificationConfig,
     @Optional() private readonly marketEvents?: MarketEventsRepository,
   ) {}
 
@@ -60,7 +61,7 @@ export class MorningBrief {
       zone: string;
       scheduled: string;
     };
-    const config = notificationSettings();
+    const config = this.config.settings();
     const prefs = await this.jobs.scheduleFor(job.user_id);
     if (
       !config.briefs ||
@@ -410,7 +411,7 @@ export class MorningBrief {
       if (
         !(await this.jobs.budget(
           'tokens-snapshots',
-          notificationSettings().tokensPerMinute,
+          this.config.settings().tokensPerMinute,
         ))
       )
         throw new SnapshotBudgetExhausted();

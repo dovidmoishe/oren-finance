@@ -7,6 +7,7 @@ import {
 import { fomcRow, releaseRow } from '../market/calendar/market-events.sync';
 import { MorningBrief } from './brief';
 import { renderBriefEmail, type BriefMarketEvent } from './brief-email';
+import { NotificationConfig } from './settings';
 
 jest.mock('@privy-io/node', () => ({ PrivyClient: jest.fn() }));
 
@@ -163,8 +164,7 @@ describe('morning brief official US data', () => {
         'queueMicrotask',
       ],
     });
-    const saved = { ...process.env };
-    Object.assign(process.env, {
+    const config = new NotificationConfig({
       DEPLOYMENT_ENV: 'development',
       NOTIFICATION_FIXTURE_MODE: 'false',
       NOTIFICATION_APP_ORIGIN: 'https://oren.example',
@@ -244,6 +244,7 @@ describe('morning brief official US data', () => {
       } as never,
       null,
       { OPENAI_MODEL: 'gpt-5-mini' } as never,
+      config,
       { listRange } as never,
     );
     try {
@@ -285,7 +286,6 @@ describe('morning brief official US data', () => {
         },
       ]);
     } finally {
-      process.env = saved;
       jest.useRealTimers();
     }
   });

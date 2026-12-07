@@ -13,7 +13,7 @@ import { NotificationDelivery } from './delivery';
 import { NotificationJobs, type Kind } from './jobs';
 import { ReleaseReminderScan } from './reminders';
 import { MINUTE_MS } from './schedule';
-import { notificationSettings } from './settings';
+import { NotificationConfig, type NotificationSettings } from './settings';
 
 const lanes = {
   brief: 2,
@@ -35,7 +35,7 @@ const outboxLanes: Kind[] = [
 
 /** Idle when every feature is off. Pilot accounts are required only for private price alerts. */
 export function notificationWorkerStartup(
-  config: ReturnType<typeof notificationSettings>,
+  config: NotificationSettings,
 ): 'idle' | 'ready' {
   if (!config.briefs && !config.alerts && !config.receipts) return 'idle';
   const needsPilot = config.alerts && !config.alertsPublic;
@@ -73,11 +73,12 @@ export class NotificationWorker
     private readonly delivery: NotificationDelivery,
     private readonly polling: PricePolling,
     private readonly reminders: ReleaseReminderScan,
+    private readonly config: NotificationConfig,
   ) {}
 
   onApplicationBootstrap() {
-    this.logger.log(senviokConfigSummary(process.env));
-    const config = notificationSettings();
+    this.logger.log(senviokConfigSummary(this.config.env));
+    const config = this.config.settings();
     if (notificationWorkerStartup(config) === 'idle') {
       this.logger.log('Notification features are disabled');
       // A disabled process should not enter a restart loop under Compose.
@@ -167,7 +168,7 @@ export class NotificationWorker
   }
 
   private async dispatch() {
-    const config = notificationSettings();
+    const config = this.config.settings();
     const now = new Date();
     const minute = Math.floor(now.getTime() / MINUTE_MS);
     if (minute !== this.lastMinute) {
@@ -236,10 +237,7 @@ export class NotificationWorker
   }
 }
 
-function laneEnabled(
-  lane: Lane,
-  config: ReturnType<typeof notificationSettings>,
-) {
+function laneEnabled(lane: Lane, config: NotificationSettings) {
   if (lane === 'brief' || lane === 'brief-email') return config.briefs;
   if (lane === 'receipt-email') return config.receipts;
   return config.alerts;

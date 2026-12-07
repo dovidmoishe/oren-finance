@@ -8,7 +8,7 @@ import {
   footerLink,
   paragraph,
 } from '../notifications/email-layout';
-import { notificationSettings } from '../notifications/settings';
+import { NotificationConfig } from '../notifications/settings';
 import { SenviokEmailService } from '../senviok/senviok.service';
 import { WaitlistRepository } from './waitlist.repository';
 
@@ -117,6 +117,7 @@ export class WaitlistService {
   constructor(
     private readonly repository: WaitlistRepository,
     private readonly senviok: SenviokEmailService,
+    private readonly config: NotificationConfig,
   ) {}
 
   /** Always answers the same way, so the form never reveals who is already on the list. */
@@ -149,7 +150,7 @@ export class WaitlistService {
   }
 
   private async sendConfirmation(id: string, email: string, now: Date) {
-    const config = notificationSettings();
+    const config = this.config.settings();
     // Same safety rules as other Oren email: never from a preview unless it is
     // pinned to the fixture recipient.
     if (
@@ -181,13 +182,13 @@ export class WaitlistService {
 
   /** Confirms a pending sign-up from the button on the waitlist page. */
   async confirm(token: string, now = new Date()): Promise<boolean> {
-    const secret = notificationSettings().secret;
+    const secret = this.config.settings().secret;
     const id = secret ? waitlistTokenId(token, 'confirm', secret) : null;
     return id ? this.repository.confirm(id, now) : false;
   }
 
   async canUnsubscribe(token: string): Promise<string | null> {
-    const secret = notificationSettings().secret;
+    const secret = this.config.settings().secret;
     const id = secret ? waitlistTokenId(token, 'stop', secret) : null;
     return id && (await this.repository.exists(id)) ? id : null;
   }

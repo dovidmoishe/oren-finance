@@ -1,6 +1,7 @@
 import { PriceAlerts } from './alerts';
 import type { NotificationJobs } from './jobs';
 import type { TokensService } from '../tokens/tokens.service';
+import { NotificationConfig, type NotificationEnv } from './settings';
 
 const mint = 'So11111111111111111111111111111111111111112';
 const env = {
@@ -13,6 +14,7 @@ const env = {
   PRICE_ALERTS_ENABLED: 'true',
   TOKENS_ALERT_TIMESTAMPS_VERIFIED: 'true',
 };
+let current: NotificationEnv = { ...env };
 
 function service(price: number) {
   const now = Date.now();
@@ -32,15 +34,14 @@ function service(price: number) {
         },
       ]),
     } as unknown as TokensService,
+    new NotificationConfig(current),
   );
   return { alerts, transaction };
 }
 
 describe('PriceAlerts.create target already met', () => {
-  const saved = { ...process.env };
-  beforeEach(() => Object.assign(process.env, env));
-  afterEach(() => {
-    process.env = { ...saved };
+  beforeEach(() => {
+    current = { ...env };
   });
   const body = (direction: 'above' | 'below', target: string) => ({
     assetId: 'nvda',
@@ -79,8 +80,8 @@ describe('PriceAlerts.create target already met', () => {
     ).rejects.toMatchObject({ status: 503 });
     expect(transaction).not.toHaveBeenCalled();
 
-    process.env.PRICE_ALERTS_PUBLIC = 'true';
-    delete process.env.NOTIFICATION_PILOT_USERS;
+    current.PRICE_ALERTS_PUBLIC = 'true';
+    delete current.NOTIFICATION_PILOT_USERS;
     await expect(
       alerts.create('other', true, body('above', '100')),
     ).rejects.toThrow('reached db');
@@ -88,8 +89,8 @@ describe('PriceAlerts.create target already met', () => {
   });
 
   it('still requires a verified email when alerts are public', async () => {
-    process.env.PRICE_ALERTS_PUBLIC = 'true';
-    delete process.env.NOTIFICATION_PILOT_USERS;
+    current.PRICE_ALERTS_PUBLIC = 'true';
+    delete current.NOTIFICATION_PILOT_USERS;
     const { alerts, transaction } = service(90);
     await expect(
       alerts.create('other', false, body('above', '100')),
@@ -103,12 +104,13 @@ describe('PriceAlerts.create target already met', () => {
       { execute } as never,
       {} as never,
       {} as never,
+      new NotificationConfig(current),
     );
     await expect(alerts.list('other', true)).resolves.toMatchObject({
       enabled: false,
       alerts: [],
     });
-    process.env.PRICE_ALERTS_PUBLIC = 'true';
+    current.PRICE_ALERTS_PUBLIC = 'true';
     await expect(alerts.list('other', true)).resolves.toMatchObject({
       enabled: true,
     });

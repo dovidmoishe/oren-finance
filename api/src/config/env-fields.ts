@@ -149,3 +149,15 @@ export function parseEnv<T extends z.ZodType>(
     throw new InvalidEnvError(describeIssues(result.error.issues));
   return result.data;
 }
+
+/** Throws when any of `keys` is unset, naming every missing one. */
+export function requireSet<T extends object>(
+  fields: T,
+  keys: readonly (keyof T & string)[],
+) {
+  const missing = keys.filter((key) => !fields[key]);
+  if (missing.length > 0)
+    throw new InvalidEnvError(
+      `Missing required environment variable: ${missing.join(', ')}`,
+    );
+}

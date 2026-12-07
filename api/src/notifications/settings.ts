@@ -1,4 +1,50 @@
-export function notificationSettings(env = process.env) {
+import { Inject, Injectable } from '@nestjs/common';
+import { APP_ENV } from '../config/constants';
+import type { AppEnv } from '../config/env.schema';
+
+/** The variables notification settings read, as the validated config holds them. */
+export type NotificationEnv = Partial<
+  Pick<
+    Record<keyof AppEnv, string>,
+    | 'DEPLOYMENT_ENV'
+    | 'SENVIOK_API_KEY'
+    | 'SENVIOK_FROM'
+    | 'MORNING_BRIEF_ENABLED'
+    | 'PRICE_ALERTS_ENABLED'
+    | 'PRICE_ALERTS_PUBLIC'
+    | 'TOKENS_ALERT_TIMESTAMPS_VERIFIED'
+    | 'TRADE_RECEIPTS_ENABLED'
+    | 'NOTIFICATION_ALERT_MINTS'
+    | 'NOTIFICATION_QUOTE_MAX_TRADE_AGE_SECONDS'
+    | 'NOTIFICATION_REDIS_URL'
+    | 'NOTIFICATION_APP_ORIGIN'
+    | 'NOTIFICATION_API_ORIGIN'
+    | 'NOTIFICATION_UNSUBSCRIBE_SECRET'
+    | 'NOTIFICATION_TOKENS_PER_MINUTE'
+    | 'NOTIFICATION_EMAIL_PER_MINUTE'
+    | 'NOTIFICATION_PILOT_USERS'
+    | 'NOTIFICATION_FIXTURE_MODE'
+    | 'NOTIFICATION_FIXTURE_RECIPIENT'
+  >
+>;
+
+export type NotificationSettings = ReturnType<typeof notificationSettings>;
+
+/**
+ * Notification settings from the validated config (APP_ENV). `settings()` is
+ * derived on each call, which is cheap; a test changes the env object it
+ * passed in to switch a feature mid-test.
+ */
+@Injectable()
+export class NotificationConfig {
+  constructor(@Inject(APP_ENV) readonly env: NotificationEnv) {}
+
+  settings(): NotificationSettings {
+    return notificationSettings(this.env);
+  }
+}
+
+export function notificationSettings(env: NotificationEnv) {
   const preview = env.DEPLOYMENT_ENV === 'preview';
   const fixture = env.NOTIFICATION_FIXTURE_MODE === 'true';
   const safe = !preview || fixture;
@@ -67,17 +113,11 @@ export function notificationSettings(env = process.env) {
   };
 }
 
-export function alertMintAllowed(
-  mint: string,
-  config = notificationSettings(),
-) {
+export function alertMintAllowed(mint: string, config: NotificationSettings) {
   return config.alertAllMints || config.alertMints.has(mint);
 }
 
-export function alertUserAllowed(
-  userId: string,
-  config = notificationSettings(),
-) {
+export function alertUserAllowed(userId: string, config: NotificationSettings) {
   return config.alertsPublic || config.pilotUsers.has(userId);
 }
 
