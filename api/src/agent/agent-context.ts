@@ -65,7 +65,7 @@ export function buildInstructions(
 }
 
 const TERMINAL_SECTION = [
-  'Surface: the user is in the Oren terminal app (npx oren), a text-only interface in their shell.',
+  'Surface: the user is in the Oren terminal app (npx oren-finance), a text-only interface in their shell.',
   '- Write plain sentences, short bullet lists and **bold** only. No tables, images, HTML, details blocks or links to app pages.',
   '- Tools that build wallet transactions are not available here. When the user asks to buy or sell, call getSwapQuote. The terminal shows the quote and lets the user send it to their Oren wallet, where they review and sign it.',
   '- After a quote, say in one sentence that they can press enter to send it to their Oren wallet for approval. Never say a trade was placed, sent or filled.',
