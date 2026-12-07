@@ -22,6 +22,7 @@ Every script that edits an env file first writes a timestamped copy to
 | Signer gate flags (`SIGNER_GATE_*_ENABLED`) | `/opt/oren/.env.signer-gate` | enable-owner-buy, kill-owner-buy |
 | Restricted Postgres roles | database | provision-signer-gate-roles |
 | Deploy/kill serialization | `/opt/oren/.compose.lock` (flock) | deploy-production, kill-owner-buy |
+| Database signing halt (`signing_controls`) | database | kill-owner-buy (halt), enable-owner-buy (resume), by hand |
 
 Secrets never go in the repo, so the flags inside those env files stay host
 state. To see the live values without printing secrets:
@@ -42,20 +43,41 @@ docker compose --env-file .env --env-file .release.env -f deploy.yml ps
   push a tag `signer-gate-kill-<anything>`.
 - Runs in its own concurrency group (`signer-gate-kill`, queued, never
   cancelled), so it does not wait behind a deploy.
-- Changes: stops `signer-gate` immediately; then waits (up to 10 minutes) for
+- Changes: stops `signer-gate` immediately; sets the database signing halt
+  (`signing_controls.delegated_signing_halted`); then waits (up to 10 minutes) for
   `/opt/oren/.compose.lock` so an in-flight deploy cannot restart signing with
   old settings; sets `MCP_DELEGATED_TRADES/BUYS/SELLS_ENABLED=false` in
   `.env.api` and `SIGNER_GATE_ENABLED/BUYS/SELLS_ENABLED=false` in
   `.env.signer-gate`; restarts `api` and the (now disabled) `signer-gate`.
 - Verify: the script itself checks that the API reports delegated trades off
-  and the gate's `/health` reports `signingEnabled: false`. The run fails
-  otherwise.
+  and the gate's `/health` reports `signingEnabled: false` and
+  `signingHalted: true`. The run fails otherwise.
 - Still to do by hand: revoke the Privy signer grant in the browser. The kill
   stops Oren from signing; the revocation removes the permission.
 - Undo: run *enable-owner-buy* again (it re-verifies everything first).
 - If GitHub itself is unavailable, SSH to the VPS and run
   `bash /opt/oren/infra/signer-gate/kill-owner-buy.sh`. As a last resort,
   `docker stop oren-signer-gate-1` stops all delegated signing.
+
+### Halting signing without a restart
+
+The signer gate reads `signing_controls` immediately before every signature,
+challenge and rebroadcast, and the API refuses to co-sign while it is set, so
+this stops delegated signing on the next request with no deploy and no
+restart. Only the admin database role can change it; the API and gate roles
+can only read it. A missing row counts as halted.
+
+```bash
+cd /opt/oren
+compose=(docker compose --env-file .env --env-file .release.env -f deploy.yml)
+"${compose[@]}" run --rm --no-deps -T api-migrate node lib/db/signing-control.mjs halt "<reason>"
+"${compose[@]}" run --rm --no-deps -T api-migrate node lib/db/signing-control.mjs status
+# Resume (enable-owner-buy also does this after its checks pass):
+"${compose[@]}" run --rm --no-deps -T api-migrate node lib/db/signing-control.mjs resume
+```
+
+Executions already on chain still settle while halted; reconcile only reads
+the chain and never signs.
 
 The production environment's protection rules apply to this workflow too. If
 the environment requires reviewers, a kill waits for one; keep at least two
