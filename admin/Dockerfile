@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS build
+FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS build
 WORKDIR /repo/admin
 RUN corepack enable
 # A file: dependency that pnpm copies into node_modules at install time, so it
@@ -14,7 +14,7 @@ COPY admin/public ./public
 COPY admin/src ./src
 RUN pnpm build
 
-FROM caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d AS runtime
+FROM caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 AS runtime
 ENV ADMIN_API_UPSTREAM=oren-api-1:3000
 # Run Caddy as an unprivileged user. It listens on :8080, so it needs no
 # capability: drop the image's file capability (cap_net_bind_service), which
