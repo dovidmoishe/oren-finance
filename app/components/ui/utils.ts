@@ -2,40 +2,113 @@ export function cn(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(" ");
 }
 
-function amount(value: number | undefined) {
-  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+/** Shown wherever an amount is missing or failed to load. Unknown is never zero. */
+export const MISSING_VALUE = "—";
+
+type Amount = number | null | undefined;
+
+function isAmount(value: Amount): value is number {
+  return typeof value === "number" && Number.isFinite(value);
 }
 
-/** USD amount written with the active language's grouping and decimal marks. */
-export function formatCurrency(value: number | undefined, locale: string, maximumFractionDigits = 2) {
-  return new Intl.NumberFormat(locale, {
+const formatters = new Map<string, Intl.NumberFormat>();
+
+/** Intl.NumberFormat is costly to build; reuse one per locale and option set. */
+function numberFormat(locale: string, options: Intl.NumberFormatOptions) {
+  const key = `${locale}|${JSON.stringify(options)}`;
+  let format = formatters.get(key);
+  if (!format) {
+    format = new Intl.NumberFormat(locale, options);
+    formatters.set(key, format);
+  }
+  return format;
+}
+
+function format(value: Amount, locale: string, options: Intl.NumberFormatOptions) {
+  return isAmount(value) ? numberFormat(locale, options).format(value) : MISSING_VALUE;
+}
+
+/** USD amount written with the active language's grouping and decimal marks. Missing amounts render as "—". */
+export function formatCurrency(value: Amount, locale: string, maximumFractionDigits = 2) {
+  return format(value, locale, { style: "currency", currency: "USD", maximumFractionDigits });
+}
+
+/** Compact USD ("$1.2K"), still using the active language's grouping. Missing amounts render as "—". */
+export function formatCompactCurrency(value: Amount, locale: string, maximumFractionDigits = 2) {
+  return format(value, locale, { style: "currency", currency: "USD", maximumFractionDigits, notation: "compact" });
+}
+
+/** USD with an explicit sign for gains and losses ("+$12.00", "-$3.00", "$0.00"). */
+export function formatSignedCurrency(
+  value: Amount,
+  locale: string,
+  { compact = false, maximumFractionDigits = compact ? 1 : undefined }: { compact?: boolean; maximumFractionDigits?: number } = {},
+) {
+  return format(value, locale, {
     style: "currency",
     currency: "USD",
-    maximumFractionDigits,
-  }).format(amount(value));
+    signDisplay: "exceptZero",
+    ...(compact ? { notation: "compact" } : {}),
+    ...(maximumFractionDigits === undefined ? {} : { maximumFractionDigits }),
+  });
 }
 
-/** Compact USD, still using the active language's grouping. Invalid amounts render as zero. */
-export function formatCompactCurrency(value: number | undefined, locale: string) {
-  const finite = typeof value === "number" && Number.isFinite(value) ? value : 0;
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 2,
-    notation: "compact",
-  }).format(finite);
+export function formatNumber(value: Amount, locale: string, maximumFractionDigits = 4) {
+  return format(value, locale, { maximumFractionDigits });
 }
 
-export function formatNumber(value: number | undefined, locale: string, maximumFractionDigits = 4) {
-  return new Intl.NumberFormat(locale, { maximumFractionDigits }).format(amount(value));
+/** Compact count ("1.2K", or "1.2 thousand" with `long`). */
+export function formatCompactNumber(
+  value: Amount,
+  locale: string,
+  { maximumFractionDigits = 1, long = false }: { maximumFractionDigits?: number; long?: boolean } = {},
+) {
+  return format(value, locale, { notation: "compact", maximumFractionDigits, ...(long ? { compactDisplay: "long" } : {}) });
 }
 
-export function formatPercent(value: number | undefined, locale: string, showSign = true) {
-  const finite = typeof value === "number" && Number.isFinite(value);
-  const body = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(finite ? Math.abs(value) : 0);
-  if (!finite) return `${body}%`;
+/**
+ * USD with the amount in words ("$1.2 billion"), for plain-language summaries.
+ * The currency symbol sits where the locale puts it ("1,2 Milliarden $").
+ */
+export function formatCurrencyWords(value: Amount, locale: string, maximumFractionDigits = 2) {
+  if (!isAmount(value)) return MISSING_VALUE;
+  const words = formatCompactNumber(Math.abs(value), locale, { maximumFractionDigits, long: true });
+  return numberFormat(locale, { style: "currency", currency: "USD", currencyDisplay: "narrowSymbol", maximumFractionDigits: 0 })
+    .formatToParts(value < 0 ? -0 : 0)
+    .map((part) => (part.type === "integer" ? words : part.value))
+    .join("");
+}
+
+/** A percentage given in percent units (12.5 → "+12.50%"). Missing values render as "—". */
+export function formatPercent(value: Amount, locale: string, showSign = true) {
+  if (!isAmount(value)) return MISSING_VALUE;
+  const body = numberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(value));
   const sign = value < 0 ? "-" : showSign ? "+" : "";
   return `${sign}${body}%`;
+}
+
+/**
+ * A percentage given in percent units, written by Intl with its locale's percent
+ * sign and spacing, and a sign except for zero (12.5 → "+12.5%").
+ */
+export function formatSignedPercent(
+  value: Amount,
+  locale: string,
+  { minimumFractionDigits = 0, maximumFractionDigits = 2 }: { minimumFractionDigits?: number; maximumFractionDigits?: number } = {},
+) {
+  return isAmount(value)
+    ? numberFormat(locale, { style: "percent", minimumFractionDigits, maximumFractionDigits, signDisplay: "exceptZero" }).format(value / 100)
+    : MISSING_VALUE;
+}
+
+/** A ratio (0.125 → "12.5%") written with the locale's percent style. */
+export function formatRatioPercent(value: Amount, locale: string, maximumFractionDigits = 1) {
+  return format(value, locale, { style: "percent", maximumFractionDigits });
+}
+
+/** A plain unit amount ("3 days") in the locale's long unit style. */
+export function formatUnit(value: Amount, locale: string, unit: string) {
+  return format(value, locale, { style: "unit", unit, unitDisplay: "long" });
 }
 
 /**

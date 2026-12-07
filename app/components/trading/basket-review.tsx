@@ -96,7 +96,7 @@ export function BasketReview({ basket, progress }: BasketReviewProps) {
               <article className="rounded-[18px] border border-border p-4" key={allocation.assetId}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <StockLogo ticker={allocation.ticker} size={30} />
+                    <StockLogo className="size-[30px] rounded-full" name={allocation.ticker} size={30} ticker={allocation.ticker} />
                     <div>
                       <div className="flex items-center gap-2">
                         <h3 className="font-display text-lg font-semibold">{allocation.ticker}</h3>

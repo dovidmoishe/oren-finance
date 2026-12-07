@@ -13,14 +13,22 @@ import {
 
 import { useWallet } from "@/components/auth/wallet-context";
 import { useOrenAuth } from "@/components/auth/auth-context";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 import { useQuoteExecution } from "@/hooks/use-quote-execution";
 import { useQuoteRefresh } from "@/hooks/use-quote-refresh";
 import { useLimitOrderExecution } from "@/hooks/use-limit-order-execution";
-import { listLimitOrders, proposeLimitOrder } from "@/services";
+import { useQueryClient } from "@tanstack/react-query";
+import { proposeLimitOrder } from "@/services";
 import { Button, Card, cn, formatCurrency, formatNumber } from "@/components/ui";
-import { useExecutionStore, usePortfolioStore } from "@/store";
-import type { LimitOrderProposal, LimitOrderRecord, LimitZone, QuoteResponse, StockDetail, TradeSide } from "@/types";
+import { StockLogo } from "@/components/stock/stock-logo";
+import { useExecutionStore } from "@/store";
+import { usePortfolioQuery } from "@/hooks/queries/portfolio";
+import { useOpenLimitOrdersQuery } from "@/hooks/queries/limit-orders";
+import { LIMIT_ORDER_SLIPPAGE_BPS, MARKET_QUOTE_SLIPPAGE_BPS } from "@/lib/constants";
+import { queryKeys } from "@/lib/query/keys";
+import { quoteMatchesTicket } from "@/lib/quote-matching";
+import type { LimitOrderProposal, LimitZone, QuoteResponse, StockDetail, TradeSide } from "@/types";
+import { formatMinimumReceived } from "./quote-terms";
 import { MarketSessionNotice } from "./market-session-notice";
 import { QuoteReviewModal } from "./quote-review-modal";
 import { LimitOrderReviewModal } from "./limit-order-review-modal";
@@ -36,13 +44,6 @@ interface StockTradeTicketProps {
   onConfirmed?: () => Promise<void> | void;
 }
 
-function normalizeLogoUrl(url?: string) {
-  if (!url) return undefined;
-  if (url.startsWith("ipfs://")) return `https://ipfs.io/ipfs/${url.slice(7)}`;
-  if (url.startsWith("//")) return `https:${url}`;
-  return url;
-}
-
 function TokenBadge({
   symbol,
   name,
@@ -56,19 +57,16 @@ function TokenBadge({
 }) {
   return (
     <div className="flex min-w-0 items-center gap-2">
-      {logoUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img alt={`${name} logo`} className="h-6 w-6 rounded-full border border-border bg-asset-surface object-contain p-0.5" src={logoUrl} />
-      ) : (
-        <div
-          className={cn(
-            "grid h-6 w-6 shrink-0 place-items-center rounded-full text-[10px] font-semibold",
-            tone === "cash" ? "bg-accent-yellow text-foreground" : "bg-accent-pink text-foreground",
-          )}
-        >
-          {symbol.slice(0, 2)}
-        </div>
-      )}
+      <StockLogo
+        className={cn(
+          "size-6 rounded-full border border-border p-0.5",
+          logoUrl ? "bg-asset-surface" : tone === "cash" ? "bg-accent-yellow" : "bg-accent-pink",
+        )}
+        logoUrl={logoUrl}
+        name={name}
+        size={24}
+        ticker={symbol}
+      />
       <div className="min-w-0">
         <p className="truncate font-display text-sm font-semibold leading-tight">{symbol}</p>
         <p className="truncate text-[11px] leading-tight text-muted">{name}</p>
@@ -86,10 +84,6 @@ function RouteRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function roughlyEqual(left: number, right: number) {
-  return Math.abs(left - right) < 0.000001;
-}
-
 function isNoRouteError(message?: string) {
   // Matches the API's venue-neutral "No swap routes" and the older "No Jupiter routes".
   return /no (swap |jupiter )?routes/.test(message?.toLowerCase() ?? "");
@@ -102,34 +96,20 @@ export function StockTradeTicket({ stock, limitZones, onConfirmed }: StockTradeT
   const { locale, t } = useI18n();
   const { authenticated, error: walletError, open: openSignIn } = auth;
   const wallet = publicKey?.toBase58();
-  const portfolio = usePortfolioStore((state) => state.portfolio);
-  const loadPortfolio = usePortfolioStore((state) => state.loadPortfolio);
+  const queryClient = useQueryClient();
+  const { data: portfolio } = usePortfolioQuery(wallet);
   const quote = useExecutionStore((state) => state.quote);
+  const quoteIntent = useExecutionStore((state) => state.lastQuoteIntent);
   const prepared = useExecutionStore((state) => state.prepared);
   const isLoading = useExecutionStore((state) => state.isLoading);
   const isRefreshingQuote = useExecutionStore((state) => state.isRefreshingQuote);
   const quoteTrade = useExecutionStore((state) => state.quoteTrade);
   const resetTrade = useExecutionStore((state) => state.resetTrade);
   const seedQuote = useExecutionStore((state) => state.seedQuote);
-  const [openOrders, setOpenOrders] = useState<LimitOrderRecord[]>([]);
+  const { data: openOrders = [] } = useOpenLimitOrdersQuery(wallet, stock);
   const refreshOpenOrders = useCallback(async () => {
-    if (!wallet) {
-      setOpenOrders([]);
-      return;
-    }
-    try {
-      const orders = await listLimitOrders(wallet);
-      setOpenOrders(
-        orders.filter(
-          (order) =>
-            order.status === "open" &&
-            (order.assetId === stock.assetId || order.ticker === stock.ticker),
-        ),
-      );
-    } catch {
-      // Keep last known list; listing is best-effort.
-    }
-  }, [stock.assetId, stock.ticker, wallet]);
+    if (wallet) await queryClient.invalidateQueries({ queryKey: queryKeys.wallet.limitOrders(wallet) });
+  }, [queryClient, wallet]);
   const {
     confirmation,
     error: executionError,
@@ -185,21 +165,18 @@ export function StockTradeTicket({ stock, limitZones, onConfirmed }: StockTradeT
   const sideZone = limitZones?.find((zone) => zone.side === side);
   const buyAmountUsd = side === "buy" && amountIsValid ? parsedAmount : 0;
   const sellQuantity = side === "sell" && amountIsValid ? parsedAmount : 0;
-  const activeQuote =
-    quote &&
-    quote.assetId === stock.assetId &&
-    quote.side === side &&
-    (side === "buy" ? roughlyEqual(quote.amountUsd, parsedAmount) : roughlyEqual(quote.inputAmount, parsedAmount))
-      ? quote
-      : undefined;
+  const activeQuote = quoteMatchesTicket(quote, quoteIntent, { assetId: stock.assetId, side, amount: parsedAmount })
+    ? quote
+    : undefined;
+  // Without a price the estimate is unknown, not zero.
   const estimatedReceive =
     activeQuote
       ? activeQuote.outputAmount
-      : side === "buy"
-        ? stock.priceUsd
+      : !stock.priceUsd
+        ? undefined
+        : side === "buy"
           ? buyAmountUsd / stock.priceUsd
-          : 0
-        : sellQuantity * (stock.priceUsd ?? 0);
+          : sellQuantity * stock.priceUsd;
   const formattedOutput =
     side === "buy"
       ? `${formatNumber(estimatedReceive, locale, 6)} ${stock.ticker}`
@@ -214,7 +191,7 @@ export function StockTradeTicket({ stock, limitZones, onConfirmed }: StockTradeT
           : side === "sell" && parsedAmount > stockBalance
             ? t("ticket.insufficientStock")
             : undefined;
-  const logoUrl = normalizeLogoUrl(stock.logoUrl);
+  const logoUrl = stock.logoUrl;
   const displayedError = executionError;
   const liveRouteUnavailable = isNoRouteError(displayedError);
   const routeValue = activeQuote
@@ -227,25 +204,12 @@ export function StockTradeTicket({ stock, limitZones, onConfirmed }: StockTradeT
           ? t("ticket.catalogRoutes", { count: tradableRoutes })
           : t("ticket.noRouteShort");
   const minimumReceivedValue = activeQuote
-    ? `${formatNumber(activeQuote.outputAmount * (1 - activeQuote.slippageBps / 10_000), locale, 6)} ${activeQuote.outputSymbol}`
+    ? formatMinimumReceived(activeQuote, locale)
     : isLoading
       ? t("ticket.fetchingQuote")
       : liveRouteUnavailable
         ? t("ticket.unavailable")
         : t("ticket.waitingQuote");
-
-  useEffect(() => {
-    if (wallet && (!portfolio || portfolio.wallet !== wallet)) {
-      void loadPortfolio(wallet);
-    }
-  }, [loadPortfolio, portfolio, wallet]);
-
-  useEffect(() => {
-    const timeout = window.setTimeout(() => {
-      void refreshOpenOrders();
-    }, 0);
-    return () => window.clearTimeout(timeout);
-  }, [refreshOpenOrders]);
 
   useEffect(() => {
     resetTrade();
@@ -279,7 +243,7 @@ export function StockTradeTicket({ stock, limitZones, onConfirmed }: StockTradeT
         side,
         amountUsd: side === "buy" ? parsedAmount : undefined,
         amount: side === "sell" ? parsedAmount : undefined,
-        slippageBps: 50,
+        slippageBps: MARKET_QUOTE_SLIPPAGE_BPS,
       });
 
       const nextQuote = useExecutionStore.getState().quote;
@@ -292,8 +256,6 @@ export function StockTradeTicket({ stock, limitZones, onConfirmed }: StockTradeT
         setLocalError(nextError);
       }
     },
-    // `t` only labels the wallet message; a language change must not re-run the auto-quote effect.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       blockingError,
       connected,
@@ -307,9 +269,16 @@ export function StockTradeTicket({ stock, limitZones, onConfirmed }: StockTradeT
       side,
       stock.assetId,
       stock.ticker,
+      t,
       wallet,
     ],
   );
+
+  // An event, not a dependency: a new `requestQuote` (say, after a language
+  // change) must not re-run the auto-quote effect below.
+  const autoQuote = useEffectEvent(() => {
+    void requestQuote({ openReview: false });
+  });
 
   useEffect(() => {
     if (orderMode !== "market") return;
@@ -331,7 +300,7 @@ export function StockTradeTicket({ stock, limitZones, onConfirmed }: StockTradeT
 
     const timeout = window.setTimeout(() => {
       autoQuoteKeyRef.current = quoteKey;
-      void requestQuote({ openReview: false });
+      autoQuote();
     }, 450);
 
     return () => window.clearTimeout(timeout);
@@ -343,7 +312,6 @@ export function StockTradeTicket({ stock, limitZones, onConfirmed }: StockTradeT
     isRefreshingQuote,
     orderMode,
     parsedAmount,
-    requestQuote,
     side,
     stock.assetId,
     wallet,
@@ -427,7 +395,7 @@ export function StockTradeTicket({ stock, limitZones, onConfirmed }: StockTradeT
         amount: side === "sell" ? parsedAmount : undefined,
         limitPriceUsd: parsedLimitPrice,
         basis: sideZone?.basis,
-        slippageBps: 0,
+        slippageBps: LIMIT_ORDER_SLIPPAGE_BPS,
       });
       setLimitProposal(proposal);
       setLimitReviewOpen(true);
@@ -627,7 +595,7 @@ export function StockTradeTicket({ stock, limitZones, onConfirmed }: StockTradeT
                     <p className="font-semibold">
                       {t(order.side === "buy" ? "ticket.orderBuyAt" : "ticket.orderSellAt", { price: formatCurrency(order.limitPriceUsd, locale) })}
                     </p>
-                    <p className="text-muted">{formatCurrency(order.amountUsd ?? 0, locale)}</p>
+                    <p className="text-muted">{formatCurrency(order.amountUsd, locale)}</p>
                   </div>
                   <Button
                     disabled={!financialExecutionEnabled || limitFlowStatus === "preparing" || limitFlowStatus === "signing"}
