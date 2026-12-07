@@ -34,8 +34,18 @@ for (const file of files.filter((file) => file.endsWith('meta.json'))) {
   }
   for (const name of names) errors.push(`Missing navigation entry ${name} in ${file}`);
 }
-const implementation = readFileSync(new URL('../../api/src/mcp-auth/mcp-resource.ts', import.meta.url), 'utf8');
-const tools = [...implementation.matchAll(/server\.registerTool\(\s*'([^']+)'/g)].map((match) => match[1]);
+// Public MCP tools are the ones registered in MCP_TOOLS; each lives in its own file.
+const toolsDir = new URL('../../api/src/mcp-auth/tools/', import.meta.url);
+const registry = readFileSync(new URL('index.ts', toolsDir), 'utf8');
+const toolFiles = new Map([...registry.matchAll(/^import \{ (\w+) \} from '\.\/([\w.-]+)';$/gm)].map((match) => [match[1], match[2]]));
+const registered = registry.match(/MCP_TOOLS[^=]*=\s*\[([^\]]*)\]/)?.[1].match(/\w+/g) ?? [];
+const tools = registered.map((variable) => {
+  const file = toolFiles.get(variable);
+  const name = file && readFileSync(new URL(`${file}.ts`, toolsDir), 'utf8').match(/^\s*name: '([^']+)'/m)?.[1];
+  if (!name) errors.push(`Cannot read the MCP tool name for ${variable}`);
+  return name;
+}).filter(Boolean);
+if (tools.length === 0) errors.push('No MCP tools found in api/src/mcp-auth/tools/index.ts');
 const documented = [...readFileSync(path.join(root, 'mcp/tools.mdx'), 'utf8').matchAll(/^### `([^`]+)`/gm)].map((match) => match[1]);
 for (const name of new Set([...tools, ...documented])) {
   if (!tools.includes(name) || !documented.includes(name)) errors.push(`Tool reference differs from implementation: ${name}`);
