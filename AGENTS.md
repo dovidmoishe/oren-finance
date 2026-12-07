@@ -63,8 +63,8 @@ Write code a reviewer can trust without working it out again. These rules came o
 
 ### Boundaries and types
 
-- **Parse, don't validate.** Every request body has a DTO or zod schema; `@Body() body: unknown` is not allowed. The web app parses each API response with its contract schema before using it; `as T` on network data is not allowed.
-- **One source for wire types.** Request and response shapes live in the shared contracts package, and the API and the web app both import them. Never copy a type between `api/` and `app/` by hand.
+- **Parse, don't validate.** Every request body has a DTO or zod schema; `@Body() body: unknown` is not allowed. The web app parses API responses before trusting them; don't add new `as T` casts on network data.
+- **One source for wire types.** Request and response shapes should have one definition that the API and the web app share. A shared contracts package is planned; until it lands, don't add new hand-copied types between `api/` and `app/`.
 - **Config fails at boot.** Read environment variables only through the validated config (`APP_ENV`). Add every new variable to the schema. Feature code never reads `process.env`.
 - **Strict TypeScript.** No `any` and no `@ts-ignore`. Each `as` cast and `!` assertion needs a reason the reader can see; otherwise remove it.
 
