@@ -107,10 +107,7 @@ export function createOrenApp(deps: AppDeps, start: Screen = { kind: 'home' }) {
     redraw: () => deps.redraw(),
     now,
     onSessionEnded: () => endSession(),
-    onTrade: (quote, trade) => {
-      loads.delete('portfolio');
-      go({ kind: 'approve', assetId: quote.assetId, trade });
-    },
+    onTrade: (quote, trade) => openApproval(quote.assetId, trade),
     quit: () => deps.quit(),
   });
 
@@ -182,6 +179,11 @@ export function createOrenApp(deps: AppDeps, start: Screen = { kind: 'home' }) {
       )
       .finally(deps.redraw);
     deps.redraw();
+  }
+
+  function openApproval(assetId: string, trade: PreparedTrade) {
+    loads.delete('portfolio');
+    go({ kind: 'approve', assetId, trade });
   }
 
   function go(next: Screen) {
@@ -265,8 +267,7 @@ export function createOrenApp(deps: AppDeps, start: Screen = { kind: 'home' }) {
           ...(target.side === 'buy' ? { amountUsd: value } : { amountShares: value }),
         });
         if (!trade.approvalUrl) throw new Error(trade.message ?? 'Oren did not return a review link.');
-        loads.delete('portfolio');
-        go({ kind: 'approve', assetId: target.assetId, trade });
+        openApproval(target.assetId, trade);
       } catch (error) {
         ticketError = messageOf(error);
       } finally {
