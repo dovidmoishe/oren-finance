@@ -32,10 +32,12 @@ CREATE TABLE reward_awards (
   mint text NOT NULL,
   ticker text NOT NULL,
   deadline timestamptz NOT NULL,
+  -- Payout state. Changes only through the rewards transition helper.
+  status text NOT NULL DEFAULT 'unclaimed' CONSTRAINT reward_awards_status_valid
+    CHECK (status IN ('unclaimed', 'claimed', 'signed', 'unconfirmed', 'failed', 'paid')),
   claimed_at timestamptz,
   paid_at timestamptz,
   last_checked timestamptz,
-  failed_on_chain boolean NOT NULL DEFAULT false,
   issue text,
   alerted_issue text,
   network_fee_lamports bigint NOT NULL DEFAULT 0,
@@ -46,7 +48,12 @@ CREATE TABLE reward_awards (
   signature text UNIQUE,
   expiry_height bigint,
   UNIQUE(week,user_id), UNIQUE(week,wallet), UNIQUE(week,place),
-  CHECK (paid_at IS NULL OR (signature IS NOT NULL AND claimed_at IS NOT NULL))
+  CHECK (paid_at IS NULL OR (signature IS NOT NULL AND claimed_at IS NOT NULL)),
+  CONSTRAINT reward_awards_status_columns CHECK (
+    (status = 'unclaimed') = (claimed_at IS NULL)
+    AND (status = 'paid') = (paid_at IS NOT NULL)
+    AND (status NOT IN ('signed', 'unconfirmed', 'failed', 'paid') OR (signature IS NOT NULL AND signed_tx IS NOT NULL))
+  )
 );
 --> statement-breakpoint
 CREATE INDEX reward_awards_owner_idx ON reward_awards(user_id,week DESC);
@@ -57,8 +64,8 @@ DO $$ BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='oren_api_runtime') THEN
     REVOKE ALL ON reward_weeks,reward_reviews,reward_clearances,reward_awards FROM oren_api_runtime;
     GRANT SELECT ON reward_weeks,reward_reviews,reward_clearances TO oren_api_runtime;
-    GRANT SELECT(id,week,place,user_id,wallet,mint,ticker,deadline,claimed_at,paid_at,signature,raw_amount,decimals) ON reward_awards TO oren_api_runtime;
-    GRANT UPDATE(claimed_at) ON reward_awards TO oren_api_runtime;
+    GRANT SELECT(id,week,place,user_id,wallet,mint,ticker,deadline,status,claimed_at,paid_at,signature,raw_amount,decimals) ON reward_awards TO oren_api_runtime;
+    GRANT UPDATE(status,claimed_at) ON reward_awards TO oren_api_runtime;
   END IF;
 END $$;
 --> statement-breakpoint

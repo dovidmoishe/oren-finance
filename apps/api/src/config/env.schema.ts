@@ -33,6 +33,7 @@ import {
 } from './env/observability.env';
 import { paperFields, type PaperEnv } from './env/paper.env';
 import { providerFields, type ProvidersEnv } from './env/providers.env';
+import { rewardsFields, type RewardsEnv } from './env/rewards.env';
 import {
   resolveCorsOrigin,
   serverFields,
@@ -78,7 +79,8 @@ export interface AppEnv
     XCardEnv,
     AbuseEnv,
     StrategySecretsEnv,
-    ObservabilityEnv {}
+    ObservabilityEnv,
+    RewardsEnv {}
 
 /**
  * Raw environment fields. Cross-field rules and derived values are applied in
@@ -100,6 +102,7 @@ const appEnvFields = z.object({
   ...abuseFields,
   ...strategySecretsFields,
   ...observabilityFields,
+  ...rewardsFields,
 });
 
 type AppEnvFields = z.output<typeof appEnvFields>;

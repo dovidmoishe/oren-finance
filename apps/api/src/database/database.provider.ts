@@ -9,7 +9,7 @@ export type Database = PostgresJsDatabase<typeof schema>;
 
 @Injectable()
 export class DatabaseService implements OnModuleDestroy {
-  readonly client: ReturnType<typeof postgres>;
+  private readonly client: ReturnType<typeof postgres>;
 
   readonly db: Database;
 
