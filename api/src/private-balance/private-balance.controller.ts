@@ -1,16 +1,10 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Header,
-  Headers,
-  Param,
-  Post,
-} from '@nestjs/common';
+import { Body, Controller, Get, Header, Param, Post } from '@nestjs/common';
 import { IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
 import { WalletAddressPipe } from '../common/pipes/wallet-address.pipe';
 import { PrivateAddService, type PrivateAddInput } from './private-add.service';
 import { PrivateBalanceService } from './private-balance.service';
+import type { AuthSession } from '../auth/auth-session';
+import { CurrentSession } from '../auth/current-session.decorator';
 
 class LinkPrivateAccountDto {
   @IsString() @MinLength(32) @MaxLength(44) wallet!: string;
@@ -34,19 +28,19 @@ export class PrivateBalanceController {
   @Get('status/:wallet')
   @Header('Cache-Control', 'no-store')
   status(
-    @Headers('authorization') auth: string | undefined,
+    @CurrentSession() session: AuthSession,
     @Param('wallet', WalletAddressPipe) wallet: string,
   ) {
-    return this.privateBalance.status(auth, wallet);
+    return this.privateBalance.status(session, wallet);
   }
 
   @Post('link')
   @Header('Cache-Control', 'no-store')
   link(
-    @Headers('authorization') auth: string | undefined,
+    @CurrentSession() session: AuthSession,
     @Body() body: LinkPrivateAccountDto,
   ) {
-    return this.privateBalance.link(auth, body.wallet, {
+    return this.privateBalance.link(session, body.wallet, {
       message: body.message,
       signature: body.signature,
     });
@@ -56,9 +50,9 @@ export class PrivateBalanceController {
   @Post('add/prepare')
   @Header('Cache-Control', 'no-store')
   prepareAdd(
-    @Headers('authorization') auth: string | undefined,
+    @CurrentSession() session: AuthSession,
     @Body() body: PrepareAddDto,
   ) {
-    return this.adds.prepare(auth, body);
+    return this.adds.prepare(session, body);
   }
 }

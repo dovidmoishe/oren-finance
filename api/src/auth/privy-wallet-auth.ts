@@ -11,6 +11,25 @@ import {
   SPONSORED_SOLANA_CHAIN,
 } from '../execution/gas-sponsorship';
 import { assertSignatureFormat } from '../execution/onchain-transaction';
+import {
+  AuthSession,
+  emailFromPrivyUser,
+  type PrivyUser,
+  type SessionClaims,
+} from './auth-session';
+
+/**
+ * What callers pass to prove who they are: the raw `Authorization` header (raw
+ * Express routes, MCP), or the session the global `SessionGuard` already verified.
+ * A verified session is reused as is, so a request hits Privy once.
+ */
+export type AuthCredentials = string | undefined | SessionClaims;
+
+function bearerToken(authorization: string | undefined): string {
+  const match = /^Bearer\s+(\S+)$/i.exec(authorization ?? '');
+  if (!match) throw new UnauthorizedException('Authentication required');
+  return match[1];
+}
 
 /** Verifies both the session and the wallet's current association with that user. */
 export class PrivyWalletAuth {
@@ -24,56 +43,68 @@ export class PrivyWalletAuth {
     if (appId && appSecret) this.client = new PrivyClient({ appId, appSecret });
   }
 
-  private async verifiedUser(authorization: string | undefined) {
+  /** Verifies the bearer token and loads the Privy user: the global guard's check. */
+  async authenticate(authorization: string | undefined): Promise<AuthSession> {
+    const claims = await this.verifyToken(authorization);
+    return new AuthSession(
+      claims.userId,
+      claims.token,
+      await this.loadUser(claims.userId),
+    );
+  }
+
+  /** Verifies the bearer token only, without loading the user. */
+  async verifyToken(authorization: string | undefined): Promise<SessionClaims> {
     if (!this.client)
       throw new ServiceUnavailableException('Authentication is not configured');
-    const match = /^Bearer\s+(\S+)$/i.exec(authorization ?? '');
-    if (!match) throw new UnauthorizedException('Authentication required');
-
-    let userId: string;
+    const token = bearerToken(authorization);
     try {
-      const claims = await this.client
-        .utils()
-        .auth()
-        .verifyAccessToken(match[1]);
-      userId = claims.user_id;
+      const claims = await this.client.utils().auth().verifyAccessToken(token);
+      return { userId: claims.user_id, token };
     } catch {
+      // Any verification failure (bad signature, expired, wrong app) is a 401.
       throw new UnauthorizedException('Invalid or expired session');
     }
+  }
 
-    let user: Awaited<ReturnType<ReturnType<PrivyClient['users']>['_get']>>;
+  private async loadUser(userId: string): Promise<PrivyUser> {
+    if (!this.client)
+      throw new ServiceUnavailableException('Authentication is not configured');
     try {
-      user = await this.client.users()._get(userId);
-    } catch {
+      return await this.client.users()._get(userId);
+    } catch (error) {
+      this.logger.warn(
+        `Privy user lookup failed: type=${error instanceof Error ? error.name : 'unknown'}`,
+      );
       throw new ServiceUnavailableException(
         'Unable to verify wallet ownership',
       );
     }
-    return { userId, user };
+  }
+
+  private async verifiedUser(
+    credentials: AuthCredentials,
+  ): Promise<{ userId: string; user: PrivyUser }> {
+    if (credentials instanceof AuthSession)
+      return { userId: credentials.userId, user: credentials.user };
+    const claims =
+      typeof credentials === 'object'
+        ? credentials
+        : await this.verifyToken(credentials);
+    return { userId: claims.userId, user: await this.loadUser(claims.userId) };
   }
 
   /**
    * Verifies the session only, without loading the user. For routes that carry
    * no wallet and run many times a minute, such as the private balance forwarder.
    */
-  async requireSession(authorization: string | undefined): Promise<string> {
-    if (!this.client)
-      throw new ServiceUnavailableException('Authentication is not configured');
-    const match = /^Bearer\s+(\S+)$/i.exec(authorization ?? '');
-    if (!match) throw new UnauthorizedException('Authentication required');
-    try {
-      const claims = await this.client
-        .utils()
-        .auth()
-        .verifyAccessToken(match[1]);
-      return claims.user_id;
-    } catch {
-      throw new UnauthorizedException('Invalid or expired session');
-    }
+  async requireSession(credentials: AuthCredentials): Promise<string> {
+    if (typeof credentials === 'object') return credentials.userId;
+    return (await this.verifyToken(credentials)).userId;
   }
 
   async requireWallet(
-    authorization: string | undefined,
+    authorization: AuthCredentials,
     wallet: string,
   ): Promise<string> {
     const { userId, user } = await this.verifiedUser(authorization);
@@ -94,7 +125,7 @@ export class PrivyWalletAuth {
    * be linked to the signed-in user; `x` is their X account, when there is one.
    */
   async requireWalletWithX(
-    authorization: string | undefined,
+    authorization: AuthCredentials,
     wallet: string,
   ): Promise<{
     userId: string;
@@ -132,7 +163,7 @@ export class PrivyWalletAuth {
   }
 
   async requireResearchIdentity(
-    authorization: string | undefined,
+    authorization: AuthCredentials,
     wallet: string,
   ) {
     const { userId, user } = await this.verifiedUser(authorization);
@@ -147,7 +178,7 @@ export class PrivyWalletAuth {
     return { userId, walletAddress: wallet, email: emailFromPrivyUser(user) };
   }
 
-  async requireAccountIdentity(authorization: string | undefined) {
+  async requireAccountIdentity(authorization: AuthCredentials) {
     const { userId, user } = await this.verifiedUser(authorization);
     const email = emailFromPrivyUser(user);
     const emailVerified = Boolean(
@@ -222,7 +253,7 @@ export class PrivyWalletAuth {
     };
   }
 
-  async requireMcpUser(authorization: string | undefined): Promise<string> {
+  async requireMcpUser(authorization: AuthCredentials): Promise<string> {
     return (await this.verifiedUser(authorization)).userId;
   }
 
@@ -238,13 +269,20 @@ export class PrivyWalletAuth {
       const { userId, user } = await this.verifiedUser(authorization);
       const email = emailFromPrivyUser(user);
       return email ? { userId, email } : { userId };
-    } catch {
+    } catch (error) {
+      // A missing or bad token is an anonymous caller, by design.
+      if (error instanceof UnauthorizedException) return undefined;
+      // Privy being down also falls back to anonymous (allowlisted features stay
+      // off), but it is an outage, not a caller mistake, so it is logged.
+      this.logger.warn(
+        `Optional session check failed; treating caller as anonymous: type=${error instanceof Error ? error.name : 'unknown'}`,
+      );
       return undefined;
     }
   }
 
   /** Browser OTP session identity for OAuth consent; never returns the token. */
-  async requireMcpIdentity(authorization: string | undefined) {
+  async requireMcpIdentity(authorization: AuthCredentials) {
     const { userId, user } = await this.verifiedUser(authorization);
     const account = user.linked_accounts.find(
       (item) =>
@@ -308,10 +346,7 @@ export class PrivyWalletAuth {
   }
 
   /** Identity for reviewed approvals. External keys never enter Privy's signing API. */
-  async requireApprovalWallet(
-    authorization: string | undefined,
-    wallet: string,
-  ) {
+  async requireApprovalWallet(authorization: AuthCredentials, wallet: string) {
     const { userId, user } = await this.verifiedUser(authorization);
     const account = user.linked_accounts.find(
       (item) =>
@@ -338,7 +373,7 @@ export class PrivyWalletAuth {
     return { userId, walletId: account.id, signingMode: 'privy' as const };
   }
 
-  async requireSigner(authorization: string | undefined, wallet: string) {
+  async requireSigner(authorization: AuthCredentials, wallet: string) {
     const { userId, user } = await this.verifiedUser(authorization);
     const account = user.linked_accounts.find(
       (item) =>
@@ -361,7 +396,10 @@ export class PrivyWalletAuth {
     return {
       userId,
       walletId: account.id,
-      token: /^Bearer\s+(\S+)$/i.exec(authorization!)![1],
+      token:
+        typeof authorization === 'object'
+          ? authorization.token
+          : bearerToken(authorization),
     };
   }
 
@@ -525,27 +563,4 @@ export class PrivyWalletAuth {
       });
     }
   }
-}
-
-function emailFromPrivyUser(user: unknown): string | undefined {
-  if (!user || typeof user !== 'object') return undefined;
-  const record = user as {
-    email?: { address?: unknown };
-    linked_accounts?: unknown;
-  };
-  const direct = record.email?.address;
-  if (typeof direct === 'string' && direct.includes('@')) return direct.trim();
-  if (!Array.isArray(record.linked_accounts)) return undefined;
-  for (const account of record.linked_accounts) {
-    if (!account || typeof account !== 'object') continue;
-    const linked = account as { type?: unknown; address?: unknown };
-    if (
-      linked.type === 'email' &&
-      typeof linked.address === 'string' &&
-      linked.address.includes('@')
-    ) {
-      return linked.address.trim();
-    }
-  }
-  return undefined;
 }

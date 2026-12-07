@@ -4,13 +4,14 @@ import {
   Controller,
   HttpException,
   Inject,
+  Logger,
   NotFoundException,
   Param,
   Req,
   Res,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
+import { SessionOnly } from '../auth/public.decorator';
 import { APP_ENV } from '../config/constants';
 import type { AppEnv } from '../config/env.schema';
 import {
@@ -41,14 +42,14 @@ const RELAYER_TTL_MS = 5 * 60_000;
  * the RPC only reads, except to rebroadcast a transaction the relay already paid
  * for and signed.
  */
+// Hot path: the guard verifies the token but skips loading the Privy user.
+@SessionOnly()
 @Controller('solana')
 export class SolanaForwardController {
+  private readonly logger = new Logger(SolanaForwardController.name);
   private relayerCache?: { address: string; at: number };
 
-  constructor(
-    private readonly auth: PrivyWalletAuth,
-    @Inject(APP_ENV) private readonly env: AppEnv,
-  ) {}
+  constructor(@Inject(APP_ENV) private readonly env: AppEnv) {}
 
   @All('rpc')
   rpc(@Req() req: Request, @Res() res: Response) {
@@ -86,7 +87,11 @@ export class SolanaForwardController {
         { redirect: 'error', signal: AbortSignal.timeout(10_000) },
       );
       address = ((await res.json()) as { relayer?: unknown }).relayer;
-    } catch {
+    } catch (error) {
+      // Treated as a missing relayer below, which answers 502.
+      this.logger.warn(
+        `Gloam relayer lookup failed: error=${error instanceof Error ? error.name : 'Error'}`,
+      );
       address = undefined;
     }
     if (
@@ -106,7 +111,6 @@ export class SolanaForwardController {
   ) {
     // 404, not 503: a relay caller treats a 5xx as "may have been sent".
     if (!this.env.PRIVATE_BALANCE_ENABLED) throw new NotFoundException();
-    await this.auth.requireSession(req.headers.authorization);
 
     const body = Buffer.isBuffer(req.body) ? req.body : undefined;
     let target: string;
@@ -151,7 +155,10 @@ export class SolanaForwardController {
         redirect: 'error',
         signal: AbortSignal.timeout(FORWARD_TIMEOUT_MS),
       });
-    } catch {
+    } catch (error) {
+      this.logger.warn(
+        `Gloam forward failed: route=${route} error=${error instanceof Error ? error.name : 'Error'}`,
+      );
       throw new BadGatewayException('Private balance service did not answer');
     }
 

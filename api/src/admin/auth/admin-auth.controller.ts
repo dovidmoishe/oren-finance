@@ -12,7 +12,9 @@ import {
   Res,
   UnauthorizedException,
 } from '@nestjs/common';
+import { IsArray, IsOptional, IsString } from 'class-validator';
 import type { Request, Response } from 'express';
+import { Public } from '../../auth/public.decorator';
 import { APP_ENV } from '../../config/constants';
 import type { AppEnv } from '../../config/env.schema';
 import { AdminAuthService } from './admin-auth.service';
@@ -26,6 +28,42 @@ import {
   sessionCookie,
 } from './admin-cookie';
 
+// Field types only; the service turns missing values into its own error messages.
+class AdminLoginDto {
+  @IsOptional()
+  @IsString()
+  email?: string;
+
+  @IsOptional()
+  @IsString()
+  password?: string;
+}
+
+class AdminChangePasswordDto {
+  @IsOptional()
+  @IsString()
+  currentPassword?: string;
+
+  @IsOptional()
+  @IsString()
+  nextPassword?: string;
+}
+
+class AdminInviteDto {
+  @IsOptional()
+  @IsString()
+  email?: string;
+
+  /** Checked against the known permissions by `invitationPermissions`. */
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  permissions?: string[];
+}
+
+// Public to the user session guard: admin routes use their own cookie session,
+// CSRF token and admin header marker, checked below and in AdminAuthService.
+@Public()
 @Controller('admin/auth')
 @UseInterceptors(AdminNoStoreInterceptor)
 export class AdminAuthController {
@@ -46,15 +84,15 @@ export class AdminAuthController {
   @Post('session')
   @HttpCode(200)
   async login(
-    @Body() body: { email?: string; password?: string },
+    @Body() body: AdminLoginDto,
     @Headers(ADMIN_HEADER) marker: string | undefined,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
     this.requireMarker(marker);
     const result = await this.auth.login({
-      email: body?.email ?? '',
-      password: body?.password ?? '',
+      email: body.email ?? '',
+      password: body.password ?? '',
       ip: request.ip,
     });
     response.setHeader(
@@ -83,7 +121,7 @@ export class AdminAuthController {
   @Post('password')
   @HttpCode(204)
   async password(
-    @Body() body: { currentPassword?: string; nextPassword?: string },
+    @Body() body: AdminChangePasswordDto,
     @Headers(ADMIN_HEADER) marker: string | undefined,
     @Headers(CSRF_HEADER) csrf: string | undefined,
     @Headers('cookie') cookie: string | undefined,
@@ -93,8 +131,8 @@ export class AdminAuthController {
     await this.auth.changePassword({
       sessionId: readCookie(cookie, ADMIN_COOKIE),
       csrfToken: csrf,
-      currentPassword: body?.currentPassword ?? '',
-      nextPassword: body?.nextPassword ?? '',
+      currentPassword: body.currentPassword ?? '',
+      nextPassword: body.nextPassword ?? '',
     });
     response.setHeader('Set-Cookie', clearSessionCookie(this.secure()));
   }
@@ -114,7 +152,7 @@ export class AdminAuthController {
 
   @Post('accounts')
   invite(
-    @Body() body: { email?: string; permissions?: string[] },
+    @Body() body: AdminInviteDto,
     @Headers(ADMIN_HEADER) marker: string | undefined,
     @Headers(CSRF_HEADER) csrf: string | undefined,
     @Headers('cookie') cookie: string | undefined,
@@ -123,8 +161,8 @@ export class AdminAuthController {
     return this.auth.invite({
       sessionId: readCookie(cookie, ADMIN_COOKIE),
       csrfToken: csrf,
-      email: body?.email ?? '',
-      permissions: body?.permissions ?? [],
+      email: body.email ?? '',
+      permissions: body.permissions ?? [],
     });
   }
 

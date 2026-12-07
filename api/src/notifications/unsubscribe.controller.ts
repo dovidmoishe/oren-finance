@@ -7,7 +7,11 @@ import {
   Post,
 } from '@nestjs/common';
 import { NotificationDelivery } from './delivery';
+import { Public } from '../auth/public.decorator';
 
+// Public: one-click unsubscribe from an email; the signed token in the URL
+// authorizes it, and a GET only asks.
+@Public()
 @Controller('notifications/unsubscribe')
 export class NotificationUnsubscribeController {
   constructor(private readonly delivery: NotificationDelivery) {}

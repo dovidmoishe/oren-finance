@@ -1,13 +1,17 @@
 import { APP_GUARD } from '@nestjs/core';
 import { PreviewGuard } from './common/preview.guard';
 import { RateLimitGuard } from './common/rate-limit';
+import { AuthModule } from './auth/auth.module';
+import { SessionGuard } from './auth/session.guard';
 import { Module } from '@nestjs/common';
 import { AlchemyModule } from './alchemy/alchemy.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { AgentModule } from './agent/agent.module';
 import { BitgetModule } from './bitget/bitget.module';
 import { CommonModule } from './common/common.module';
+import { JobsModule } from './common/jobs/jobs.module';
 import { ConfigModule } from './config/config.module';
+import { LoggingModule } from './common/logging/logging.module';
 import { DatabaseModule } from './database/database.module';
 import { ExecutionModule } from './execution/execution.module';
 import { FeedbackModule } from './feedback/feedback.module';
@@ -34,11 +38,16 @@ import { WrappedModule } from './wrapped/wrapped.module';
   providers: [
     { provide: APP_GUARD, useClass: RateLimitGuard },
     { provide: APP_GUARD, useClass: PreviewGuard },
+    // Authenticated by default; routes opt out with @Public().
+    { provide: APP_GUARD, useClass: SessionGuard },
   ],
   imports: [
     ConfigModule,
+    LoggingModule,
     DatabaseModule,
     CommonModule,
+    JobsModule,
+    AuthModule,
     BitgetModule,
     TokensModule,
     AlchemyModule,

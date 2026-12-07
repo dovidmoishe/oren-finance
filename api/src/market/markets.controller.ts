@@ -1,4 +1,4 @@
-import { Controller, Get, Header, Headers, Query } from '@nestjs/common';
+import { Controller, Get, Header, Query } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import { IsInt, IsNumber, IsOptional, Max, Min } from 'class-validator';
 import type {
@@ -6,8 +6,10 @@ import type {
   GetMarketTrendingResponse,
 } from '../../types/api';
 import type { MarketForYouResponse } from '../../types/equity';
-import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
-import { PreferencesReader } from '../preferences/preferences-reader';
+import type { AuthSession } from '../auth/auth-session';
+import { CurrentSession } from '../auth/current-session.decorator';
+import { Public } from '../auth/public.decorator';
+import { PreferencesRepository } from '../preferences/preferences.repository';
 import { IntelligenceService } from '../intelligence/intelligence.service';
 import { MarketService } from './market.service';
 import { LandingMarketService } from './landing-market.service';
@@ -33,30 +35,36 @@ export class MarketsController {
   constructor(
     private readonly market: MarketService,
     private readonly intelligence: IntelligenceService,
-    private readonly auth: PrivyWalletAuth,
-    private readonly preferences: PreferencesReader,
+    private readonly preferences: PreferencesRepository,
     private readonly landing: LandingMarketService,
   ) {}
 
   @Get('for-you')
   @Header('Cache-Control', 'private, no-store')
   async forYou(
-    @Headers('authorization') authorization?: string,
+    @CurrentSession() session: AuthSession,
   ): Promise<MarketForYouResponse> {
-    const { userId } = await this.auth.requireAccountIdentity(authorization);
-    return this.market.getForYou(await this.preferences.getSectors(userId));
+    return this.market.getForYou(
+      await this.preferences.getSectors(session.userId),
+    );
   }
 
+  // Public market data: trending stocks.
+  @Public()
   @Get('trending')
   trending(): Promise<GetMarketTrendingResponse> {
     return this.market.getTrending();
   }
 
+  // Public market data: the signed-out landing page snapshot.
+  @Public()
   @Get('landing-snapshot')
   landingSnapshot() {
     return this.landing.getSnapshot();
   }
 
+  // Public market data: deterministic opportunity scores.
+  @Public()
   @Get('opportunities')
   opportunities(
     @Query() query: OpportunitiesQueryDto,

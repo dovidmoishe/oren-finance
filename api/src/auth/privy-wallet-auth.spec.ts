@@ -167,6 +167,36 @@ describe('PrivyWalletAuth', () => {
     await expect(auth.tryIdentify(undefined)).resolves.toBeUndefined();
   });
 
+  it('treats a Privy outage as anonymous but logs it, unlike a bad token', async () => {
+    const warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    verify.mockRejectedValueOnce(new Error('bad token'));
+    await expect(auth.tryIdentify('Bearer token')).resolves.toBeUndefined();
+    expect(warn).not.toHaveBeenCalled();
+    getUser.mockRejectedValue(new Error('privy down'));
+    await expect(auth.tryIdentify('Bearer token')).resolves.toBeUndefined();
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('treating caller as anonymous'),
+    );
+    warn.mockRestore();
+  });
+
+  it('reuses a guard-verified session instead of calling Privy again', async () => {
+    const session = await auth.authenticate('Bearer token');
+    verify.mockClear();
+    getUser.mockClear();
+    await expect(auth.requireWallet(session, 'owned')).resolves.toBe(
+      'did:privy:user',
+    );
+    await expect(auth.requireSession(session)).resolves.toBe('did:privy:user');
+    await expect(
+      auth.requireWallet(session, 'other-chain'),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(verify).not.toHaveBeenCalled();
+    expect(getUser).not.toHaveBeenCalled();
+  });
+
   it('accepts a verified linked Solana wallet', async () => {
     await expect(auth.requireWallet('Bearer token', 'owned')).resolves.toBe(
       'did:privy:user',

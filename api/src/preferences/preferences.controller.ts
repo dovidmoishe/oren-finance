@@ -1,98 +1,63 @@
+import { Body, Controller, Get, Header, Put } from '@nestjs/common';
 import {
-  BadRequestException,
-  Body,
-  Controller,
-  Get,
-  Header,
-  Headers,
-  Inject,
-  Put,
-} from '@nestjs/common';
-import { eq, sql } from 'drizzle-orm';
-import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
-import { DRIZZLE } from '../config/constants';
-import type { Database } from '../database/database.provider';
-import { userPreferences } from '../database/schema';
-import { nextBrief } from '../notifications/schedule';
-import { parsePreferences } from './preferences';
-import { interestIds } from '../../types/sectors';
+  ArrayMaxSize,
+  ArrayUnique,
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsString,
+  Matches,
+  MaxLength,
+} from 'class-validator';
+import { interestIds, type InterestId } from '../../types/sectors';
+import type { AuthSession } from '../auth/auth-session';
+import { CurrentSession } from '../auth/current-session.decorator';
+import { PreferencesService } from './preferences.service';
 
-const fields = {
-  sectors: userPreferences.sectors,
-  morningBrief: userPreferences.morningBrief,
-  breakingNews: userPreferences.breakingNews,
-  briefTime: userPreferences.briefTime,
-  timeZone: userPreferences.timeZone,
-  tradeReceipts: userPreferences.tradeReceipts,
-};
+/** The full settings form. `parsePreferences` also canonicalizes the time zone. */
+class UpdatePreferencesDto {
+  @IsArray({ message: 'Invalid sectors' })
+  @ArrayMaxSize(interestIds.length, { message: 'Invalid sectors' })
+  @ArrayUnique({ message: 'Invalid sectors' })
+  @IsIn(interestIds, { each: true, message: 'Invalid sectors' })
+  sectors!: InterestId[];
+
+  @IsBoolean({ message: 'Email preferences must be booleans' })
+  morningBrief!: boolean;
+
+  @IsBoolean({ message: 'Email preferences must be booleans' })
+  breakingNews!: boolean;
+
+  @IsString({ message: 'Use HH:mm for the brief time' })
+  @Matches(/^(?:[01]\d|2[0-3]):[0-5]\d$/, {
+    message: 'Use HH:mm for the brief time',
+  })
+  briefTime!: string;
+
+  @IsString({ message: 'Invalid time zone' })
+  @MaxLength(80, { message: 'Invalid time zone' })
+  @Matches(/^[A-Za-z][A-Za-z_+0-9-]*(?:\/[A-Za-z_+0-9-]+)*$/, {
+    message: 'Invalid time zone',
+  })
+  timeZone!: string;
+}
 
 @Controller('me/preferences')
 export class PreferencesController {
-  constructor(
-    private readonly auth: PrivyWalletAuth,
-    @Inject(DRIZZLE) private readonly db: Database,
-  ) {}
+  constructor(private readonly preferences: PreferencesService) {}
 
   @Get()
   @Header('Cache-Control', 'private, no-store')
-  async get(@Headers('authorization') authorization?: string) {
-    const { userId, emailVerified } =
-      await this.auth.requireAccountIdentity(authorization);
-    const [preferences] = await this.db
-      .select(fields)
-      .from(userPreferences)
-      .where(eq(userPreferences.userId, userId));
-    return {
-      preferences: preferences ?? null,
-      emailEligible: emailVerified,
-      supportedInterests: interestIds,
-    };
+  get(@CurrentSession() session: AuthSession) {
+    return this.preferences.get(session.account());
   }
 
   @Put()
   @Header('Cache-Control', 'private, no-store')
-  async put(
-    @Body() body: unknown,
-    @Headers('authorization') authorization?: string,
+  put(
+    @CurrentSession() session: AuthSession,
+    @Body() body: UpdatePreferencesDto,
   ) {
-    const { userId, emailVerified, solanaWallets } =
-      await this.auth.requireAccountIdentity(authorization);
-    const preferences = parsePreferences(body);
-    if (
-      !emailVerified &&
-      (preferences.morningBrief ||
-        preferences.breakingNews ||
-        preferences.tradeReceipts)
-    ) {
-      throw new BadRequestException('A verified email is required for updates');
-    }
-    const due = preferences.morningBrief
-      ? nextBrief(new Date(), preferences.briefTime, preferences.timeZone)
-      : null;
-    const [saved] = await this.db
-      .insert(userPreferences)
-      .values({
-        userId,
-        ...preferences,
-        briefDueAt: due,
-        receiptWallets: solanaWallets,
-      })
-      .onConflictDoUpdate({
-        target: userPreferences.userId,
-        set: {
-          ...preferences,
-          receiptWallets: solanaWallets,
-          briefDueAt: sql`case when ${userPreferences.morningBrief} is distinct from excluded.morning_brief
-            or ${userPreferences.briefTime} is distinct from excluded.brief_time
-            or ${userPreferences.timeZone} is distinct from excluded.time_zone
-            then excluded.brief_due_at else ${userPreferences.briefDueAt} end`,
-        },
-      })
-      .returning(fields);
-    return {
-      preferences: saved,
-      emailEligible: emailVerified,
-      supportedInterests: interestIds,
-    };
+    return this.preferences.update(session.account(), body);
   }
 }

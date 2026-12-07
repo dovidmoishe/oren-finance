@@ -1,41 +1,31 @@
-import {
-  Controller,
-  Get,
-  Header,
-  Headers,
-  Param,
-  Req,
-  Res,
-} from '@nestjs/common';
+import { Controller, Get, Header, Param, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
+import type { AuthSession } from '../auth/auth-session';
+import { CurrentSession } from '../auth/current-session.decorator';
 import { WalletAddressPipe } from '../common/pipes/wallet-address.pipe';
 import { FundingService } from './funding.service';
 
 @Controller('portfolio')
 export class FundingController {
-  constructor(
-    private readonly auth: PrivyWalletAuth,
-    private readonly funding: FundingService,
-  ) {}
+  constructor(private readonly funding: FundingService) {}
 
   @Get(':wallet/funding')
   @Header('Cache-Control', 'no-store')
-  async snapshot(
+  snapshot(
+    @CurrentSession() session: AuthSession,
     @Param('wallet', WalletAddressPipe) wallet: string,
-    @Headers('authorization') authorization?: string,
   ) {
-    await this.auth.requireWallet(authorization, wallet);
-    return this.funding.snapshot(wallet);
+    return this.funding.snapshot(session.requireWallet(wallet));
   }
 
   @Get(':wallet/funding/stream')
-  async stream(
+  stream(
+    @CurrentSession() session: AuthSession,
     @Param('wallet', WalletAddressPipe) wallet: string,
     @Req() request: Request,
     @Res() response: Response,
   ) {
-    await this.auth.requireWallet(request.headers.authorization, wallet);
+    session.requireWallet(wallet);
     if (request.aborted || response.destroyed) return;
     response.status(200);
     response.setHeader('Content-Type', 'text/event-stream; charset=utf-8');

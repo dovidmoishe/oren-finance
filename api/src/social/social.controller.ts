@@ -22,6 +22,7 @@ import type {
 import type { SocialTimeframe } from '../../types/social';
 import { WalletAddressPipe } from '../common/pipes/wallet-address.pipe';
 import { SocialService } from './social.service';
+import { Public } from '../auth/public.decorator';
 
 class LeaderboardQueryDto {
   @IsOptional()
@@ -87,6 +88,10 @@ class CopyPortfolioDto implements PostSocialCopyPortfolioPrepareRequest {
   amountUsd!: number;
 }
 
+// Public: leaderboards and trader pages are public profiles; visibility changes
+// are authorized by the wallet's own signature over the challenge, and
+// copy-portfolio only builds an unsigned, in-memory basket (prepare needs a session).
+@Public()
 @Controller('social')
 export class SocialController {
   constructor(private readonly social: SocialService) {}

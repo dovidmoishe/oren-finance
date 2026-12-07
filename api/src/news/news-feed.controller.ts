@@ -3,19 +3,19 @@ import {
   Controller,
   Get,
   Header,
-  Headers,
   Query,
 } from '@nestjs/common';
-import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
+import type { AuthSession } from '../auth/auth-session';
+import { CurrentSession } from '../auth/current-session.decorator';
+import { Public } from '../auth/public.decorator';
 import { NewsFeedService } from './news-feed.service';
 
 @Controller('news')
 export class NewsFeedController {
-  constructor(
-    private readonly feed: NewsFeedService,
-    private readonly auth: PrivyWalletAuth,
-  ) {}
+  constructor(private readonly feed: NewsFeedService) {}
 
+  // Public market data: trending news, no user data.
+  @Public()
   @Get('trending')
   @Header('Cache-Control', 'public, max-age=30')
   trending() {
@@ -25,15 +25,12 @@ export class NewsFeedController {
   @Get('for-you')
   @Header('Cache-Control', 'private, no-store')
   async forYou(
+    @CurrentSession() session: AuthSession,
     @Query('walletAddress') wallet: string,
-    @Headers('authorization') authorization?: string,
   ) {
     if (typeof wallet !== 'string' || !wallet.trim() || wallet.length > 64)
       throw new BadRequestException('walletAddress is required');
-    const identity = await this.auth.requireResearchIdentity(
-      authorization,
-      wallet.trim(),
-    );
+    const identity = session.research(wallet.trim());
     return this.feed.getForYou(identity.userId, identity.walletAddress);
   }
 }

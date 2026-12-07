@@ -12,7 +12,11 @@ import { AdminNoStoreInterceptor } from '../auth/admin-no-store.interceptor';
 import { assertTimezone, dayBounds, eachDay } from '../reporting/growth-time';
 import { requiredDay } from '../reporting/reporting-auth.guard';
 import { DashboardRepository } from './dashboard.repository';
+import { Public } from '../../auth/public.decorator';
 
+// Public to the user session guard: admin cookie session and header marker are
+// checked in every handler below.
+@Public()
 /** Session-only operations. Machine report credentials never authorize these routes. */
 @Controller('admin/dashboard')
 @UseInterceptors(AdminNoStoreInterceptor)

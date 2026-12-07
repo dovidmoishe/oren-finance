@@ -5,47 +5,45 @@ import {
   Delete,
   Get,
   Header,
-  Headers,
   Param,
   Post,
 } from '@nestjs/common';
-import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
+import { IsUUID } from 'class-validator';
+import type { AuthSession } from '../auth/auth-session';
+import { CurrentSession } from '../auth/current-session.decorator';
 import { ReleaseReminders } from './reminders';
+
+class CreateReleaseReminderDto {
+  @IsUUID('all', { message: 'Supply the release to be reminded about' })
+  eventId!: string;
+}
 
 @Controller('me/release-reminders')
 export class ReleaseRemindersController {
-  constructor(
-    private readonly auth: PrivyWalletAuth,
-    private readonly reminders: ReleaseReminders,
-  ) {}
+  constructor(private readonly reminders: ReleaseReminders) {}
 
   @Get()
   @Header('Cache-Control', 'private, no-store')
-  async list(@Headers('authorization') authorization?: string) {
-    const { userId, emailVerified } =
-      await this.auth.requireAccountIdentity(authorization);
-    return this.reminders.list(userId, emailVerified);
+  list(@CurrentSession() session: AuthSession) {
+    return this.reminders.list(session.userId, session.emailVerified);
   }
 
   @Post()
-  async create(
-    @Body() body: unknown,
-    @Headers('authorization') authorization?: string,
+  create(
+    @CurrentSession() session: AuthSession,
+    @Body() body: CreateReleaseReminderDto,
   ) {
-    const { userId, emailVerified } =
-      await this.auth.requireAccountIdentity(authorization);
-    return this.reminders.create(userId, emailVerified, body);
+    return this.reminders.create(session.userId, session.emailVerified, body);
   }
 
   @Delete(':id')
   async cancel(
+    @CurrentSession() session: AuthSession,
     @Param('id') id: string,
-    @Headers('authorization') authorization?: string,
   ) {
-    const { userId } = await this.auth.requireAccountIdentity(authorization);
     if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id))
       throw new BadRequestException('Invalid reminder');
-    await this.reminders.cancel(userId, id);
+    await this.reminders.cancel(session.userId, id);
     return { canceled: true };
   }
 }
