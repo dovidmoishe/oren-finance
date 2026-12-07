@@ -1,7 +1,7 @@
 # Always use the trusted default-branch copy, never the PR's Compose file.
 services:
   db:
-    image: postgres:16.10-alpine
+    image: postgres:19.0-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: oren_preview
@@ -81,7 +81,7 @@ services:
     logging: *logging
   notification-redis:
     profiles: [notifications]
-    image: redis:7.4-alpine
+    image: redis:8.0-alpine
     command: [redis-server, --appendonly, 'yes', --maxmemory, 64mb, --maxmemory-policy, noeviction]
     volumes: [notification_data:/data]
     networks: [notification-private]
