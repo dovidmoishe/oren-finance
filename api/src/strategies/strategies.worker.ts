@@ -1,49 +1,34 @@
+import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import {
-  Inject,
-  Injectable,
-  Logger,
-  OnModuleDestroy,
-  OnModuleInit,
-} from '@nestjs/common';
+  ScheduledJobs,
+  type ScheduledJob,
+} from '../common/jobs/scheduled-jobs';
 import { APP_ENV } from '../config/constants';
-import { backgroundWorkersEnabled } from '../config/deployment';
 import type { AppEnv } from '../config/env.schema';
 import { strategiesEnabled } from './enabled';
 import { StrategyRunner } from './runner';
 
 /** Steps due strategy paper runs every minute when STRATEGY_PAPER_ENABLED is on. */
 @Injectable()
-export class StrategyWorker implements OnModuleInit, OnModuleDestroy {
-  private readonly log = new Logger(StrategyWorker.name);
-  private timer?: NodeJS.Timeout;
-  private running?: Promise<void>;
+export class StrategyWorker implements OnModuleInit {
+  readonly job: ScheduledJob;
 
   constructor(
-    @Inject(APP_ENV) private readonly env: AppEnv,
-    private readonly runner: StrategyRunner,
-  ) {}
-
-  onModuleInit() {
-    // The preview has no separate worker process; elsewhere only the worker deployment steps runs.
-    const preview = this.env.DEPLOYMENT_ENV === 'preview';
-    if (
-      !strategiesEnabled(this.env) ||
-      (!preview && !backgroundWorkersEnabled())
-    )
-      return;
-    this.timer = setInterval(() => {
-      this.running ??= this.runner
-        .tick()
-        .catch(() => this.log.error('Strategy worker tick failed'))
-        .finally(() => {
-          this.running = undefined;
-        });
-    }, 60_000);
-    this.timer.unref();
+    @Inject(APP_ENV) env: AppEnv,
+    runner: StrategyRunner,
+    jobs: ScheduledJobs,
+  ) {
+    this.job = jobs.register({
+      name: 'strategy-runs',
+      intervalMs: 60_000,
+      // The preview has no separate worker process; strategy runs are paper only.
+      runInPreview: true,
+      enabled: () => strategiesEnabled(env),
+      run: () => runner.tick(),
+    });
   }
 
-  async onModuleDestroy() {
-    clearInterval(this.timer);
-    await this.running;
+  onModuleInit() {
+    this.job.start();
   }
 }

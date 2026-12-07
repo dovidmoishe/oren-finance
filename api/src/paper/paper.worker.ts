@@ -1,49 +1,46 @@
+import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import {
-  Inject,
-  Injectable,
-  Logger,
-  OnModuleInit,
-  OnModuleDestroy,
-} from '@nestjs/common';
-import type { AppEnv } from '../config/env.schema';
+  ScheduledJobs,
+  type ScheduledJob,
+} from '../common/jobs/scheduled-jobs';
 import { APP_ENV } from '../config/constants';
-import { backgroundWorkersEnabled } from '../config/deployment';
+import type { AppEnv } from '../config/env.schema';
 import { PaperService } from './paper.service';
 import { PreviewBenchmark } from './preview-benchmark';
 
+/**
+ * Steps paper runs every 15 seconds when PAPER_TRADING_ENABLED is on. On the
+ * benchmark's preview it polls the preview cohort every minute instead.
+ */
 @Injectable()
-export class PaperWorker implements OnModuleInit, OnModuleDestroy {
-  private readonly log = new Logger(PaperWorker.name);
-  private timer?: NodeJS.Timeout;
-  private running?: Promise<void>;
+export class PaperWorker implements OnModuleInit {
+  readonly runs: ScheduledJob;
+  readonly previewBenchmark: ScheduledJob;
+
   constructor(
-    @Inject(APP_ENV) private readonly env: AppEnv,
-    private readonly service: PaperService,
-    private readonly benchmark: PreviewBenchmark,
-  ) {}
-  onModuleInit() {
-    const preview = this.benchmark.enabled;
-    if (
-      !preview &&
-      (!this.env.PAPER_TRADING_ENABLED || !backgroundWorkersEnabled())
-    )
-      return;
-    this.timer = setInterval(
-      () => {
-        this.running ??= (preview ? this.benchmark.poll() : this.service.tick())
-          .catch(() => {
-            this.log.error('Paper worker poll failed');
-          })
-          .finally(() => {
-            this.running = undefined;
-          });
-      },
-      preview ? 60000 : 15000,
-    );
-    this.timer.unref();
+    @Inject(APP_ENV) env: AppEnv,
+    service: PaperService,
+    benchmark: PreviewBenchmark,
+    jobs: ScheduledJobs,
+  ) {
+    this.runs = jobs.register({
+      name: 'paper-runs',
+      intervalMs: 15_000,
+      enabled: () => env.PAPER_TRADING_ENABLED && !benchmark.enabled,
+      run: () => service.tick(),
+    });
+    this.previewBenchmark = jobs.register({
+      name: 'paper-preview-benchmark',
+      intervalMs: 60_000,
+      // The preview has no separate worker process; the cohort is paper only.
+      runInPreview: true,
+      enabled: () => benchmark.enabled,
+      run: () => benchmark.poll(),
+    });
   }
-  async onModuleDestroy() {
-    clearInterval(this.timer);
-    await this.running;
+
+  onModuleInit() {
+    this.runs.start();
+    this.previewBenchmark.start();
   }
 }

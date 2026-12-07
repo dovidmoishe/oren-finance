@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { JobsModule } from '../common/jobs/jobs.module';
 import { APP_ENV, DRIZZLE } from '../config/constants';
 import { JupiterClient } from '../execution/jupiter/jupiter.client';
 import { JupiterGateway } from '../execution/jupiter/jupiter-gateway';
@@ -32,7 +33,7 @@ class TestGlobals {}
 describe('StrategiesModule', () => {
   it('wires the controller, runner and worker', async () => {
     const moduleRef = await Test.createTestingModule({
-      imports: [TestGlobals, StrategiesModule],
+      imports: [TestGlobals, JobsModule, StrategiesModule],
     })
       .overrideProvider(TokensClient)
       .useValue({})
@@ -48,7 +49,7 @@ describe('StrategiesModule', () => {
     // The worker stays idle with STRATEGY_PAPER_ENABLED off.
     const worker = moduleRef.get(StrategyWorker);
     worker.onModuleInit();
-    await worker.onModuleDestroy();
+    expect(worker.job.status().scheduled).toBe(false);
     await moduleRef.close();
   });
 });
