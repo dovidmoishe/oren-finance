@@ -5,6 +5,7 @@ import {
   IsArray,
   IsBoolean,
   IsIn,
+  IsOptional,
   IsString,
   Matches,
   MaxLength,
@@ -27,6 +28,11 @@ class UpdatePreferencesDto {
 
   @IsBoolean({ message: 'Email preferences must be booleans' })
   breakingNews!: boolean;
+
+  /** Older clients leave it out, which keeps the saved choice. */
+  @IsOptional()
+  @IsBoolean({ message: 'Email preferences must be booleans' })
+  tradeReceipts?: boolean;
 
   @IsString({ message: 'Use HH:mm for the brief time' })
   @Matches(/^(?:[01]\d|2[0-3]):[0-5]\d$/, {

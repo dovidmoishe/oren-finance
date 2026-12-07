@@ -15,6 +15,7 @@ const draft: {
   breakingNews: boolean;
   briefTime: string;
   timeZone: string;
+  tradeReceipts?: boolean;
 } = {
   sectors: ['energy', 'informationTechnology'],
   morningBrief: true,
@@ -121,6 +122,34 @@ describe('account preferences', () => {
       BadRequestException,
     );
     expect(query).not.toHaveBeenCalled();
+  });
+
+  it('rejects trade receipts without a verified email before reaching storage', async () => {
+    const { controller, query } = setup();
+    await expect(
+      controller.put(sessions.unverified, {
+        ...draft,
+        morningBrief: false,
+        tradeReceipts: true,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it('saves trade receipts with the account wallets from the session', async () => {
+    const { controller, query } = setup();
+    const session = fakeSession({
+      userId: 'did:privy:carol',
+      email: 'carol@example.test',
+      wallets: ['WalletA', 'WalletB'],
+    });
+    await controller.put(session, { ...draft, tradeReceipts: true });
+    const [sql, params] = query.mock.calls.find(([text]) =>
+      text.startsWith('insert'),
+    )!;
+    expect(sql).toContain('"receipt_wallets"');
+    expect(params).toContain('{"WalletA","WalletB"}');
+    expect(params).toContain(true);
   });
 
   it.each([

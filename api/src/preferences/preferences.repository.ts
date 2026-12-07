@@ -12,6 +12,7 @@ const fields = {
   breakingNews: userPreferences.breakingNews,
   briefTime: userPreferences.briefTime,
   timeZone: userPreferences.timeZone,
+  tradeReceipts: userPreferences.tradeReceipts,
 };
 
 export type StoredPreferences = {
@@ -20,6 +21,7 @@ export type StoredPreferences = {
   breakingNews: boolean;
   briefTime: string;
   timeZone: string;
+  tradeReceipts: boolean;
 };
 
 /** The only place that queries `user_preferences` for account settings. */
@@ -43,14 +45,16 @@ export class PreferencesRepository {
     userId: string,
     preferences: Preferences,
     briefDueAt: Date | null,
+    receiptWallets: string[],
   ): Promise<StoredPreferences> {
     const [saved] = await this.db
       .insert(userPreferences)
-      .values({ userId, ...preferences, briefDueAt })
+      .values({ userId, ...preferences, briefDueAt, receiptWallets })
       .onConflictDoUpdate({
         target: userPreferences.userId,
         set: {
           ...preferences,
+          receiptWallets,
           briefDueAt: sql`case when ${userPreferences.morningBrief} is distinct from excluded.morning_brief
             or ${userPreferences.briefTime} is distinct from excluded.brief_time
             or ${userPreferences.timeZone} is distinct from excluded.time_zone

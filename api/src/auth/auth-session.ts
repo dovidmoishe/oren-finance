@@ -61,11 +61,17 @@ export class AuthSession implements SessionClaims {
   }
 
   /** The account identity used by `/me/*` routes. */
-  account(): { userId: string; email?: string; emailVerified: boolean } {
+  account(): {
+    userId: string;
+    email?: string;
+    emailVerified: boolean;
+    solanaWallets: string[];
+  } {
     return {
       userId: this.userId,
       email: this.email,
       emailVerified: this.emailVerified,
+      solanaWallets: this.wallets,
     };
   }
 

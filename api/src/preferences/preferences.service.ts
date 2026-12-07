@@ -7,7 +7,12 @@ import {
   type StoredPreferences,
 } from './preferences.repository';
 
-type Account = { userId: string; emailVerified: boolean };
+type Account = {
+  userId: string;
+  emailVerified: boolean;
+  /** Linked Solana wallets, so confirmed trades can be matched to the account. */
+  solanaWallets: string[];
+};
 
 export type PreferencesResponse = {
   preferences: StoredPreferences | null;
@@ -31,7 +36,9 @@ export class PreferencesService {
     const preferences = parsePreferences(body);
     if (
       !account.emailVerified &&
-      (preferences.morningBrief || preferences.breakingNews)
+      (preferences.morningBrief ||
+        preferences.breakingNews ||
+        preferences.tradeReceipts)
     ) {
       throw new BadRequestException('A verified email is required for updates');
     }
@@ -43,6 +50,7 @@ export class PreferencesService {
         account.userId,
         preferences,
         due,
+        account.solanaWallets,
       ),
       emailEligible: account.emailVerified,
       supportedInterests: interestIds,
