@@ -20,26 +20,28 @@ const lanes = {
   'brief-email': 2,
   'alert-email': 2,
   'reminder-email': 2,
+  'receipt-email': 2,
   'price-scan': 1,
 } as const;
 
 type Lane = keyof typeof lanes;
 const outboxLanes: Kind[] = [
   'alert-email',
+  'receipt-email',
   'reminder-email',
   'brief-email',
   'brief',
 ];
 
-/** Idle when both features are off. Pilot accounts are required only for private price alerts. */
+/** Idle when every feature is off. Pilot accounts are required only for private price alerts. */
 export function notificationWorkerStartup(
   config: ReturnType<typeof notificationSettings>,
 ): 'idle' | 'ready' {
-  if (!config.briefs && !config.alerts) return 'idle';
+  if (!config.briefs && !config.alerts && !config.receipts) return 'idle';
   const needsPilot = config.alerts && !config.alertsPublic;
   if (
     !config.redisUrl ||
-    !config.tokensPerMinute ||
+    ((config.briefs || config.alerts) && !config.tokensPerMinute) ||
     !config.emailPerMinute ||
     (needsPilot && !config.pilotUsers.size)
   ) {
@@ -234,9 +236,9 @@ function laneEnabled(
   lane: Lane,
   config: ReturnType<typeof notificationSettings>,
 ) {
-  return lane === 'brief' || lane === 'brief-email'
-    ? config.briefs
-    : config.alerts;
+  if (lane === 'brief' || lane === 'brief-email') return config.briefs;
+  if (lane === 'receipt-email') return config.receipts;
+  return config.alerts;
 }
 
 /**

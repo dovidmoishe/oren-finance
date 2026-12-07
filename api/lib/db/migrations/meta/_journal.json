@@ -246,6 +246,13 @@
       "when": 1796342400000,
       "tag": "0034_wrapped_featured",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796428800000,
+      "tag": "0035_trade_receipts",
+      "breakpoints": true
     }
   ]
 }

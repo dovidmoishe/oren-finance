@@ -6,7 +6,9 @@ import { SenviokEmailService } from '../senviok/senviok.service';
 import { renderBriefEmail, type BriefEmailFacts } from './brief-email';
 import { NotificationJobs, type Job } from './jobs';
 import { senviokSendFailure } from './senviok-error';
+import { actions, emailShell, footerLink, rows, stats } from './email-layout';
 import { formatAlertPrice } from './quotes';
+import { receiptEmail, type ReceiptEmailFacts } from './receipt-email';
 import { reminderEmail, type ReminderEmailFacts } from './reminder-email';
 import { BRIEF_GRACE_MS, briefEmailSlots } from './schedule';
 import {
@@ -52,6 +54,13 @@ function render(job: Job, app: string, api: string, secret: string) {
   }
   if (job.kind === 'reminder-email')
     return reminderEmail(job.payload as ReminderEmailFacts, app, stop);
+  if (job.kind === 'receipt-email')
+    return receiptEmail(
+      job.payload as ReceiptEmailFacts,
+      app,
+      `${app}/app/settings/preferences`,
+      stop,
+    );
   return alertEmail(job.payload as AlertEmailFacts, app, stop);
 }
 
@@ -75,15 +84,74 @@ export function alertEmail(
 ) {
   const price = formatAlertPrice(payload.price);
   const target = formatAlertPrice(payload.target);
+  const stock = `${app}/app/stocks/${encodeURIComponent(payload.assetId)}`;
+  const subject = `Oren price alert · ${payload.ticker}`;
+  const quotedAt = alertClock(payload.quoteAt);
+  const statement = `${payload.ticker} is ${payload.direction === 'below' ? 'below' : 'above'} $${target}.`;
   return {
-    subject: `Oren price alert · ${payload.ticker}`,
+    subject,
     text: [
       `${payload.variant} (${payload.mint}) reached your ${payload.direction} ${target} USD alert.`,
       `Tokens.xyz price: ${price} USD at ${payload.quoteAt}.`,
-      `View stock: ${app}/app/stocks/${encodeURIComponent(payload.assetId)}`,
+      `View stock: ${stock}`,
       `Stop price-alert emails: ${stop}`,
     ].join('\n\n'),
+    html: emailShell({
+      origin: app,
+      subject,
+      preheader: `${statement} It was $${price} on Tokens.xyz${quotedAt ? ` at ${quotedAt}` : ''}.`,
+      scene: 'lake',
+      statement,
+      payoff: 'Your alert went off.',
+      content: [
+        stats([
+          {
+            label: 'Price',
+            value: `$${price}`,
+            note: quotedAt ? `Tokens.xyz, ${quotedAt}` : 'Tokens.xyz',
+          },
+          {
+            label: 'Your alert',
+            value: `${payload.direction === 'below' ? 'Below' : 'Above'} $${target}`,
+          },
+        ]),
+        rows([
+          { label: 'Token', value: payload.variant },
+          {
+            label: 'Mint',
+            value: `${payload.mint.slice(0, 4)}…${payload.mint.slice(-4)}`,
+          },
+        ]),
+        actions({ label: `View ${payload.ticker}`, href: stock }),
+      ].join(''),
+      reason: `You get this because you set a price alert on ${payload.ticker}.`,
+      links: [footerLink('Stop price alert emails', stop)],
+    }),
   };
+}
+
+function alertClock(iso: string) {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return '';
+  return `${new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+    .format(at)
+    .replace(/[\u202f\u00a0]/g, ' ')} ET`;
+}
+
+/** Whether this kind of email is switched on for the deployment. */
+function kindEnabled(
+  kind: Job['kind'],
+  config: ReturnType<typeof notificationSettings>,
+) {
+  if (kind === 'brief-email') return config.briefs;
+  if (kind === 'receipt-email') return config.receipts;
+  return config.alerts;
 }
 
 @Injectable()
@@ -99,9 +167,10 @@ export class NotificationDelivery {
   async send(job: Job) {
     const config = notificationSettings();
     const brief = job.kind === 'brief-email';
-    const allowed = brief || alertUserAllowed(job.user_id, config);
+    const receipt = job.kind === 'receipt-email';
+    const allowed = brief || receipt || alertUserAllowed(job.user_id, config);
     if (
-      !(brief ? config.briefs : config.alerts) ||
+      !kindEnabled(job.kind, config) ||
       !allowed ||
       (job.kind === 'alert-email' &&
         !alertMintAllowed(job.payload.mint as string, config)) ||
@@ -137,11 +206,13 @@ export class NotificationDelivery {
     const { email, wallet } = await this.auth.getNotificationIdentity(
       job.user_id,
       job.payload.wallet as string | null | undefined,
-      brief,
+      brief || receipt,
     );
+    // A receipt goes only to the account that still owns the trading wallet.
     if (
       !email ||
-      (brief && (wallet ?? null) !== (job.payload.wallet ?? null)) ||
+      ((brief || receipt) &&
+        (wallet ?? null) !== (job.payload.wallet ?? null)) ||
       (config.fixture && email.toLowerCase() !== config.fixtureRecipient)
     ) {
       return this.jobs.update(job, 'canceled');
@@ -201,14 +272,19 @@ export class NotificationDelivery {
     return this.jobs.db.transaction(async (tx) => {
       const [source] = await tx.execute<{
         user_id: string;
-        kind: 'brief-email' | 'alert-email' | 'reminder-email';
+        kind:
+          'brief-email' | 'alert-email' | 'reminder-email' | 'receipt-email';
       }>(sql`
-        select user_id, kind from notification_jobs where id = ${id} and kind in ('brief-email','alert-email','reminder-email')`);
+        select user_id, kind from notification_jobs where id = ${id} and kind in ('brief-email','alert-email','reminder-email','receipt-email')`);
       if (!source || !apply) return source?.kind ?? null;
       const { user_id: userId, kind } = source;
       if (kind === 'brief-email') {
         await tx.execute(
           sql`update user_preferences set morning_brief = false, brief_due_at = null where user_id = ${userId}`,
+        );
+      } else if (kind === 'receipt-email') {
+        await tx.execute(
+          sql`update user_preferences set trade_receipts = false where user_id = ${userId}`,
         );
       } else if (kind === 'reminder-email') {
         await tx.execute(

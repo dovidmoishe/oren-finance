@@ -83,6 +83,8 @@
     "morningBriefDetail": "Tổng quan hằng ngày về danh mục và tin tức liên quan đến bạn.",
     "breakingNews": "Tin quan trọng",
     "breakingNewsDetail": "Tin tức lớn về cổ phiếu bạn sở hữu hoặc theo dõi.",
+    "tradeReceipts": "Biên nhận giao dịch",
+    "tradeReceiptsDetail": "Email mỗi khi một giao dịch của bạn được thanh toán trên Solana.",
     "deliveryLater": "Email sẽ được gửi khi từng tính năng ra mắt.",
     "verifiedEmail": "Cần email đã xác minh để nhận cập nhật.",
     "briefTime": "Giờ gửi bản tin",

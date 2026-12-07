@@ -83,6 +83,8 @@
     "morningBriefDetail": "Ein täglicher Überblick über Ihr Portfolio und relevante Nachrichten.",
     "breakingNews": "Wichtige Nachrichten",
     "breakingNewsDetail": "Wichtige Meldungen zu Aktien, die Sie halten oder verfolgen.",
+    "tradeReceipts": "Handelsbelege",
+    "tradeReceiptsDetail": "Eine E-Mail, sobald einer Ihrer Trades auf Solana abgewickelt ist.",
     "deliveryLater": "Die E-Mails beginnen mit dem Start der jeweiligen Funktion.",
     "verifiedEmail": "Für Updates ist eine bestätigte E-Mail-Adresse erforderlich.",
     "briefTime": "Versandzeit des Überblicks",

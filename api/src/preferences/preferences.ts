@@ -8,6 +8,7 @@ const fields = new Set([
   'breakingNews',
   'briefTime',
   'timeZone',
+  'tradeReceipts',
 ]);
 
 export function parsePreferences(body: unknown) {
@@ -17,8 +18,14 @@ export function parsePreferences(body: unknown) {
   if (Object.keys(body).some((key) => !fields.has(key))) {
     throw new BadRequestException('Unknown preference field');
   }
-  const { sectors, morningBrief, breakingNews, briefTime, timeZone } =
-    body as Record<string, unknown>;
+  const {
+    sectors,
+    morningBrief,
+    breakingNews,
+    briefTime,
+    timeZone,
+    tradeReceipts,
+  } = body as Record<string, unknown>;
   if (
     !Array.isArray(sectors) ||
     sectors.length > interestIds.length ||
@@ -27,7 +34,11 @@ export function parsePreferences(body: unknown) {
   ) {
     throw new BadRequestException('Invalid sectors');
   }
-  if (typeof morningBrief !== 'boolean' || typeof breakingNews !== 'boolean') {
+  if (
+    typeof morningBrief !== 'boolean' ||
+    typeof breakingNews !== 'boolean' ||
+    (tradeReceipts !== undefined && typeof tradeReceipts !== 'boolean')
+  ) {
     throw new BadRequestException('Email preferences must be booleans');
   }
   if (
@@ -50,5 +61,13 @@ export function parsePreferences(body: unknown) {
   } catch {
     throw new BadRequestException('Invalid time zone');
   }
-  return { sectors, morningBrief, breakingNews, briefTime, timeZone: zone };
+  return {
+    sectors,
+    morningBrief,
+    breakingNews,
+    briefTime,
+    timeZone: zone,
+    // Older clients leave it out, which keeps the saved choice.
+    ...(tradeReceipts === undefined ? {} : { tradeReceipts }),
+  };
 }

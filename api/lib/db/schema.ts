@@ -889,6 +889,10 @@ export const userPreferences = pgTable('user_preferences', {
   briefDueAt: timestamp('brief_due_at', { withTimezone: true }),
   briefWallet: text('brief_wallet'),
   briefWalletSince: timestamp('brief_wallet_since', { withTimezone: true }),
+  /** Opt-in email receipts for confirmed trades from receiptWallets. */
+  tradeReceipts: boolean('trade_receipts').notNull().default(false),
+  /** The account's Solana wallets, refreshed whenever preferences are saved. */
+  receiptWallets: text('receipt_wallets').array().notNull().default([]),
 });
 
 export const cachedNews = pgTable(

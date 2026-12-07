@@ -34,6 +34,11 @@ export function notificationSettings(env = process.env) {
   return {
     enabled,
     briefs: enabled && env.MORNING_BRIEF_ENABLED === 'true',
+    /** Opt-in email receipts for confirmed trades. */
+    receipts:
+      enabled &&
+      env.TRADE_RECEIPTS_ENABLED === 'true' &&
+      positive(env.NOTIFICATION_EMAIL_PER_MINUTE) > 0,
     alerts,
     /**
      * Price alerts ignore pilotUsers when this is true. Morning briefs never

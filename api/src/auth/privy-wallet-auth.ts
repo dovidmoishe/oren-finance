@@ -159,7 +159,13 @@ export class PrivyWalletAuth {
           account.address.toLowerCase() === email.toLowerCase(),
       ),
     );
-    return { userId, email, emailVerified };
+    // Linked Solana wallets, so confirmed trades can be matched to the account.
+    const solanaWallets = user.linked_accounts.flatMap((account) =>
+      account.type === 'wallet' && account.chain_type === 'solana'
+        ? [account.address]
+        : [],
+    );
+    return { userId, email, emailVerified, solanaWallets };
   }
 
   async getNotificationIdentity(

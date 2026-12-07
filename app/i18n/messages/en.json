@@ -83,6 +83,8 @@
     "morningBriefDetail": "A daily look at your portfolio and news that matters to you.",
     "breakingNews": "Breaking News",
     "breakingNewsDetail": "Major news about stocks you own or follow.",
+    "tradeReceipts": "Trade receipts",
+    "tradeReceiptsDetail": "An email each time one of your trades settles on Solana.",
     "deliveryLater": "Emails will begin when each feature launches.",
     "verifiedEmail": "A verified email is required for updates.",
     "briefTime": "Brief send time",

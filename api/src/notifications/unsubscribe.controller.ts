@@ -49,8 +49,11 @@ export class NotificationUnsubscribeController {
   }
 }
 
-function emailLabel(kind: 'brief-email' | 'alert-email' | 'reminder-email') {
+function emailLabel(
+  kind: 'brief-email' | 'alert-email' | 'reminder-email' | 'receipt-email',
+) {
   if (kind === 'brief-email') return 'Morning Brief';
+  if (kind === 'receipt-email') return 'trade receipt';
   return kind === 'reminder-email' ? 'release reminder' : 'price alert';
 }
 

@@ -83,6 +83,8 @@
     "morningBriefDetail": "Uma visão diária da sua carteira e das notícias relevantes para você.",
     "breakingNews": "Notícias importantes",
     "breakingNewsDetail": "Grandes notícias sobre ações que você tem ou acompanha.",
+    "tradeReceipts": "Recibos de negociação",
+    "tradeReceiptsDetail": "Um e-mail sempre que uma de suas negociações for liquidada na Solana.",
     "deliveryLater": "Os e-mails começarão quando cada recurso for lançado.",
     "verifiedEmail": "É necessário um e-mail verificado para receber atualizações.",
     "briefTime": "Horário do resumo",

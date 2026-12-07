@@ -83,6 +83,8 @@
     "morningBriefDetail": "Un point quotidien sur votre portefeuille et les actualités qui vous concernent.",
     "breakingNews": "Actualités importantes",
     "breakingNewsDetail": "Les événements majeurs concernant les actions que vous détenez ou suivez.",
+    "tradeReceipts": "Reçus de transaction",
+    "tradeReceiptsDetail": "Un e-mail chaque fois qu’une de vos transactions est réglée sur Solana.",
     "deliveryLater": "Les e-mails commenceront au lancement de chaque fonctionnalité.",
     "verifiedEmail": "Une adresse e-mail vérifiée est requise.",
     "briefTime": "Heure du brief",

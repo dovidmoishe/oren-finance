@@ -83,6 +83,8 @@
     "morningBriefDetail": "每天掌握你的投資組合及與你相關的新聞。",
     "breakingNews": "重大新聞",
     "breakingNewsDetail": "你持有或關注的股票的重大消息。",
+    "tradeReceipts": "交易收據",
+    "tradeReceiptsDetail": "每當你的一筆交易在 Solana 上完成結算時寄送電子郵件。",
     "deliveryLater": "各功能上線後將開始寄送郵件。",
     "verifiedEmail": "接收更新需要已驗證的電子郵件地址。",
     "briefTime": "簡報寄送時間",
