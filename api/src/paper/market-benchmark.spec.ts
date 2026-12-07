@@ -8,7 +8,9 @@ import type {
   SwitchReading,
 } from '../../types/paper-market';
 import { USDC_MINT } from '../config/constants';
-import { benchmarkAssetIds, MarketBenchmark } from './market-benchmark';
+import { MarketBenchmark } from './market-benchmark';
+import { benchmarkAssetIds } from './market-benchmark.report';
+import { MarketScanner } from './market-scan';
 import {
   isNyseTradingDay,
   isStockSessionHour,
@@ -106,28 +108,18 @@ function setup(
   const agent = {
     review: jest.fn(() => Promise.resolve(options.review ?? approve)),
   };
+  const scanner = new MarketScanner({} as never, {} as never, tokens as never);
   const bench = new MarketBenchmark(
     {} as never,
-    {} as never,
+    scanner,
     tokens as never,
     paper as never,
     agent as never,
-    {} as never,
   );
-  const scan = jest
-    .spyOn(
-      bench as unknown as {
-        scan: () => Promise<{
-          universe: ScreenRow[];
-          market: SwitchReading | null;
-        }>;
-      },
-      'scan',
-    )
-    .mockResolvedValue({
-      universe: options.scan ?? [],
-      market: options.reading ?? null,
-    });
+  const scan = jest.spyOn(scanner, 'scan').mockResolvedValue({
+    universe: options.scan ?? [],
+    market: options.reading ?? null,
+  });
   const evaluate = (account: unknown, epoch: number) =>
     (
       bench as unknown as {

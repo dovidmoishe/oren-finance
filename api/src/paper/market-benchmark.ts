@@ -1,18 +1,7 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, gte, inArray, lt, lte, sql } from 'drizzle-orm';
-import { DRIZZLE, USDC_MINT } from '../config/constants';
-import type { Database } from '../database/database.provider';
-import {
-  paperAiAccounts as accounts,
-  paperMarketAccounts as previousAccounts,
-  paperAiScreens as screens,
-} from '../database/schema';
-import { MarketService } from '../market/market.service';
+import { Injectable } from '@nestjs/common';
 import { usMarketSession } from '../market/us-market-session';
 import { TokensService } from '../tokens/tokens.service';
-import type { Equity, EquitySummary } from '../../types/equity';
-import type { MarketCandle } from '../../types/market';
-import type { UsMarketSessionState } from '../../types/market-session';
+import type { Equity } from '../../types/equity';
 import {
   PAPER_MODEL,
   type PaperBar,
@@ -21,9 +10,6 @@ import {
 } from '../../types/paper';
 import {
   accountPolicy,
-  aiAccountIds,
-  archivedCohorts,
-  type AiAccountId,
   type MarketBook,
   type MarketObservation,
   type MarketRound,
@@ -32,13 +18,8 @@ import {
   type ScreenRow,
   type SwitchReading,
 } from '../../types/paper-market';
+import { STOCK_FEED_SOURCE } from './market-data';
 import {
-  STOCK_FEED_SOURCE,
-  isNyseTradingDay,
-  stockSessionBars,
-} from './market-data';
-import {
-  DAY,
   HOUR,
   exitGuard,
   exitLevels,
@@ -47,11 +28,8 @@ import {
   settle,
 } from './strategy';
 import {
-  MARKET_INDEX_ASSET,
   SWING_POLICY,
   analyze,
-  marketContext,
-  switchReading,
   entryBudget,
   entrySignal,
   rankSetups,
@@ -61,56 +39,22 @@ import {
   setupEvidence,
   signalBars,
   type EntryRule,
-  type SwingAnalysis,
 } from './swing';
+import {
+  MarketBenchmarkRepository,
+  type BenchmarkAccount,
+} from './market-benchmark.repository';
 import { PaperService } from './paper.service';
 import { PaperResearchAgent } from './paper-research';
-import { StockCatalogRepository } from '../tokens/stock-catalog.repository';
 
-// Ten days from funding.
-const FINAL_HOUR = 240;
-const EXPERIMENT = 'five-ai-v3';
+import { FINAL_HOUR, cohort } from './market-benchmark.constants';
+import { MarketScanner, barError, latestClose } from './market-scan';
+
 const FEE = BigInt(PAPER_MODEL.fixedCostUsdcRaw);
 const MIN_ENTRY = 1_000_000n;
-/**
- * v2 scans are keyed by the absolute clock hour (about 495,000 in 2026); the
- * first cohort keyed four-hour screens by epoch (0 to 240) in the same table.
- */
-const SCAN_HOUR_FLOOR = Math.floor(Date.parse('2026-01-01T00:00:00Z') / HOUR);
-const cohort: readonly AiAccountId[] = aiAccountIds;
 
-/** Every asset a report mentions: holdings, scanned candidates and reviewed assets. */
-export function benchmarkAssetIds(
-  all: { state: MarketBook; rounds: MarketRound[] }[],
-): string[] {
-  const ids = new Set<string>();
-  for (const account of all) {
-    for (const id of Object.keys(account.state.positions)) ids.add(id);
-    for (const round of account.rounds) {
-      for (const id of round.candidates ?? []) ids.add(id);
-      for (const obs of round.observations ?? []) ids.add(obs.asset);
-    }
-  }
-  return [...ids].sort();
-}
-
-type Account = typeof accounts.$inferSelect;
+type Account = BenchmarkAccount;
 type Holding = MarketBook['positions'][string];
-type ReviewBars = {
-  source: PaperBarSource;
-  session?: UsMarketSessionState;
-  dropped: number;
-  /** Null while a stock-sourced asset is outside the regular session. */
-  candles: { daily: MarketCandle[]; hourly: MarketCandle[] } | null;
-};
-const latestClose = (candles: MarketCandle[]) =>
-  candles.reduce((latest, c) => (+c.timestamp > +latest.timestamp ? c : latest))
-    .close;
-const barError = (err: unknown) =>
-  err instanceof Error &&
-  /^(invalid|insufficient_recent)_(hourly|daily)_bars$/.test(err.message)
-    ? err.message
-    : 'market_data_unavailable';
 const KNOWN_ERRORS = new Set([
   'stale_quote',
   'no_tradable_variant',
@@ -136,54 +80,27 @@ export class MarketBenchmark {
   /** Review time. Tests pin it to a session hour; epochs always follow the real clock. */
   clock: () => Date = () => new Date();
   constructor(
-    @Inject(DRIZZLE) private readonly db: Database,
-    private readonly market: MarketService,
+    private readonly store: MarketBenchmarkRepository,
+    private readonly scanner: MarketScanner,
     private readonly tokens: TokensService,
     private readonly paper: PaperService,
     private readonly agent: PaperResearchAgent,
-    private readonly catalog: StockCatalogRepository,
   ) {}
 
   async poll() {
-    // One statement funds the cohort on the same clock. A redeploy cannot top it up.
-    await this.db
-      .insert(accounts)
-      .values(cohort.map((accountId) => ({ accountId, state: startingBook() })))
-      .onConflictDoNothing();
-    const due = await this.db
-      .select()
-      .from(accounts)
-      .where(
-        and(
-          inArray(accounts.accountId, [...cohort]),
-          lt(accounts.epoch, FINAL_HOUR),
-          lte(accounts.nextAt, new Date()),
-        ),
-      );
+    await this.store.fund(cohort, startingBook);
+    const due = await this.store.due(cohort, FINAL_HOUR);
     for (const account of due) {
       const epoch = Math.min(
         FINAL_HOUR,
         Math.floor((Date.now() - +account.startedAt) / HOUR),
       );
       if (epoch <= account.epoch) continue;
-      const [claimed] = await this.db
-        .update(accounts)
-        .set({
-          nextAt: new Date(Date.now() + 15 * 60000),
-          revision: sql`${accounts.revision}+1`,
-        })
-        .where(
-          and(
-            eq(accounts.accountId, account.accountId),
-            eq(accounts.revision, account.revision),
-          ),
-        )
-        .returning();
-      if (!claimed) continue;
-      const fence = and(
-        eq(accounts.accountId, claimed.accountId),
-        eq(accounts.revision, claimed.revision),
+      const claimed = await this.store.claim(
+        account,
+        new Date(Date.now() + 15 * 60000),
       );
+      if (!claimed) continue;
       try {
         const round = await this.evaluate(claimed, epoch);
         if (
@@ -191,249 +108,24 @@ export class MarketBenchmark {
           Date.now() >= +claimed.startedAt + (epoch + 1) * HOUR
         )
           throw new Error('round_expired');
-        await this.db
-          .update(accounts)
-          .set({
-            epoch,
-            state: claimed.state,
-            lastError: null,
-            rounds: [...claimed.rounds, round],
-            nextAt: new Date(
-              +claimed.startedAt + Math.min(FINAL_HOUR, epoch + 1) * HOUR,
-            ),
-          })
-          .where(fence);
-      } catch {
-        await this.db
-          .update(accounts)
-          .set({
-            lastError: 'market_round_unavailable',
-            nextAt: new Date(Date.now() + 5 * 60000),
-          })
-          .where(fence);
-      }
-    }
-  }
-
-  private async catalogRows(): Promise<ScreenRow[]> {
-    const rows = new Map<string, ScreenRow>();
-    for (let page = 1; ; page++) {
-      const result = await this.market.listStocks(page, 50);
-      const before = rows.size;
-      for (const stock of result.items) {
-        if (Object.hasOwn(Object.prototype, stock.id))
-          throw new Error('invalid_stock_id');
-        rows.set(stock.id, {
-          id: stock.id,
-          ticker: stock.ticker,
-          price: stock.price ?? null,
-          change: stock.priceChange24h ?? null,
-          volume: stock.volume24h ?? null,
-          liquidity: stock.liquidity ?? null,
-        });
-      }
-      if (!result.pagination.hasMore) {
-        if (rows.size !== result.pagination.total || !rows.size)
-          throw new Error('incomplete_catalog');
-        break;
-      }
-      if (rows.size === before) throw new Error('catalog_page_stalled');
-    }
-    return [...rows.values()];
-  }
-
-  /**
-   * One deterministic market scan per clock hour, shared by the cohort. The
-   * most liquid catalog stocks with a stock-market feed are read on session
-   * candles; only assets with complete history and an entry signal become
-   * setups. Scans are keyed by the absolute hour, so they never collide with
-   * the first cohort's four-hour screen blocks.
-   */
-  private async scan(
-    hour: number,
-    asOf: Date,
-  ): Promise<{ universe: ScreenRow[]; market: SwitchReading | null }> {
-    const read = () =>
-      this.db.select().from(screens).where(eq(screens.epoch, hour));
-    const [saved] = await read();
-    if (saved) return { universe: saved.universe, market: saved.market };
-    const rows = await this.catalogRows();
-    const scanned = rows
-      .filter((r) => (r.liquidity ?? 0) >= SWING_POLICY.minLiquidityUsd)
-      .sort(
-        (a, b) =>
-          (b.liquidity ?? 0) - (a.liquidity ?? 0) || a.id.localeCompare(b.id),
-      )
-      .slice(0, SWING_POLICY.scanLimit);
-    // Every scanned asset with complete history counts toward market breadth.
-    const analyses: SwingAnalysis[] = [];
-    for (const row of scanned) {
-      try {
-        const equity = await this.tokens.getStock(row.id);
-        if (equity.canonicalMarketSource !== STOCK_FEED_SOURCE) {
-          row.skipped = 'no_stock_feed';
-          continue;
-        }
-        const mint = bestMint(equity);
-        if (!mint) {
-          row.skipped = 'no_tradable_variant';
-          continue;
-        }
-        const bars = await this.reviewBars(row.id, mint, true, asOf);
-        if (bars.source !== 'stock') {
-          row.skipped = 'no_stock_candles';
-          continue;
-        }
-        if (!bars.candles) {
-          row.skipped = 'market_closed';
-          continue;
-        }
-        const daily = history(bars.candles.daily, +asOf);
-        const hourly = history(bars.candles.hourly, +asOf, 'hourly');
-        const analysis = analyze(
-          daily,
-          signalBars(SWING_POLICY, { daily, hourly }),
-          undefined,
-          SWING_POLICY.rules,
-        );
-        analyses.push(analysis);
-        if (!analysis.entryRules.length) {
-          row.skipped = 'no_signal';
-          continue;
-        }
-        row.setup = {
-          mint,
-          source: 'stock',
-          price: latestClose(bars.candles.hourly),
-          analysis,
-          rows: daily,
-          hourlyRows: hourly,
-        };
-      } catch (err) {
-        row.skipped = barError(err);
-      }
-    }
-    const setups = rows.filter((r) => r.setup);
-    const index = await this.indexDaily(asOf);
-    const market = marketContext(index.bars, analyses, setups.length);
-    const reading = SWING_POLICY.regime
-      ? switchReading(index.closes, market.breadthPct, SWING_POLICY.regime)
-      : null;
-    for (const row of setups) {
-      row.setup!.market = market;
-      if (reading) row.setup!.switchOn = reading.on;
-    }
-    await this.db
-      .insert(screens)
-      .values({ epoch: hour, universe: rows, market: reading })
-      .onConflictDoNothing();
-    const [stored] = await read();
-    return { universe: stored.universe, market: stored.market };
-  }
-
-  /**
-   * QQQ on NYSE trading days: the last 21 completed daily candles for the AI
-   * backdrop, and every completed close in the last 100 days for the market
-   * switch's 50-day average. Empty when unavailable, which keeps the switch off.
-   */
-  private async indexDaily(
-    asOf: Date,
-  ): Promise<{ bars: PaperBar[] | null; closes: number[] }> {
-    try {
-      const candles = (
-        await this.tokens.getCanonicalCandles(MARKET_INDEX_ASSET, {
-          interval: '1D',
-          from: Math.floor((+asOf - 100 * DAY) / 1000),
-          to: Math.floor(+asOf / 1000),
-        })
-      )
-        .filter((c) => isNyseTradingDay(+c.timestamp))
-        .sort((a, b) => +a.timestamp - +b.timestamp);
-      const closes = candles
-        .filter((c) => +c.timestamp + DAY <= +asOf)
-        .map((c) => c.close);
-      let bars: PaperBar[] | null = null;
-      try {
-        bars = history(candles, +asOf);
-      } catch {
-        bars = null;
-      }
-      return { bars, closes };
-    } catch {
-      return { bars: null, closes: [] };
-    }
-  }
-
-  /**
-   * Candles for one review. A stock mapped to the Tokens stock-market feed is
-   * read from `/price-chart` and kept to NYSE sessions; outside the regular
-   * session it waits for the open instead of reporting a data error. Other
-   * assets, and a mapped stock whose chart is not session-shaped (Tokens fell
-   * back to another source), use the traded mint's on-chain candles at any hour.
-   * A failed stock-feed request is an error rather than a silent switch to
-   * token candles, so a feed outage cannot open positions while markets are shut.
-   */
-  private async reviewBars(
-    asset: string,
-    mint: string,
-    stockMapped: boolean,
-    asOf: Date,
-  ): Promise<ReviewBars> {
-    const window = (interval: '1H' | '1D', span: number) => ({
-      interval,
-      from: Math.floor((+asOf - span) / 1000),
-      to: Math.floor(+asOf / 1000),
-    });
-    if (stockMapped) {
-      const hourly = stockSessionBars(
-        await this.tokens.getCanonicalCandles(
-          asset,
-          window('1H', 10 * DAY),
-          mint,
-        ),
-        'hourly',
-      );
-      if (hourly) {
-        const session = usMarketSession(asOf);
-        if (!session.regular)
-          return {
-            source: 'stock',
-            session: session.state,
-            dropped: hourly.dropped,
-            candles: null,
-          };
-        const daily = stockSessionBars(
-          await this.tokens.getCanonicalCandles(
-            asset,
-            window('1D', 65 * DAY),
-            mint,
+        await this.store.saveRound(claimed, {
+          epoch,
+          state: claimed.state,
+          rounds: [...claimed.rounds, round],
+          nextAt: new Date(
+            +claimed.startedAt + Math.min(FINAL_HOUR, epoch + 1) * HOUR,
           ),
-          'daily',
+        });
+      } catch {
+        // Documented fallback: the round is retried in five minutes, and the
+        // report shows the account's lastError meanwhile.
+        await this.store.deferRound(
+          claimed,
+          'market_round_unavailable',
+          new Date(Date.now() + 5 * 60000),
         );
-        if (daily)
-          return {
-            source: 'stock',
-            session: session.state,
-            dropped: hourly.dropped + daily.dropped,
-            candles: { daily: daily.bars, hourly: hourly.bars },
-          };
       }
     }
-    const [daily, hourly] = await Promise.all([
-      this.tokens.getOHLCV(asset, {
-        mint,
-        timeframe: '1D',
-        start: new Date(+asOf - 65 * DAY),
-        end: asOf,
-      }),
-      this.tokens.getOHLCV(asset, {
-        mint,
-        timeframe: '1H',
-        start: new Date(+asOf - 10 * DAY),
-        end: asOf,
-      }),
-    ]);
-    return { source: 'token', dropped: 0, candles: { daily, hourly } };
   }
 
   /**
@@ -466,7 +158,7 @@ export class MarketBenchmark {
         } catch {
           // A holding keeps its mint, so it stays reviewable without asset detail.
         }
-        const bars = await this.reviewBars(
+        const bars = await this.scanner.reviewBars(
           asset,
           holding.mint,
           equity?.canonicalMarketSource === STOCK_FEED_SOURCE,
@@ -738,7 +430,7 @@ export class MarketBenchmark {
       let universe: ScreenRow[] = [];
       let reading: SwitchReading | null = null;
       try {
-        ({ universe, market: reading } = await this.scan(
+        ({ universe, market: reading } = await this.scanner.scan(
           Math.floor(+asOf / HOUR),
           asOf,
         ));
@@ -822,117 +514,4 @@ export class MarketBenchmark {
     round.equityRaw = complete ? (BigInt(book.cash) + marked).toString() : null;
     return round;
   }
-
-  private summarize(a: Account) {
-    const latest = a.rounds.at(-1);
-    const equity = latest?.equityRaw;
-    const netPnlUsdc =
-      equity == null
-        ? null
-        : Number(BigInt(equity) - BigInt(PAPER_MODEL.startingUsdcRaw)) / 1e6;
-    let peak = Number(PAPER_MODEL.startingUsdcRaw),
-      drawdown = 0;
-    for (const round of a.rounds) {
-      if (round.equityRaw === null) continue;
-      const value = Number(round.equityRaw);
-      peak = Math.max(peak, value);
-      drawdown = Math.max(drawdown, 100 * (1 - value / peak));
-    }
-    return {
-      accountId: a.accountId,
-      startedAt: a.startedAt,
-      netPnlUsdc,
-      returnPct: netPnlUsdc === null ? null : netPnlUsdc / 100,
-      observedDrawdownPct: a.rounds.some((r) => r.equityRaw !== null)
-        ? drawdown
-        : null,
-      fills: a.rounds.reduce(
-        (n, r) => n + (r.observations ?? []).filter((o) => o.filled).length,
-        0,
-      ),
-    };
-  }
-
-  async report() {
-    const all = await this.db
-      .select()
-      .from(accounts)
-      .orderBy(accounts.accountId);
-    const current = all.filter((a) => cohort.includes(a.accountId));
-
-    const coverage = await this.db
-      .select({
-        epoch: screens.epoch,
-        at: screens.capturedAt,
-        count: sql<number>`jsonb_array_length(${screens.universe})`,
-      })
-      .from(screens)
-      .where(gte(screens.epoch, SCAN_HOUR_FLOOR))
-      .orderBy(screens.epoch);
-    // Names and logos for the report UI. A catalog miss leaves the journal intact.
-    const catalog = await this.catalog
-      .findByAssetIds(benchmarkAssetIds(current))
-      .catch((): EquitySummary[] => []);
-    const assets = Object.fromEntries(
-      catalog.map((s) => [
-        s.id,
-        { ticker: s.ticker, name: s.name, logo: s.logo ?? null },
-      ]),
-    );
-    return {
-      experiment: EXPERIMENT,
-      policy: SWING_POLICY,
-      costModel: PAPER_MODEL,
-      archivedCohorts: Object.entries(archivedCohorts).map(
-        ([experiment, ids]) => ({
-          experiment,
-          accounts: all
-            .filter((a) => (ids as readonly string[]).includes(a.accountId))
-            .map((a) => ({ ...this.summarize(a), book: a.state })),
-        }),
-      ),
-      archivedMixed: await this.db
-        .select({
-          policy: previousAccounts.policy,
-          startedAt: previousAccounts.startedAt,
-          book: previousAccounts.state,
-          rounds: previousAccounts.rounds,
-        })
-        .from(previousAccounts)
-        .orderBy(previousAccounts.policy),
-      startingUsdcPerAccount: 10000,
-      totalStartingUsdc: current.length * 10000,
-      cadence: {
-        reviewHours: 1,
-        marketScreenHours: 1,
-        durationHours: FINAL_HOUR,
-      },
-      coverage,
-      assets,
-      accounts: current.map((a) => {
-        const latest = a.rounds.at(-1);
-        return {
-          ...this.summarize(a),
-          policy: accountPolicy(a.accountId),
-          endsAt: new Date(+a.startedAt + FINAL_HOUR * HOUR),
-          nextCheckAt: a.epoch === FINAL_HOUR ? null : a.nextAt,
-          status:
-            a.epoch === FINAL_HOUR
-              ? ('ended' as const)
-              : latest
-                ? ('observing' as const)
-                : ('starting' as const),
-          book: a.state,
-          lastError: a.lastError,
-          rounds: a.rounds,
-        };
-      }),
-    };
-  }
-}
-
-function bestMint(equity: Equity) {
-  return equity.variants
-    .filter((v) => v.tradable && v.mint && v.mint !== USDC_MINT)
-    .sort((a, b) => (b.liquidity ?? 0) - (a.liquidity ?? 0))[0]?.mint;
 }

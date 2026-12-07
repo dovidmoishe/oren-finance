@@ -1,10 +1,8 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Get,
   Header,
-  Headers,
   Inject,
   NotFoundException,
   Param,
@@ -12,8 +10,8 @@ import {
   Post,
   Put,
 } from '@nestjs/common';
-import { z } from 'zod';
-import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
+import { CurrentUserId } from '../auth/current-session.decorator';
+import { SessionOnly } from '../auth/public.decorator';
 import { APP_ENV } from '../config/constants';
 import type { AppEnv } from '../config/env.schema';
 import {
@@ -24,49 +22,40 @@ import {
 } from './limits';
 import { TokensStrategyMarket } from './market';
 import { strategiesEnabled } from './enabled';
-import { StrategyStore } from './strategy.store';
-
-const ticker = z.string().regex(/^[A-Za-z][A-Za-z0-9.]{0,9}$/);
-
-const startBody = z
-  .object({
-    versionId: z.uuid(),
-    assets: z.array(ticker).min(1).max(20),
-    params: z.record(z.string(), z.union([z.number(), z.string()])).optional(),
-    limits: z.unknown().optional(),
-  })
-  .strict();
-
-const paramsBody = z
-  .object({ params: z.record(z.string(), z.union([z.number(), z.string()])) })
-  .strict();
-
-const limitsBody = z.object({ limits: z.unknown() }).strict();
+import {
+  SetStrategyLimitsDto,
+  SetStrategyParamsDto,
+  StartStrategyRunDto,
+} from './strategies.dto';
+import { StrategyRunStore } from './strategy-runs.store';
+import { StrategyStepStore } from './strategy-steps.store';
+import { StrategyVersionStore } from './strategy-versions.store';
 
 /**
  * Strategies and their paper runs for the signed-in user. Behind
  * STRATEGY_PAPER_ENABLED, like the worker that steps the runs.
  */
 @Controller('me')
+@SessionOnly()
 export class StrategiesController {
   constructor(
-    private readonly auth: PrivyWalletAuth,
-    private readonly store: StrategyStore,
+    private readonly store: StrategyRunStore,
+    private readonly steps: StrategyStepStore,
+    private readonly versions: StrategyVersionStore,
     private readonly market: TokensStrategyMarket,
     @Inject(APP_ENV) private readonly env: AppEnv,
   ) {}
 
-  private async owner(token?: string) {
+  private enabled() {
     if (!strategiesEnabled(this.env)) throw new NotFoundException();
-    return (await this.auth.requireAccountIdentity(token)).userId;
   }
 
   @Get('strategies')
   @Header('Cache-Control', 'private, no-store')
-  async strategies(@Headers('authorization') token?: string) {
-    const owner = await this.owner(token);
+  async strategies(@CurrentUserId() owner: string) {
+    this.enabled();
     return {
-      strategies: await this.store.listStrategies(owner),
+      strategies: await this.versions.listStrategies(owner),
       limitLabels: LIMIT_LABELS,
       maxCostBudgetPct: MAX_COST_BUDGET_PCT,
     };
@@ -76,10 +65,10 @@ export class StrategiesController {
   @Header('Cache-Control', 'private, no-store')
   async version(
     @Param('id', ParseUUIDPipe) id: string,
-    @Headers('authorization') token?: string,
+    @CurrentUserId() owner: string,
   ) {
-    const owner = await this.owner(token);
-    const view = await this.store.versionView(id, owner);
+    this.enabled();
+    const view = await this.versions.versionView(id, owner);
     return {
       ...view,
       defaultLimits: defaultLimits(
@@ -90,28 +79,27 @@ export class StrategiesController {
 
   @Get('strategy-runs')
   @Header('Cache-Control', 'private, no-store')
-  async runs(@Headers('authorization') token?: string) {
-    return { runs: await this.store.listRuns(await this.owner(token)) };
+  async runs(@CurrentUserId() owner: string) {
+    this.enabled();
+    return { runs: await this.store.listRuns(owner) };
   }
 
   @Post('strategy-runs')
   @Header('Cache-Control', 'private, no-store')
-  async start(@Body() body: unknown, @Headers('authorization') token?: string) {
-    const owner = await this.owner(token);
-    const parsed = startBody.safeParse(body);
-    if (!parsed.success)
-      throw new BadRequestException(
-        'Expected versionId, assets, and optional params and limits',
-      );
-    const assets = [...new Set(parsed.data.assets.map((a) => a.toUpperCase()))];
+  async start(
+    @Body() body: StartStrategyRunDto,
+    @CurrentUserId() owner: string,
+  ) {
+    this.enabled();
+    const assets = [...new Set(body.assets.map((a) => a.toUpperCase()))];
     const refs = await this.market.resolve(assets);
     const run = await this.store.startRun({
       ownerId: owner,
-      versionId: parsed.data.versionId,
+      versionId: body.versionId,
       mode: 'paper',
       assets,
-      params: parsed.data.params,
-      limits: parsed.data.limits,
+      params: body.params,
+      limits: body.limits,
       refs,
     });
     return { id: run.id };
@@ -121,15 +109,15 @@ export class StrategiesController {
   @Header('Cache-Control', 'private, no-store')
   async run(
     @Param('id', ParseUUIDPipe) id: string,
-    @Headers('authorization') token?: string,
+    @CurrentUserId() owner: string,
   ) {
-    const owner = await this.owner(token);
+    this.enabled();
     const run = await this.store.getRun(id, owner);
     const [events, decision, card, version] = await Promise.all([
       this.store.events(id, owner, 200),
-      this.store.lastDecision(id),
-      this.store.card(run.versionId, owner),
-      this.store.getVersion(run.versionId),
+      this.steps.lastDecision(id),
+      this.versions.card(run.versionId, owner),
+      this.versions.getVersion(run.versionId),
     ]);
     return {
       id: run.id,
@@ -163,35 +151,31 @@ export class StrategiesController {
   @Put('strategy-runs/:id/params')
   async params(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: unknown,
-    @Headers('authorization') token?: string,
+    @Body() body: SetStrategyParamsDto,
+    @CurrentUserId() owner: string,
   ) {
-    const owner = await this.owner(token);
-    const parsed = paramsBody.safeParse(body);
-    if (!parsed.success) throw new BadRequestException('Expected params');
-    await this.store.setParams(id, owner, parsed.data.params);
+    this.enabled();
+    await this.store.setParams(id, owner, body.params);
     return { ok: true };
   }
 
   @Put('strategy-runs/:id/limits')
   async limits(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: unknown,
-    @Headers('authorization') token?: string,
+    @Body() body: SetStrategyLimitsDto,
+    @CurrentUserId() owner: string,
   ) {
-    const owner = await this.owner(token);
-    const parsed = limitsBody.safeParse(body);
-    if (!parsed.success) throw new BadRequestException('Expected limits');
-    await this.store.setLimits(id, owner, parsed.data.limits);
+    this.enabled();
+    await this.store.setLimits(id, owner, body.limits);
     return { ok: true };
   }
 
   @Post('strategy-runs/:id/pause')
   async pause(
     @Param('id', ParseUUIDPipe) id: string,
-    @Headers('authorization') token?: string,
+    @CurrentUserId() owner: string,
   ) {
-    const owner = await this.owner(token);
+    this.enabled();
     await this.store.hold(id, 'user', 'paused by you', owner);
     return { ok: true };
   }
@@ -199,9 +183,9 @@ export class StrategiesController {
   @Post('strategy-runs/:id/resume')
   async resume(
     @Param('id', ParseUUIDPipe) id: string,
-    @Headers('authorization') token?: string,
+    @CurrentUserId() owner: string,
   ) {
-    const owner = await this.owner(token);
+    this.enabled();
     await this.store.lift(id, 'user', 'user', owner);
     return { ok: true };
   }
@@ -209,9 +193,9 @@ export class StrategiesController {
   @Post('strategy-runs/:id/end')
   async end(
     @Param('id', ParseUUIDPipe) id: string,
-    @Headers('authorization') token?: string,
+    @CurrentUserId() owner: string,
   ) {
-    const owner = await this.owner(token);
+    this.enabled();
     await this.store.endRun(id, owner);
     return { ok: true };
   }

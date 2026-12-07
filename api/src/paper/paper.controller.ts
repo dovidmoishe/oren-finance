@@ -4,7 +4,6 @@ import {
   Controller,
   Get,
   Header,
-  Headers,
   Inject,
   NotFoundException,
   Param,
@@ -13,60 +12,54 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
-import { z } from 'zod';
 import { PAPER_MODEL } from '../../types/paper';
-import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
+import { CurrentUserId } from '../auth/current-session.decorator';
+import { SessionOnly } from '../auth/public.decorator';
 import { APP_ENV } from '../config/constants';
 import type { AppEnv } from '../config/env.schema';
+import { SetPaperRunActiveDto, StartPaperRunDto } from './paper.dto';
 import { STRATEGIES } from './strategy';
 import { PaperService } from './paper.service';
 
-const start = z
-  .object({
-    assetId: z.string().regex(/^[a-z0-9][a-z0-9-]{0,79}$/),
-    strategy: z.enum(STRATEGIES),
-  })
-  .strict();
-
+/** The signed-in user's paper runs. Behind PAPER_TRADING_ENABLED. */
 @Controller('me/paper-runs')
+@SessionOnly()
 export class PaperController {
   constructor(
-    private readonly auth: PrivyWalletAuth,
     private readonly service: PaperService,
     @Inject(APP_ENV) private readonly env: AppEnv,
   ) {}
-  private async owner(token?: string) {
+
+  private enabled() {
     if (!this.env.PAPER_TRADING_ENABLED) throw new NotFoundException();
-    return (await this.auth.requireAccountIdentity(token)).userId;
   }
+
   @Get()
   @Header('Cache-Control', 'private, no-store')
-  async list(@Headers('authorization') token?: string) {
+  async list(@CurrentUserId() owner: string) {
+    this.enabled();
     return {
       strategies: STRATEGIES,
       model: PAPER_MODEL,
-      runs: await this.service.list(await this.owner(token)),
+      runs: await this.service.list(owner),
     };
   }
+
   @Post()
   @Header('Cache-Control', 'private, no-store')
-  async start(@Body() body: unknown, @Headers('authorization') token?: string) {
-    const owner = await this.owner(token);
-    const parsed = start.safeParse(body);
-    if (!parsed.success)
-      throw new BadRequestException(
-        'Expected canonical assetId and supported strategy',
-      );
-    return this.service.start(owner, parsed.data.assetId, parsed.data.strategy);
+  start(@CurrentUserId() owner: string, @Body() body: StartPaperRunDto) {
+    this.enabled();
+    return this.service.start(owner, body.assetId, body.strategy);
   }
+
   @Get(':id')
   @Header('Cache-Control', 'private, no-store')
-  async activity(
+  activity(
+    @CurrentUserId() owner: string,
     @Param('id', ParseUUIDPipe) id: string,
-    @Headers('authorization') token?: string,
     @Query('before') before?: string,
   ) {
-    const owner = await this.owner(token);
+    this.enabled();
     if (before !== undefined && !/^\d{1,14}$/.test(before))
       throw new BadRequestException(
         'before must be a bar timestamp in milliseconds',
@@ -77,17 +70,15 @@ export class PaperController {
       before === undefined ? undefined : Number(before),
     );
   }
+
   @Put(':id/active')
   @Header('Cache-Control', 'private, no-store')
-  async active(
+  active(
+    @CurrentUserId() owner: string,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: unknown,
-    @Headers('authorization') token?: string,
+    @Body() body: SetPaperRunActiveDto,
   ) {
-    const owner = await this.owner(token);
-    const state = z.object({ active: z.boolean() }).strict().safeParse(body);
-    if (!state.success)
-      throw new BadRequestException('Expected active boolean');
-    return this.service.setActive(owner, id, state.data.active);
+    this.enabled();
+    return this.service.setActive(owner, id, body.active);
   }
 }

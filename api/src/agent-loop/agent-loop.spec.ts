@@ -22,7 +22,7 @@ import type {
 // ---------------------------------------------------------------- fake gateway
 
 type Handler = (
-  body: Record<string, any>,
+  body: Record<string, unknown>,
   req: IncomingMessage,
 ) => {
   status?: number;
@@ -33,14 +33,14 @@ type Handler = (
 
 async function gateway(handler: Handler) {
   const seen: {
-    body: Record<string, any>;
+    body: Record<string, unknown>;
     headers: IncomingMessage['headers'];
   }[] = [];
   const server: Server = createServer((req, res) => {
     let raw = '';
     req.on('data', (c: Buffer) => (raw += c.toString()));
     req.on('end', () => {
-      const body = JSON.parse(raw) as Record<string, any>;
+      const body = JSON.parse(raw) as Record<string, unknown>;
       seen.push({ body, headers: req.headers });
       const r = handler(body, req);
       if (r.sse) {

@@ -8,11 +8,19 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import request from 'supertest';
 import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
+import { SessionGuard } from '../auth/session.guard';
+import { APP_GUARD } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { configureHttp } from '../common/http/configure-http';
 import { APP_ENV, DRIZZLE } from '../config/constants';
 import * as schema from '../database/schema';
 import { TokensService } from '../tokens/tokens.service';
 import { StockCatalogRepository } from '../tokens/stock-catalog.repository';
 import { PaperController } from './paper.controller';
+import { MarketBenchmarkReport } from './market-benchmark.report';
+import { MarketBenchmarkRepository } from './market-benchmark.repository';
+import { MarketScanner } from './market-scan';
+import { PaperRepository } from './paper.repository';
 import { PaperService } from './paper.service';
 import { MarketBenchmark } from './market-benchmark';
 import { MarketService } from '../market/market.service';
@@ -43,10 +51,10 @@ const url = process.env.PAPER_TEST_DATABASE_URL;
     const namespace = 'paper_test_' + randomUUID().replaceAll('-', '');
     const getQuote = jest.fn();
     const auth = {
-      requireAccountIdentity: (header: string) => {
-        if (!['Bearer alice', 'Bearer bob'].includes(header))
+      verifyToken: (header?: string) => {
+        if (!header || !['Bearer alice', 'Bearer bob'].includes(header))
           throw new UnauthorizedException();
-        return { userId: header.slice(7) };
+        return { userId: header.slice(7), token: header.slice(7) };
       },
     };
     const today = Math.floor(Date.now() / DAY) * DAY;
@@ -168,7 +176,11 @@ const url = process.env.PAPER_TEST_DATABASE_URL;
         controllers: [PaperController],
         providers: [
           PaperService,
+          PaperRepository,
           MarketBenchmark,
+          MarketBenchmarkRepository,
+          MarketBenchmarkReport,
+          MarketScanner,
           {
             provide: MarketService,
             useValue: {
@@ -198,6 +210,7 @@ const url = process.env.PAPER_TEST_DATABASE_URL;
             },
           },
           { provide: PrivyWalletAuth, useValue: auth },
+          { provide: APP_GUARD, useClass: SessionGuard },
           { provide: APP_ENV, useValue: { PAPER_TRADING_ENABLED: true } },
           { provide: DRIZZLE, useValue: drizzle(client, { schema }) },
           { provide: TokensService, useValue: tokens },
@@ -208,9 +221,12 @@ const url = process.env.PAPER_TEST_DATABASE_URL;
           { provide: PAPER_QUOTES, useValue: { getQuote } },
         ],
       }).compile();
-      app = module.createNestApplication();
-      app.setGlobalPrefix('api');
-      await app.init();
+      const http = module.createNestApplication<NestExpressApplication>({
+        bodyParser: false,
+      });
+      configureHttp(http, { CORS_ORIGIN: '*', MCP_OAUTH_ENABLED: 'false' });
+      await http.init();
+      app = http;
       service = app.get(PaperService);
     });
     it('runs the v2 cohort on one shared scan, archives the first cohort and preserves earlier studies', async () => {
@@ -220,11 +236,13 @@ const url = process.env.PAPER_TEST_DATABASE_URL;
         DEPLOYMENT_ENV: 'preview',
         PREVIEW_PR_NUMBER: 142,
       } as AppEnv;
-      const fixture = new PreviewBenchmark(env, service, markets);
+      const marketReport = app.get(MarketBenchmarkReport);
+      const fixture = new PreviewBenchmark(env, service, markets, marketReport);
       const disabled = new PreviewBenchmark(
         { ...env, DEPLOYMENT_ENV: 'production' },
         service,
         markets,
+        marketReport,
       );
       await disabled.poll();
       await expect(disabled.report()).rejects.toThrow();
@@ -355,7 +373,7 @@ const url = process.env.PAPER_TEST_DATABASE_URL;
       )!;
       expect(skipped.policy).toBe('ai');
       expect(skipped.book.cash).toBe('8999990000');
-      await new PreviewBenchmark(env, service, markets).poll();
+      await new PreviewBenchmark(env, service, markets, marketReport).poll();
       expect((await fixture.report()).accounts).toEqual(report.accounts);
       const advance = async (hour: number) => {
         await client`update paper_ai_accounts set started_at=now()-make_interval(hours => ${hour}::int), next_at=now() where account_id like 'v3-%'`;

@@ -449,6 +449,7 @@ export function openAICompatibleModel(
         try {
           chunk = JSON.parse(data) as Json;
         } catch {
+          // A malformed event is skipped; the stream's end checks catch a cut reply.
           continue;
         }
         if (isRecord(chunk.error)) throw errorFrom(500, res.headers, chunk);

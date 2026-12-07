@@ -9,7 +9,7 @@ import { costNote, strategyContractPrompt, type GateRunner } from './author';
 import { resolveParams, StrategyError } from './contract';
 import { formatReport, rulesCard } from './report';
 import type { StrategySandbox } from './sandbox';
-import type { StrategyStore } from './strategy.store';
+import type { StrategyVersionStore } from './strategy-versions.store';
 
 /**
  * The strategy author as a tool-using agent on Oren's loop. The model writes
@@ -104,7 +104,7 @@ export function strategyAuthorTools(
   sandbox: StrategySandbox,
   gates: GateRunner,
   assets: string[],
-): Tool<any>[] {
+): Tool[] {
   const tested = new Map<string, GateReport>();
   const test = (
     source: string,
@@ -255,7 +255,7 @@ export interface AuthorDeps {
   model: ChatModel;
   sandbox: StrategySandbox;
   gates: GateRunner;
-  store: Pick<StrategyStore, 'saveAuthored'>;
+  store: Pick<StrategyVersionStore, 'saveAuthored'>;
   sink: RunSink;
 }
 
@@ -269,7 +269,7 @@ export async function authorAndSave(
   request: Omit<StrategyAgentRequest, 'sink'> & { ownerId: string },
 ): Promise<{
   run: AgentResult<StrategyAgentOutput>;
-  saved: Awaited<ReturnType<StrategyStore['saveAuthored']>> | null;
+  saved: Awaited<ReturnType<StrategyVersionStore['saveAuthored']>> | null;
 }> {
   const run = await runStrategyAgent(deps.model, deps.sandbox, deps.gates, {
     ...request,

@@ -1,6 +1,7 @@
 import { appendFileSync } from 'node:fs';
-import { eq } from 'drizzle-orm';
+import { transition } from '../common/state/transition';
 import { agentRuns, agentTurns } from '../database/schema';
+import { agentRunStates } from './run-states';
 import type { Database } from '../database/database.provider';
 import { query, type AgentOptions } from './loop';
 import type { AgentEvent, AgentResult, TurnRecord } from './types';
@@ -49,10 +50,15 @@ export class PostgresRunSink implements RunSink {
   }
 
   async finish(r: AgentResult) {
-    await this.db
-      .update(agentRuns)
-      .set({
-        status: 'done',
+    await transition(this.db, {
+      table: agentRuns,
+      machine: agentRunStates,
+      idColumn: agentRuns.id,
+      stateColumn: agentRuns.status,
+      stateKey: 'status',
+      id: r.runId,
+      to: 'done',
+      set: {
         stopReason: r.stopReason,
         ok: r.ok,
         error: r.error,
@@ -62,8 +68,8 @@ export class PostgresRunSink implements RunSink {
         output: r.output,
         messages: r.messages,
         endedAt: new Date(),
-      })
-      .where(eq(agentRuns.id, r.runId));
+      },
+    });
   }
 }
 
@@ -115,6 +121,8 @@ export async function recordedRun(
         result.ok = false;
         result.error = `recording failed: ${sinkError.message}`;
       }
+      // Best effort: the caller already has the result, and a failed close
+      // leaves the run row 'running' with its turns on record.
       if (runId) await sink.finish(result).catch(() => undefined);
       if (sinkError) throw sinkError;
       return result;

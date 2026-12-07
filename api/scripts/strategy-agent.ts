@@ -33,7 +33,7 @@ import {
   type RunSink,
 } from '../src/agent-loop';
 import * as schema from '../src/database/schema';
-import { StrategyStore } from '../src/strategies/strategy.store';
+import { StrategyVersionStore } from '../src/strategies/strategy-versions.store';
 import {
   authorAndSave,
   runStrategyAgent,
@@ -107,7 +107,7 @@ async function main() {
     ? postgres(process.env.POSTGRES_URL!, { max: 2, onnotice: () => {} })
     : null;
   const db = client ? drizzle(client, { schema }) : null;
-  const store = db ? new StrategyStore(db, sandbox) : null;
+  const store = db ? new StrategyVersionStore(db, sandbox) : null;
   const sinks: RunSink[] = [
     ...(out ? [new JsonlRunSink(out)] : []),
     ...(db ? [new PostgresRunSink(db)] : []),

@@ -6,12 +6,14 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Public } from '../auth/public.decorator';
 import { APP_ENV } from '../config/constants';
 import type { AppEnv } from '../config/env.schema';
 import { PAPER_MODEL } from '../../types/paper';
 import { PaperService } from './paper.service';
 import { DAY } from './strategy';
 import { MarketBenchmark } from './market-benchmark';
+import { MarketBenchmarkReport } from './market-benchmark.report';
 
 // This opt-in belongs to the experiment PR. The preview DB persists across redeploys.
 const experiment = {
@@ -29,6 +31,7 @@ export class PreviewBenchmark {
     @Inject(APP_ENV) private readonly env: AppEnv,
     private readonly paper: PaperService,
     private readonly market: MarketBenchmark,
+    private readonly marketReport: MarketBenchmarkReport,
   ) {}
 
   get enabled() {
@@ -99,7 +102,7 @@ export class PreviewBenchmark {
         };
       }),
     );
-    const comparison = await this.market.report();
+    const comparison = await this.marketReport.report();
     return {
       ...comparison,
       archivedNvda: {
@@ -130,6 +133,9 @@ export class PreviewBenchmark {
 @Controller('paper/benchmark')
 export class PreviewBenchmarkController {
   constructor(private readonly benchmark: PreviewBenchmark) {}
+  // Public: the report covers only the fixture cohort, holds no user data, and
+  // is a 404 everywhere except the PR 142 preview, which sits behind the preview password.
+  @Public()
   @Get()
   @Header('Cache-Control', 'private, no-store')
   report() {

@@ -7,7 +7,9 @@ import type { GateReport } from '../../types/strategies';
 import * as schema from '../database/schema';
 import { MARKET_SWITCH } from './builtin';
 import { StrategySandbox } from './sandbox';
-import { StrategyStore } from './strategy.store';
+import { StrategyRunStore } from './strategy-runs.store';
+import { StrategyStepStore } from './strategy-steps.store';
+import { StrategyVersionStore } from './strategy-versions.store';
 
 jest.setTimeout(30000);
 const REFS = { QQQ: { assetId: 'invesco-qqq', mint: 'QQQx' } };
@@ -42,7 +44,9 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
     let admin: ReturnType<typeof postgres>;
     let client: ReturnType<typeof postgres>;
     let sandbox: StrategySandbox;
-    let store: StrategyStore;
+    let store: StrategyRunStore;
+    let steps: StrategyStepStore;
+    let versions: StrategyVersionStore;
     const namespace = 'strategy_test_' + randomUUID().replaceAll('-', '');
 
     beforeAll(async () => {
@@ -64,7 +68,10 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
         ).replaceAll('--> statement-breakpoint', ''),
       );
       sandbox = await StrategySandbox.create();
-      store = new StrategyStore(drizzle(client, { schema }), sandbox);
+      const db = drizzle(client, { schema });
+      versions = new StrategyVersionStore(db, sandbox);
+      store = new StrategyRunStore(db, versions);
+      steps = new StrategyStepStore(db);
     });
 
     afterAll(async () => {
@@ -75,8 +82,8 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
     });
 
     it('creates a built-in once and keeps versions immutable', async () => {
-      const v = await store.ensureBuiltin('market-switch');
-      expect(await store.ensureBuiltin('market-switch')).toMatchObject({
+      const v = await versions.ensureBuiltin('market-switch');
+      expect(await versions.ensureBuiltin('market-switch')).toMatchObject({
         id: v.id,
         version: 1,
       });
@@ -86,20 +93,20 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
         client`update strategy_versions set source = 'x' where id = ${v.id}`,
       ).rejects.toThrow(/immutable/);
       await expect(
-        store.recordGates(v.id, passing('0'.repeat(64))),
+        versions.recordGates(v.id, passing('0'.repeat(64))),
       ).rejects.toThrow(/different code/);
-      const gated = await store.recordGates(v.id, passing(v.sha256));
+      const gated = await versions.recordGates(v.id, passing(v.sha256));
       expect(gated.status).toBe('gated');
-      await expect(store.recordGates(v.id, passing(v.sha256))).rejects.toThrow(
-        /already gated/,
-      );
+      await expect(
+        versions.recordGates(v.id, passing(v.sha256)),
+      ).rejects.toThrow(/already gated/);
       await expect(
         client`update strategy_versions set gate_report = '{}'::jsonb where id = ${v.id}`,
       ).rejects.toThrow(/first gate report/);
     });
 
     it('numbers versions, refuses the same code twice and keeps others out', async () => {
-      const v1 = await store.createStrategy({
+      const v1 = await versions.createStrategy({
         ownerId: 'alice',
         authorKind: 'agent',
         name: 'Trend hold',
@@ -114,27 +121,27 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
       });
       expect(v1.version).toBe(1);
       await expect(
-        store.addVersion('alice', v1.strategyId, {
+        versions.addVersion('alice', v1.strategyId, {
           source: MARKET_SWITCH,
           changelog: '',
           authoring: v1.authoring!,
         }),
       ).rejects.toThrow(/same code as version 1/);
-      const v2 = await store.addVersion('alice', v1.strategyId, {
+      const v2 = await versions.addVersion('alice', v1.strategyId, {
         source: MARKET_SWITCH + '\n// v2\n',
         changelog: 'Comment only.',
         authoring: v1.authoring!,
       });
       expect(v2.version).toBe(2);
       await expect(
-        store.addVersion('bob', v1.strategyId, {
+        versions.addVersion('bob', v1.strategyId, {
           source: MARKET_SWITCH + '//b',
           changelog: '',
           authoring: v1.authoring!,
         }),
       ).rejects.toThrow(/not your strategy/);
       await expect(
-        store.createStrategy({
+        versions.createStrategy({
           ...v1,
           ownerId: 'alice',
           authorKind: 'user',
@@ -148,16 +155,16 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
     });
 
     it('lists built-ins with the user’s own strategies and runs, and ends a run', async () => {
-      const builtin = await store.publishBuiltin('market-switch');
+      const builtin = await versions.publishBuiltin('market-switch');
       expect(builtin.status).not.toBe('draft');
-      const list = await store.listStrategies('dana');
+      const list = await versions.listStrategies('dana');
       expect(list.find((s) => s.slug === 'market-switch')).toMatchObject({
         name: 'Market switch',
         authorKind: 'oren',
         defaultAssets: ['QQQ'],
       });
       expect(list.every((s) => s.authorKind === 'oren')).toBe(true);
-      const view = await store.versionView(builtin.id, 'dana');
+      const view = await versions.versionView(builtin.id, 'dana');
       expect(view.source).toContain('function evaluate');
       expect(view.card.name).toBe('Market switch');
       const run = await store.startRun({
@@ -179,7 +186,7 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
       expect(await store.listRuns('erin')).toEqual([]);
       await store.endRun(run.id, 'dana');
       expect((await store.getRun(run.id, 'dana')).status).toBe('ended');
-      expect(await store.claimDue(50)).not.toContainEqual(
+      expect(await steps.claimDue(50)).not.toContainEqual(
         expect.objectContaining({ id: run.id }),
       );
     });
@@ -212,13 +219,16 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
         promptVersion: 'author-agent-v2',
       };
       await expect(
-        store.saveAuthored({ ...input, report: { ...report, passed: false } }),
+        versions.saveAuthored({
+          ...input,
+          report: { ...report, passed: false },
+        }),
       ).rejects.toThrow(/only code that passed/);
       await expect(
-        store.saveAuthored({ ...input, source: source + ' ' }),
+        versions.saveAuthored({ ...input, source: source + ' ' }),
       ).rejects.toThrow(/different code/);
 
-      const { version, card } = await store.saveAuthored(input);
+      const { version, card } = await versions.saveAuthored(input);
       expect(version.status).toBe('gated');
       expect(version.authoring).toMatchObject({
         model: 'cencori/claude-opus-5-5',
@@ -232,7 +242,7 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
         checks: ['QQQ above its 200-day average'],
       });
       expect(card.params.map((p) => p.name)).toContain('average_days');
-      await expect(store.card(version.id, 'mallory')).rejects.toThrow(
+      await expect(versions.card(version.id, 'mallory')).rejects.toThrow(
         /not found/,
       );
       const run = await store.startRun({
@@ -246,7 +256,7 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
     });
 
     it('runs only gated versions, inside the param bounds, with holds lifted only their own way', async () => {
-      const draft = await store.createStrategy({
+      const draft = await versions.createStrategy({
         ownerId: 'alice',
         authorKind: 'agent',
         name: 'Switch',
@@ -264,7 +274,7 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
           assets: ['QQQ'],
         }),
       ).rejects.toThrow(/a draft version cannot start a paper run/);
-      await store.recordGates(draft.id, passing(draft.sha256));
+      await versions.recordGates(draft.id, passing(draft.sha256));
       await expect(
         store.startRun({
           ownerId: 'alice',
@@ -323,7 +333,7 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
       ]);
       const at = new Date('2026-12-02T15:00:00Z');
       await expect(
-        store.recordDecision(run.id, {
+        steps.recordDecision(run.id, {
           at,
           ctx,
           stateIn: null,
@@ -334,7 +344,7 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
       await store.lift(run.id, 'limit', 'new_limits');
 
       await expect(
-        store.recordDecision(run.id, {
+        steps.recordDecision(run.id, {
           at,
           ctx,
           stateIn: null,
@@ -342,7 +352,7 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
           paramsRevision: 1,
         }),
       ).rejects.toThrow(/params changed/);
-      await store.recordDecision(run.id, {
+      await steps.recordDecision(run.id, {
         at,
         ctx,
         stateIn: null,
@@ -350,7 +360,7 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
         paramsRevision: 2,
       });
       await expect(
-        store.recordDecision(run.id, {
+        steps.recordDecision(run.id, {
           at: new Date(+at + 86400000),
           ctx,
           stateIn: null,

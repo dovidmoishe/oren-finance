@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { MarketCandle } from '../../types/market';
+import { rawToUiNumber } from '../common/amount';
 import {
   PAPER_MODEL,
   type PaperBar,
@@ -137,7 +138,7 @@ interface Holding {
 
 const START = BigInt(PAPER_MODEL.startingUsdcRaw);
 const FEE = BigInt(PAPER_MODEL.fixedCostUsdcRaw);
-const usdc = (raw: bigint) => Number(raw) / 1e6;
+const usdc = (raw: bigint) => rawToUiNumber(raw, 6);
 
 /** A modeled route: price-based output less half the measured round trip. Units: micro-USDC and microshares. */
 export function modeledTerms(

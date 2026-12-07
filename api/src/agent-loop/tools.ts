@@ -84,7 +84,7 @@ const mapValues = (v: unknown, f: (x: unknown) => unknown) =>
     ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, f(x)]))
     : v;
 
-export function toolSpec(tool: Tool<any>): ToolSpec {
+export function toolSpec(tool: Tool): ToolSpec {
   const schema = clean(
     z.toJSONSchema(tool.input, { io: 'input', unrepresentable: 'any' }),
   ) as Record<string, unknown>;

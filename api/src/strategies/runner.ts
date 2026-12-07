@@ -6,8 +6,8 @@ import type {
   StrategyContext,
 } from '../../types/strategies';
 import { PAPER_MODEL, type PaperQuoteTerms } from '../../types/paper';
+import { rawToUiNumber } from '../common/amount';
 import { netOutput } from '../paper/strategy';
-import type { StrategyEventType } from '../database/schema';
 import {
   dailySummary,
   explainFill,
@@ -17,7 +17,13 @@ import {
 } from './explain';
 import { checkBuy, checkRun, type RunLimits } from './limits';
 import type { LoadedStrategy, StrategySandbox } from './sandbox';
-import { STRATEGY_SANDBOX, StrategyStore, type RunRow } from './strategy.store';
+import type { RunRow, StrategyEventType } from './run-writes';
+import { StrategyRunStore } from './strategy-runs.store';
+import { StrategyStepStore } from './strategy-steps.store';
+import {
+  STRATEGY_SANDBOX,
+  StrategyVersionStore,
+} from './strategy-versions.store';
 import { COINGECKO_ETF_COINS } from '../coingecko/coingecko.client';
 
 /**
@@ -72,11 +78,15 @@ const nyDay = (d: Date) =>
     day: '2-digit',
   }).format(d);
 
-const toUsd = (raw: bigint) => Number(raw) / 1e6;
+const USDC_DECIMALS = 6;
+
+/** Class name only: messages can carry provider URLs. */
+const errorName = (e: unknown) => (e instanceof Error ? e.name : 'NonError');
+const toUsd = (raw: bigint) => rawToUiNumber(raw, USDC_DECIMALS);
 
 /** Shares a raw token amount stands for. */
 const shares = (ref: AssetRef | undefined, raw: bigint) =>
-  (Number(raw) / 10 ** (ref?.decimals ?? 8)) * (ref?.uiMultiplier ?? 1);
+  rawToUiNumber(raw, ref?.decimals ?? 8) * (ref?.uiMultiplier ?? 1);
 
 type Event = {
   type: StrategyEventType;
@@ -103,27 +113,39 @@ export class StrategyRunner {
   private readonly loaded = new Map<string, LoadedStrategy>();
 
   constructor(
-    private readonly store: StrategyStore,
+    private readonly store: StrategyRunStore,
+    private readonly steps: StrategyStepStore,
+    private readonly versions: StrategyVersionStore,
     @Inject(STRATEGY_SANDBOX) private readonly sandbox: StrategySandbox,
     @Inject(STRATEGY_MARKET) private readonly market: StrategyMarket,
   ) {}
 
   /** Steps every due paper run once. */
   async tick(now = new Date()) {
-    for (const run of await this.store.claimDue()) {
+    for (const run of await this.steps.claimDue()) {
       try {
         await this.step(run, now);
       } catch (e) {
-        this.log.error(
-          `Strategy run ${run.id} step failed: ${e instanceof Error ? e.message : String(e)}`,
-        );
-        await this.store
+        this.log.error({
+          msg: 'Strategy run step failed',
+          runId: run.id,
+          error: errorName(e),
+        });
+        // Retry in 15 minutes. If even that write fails, the claim's lease
+        // expires and the next tick picks the run up again.
+        await this.steps
           .saveStep(run.id, {
             book: run.book!,
             nextAt: new Date(+now + 15 * 60_000),
             events: [],
           })
-          .catch(() => undefined);
+          .catch((retry: unknown) =>
+            this.log.error({
+              msg: 'Strategy run retry could not be scheduled',
+              runId: run.id,
+              error: errorName(retry),
+            }),
+          );
       }
     }
   }
@@ -137,13 +159,13 @@ export class StrategyRunner {
         (h) => h.kind === 'user' || h.kind === 'kill' || h.kind === 'limit',
       )
     )
-      return this.store.saveStep(run.id, {
+      return this.steps.saveStep(run.id, {
         book,
         nextAt: later(HOUR),
         events: [],
       });
     if (!this.market.regular(now))
-      return this.store.saveStep(run.id, {
+      return this.steps.saveStep(run.id, {
         book,
         nextAt: later(30 * 60_000),
         events: [],
@@ -164,20 +186,20 @@ export class StrategyRunner {
           'feed',
           `prices unavailable since ${now.toISOString().slice(11, 16)} UTC (${e instanceof Error ? e.message : 'feed error'})`,
         );
-      return this.store.saveStep(run.id, {
+      return this.steps.saveStep(run.id, {
         book,
         nextAt: later(15 * 60_000),
         events: [],
       });
     }
     if (run.holds.some((h) => h.kind === 'feed'))
-      run = await this.store.liftSystemHold(run.id, 'feed');
+      run = await this.steps.liftSystemHold(run.id, 'feed');
 
     const events: Event[] = [];
     const today = nyDay(now);
     if (book.markDay && book.markDay !== today) {
       // Written now, so the day before reads ahead of today's decision.
-      await this.store.addEvents(run.id, [
+      await this.steps.addEvents(run.id, [
         {
           type: 'summary',
           payload: { day: book.markDay, equityUsd: book.lastMarkUsd },
@@ -186,7 +208,15 @@ export class StrategyRunner {
             equityUsd: book.lastMarkUsd ?? 0,
             previousUsd: book.previousCloseUsd,
             startingUsd: 0,
-            weights: await this.weights(book, refs).catch(() => ({})),
+            weights: await this.weights(book, refs).catch((e: unknown) => {
+              // The summary still goes out, without the holdings breakdown.
+              this.log.warn({
+                msg: 'Strategy run weights unavailable for the daily summary',
+                runId: run.id,
+                error: errorName(e),
+              });
+              return {};
+            }),
             fills: book.dayFills ?? 0,
             skips: book.daySkips ?? 0,
           }),
@@ -201,7 +231,7 @@ export class StrategyRunner {
     let decision: Decision | null = null;
     const decided = run.lastDecisionAt && nyDay(run.lastDecisionAt) === today;
     if (!decided) {
-      const version = await this.store.getVersion(run.versionId);
+      const version = await this.versions.getVersion(run.versionId);
       const strategy = this.load(version.source);
       const ctx: StrategyContext = {
         at: +now,
@@ -211,7 +241,7 @@ export class StrategyRunner {
       };
       try {
         decision = strategy.evaluate(ctx, run.params, run.state ?? null);
-        await this.store.recordDecision(run.id, {
+        await this.steps.recordDecision(run.id, {
           at: now,
           ctx,
           stateIn: run.state ?? null,
@@ -244,7 +274,7 @@ export class StrategyRunner {
     if (stop) {
       const sold = await this.sellAll(book, refs, now, events);
       book.lastMarkUsd = toUsd(BigInt(book.cashUsdcRaw));
-      await this.store.saveStep(run.id, { book, nextAt: later(HOUR), events });
+      await this.steps.saveStep(run.id, { book, nextAt: later(HOUR), events });
       return this.store.hold(
         run.id,
         'limit',
@@ -253,7 +283,7 @@ export class StrategyRunner {
         explainLimitStop(stop.cause, sold),
       );
     }
-    return this.store.saveStep(run.id, { book, nextAt: later(HOUR), events });
+    return this.steps.saveStep(run.id, { book, nextAt: later(HOUR), events });
   }
 
   private load(source: string) {

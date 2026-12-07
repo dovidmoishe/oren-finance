@@ -65,7 +65,7 @@ export interface AgentOptions {
   prompt?: string;
   /** Earlier messages, to continue a run. */
   messages?: AgentMessage[];
-  tools?: Tool<any>[];
+  tools?: Tool[];
   /**
    * Tools that end the run with an output, such as `submit_strategy`. When
    * set, a reply without a tool call is nudged to call one, and the run only
@@ -167,7 +167,7 @@ const charsOf = (m: AgentMessage) =>
 
 interface Prepared {
   call: ToolCall;
-  tool?: Tool<any>;
+  tool?: Tool;
   input: unknown;
   /** Set when the call is answered without running the tool. */
   result?: { content: string; isError: boolean; denied: boolean };

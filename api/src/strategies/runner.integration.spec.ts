@@ -7,7 +7,9 @@ import type { GateReport } from '../../types/strategies';
 import * as schema from '../database/schema';
 import { INDEX_REF, StrategyRunner, type StrategyMarket } from './runner';
 import { StrategySandbox } from './sandbox';
-import { StrategyStore } from './strategy.store';
+import { StrategyRunStore } from './strategy-runs.store';
+import { StrategyStepStore } from './strategy-steps.store';
+import { StrategyVersionStore } from './strategy-versions.store';
 
 jest.setTimeout(60000);
 const url = process.env.PAPER_TEST_DATABASE_URL;
@@ -57,7 +59,9 @@ const rising = (n: number, from = 400) =>
     let admin: ReturnType<typeof postgres>;
     let client: ReturnType<typeof postgres>;
     let sandbox: StrategySandbox;
-    let store: StrategyStore;
+    let store: StrategyRunStore;
+    let steps: StrategyStepStore;
+    let versions: StrategyVersionStore;
     let market: FakeMarket;
     let runner: StrategyRunner;
     const namespace = 'strategy_runner_' + randomUUID().replaceAll('-', '');
@@ -81,9 +85,12 @@ const rising = (n: number, from = 400) =>
         ).replaceAll('--> statement-breakpoint', ''),
       );
       sandbox = await StrategySandbox.create();
-      store = new StrategyStore(drizzle(client, { schema }), sandbox);
+      const db = drizzle(client, { schema });
+      versions = new StrategyVersionStore(db, sandbox);
+      store = new StrategyRunStore(db, versions);
+      steps = new StrategyStepStore(db);
       market = new FakeMarket();
-      runner = new StrategyRunner(store, sandbox, market);
+      runner = new StrategyRunner(store, steps, versions, sandbox, market);
     });
 
     beforeEach(() => {
@@ -100,9 +107,9 @@ const rising = (n: number, from = 400) =>
     });
 
     async function startSwitch(limits?: Record<string, unknown>) {
-      const v = await store.ensureBuiltin('market-switch');
+      const v = await versions.ensureBuiltin('market-switch');
       if (v.status === 'draft')
-        await store.recordGates(v.id, {
+        await versions.recordGates(v.id, {
           hash: v.sha256,
           passed: true,
           gates: [],
@@ -241,8 +248,8 @@ const rising = (n: number, from = 400) =>
       market.series = { qqq: rising(300), [INDEX_REF.assetId]: rising(300) };
       await startSwitch();
       const [a, b] = await Promise.all([
-        store.claimDue(50),
-        store.claimDue(50),
+        steps.claimDue(50),
+        steps.claimDue(50),
       ]);
       const ids = [...a, ...b].map((r) => r.id);
       expect(new Set(ids).size).toBe(ids.length);
