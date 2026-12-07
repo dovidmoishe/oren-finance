@@ -1,4 +1,3 @@
-import { backgroundWorkersEnabled } from '../config/deployment';
 import {
   Injectable,
   Logger,
@@ -6,6 +5,12 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { USDC_MINT } from '../config/constants';
+import { rawToUiNumberOrNaN } from '../common/amount';
+import {
+  ScheduledJobs,
+  type JobRunOutcome,
+  type ScheduledJob,
+} from '../common/jobs/scheduled-jobs';
 import { AlchemyService } from '../alchemy/alchemy.service';
 import type { AlchemyParsedTokenBalance } from '../alchemy/alchemy.types';
 import type { AlchemyParsedTransaction } from '../alchemy/alchemy.types';
@@ -17,37 +22,42 @@ import { VolumeRepository, type ExecutionJobRow } from './volume.repository';
 @Injectable()
 export class VolumeWorker implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(VolumeWorker.name);
-  private timer?: NodeJS.Timeout;
-  private running = false;
+  private readonly job: ScheduledJob;
 
   constructor(
     private readonly repository: VolumeRepository,
     private readonly alchemy: AlchemyService,
     private readonly portfolio: PortfolioService,
-  ) {}
+    jobs: ScheduledJobs,
+  ) {
+    this.job = jobs.register({
+      name: 'volume-verification',
+      intervalMs: 5_000,
+      firstRunAfterMs: 0,
+      run: () => this.drain(),
+    });
+  }
 
   onModuleInit() {
-    if (!backgroundWorkersEnabled()) return;
-    this.timer = setInterval(() => void this.tick(), 5_000);
-    this.timer.unref();
-    void this.tick();
+    this.job.start();
   }
 
   onModuleDestroy() {
-    if (this.timer) clearInterval(this.timer);
+    this.job.stop();
   }
 
-  async tick(): Promise<void> {
-    if (!backgroundWorkersEnabled()) return;
-    if (this.running) return;
-    this.running = true;
+  tick(): Promise<JobRunOutcome> {
+    return this.job.run();
+  }
+
+  /** Each job records its own failure; a failed claim fails the pass. */
+  private async drain(): Promise<void> {
     try {
       const jobs = await this.repository.claimJobs();
       await Promise.all(jobs.map((job) => this.process(job)));
     } catch (error) {
       this.logger.error(`Volume worker tick failed: ${message(error)}`);
-    } finally {
-      this.running = false;
+      throw error;
     }
   }
 
@@ -219,7 +229,7 @@ function sum(
       token?.uiAmountString !== undefined
         ? Number(token.uiAmountString)
         : (token?.uiAmount ??
-          Number(token?.amount ?? 0) / 10 ** (token?.decimals ?? 0));
+          rawToUiNumberOrNaN(token?.amount, token?.decimals));
     return total + (Number.isFinite(value) ? value : 0);
   }, 0);
 }

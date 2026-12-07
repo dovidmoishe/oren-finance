@@ -6,7 +6,11 @@ import {
   OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
-import { backgroundWorkersEnabled } from '../../config/deployment';
+import {
+  ScheduledJobs,
+  type JobRunOutcome,
+  type ScheduledJob,
+} from '../../common/jobs/scheduled-jobs';
 import { APP_ENV } from '../../config/constants';
 import type { AppEnv } from '../../config/env.schema';
 import { retentionBoundary } from './growth-time';
@@ -17,31 +21,34 @@ import { GrowthRepository } from './growth.repository';
 export class GrowthRollupService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(GrowthRollupService.name);
   private readonly owner = randomUUID();
-  private timer?: NodeJS.Timeout;
-  private running = false;
+  private readonly job: ScheduledJob;
 
   constructor(
     private readonly repository: GrowthRepository,
     @Inject(APP_ENV) private readonly env: AppEnv,
-  ) {}
+    jobs: ScheduledJobs,
+  ) {
+    this.job = jobs.register({
+      name: 'growth-rollup',
+      intervalMs: env.GROWTH_ROLLUP_INTERVAL_MS,
+      firstRunAfterMs: 0,
+      run: () => this.rollup(),
+    });
+  }
 
   onModuleInit() {
-    if (!backgroundWorkersEnabled()) return;
-    this.timer = setInterval(
-      () => void this.tick(),
-      this.env.GROWTH_ROLLUP_INTERVAL_MS,
-    );
-    this.timer.unref();
-    void this.tick();
+    this.job.start();
   }
 
   onModuleDestroy() {
-    if (this.timer) clearInterval(this.timer);
+    this.job.stop();
   }
 
-  async tick(): Promise<void> {
-    if (!backgroundWorkersEnabled() || this.running) return;
-    this.running = true;
+  tick(): Promise<JobRunOutcome> {
+    return this.job.run();
+  }
+
+  private async rollup(): Promise<void> {
     let leased = false;
     try {
       const lease = await this.repository.claimRollup(this.owner);
@@ -61,19 +68,14 @@ export class GrowthRollupService implements OnModuleInit, OnModuleDestroy {
         boundary.purgeBefore,
       );
       await this.repository.markCheckpoint('rollup');
-    } catch (error) {
-      this.logger.warn(
-        `Growth rollup failed: ${error instanceof Error ? error.name : 'Error'}`,
-      );
     } finally {
       try {
         if (leased) await this.repository.releaseRollup(this.owner);
-      } catch {
+      } catch (error) {
+        // The lease expires on its own, so a failed release only delays the next pass.
         this.logger.warn(
-          'Growth rollup lease will expire after release failure',
+          `Growth rollup lease will expire after release failure: error=${error instanceof Error ? error.name : 'Error'}`,
         );
-      } finally {
-        this.running = false;
       }
     }
   }

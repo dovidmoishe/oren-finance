@@ -1,3 +1,4 @@
+import { ScheduledJobs } from '../common/jobs/scheduled-jobs';
 import { LimitOrderFillPoller } from './limit-order-fill.poller';
 
 describe('LimitOrderFillPoller Jupiter budget lane', () => {
@@ -15,6 +16,7 @@ describe('LimitOrderFillPoller Jupiter budget lane', () => {
       {} as never,
       trigger as never,
       {} as never,
+      new ScheduledJobs(),
     );
     await poller.tick();
     expect(trigger.getTriggerOrders).toHaveBeenCalledWith(

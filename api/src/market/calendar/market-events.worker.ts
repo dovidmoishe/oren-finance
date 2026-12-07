@@ -7,7 +7,11 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { APP_ENV } from '../../config/constants';
-import { backgroundWorkersEnabled } from '../../config/deployment';
+import {
+  ScheduledJobs,
+  type JobRunOutcome,
+  type ScheduledJob,
+} from '../../common/jobs/scheduled-jobs';
 import type { AppEnv } from '../../config/env.schema';
 import {
   MarketEventsRepository,
@@ -75,8 +79,7 @@ export function syncDue(
 export class MarketEventsWorker implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(MarketEventsWorker.name);
   private readonly owner = randomUUID();
-  private timer?: NodeJS.Timeout;
-  private running = false;
+  private readonly job: ScheduledJob;
   /** After a pass fails before it could record why, stay quiet for a while. */
   private pausedUntil = 0;
 
@@ -84,10 +87,18 @@ export class MarketEventsWorker implements OnModuleInit, OnModuleDestroy {
     private readonly repository: MarketEventsRepository,
     private readonly calendar: UsEquityCalendarService,
     @Inject(APP_ENV) private readonly env: AppEnv,
-  ) {}
+    jobs: ScheduledJobs,
+  ) {
+    this.job = jobs.register({
+      name: 'market-events-sync',
+      intervalMs: CHECK_INTERVAL_MS,
+      firstRunAfterMs: 0,
+      run: () => this.refresh(new Date()),
+    });
+  }
 
   onModuleInit() {
-    if (!backgroundWorkersEnabled()) return;
+    if (!this.job.start()) return;
     const missing = [
       !this.env.BEA_API_KEY && 'BEA_API_KEY (GDP and PCE values)',
       !this.env.CENSUS_API_KEY && 'CENSUS_API_KEY (retail sales values)',
@@ -96,18 +107,19 @@ export class MarketEventsWorker implements OnModuleInit, OnModuleDestroy {
       this.logger.log(
         `Official US macro calendar: ${missing.join(' and ')} not set; those releases will show dates without published values.`,
       );
-    this.timer = setInterval(() => void this.tick(), CHECK_INTERVAL_MS);
-    this.timer.unref();
-    void this.tick();
   }
 
   onModuleDestroy() {
-    if (this.timer) clearInterval(this.timer);
+    this.job.stop();
   }
 
-  async tick(now: Date = new Date()): Promise<void> {
-    if (this.running || now.getTime() < this.pausedUntil) return;
-    this.running = true;
+  tick(now: Date = new Date()): Promise<JobRunOutcome> {
+    return this.job.run(() => this.refresh(now));
+  }
+
+  /** A failure is recorded on the sync row (or backs off locally), then rethrown for the heartbeat. */
+  private async refresh(now: Date): Promise<void> {
+    if (now.getTime() < this.pausedUntil) return;
     let leased = false;
     try {
       const state = await this.repository.syncState(MARKET_EVENTS_SYNC_JOB);
@@ -144,12 +156,16 @@ export class MarketEventsWorker implements OnModuleInit, OnModuleDestroy {
             ok: false,
             code: failureCode(error),
           })
-          .catch(() => undefined);
+          // The lease expires on its own; the original failure is the one to report.
+          .catch((recordError: unknown) =>
+            this.logger.warn(
+              `Macro calendar failure was not recorded; lease will expire: ${failureCode(recordError)}`,
+            ),
+          );
       // Without a lease the failure is not recorded (for example, migration
       // 0028 has not run), so back off here instead.
       else this.pausedUntil = now.getTime() + RETRY_AFTER_FAILURE_MS;
-    } finally {
-      this.running = false;
+      throw error;
     }
   }
 }

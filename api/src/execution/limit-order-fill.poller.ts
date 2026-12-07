@@ -1,4 +1,3 @@
-import { backgroundWorkersEnabled } from '../config/deployment';
 import {
   Injectable,
   Logger,
@@ -6,6 +5,11 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { VolumeRepository } from '../analytics/volume.repository';
+import {
+  ScheduledJobs,
+  type JobRunOutcome,
+  type ScheduledJob,
+} from '../common/jobs/scheduled-jobs';
 import { ExecutionRepository } from './execution.repository';
 import { JupiterTriggerClient } from './jupiter/jupiter-trigger.client';
 import type { JupiterTriggerOrderRaw } from './jupiter/jupiter-trigger.types';
@@ -14,30 +18,35 @@ import { LimitOrderRepository } from './limit-order.repository';
 @Injectable()
 export class LimitOrderFillPoller implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(LimitOrderFillPoller.name);
-  private timer?: NodeJS.Timeout;
-  private running = false;
+  private readonly job: ScheduledJob;
 
   constructor(
     private readonly orders: LimitOrderRepository,
     private readonly executions: ExecutionRepository,
     private readonly trigger: JupiterTriggerClient,
     private readonly volume: VolumeRepository,
-  ) {}
+    jobs: ScheduledJobs,
+  ) {
+    this.job = jobs.register({
+      name: 'limit-order-fills',
+      intervalMs: 30_000,
+      run: () => this.poll(),
+    });
+  }
 
   onModuleInit() {
-    if (!backgroundWorkersEnabled()) return;
-    this.timer = setInterval(() => void this.tick(), 30_000);
-    this.timer.unref();
+    this.job.start();
   }
 
   onModuleDestroy() {
-    if (this.timer) clearInterval(this.timer);
+    this.job.stop();
   }
 
-  async tick(): Promise<void> {
-    if (!backgroundWorkersEnabled()) return;
-    if (this.running) return;
-    this.running = true;
+  tick(): Promise<JobRunOutcome> {
+    return this.job.run();
+  }
+
+  private async poll(): Promise<void> {
     try {
       const open = await this.orders.listAllOpen();
       const wallets = [...new Set(open.map((order) => order.walletAddress))];
@@ -97,8 +106,7 @@ export class LimitOrderFillPoller implements OnModuleInit, OnModuleDestroy {
       this.logger.warn(
         `Limit fill poll failed: ${error instanceof Error ? error.message : String(error)}`,
       );
-    } finally {
-      this.running = false;
+      throw error;
     }
   }
 }
