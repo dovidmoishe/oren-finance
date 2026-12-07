@@ -1,16 +1,31 @@
-import { and, eq, gt, isNull, or } from 'drizzle-orm';
+import {
+  and,
+  eq,
+  gt,
+  isNotNull,
+  isNull,
+  ne,
+  notExists,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { requireTransition, transition } from '../common/state/transition';
 import type { Database } from '../database/database.provider';
 import {
   mcpApiTradeAuthorizations,
+  mcpApiTradeFailures,
   mcpApiTradeGrants,
   mcpConnections,
+  mcpDelegatedExecutions,
   mcpTradeIntents,
+  signingControls,
 } from '../database/schema';
+import { DAY_MS } from './grant-duration';
 import { apiTradeGrantStates } from './trade-states';
 
 export type ApiTradeGrant = typeof mcpApiTradeGrants.$inferSelect;
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
+type Executor = Database | Tx;
 type Owner = { userId: string; walletId: string; wallet: string };
 type Actor = Owner & { grantId: string; clientId: string };
 
@@ -173,5 +188,92 @@ export class ApiTradeRepository {
     values: typeof mcpApiTradeAuthorizations.$inferInsert,
   ) {
     await tx.insert(mcpApiTradeAuthorizations).values(values);
+  }
+
+  /** Fails closed: a missing control row counts as halted. */
+  async signingHalted() {
+    const [row] = await this.db
+      .select({ halted: signingControls.delegatedSigningHalted })
+      .from(signingControls)
+      .where(eq(signingControls.id, 1))
+      .limit(1);
+    return !row || row.halted === true;
+  }
+
+  /** Window total for a grant, excluding API-verified failures. */
+  async usage(tx: Executor, grantId: string) {
+    const [usage] = await tx
+      .select({
+        total: sql<string>`COALESCE(SUM(${mcpApiTradeAuthorizations.amountUsd}), 0)`,
+      })
+      .from(mcpApiTradeAuthorizations)
+      .where(
+        and(
+          eq(mcpApiTradeAuthorizations.delegationId, grantId),
+          gt(
+            mcpApiTradeAuthorizations.createdAt,
+            new Date(Date.now() - DAY_MS),
+          ),
+          notExists(
+            tx
+              .select({ one: sql`1` })
+              .from(mcpApiTradeFailures)
+              .where(
+                eq(
+                  mcpApiTradeFailures.intentId,
+                  mcpApiTradeAuthorizations.intentId,
+                ),
+              ),
+          ),
+        ),
+      );
+    return usage.total;
+  }
+
+  /** Authorizations in the window the gate reports failed on chain with signed bytes, not yet verified. */
+  failureCandidates(grantId: string, limit: number) {
+    return this.db
+      .select({
+        intentId: mcpApiTradeAuthorizations.intentId,
+        canonicalRequestBase64:
+          mcpApiTradeAuthorizations.canonicalRequestBase64,
+        signedTransaction: mcpDelegatedExecutions.signedTransaction,
+      })
+      .from(mcpApiTradeAuthorizations)
+      .innerJoin(
+        mcpDelegatedExecutions,
+        eq(mcpDelegatedExecutions.id, mcpApiTradeAuthorizations.executionId),
+      )
+      .leftJoin(
+        mcpApiTradeFailures,
+        eq(mcpApiTradeFailures.intentId, mcpApiTradeAuthorizations.intentId),
+      )
+      .where(
+        and(
+          eq(mcpApiTradeAuthorizations.delegationId, grantId),
+          gt(
+            mcpApiTradeAuthorizations.createdAt,
+            new Date(Date.now() - DAY_MS),
+          ),
+          eq(mcpDelegatedExecutions.state, 'failed'),
+          isNotNull(mcpDelegatedExecutions.signedTransaction),
+          // Only a landed error can be proven, so skip the gate's own expiries
+          // rather than re-checking them on every authorization. The gate's
+          // label can only keep budget counted, never free it.
+          or(
+            isNull(mcpDelegatedExecutions.errorCode),
+            ne(mcpDelegatedExecutions.errorCode, 'expired_unlanded'),
+          ),
+          isNull(mcpApiTradeFailures.intentId),
+        ),
+      )
+      .limit(limit);
+  }
+
+  async recordVerifiedFailure(values: typeof mcpApiTradeFailures.$inferInsert) {
+    await this.db
+      .insert(mcpApiTradeFailures)
+      .values(values)
+      .onConflictDoNothing();
   }
 }

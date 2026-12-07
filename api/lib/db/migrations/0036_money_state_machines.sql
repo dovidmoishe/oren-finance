@@ -48,13 +48,13 @@ BEGIN
   END IF;
 END $$;
 --> statement-breakpoint
--- The API's own record of authorizations it verified on chain as definitely
--- failed, so they stop counting against its independent daily budget. The API
+-- The API's own record of authorizations it verified landed on chain with an
+-- error, so they stop counting against its independent daily budget. The API
 -- appends after checking the chain itself; the gate cannot read or write it.
 CREATE TABLE "mcp_api_trade_failures" (
   "intent_id" uuid PRIMARY KEY REFERENCES "mcp_api_trade_authorizations"("intent_id"),
   "chain_signature" text NOT NULL,
-  "reason" text NOT NULL CHECK ("reason" IN ('chain_failure', 'expired_unlanded')),
+  "reason" text NOT NULL CHECK ("reason" IN ('chain_failure')),
   "verified_at" timestamptz NOT NULL DEFAULT now()
 );
 --> statement-breakpoint

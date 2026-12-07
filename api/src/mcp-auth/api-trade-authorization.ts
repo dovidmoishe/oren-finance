@@ -88,8 +88,8 @@ export class ApiTradeAuthorization implements ApiTradeAuthorizer {
       signerPolicyId?: string;
     },
   ) {
-    this.ledger = new ApiTradeLedger(deps.db, deps.rpc);
     this.repository = new ApiTradeRepository(deps.db);
+    this.ledger = new ApiTradeLedger(this.repository, deps.rpc);
   }
 
   private matchesSignerPolicy(policyId: string): boolean {
@@ -339,7 +339,7 @@ export class ApiTradeAuthorization implements ApiTradeAuthorizer {
         'Independent trade authorization is disabled for this user',
       );
     // Ops can stop co-signing with the same switch the gate obeys.
-    if (await this.ledger.signingHalted())
+    if (await this.repository.signingHalted())
       throw new Error('Delegated signing is halted');
     if (
       !z.uuid().safeParse(intentId).success ||
@@ -420,7 +420,7 @@ export class ApiTradeAuthorization implements ApiTradeAuthorizer {
         // Counts every authorization in the window except the ones the API
         // verified on chain as definitely failed. Stricter than the gate's
         // reservation ledger where it cannot verify; never looser.
-        const used = await this.ledger.usage(tx, grant.id);
+        const used = await this.repository.usage(tx, grant.id);
         if (
           usdMicros(amountUsd) > usdMicros(grant.perTradeLimitUsd) ||
           usdMicros(used) + usdMicros(amountUsd) >

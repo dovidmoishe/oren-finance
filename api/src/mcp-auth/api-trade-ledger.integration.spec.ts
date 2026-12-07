@@ -10,31 +10,24 @@ import {
   mcpDelegatedExecutions,
   mcpTradeIntents,
 } from '../database/schema';
-import {
-  ApiTradeLedger,
-  definiteFailure,
-  UNLANDED_AFTER_MS,
-} from './api-trade-ledger';
+import { ApiTradeRepository } from './api-trade.repository';
+import { ApiTradeLedger, landedWithError } from './api-trade-ledger';
 
-describe('definiteFailure', () => {
-  const now = Date.now();
-  it('needs a landed error or a long-expired absence', () => {
-    expect(
-      definiteFailure({ confirmationStatus: 'confirmed', err: {} }, new Date()),
-    ).toBe('chain_failure');
-    expect(
-      definiteFailure({ confirmationStatus: 'processed', err: {} }, new Date()),
-    ).toBeUndefined();
-    expect(
-      definiteFailure(
-        { confirmationStatus: 'finalized', err: null },
-        new Date(),
-      ),
-    ).toBeUndefined();
-    expect(definiteFailure(null, new Date(now - 60_000), now)).toBeUndefined();
-    expect(definiteFailure(null, new Date(now - UNLANDED_AFTER_MS), now)).toBe(
-      'expired_unlanded',
+// Long after any blockhash lifetime by the wall clock.
+const LONG_AGO_MS = 60 * 60_000;
+
+describe('landedWithError', () => {
+  it('needs a landed error; absence never counts, however old', () => {
+    expect(landedWithError({ confirmationStatus: 'confirmed', err: {} })).toBe(
+      true,
     );
+    expect(landedWithError({ confirmationStatus: 'processed', err: {} })).toBe(
+      false,
+    );
+    expect(
+      landedWithError({ confirmationStatus: 'finalized', err: null }),
+    ).toBe(false);
+    expect(landedWithError(null)).toBe(false);
   });
 });
 
@@ -79,7 +72,11 @@ describeDatabase('API trade ledger in Postgres', () => {
 
   async function authorization(
     grantId: string,
-    gate: { state: 'failed' | 'pending'; signed: string | null },
+    gate: {
+      state: 'failed' | 'pending';
+      signed: string | null;
+      errorCode?: string;
+    },
     options: { sponsored?: boolean; ageMs?: number } = {},
   ) {
     const [intent] = await db
@@ -106,6 +103,7 @@ describeDatabase('API trade ledger in Postgres', () => {
       privyRequest: {},
       requestExpiresAt: new Date(),
       signedTransaction: gate.signed,
+      errorCode: gate.errorCode ?? null,
     });
     await db.insert(mcpApiTradeAuthorizations).values({
       intentId: intent.id,
@@ -142,10 +140,12 @@ describeDatabase('API trade ledger in Postgres', () => {
       state: 'failed',
       signed: 'signed-a',
     });
+    // The gate expired it and it is absent from the chain for an hour, but a
+    // stalled chain could still land it: never a candidate, never freed.
     const neverLanded = await authorization(
       grantId,
-      { state: 'failed', signed: 'signed-b' },
-      { ageMs: UNLANDED_AFTER_MS + 1_000 },
+      { state: 'failed', signed: 'signed-b', errorCode: 'expired_unlanded' },
+      { ageMs: LONG_AGO_MS },
     );
     // The gate says failed but kept no bytes: the API cannot verify it.
     await authorization(grantId, { state: 'failed', signed: null });
@@ -153,7 +153,7 @@ describeDatabase('API trade ledger in Postgres', () => {
     await authorization(
       grantId,
       { state: 'failed', signed: 'signed-c' },
-      { sponsored: true, ageMs: UNLANDED_AFTER_MS + 1_000 },
+      { sponsored: true, ageMs: LONG_AGO_MS },
     );
     // Still in flight.
     await authorization(grantId, { state: 'pending', signed: 'signed-d' });
@@ -170,13 +170,18 @@ describeDatabase('API trade ledger in Postgres', () => {
         Promise.resolve(statuses[signature] ?? null),
       ),
     };
-    const ledger = new ApiTradeLedger(db, rpc as never);
-    expect(await ledger.usage(db, grantId)).toBe('25.000000');
+    const ledger = new ApiTradeLedger(new ApiTradeRepository(db), rpc as never);
+    expect(await new ApiTradeRepository(db).usage(db, grantId)).toBe(
+      '25.000000',
+    );
     await ledger.verifyFailures(grantId, 'wallet');
     // A second pass records nothing new and verifies nothing twice.
     await ledger.verifyFailures(grantId, 'wallet');
-    expect(await ledger.usage(db, grantId)).toBe('15.000000');
-    expect(rpc.validateSigned).toHaveBeenCalledTimes(2);
+    // Only the landed error is freed; the never-landed bytes stay counted.
+    expect(await new ApiTradeRepository(db).usage(db, grantId)).toBe(
+      '20.000000',
+    );
+    expect(rpc.validateSigned).toHaveBeenCalledTimes(1);
   });
 
   it('keeps an authorization counted when the bytes do not match', async () => {
@@ -196,13 +201,15 @@ describeDatabase('API trade ledger in Postgres', () => {
       expiresAt: new Date(Date.now() + 3_600_000),
     });
     await authorization(grantId, { state: 'failed', signed: 'other-bytes' });
-    const ledger = new ApiTradeLedger(db, {
+    const ledger = new ApiTradeLedger(new ApiTradeRepository(db), {
       validateSigned: () => {
         throw new Error('Signed transaction does not match your approval');
       },
       status: jest.fn(),
     });
     await ledger.verifyFailures(grantId, 'wallet');
-    expect(await ledger.usage(db, grantId)).toBe('5.000000');
+    expect(await new ApiTradeRepository(db).usage(db, grantId)).toBe(
+      '5.000000',
+    );
   });
 });

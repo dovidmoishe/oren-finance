@@ -275,9 +275,7 @@ export const mcpApiTradeFailures = pgTable('mcp_api_trade_failures', {
     .primaryKey()
     .references(() => mcpApiTradeAuthorizations.intentId),
   chainSignature: text('chain_signature').notNull(),
-  reason: text('reason')
-    .$type<'chain_failure' | 'expired_unlanded'>()
-    .notNull(),
+  reason: text('reason').$type<'chain_failure'>().notNull(),
   verifiedAt: timestamp('verified_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
