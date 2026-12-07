@@ -1,5 +1,6 @@
 import type { Request } from 'express';
 import { requireMcpAccess, type McpResourceDeps } from './mcp-resource';
+import { mcpRepositoriesFor } from '../mcp/repositories/mcp-repositories.testing';
 
 const resource = 'https://api.oren.finance/mcp';
 const connection = {
@@ -32,7 +33,7 @@ function fixture(overrides: Record<string, unknown> = {}, rows = [connection]) {
   };
   const verifyMcpWallet = jest.fn().mockResolvedValue(undefined);
   const deps = {
-    db,
+    ...mcpRepositoriesFor(db),
     auth: { verifyMcpWallet },
     oauth: { resource, provider: { AccessToken: { find } } },
   } as unknown as McpResourceDeps;

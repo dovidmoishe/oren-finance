@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { McpServer } from '@modelcontextprotocol/server';
 import { handleMcpRequest, type McpResourceDeps } from './mcp-resource';
+import { mcpRepositoriesFor } from '../mcp/repositories/mcp-repositories.testing';
 import { mcpConnections } from '../database/schema';
 import { ResearchService } from '../research/research.service';
 import { assembleCompanyResearch } from '../research/company/assemble';
@@ -40,7 +41,7 @@ async function toolsFor(
     createdAt: new Date(),
   };
   const deps = {
-    db: {
+    ...mcpRepositoriesFor({
       select: () => ({
         from: (table: unknown) => ({
           where: () => ({
@@ -50,7 +51,7 @@ async function toolsFor(
           }),
         }),
       }),
-    },
+    }),
     auth: { verifyMcpWallet: jest.fn().mockResolvedValue(undefined) },
     oauth: {
       resource,

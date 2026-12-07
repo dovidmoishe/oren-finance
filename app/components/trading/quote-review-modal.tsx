@@ -17,6 +17,7 @@ import type { ExecutionStatus, QuoteResponse } from "@/types";
 import { useApprovalReview } from "@/hooks/use-approval-review";
 import { MarketSessionNotice } from "./market-session-notice";
 import { PriceMovedReview } from "./price-moved-review";
+import { formatMinimumReceived } from "./quote-terms";
 import { useI18n, type Translate } from "@/i18n/i18n";
 import { OrenLogo } from "@/components/brand/oren-logo";
 
@@ -92,9 +93,6 @@ export function QuoteReviewModal({
   const submitted = status === "submitted";
   const waitingOnRefresh = expired || isRefreshingQuote;
   const signDisabled = !quote || !review.approval || review.approval.status !== 'prepared' || review.expired || waitingOnRefresh || isBusy || submitted || confirmed || refreshFailed;
-  const minimumReceived = quote
-    ? quote.minimumOutputAmount ?? quote.outputAmount * (1 - quote.slippageBps / 10_000)
-    : 0;
   const route = routeVenueLabel(quote?.provider);
   const warnings = [
     quote && quote.priceImpactPercent >= 1 ? t("review.priceImpactWarning", { percent: formatNumber(quote.priceImpactPercent, locale, 2) }) : null,
@@ -117,7 +115,7 @@ export function QuoteReviewModal({
           <div className="space-y-3 rounded-[24px] border border-border p-4">
             <Row label={t("review.youPay")} value={`${formatNumber(quote.inputAmount, locale, 6)} ${quote.inputSymbol}`} />
             <Row label={t("review.youReceive")} value={`${formatNumber(quote.outputAmount, locale, 6)} ${quote.outputSymbol}`} />
-            <Row label={t("review.minimumReceived")} value={`${formatNumber(minimumReceived, locale, 6)} ${quote.outputSymbol}`} />
+            <Row label={t("review.minimumReceived")} value={formatMinimumReceived(quote, locale)} />
             <Row label={t("review.estimatedPrice")} value={formatCurrency(quote.estimatedPriceUsd, locale)} />
             <Row label={t("review.priceImpact")} value={`${formatNumber(quote.priceImpactPercent, locale, 2)}%`} />
             <Row label={t("review.slippage")} value={`${formatNumber(quote.slippageBps / 100, locale, 2)}%`} />

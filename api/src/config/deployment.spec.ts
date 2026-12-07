@@ -1,3 +1,4 @@
+import { ScheduledJobs } from '../common/jobs/scheduled-jobs';
 import { ForbiddenException, type ExecutionContext } from '@nestjs/common';
 import {
   deploymentCapabilities,
@@ -50,12 +51,13 @@ describe('preview capabilities', () => {
     );
   });
   it('allows research but rejects new write routes and authorization requests', () => {
-    Object.assign(process.env, preview);
-    const guard = new PreviewGuard();
+    const guard = new PreviewGuard(preview);
     const context = (method: string, path: string) =>
       ({
         switchToHttp: () => ({ getRequest: () => ({ method, path }) }),
-      }) as ExecutionContext;
+        getHandler: () => () => undefined,
+        getClass: () => class {},
+      }) as unknown as ExecutionContext;
     for (const path of [
       '/api/stocks',
       '/api/portfolio/wallet/funding',
@@ -149,13 +151,26 @@ describe('preview capabilities', () => {
     Object.assign(process.env, preview);
     const timer = jest.spyOn(global, 'setInterval');
     try {
-      for (const prototype of [
-        VolumeWorker.prototype,
-        LimitOrderFillPoller.prototype,
-        DuneSyncService.prototype,
+      // Any dependency call would throw: a disabled job must touch nothing.
+      const untouched = {} as never;
+      const jobs = new ScheduledJobs();
+      for (const worker of [
+        new VolumeWorker(untouched, untouched, untouched, jobs),
+        new LimitOrderFillPoller(
+          untouched,
+          untouched,
+          untouched,
+          untouched,
+          jobs,
+        ),
+        new DuneSyncService(
+          { DUNE_API_KEY: 'key', DUNE_UPLOAD_NAMESPACE: 'oren' } as never,
+          untouched,
+          jobs,
+        ),
       ]) {
-        prototype.onModuleInit.call({});
-        await prototype.tick.call({});
+        worker.onModuleInit();
+        await expect(worker.tick()).resolves.toBe('disabled');
       }
       expect(timer).not.toHaveBeenCalled();
     } finally {

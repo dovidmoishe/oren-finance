@@ -1,10 +1,11 @@
 import { ForbiddenException } from '@nestjs/common';
 import type { EnvironmentCapabilities } from '../../types/environment';
+import { processDeploymentSource, type DeploymentSource } from './env/source';
 
-type Source = Record<string, unknown>;
+export type { DeploymentSource } from './env/source';
 
 export function deploymentCapabilities(
-  env: Source = process.env,
+  env: DeploymentSource,
 ): EnvironmentCapabilities {
   const environment =
     env.DEPLOYMENT_ENV ??
@@ -32,6 +33,7 @@ export function deploymentCapabilities(
     );
   }
   return {
+    // Checked against the three names just above.
     environment: environment as EnvironmentCapabilities['environment'],
     prNumber,
     commitSha,
@@ -40,8 +42,13 @@ export function deploymentCapabilities(
   };
 }
 
+/**
+ * Throws in a PR preview. Without an argument it checks the process-wide
+ * deployment (see `processDeploymentSource`), so money paths stay closed
+ * even when called outside dependency injection.
+ */
 export function assertFinancialExecutionEnabled(
-  env: Source = process.env,
+  env: DeploymentSource = processDeploymentSource(),
 ): void {
   if (!deploymentCapabilities(env).financialExecution) {
     throw new ForbiddenException({
@@ -51,6 +58,9 @@ export function assertFinancialExecutionEnabled(
   }
 }
 
-export function backgroundWorkersEnabled(): boolean {
-  return deploymentCapabilities().backgroundWorkers;
+/** Whether in-process timers may run; false in PR previews. */
+export function backgroundWorkersEnabled(
+  env: DeploymentSource = processDeploymentSource(),
+): boolean {
+  return deploymentCapabilities(env).backgroundWorkers;
 }

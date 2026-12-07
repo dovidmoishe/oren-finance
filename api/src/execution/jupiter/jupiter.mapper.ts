@@ -5,6 +5,7 @@ import { QUOTE_TTL_MS, USDC_MINT } from '../../config/constants';
 import type { JupiterQuoteRaw } from './jupiter.types';
 import type { PlatformFeeConfig } from '../../config/platform-fee-config';
 import { mappedPlatformFee } from '../platform-fee';
+import { rawToUiNumber } from '../../common/amount';
 
 export interface MapJupiterQuoteInput {
   platformFee?: PlatformFeeConfig;
@@ -23,20 +24,6 @@ export interface MapJupiterQuoteInput {
   quoteId?: string;
   quotedAt?: Date;
   expiresAt?: Date;
-}
-
-export function rawAmountToUi(raw: string, decimals: number): number {
-  const value = Number(raw);
-  if (!Number.isFinite(value)) return 0;
-  return value / 10 ** decimals;
-}
-
-export function uiAmountToRaw(ui: number, decimals: number): string {
-  if (!Number.isFinite(ui) || ui <= 0) {
-    throw new Error('Amount must be a positive number');
-  }
-  const factor = 10 ** decimals;
-  return String(Math.round(ui * factor));
 }
 
 /**
@@ -62,14 +49,10 @@ export function mapJupiterQuoteToDomain(input: MapJupiterQuoteInput): Quote {
     input.raw.inputMint === USDC_MINT ? input.raw.inAmount : undefined,
   );
   const now = input.quotedAt ?? new Date();
-  const expiresAt =
-    input.expiresAt ?? new Date(now.getTime() + QUOTE_TTL_MS);
+  const expiresAt = input.expiresAt ?? new Date(now.getTime() + QUOTE_TTL_MS);
 
-  const inputAmount = rawAmountToUi(input.raw.inAmount, input.inputDecimals);
-  const outputAmount = rawAmountToUi(
-    input.raw.outAmount,
-    input.outputDecimals,
-  );
+  const inputAmount = rawToUiNumber(input.raw.inAmount, input.inputDecimals);
+  const outputAmount = rawToUiNumber(input.raw.outAmount, input.outputDecimals);
 
   let estimatedPriceUsd = 0;
   if (input.side === 'buy' && outputAmount > 0) {

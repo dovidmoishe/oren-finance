@@ -3,7 +3,6 @@ import {
   Body,
   Controller,
   Get,
-  Headers,
   Param,
   Post,
   Query,
@@ -25,8 +24,9 @@ import type {
   PostAgentMessageResponse,
 } from '../../types/api';
 import type { AgentPage } from '../../types/agent';
-import { AgentService } from './agent.service';
-import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
+import { AgentService, type VerifiedAgentCaller } from './agent.service';
+import type { AuthSession } from '../auth/auth-session';
+import { CurrentSession } from '../auth/current-session.decorator';
 import { AgentUsageLimit } from '../common/rate-limit';
 
 /** Keeps each turn's model input bounded; the app composer enforces the same cap. */
@@ -84,30 +84,27 @@ class AgentHistoryQueryDto {
 export class AgentController {
   constructor(
     private readonly agent: AgentService,
-    private readonly auth: PrivyWalletAuth,
     private readonly usage: AgentUsageLimit = new AgentUsageLimit(),
   ) {}
 
   @Post('message')
-  async message(
+  message(
+    @CurrentSession() session: AuthSession,
     @Body() body: AgentMessageDto,
-    @Headers('authorization') authorization?: string,
   ): Promise<PostAgentMessageResponse> {
-    await this.auth.requireWallet(authorization, body.walletAddress);
+    session.requireWallet(body.walletAddress);
     this.usage.assertAllowed(body.walletAddress);
-    return this.agent.message(body, authorization);
+    return this.agent.message(body, appCaller(session));
   }
 
   @Post('message/stream')
   async streamMessage(
+    @CurrentSession() session: AuthSession,
     @Body() body: AgentMessageDto,
     @Req() request: Request,
     @Res() response: Response,
   ): Promise<void> {
-    await this.auth.requireWallet(
-      request.headers.authorization,
-      body.walletAddress,
-    );
+    session.requireWallet(body.walletAddress);
     this.usage.assertAllowed(body.walletAddress, response);
     response.status(200);
     response.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
@@ -131,7 +128,7 @@ export class AgentController {
       for await (const event of this.agent.streamMessage(
         body,
         abortController.signal,
-        request.headers.authorization,
+        appCaller(session),
       )) {
         if (response.writableEnded || response.destroyed) break;
         response.write(`data: ${JSON.stringify(event)}\n\n`);
@@ -145,12 +142,17 @@ export class AgentController {
   }
 
   @Get('threads/:threadId/messages')
-  async getThreadMessages(
+  getThreadMessages(
+    @CurrentSession() session: AuthSession,
     @Param('threadId') threadId: string,
     @Query() query: AgentHistoryQueryDto,
-    @Headers('authorization') authorization?: string,
   ): Promise<GetAgentThreadMessagesResponse> {
-    await this.auth.requireWallet(authorization, query.walletAddress);
+    session.requireWallet(query.walletAddress);
     return this.agent.getThreadMessages(threadId, query.walletAddress);
   }
+}
+
+/** The session already proved the wallet is the caller's own. */
+function appCaller(session: AuthSession): VerifiedAgentCaller {
+  return { userId: session.userId, email: session.email, surface: 'app' };
 }

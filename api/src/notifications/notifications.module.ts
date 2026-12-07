@@ -6,12 +6,13 @@ import { PriceAlerts } from './alerts';
 import { PriceAlertsController } from './alerts.controller';
 import { NotificationDelivery } from './delivery';
 import { NotificationJobs } from './jobs';
+import { NotificationConfigModule } from './notification-config.module';
 import { ReleaseReminders } from './reminders';
 import { ReleaseRemindersController } from './reminders.controller';
 import { NotificationUnsubscribeController } from './unsubscribe.controller';
 
 @Module({
-  imports: [AuthModule, SenviokModule, TokensModule],
+  imports: [AuthModule, NotificationConfigModule, SenviokModule, TokensModule],
   controllers: [
     PriceAlertsController,
     ReleaseRemindersController,
@@ -23,6 +24,6 @@ import { NotificationUnsubscribeController } from './unsubscribe.controller';
     ReleaseReminders,
     NotificationDelivery,
   ],
-  exports: [NotificationJobs, NotificationDelivery],
+  exports: [NotificationConfigModule, NotificationJobs, NotificationDelivery],
 })
 export class NotificationsModule {}

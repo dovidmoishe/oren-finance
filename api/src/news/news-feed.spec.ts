@@ -1,3 +1,4 @@
+import { fakeSession, isPublicRoute } from '../auth/auth-session.testing';
 import {
   NewsFeedService,
   cleanStories,
@@ -183,31 +184,24 @@ describe('news integrity', () => {
 
 describe('news authorization', () => {
   const feed = { getForYou: jest.fn(), getTrending: jest.fn() };
-  const auth = { requireResearchIdentity: jest.fn() };
-  const controller = new NewsFeedController(feed as never, auth as never);
+  const controller = new NewsFeedController(feed as never);
+  const session = fakeSession({ userId: 'owner', wallets: ['linked-wallet'] });
   beforeEach(() => jest.resetAllMocks());
   it('checks ownership before reading holdings or invoking the curator', async () => {
-    auth.requireResearchIdentity.mockRejectedValue(
-      new Error('Wallet is not linked'),
+    await expect(controller.forYou(session, 'foreign-wallet')).rejects.toThrow(
+      'not linked',
     );
-    await expect(
-      controller.forYou('foreign-wallet', 'Bearer session'),
-    ).rejects.toThrow('not linked');
     expect(feed.getForYou).not.toHaveBeenCalled();
   });
   it('uses verified identity and rejects missing or non-string wallet input', async () => {
-    auth.requireResearchIdentity.mockResolvedValue({
-      userId: 'owner',
-      walletAddress: 'linked-wallet',
-    });
-    await controller.forYou(' linked-wallet ', 'Bearer session');
+    await controller.forYou(session, ' linked-wallet ');
     expect(feed.getForYou).toHaveBeenCalledWith('owner', 'linked-wallet');
-    await expect(controller.forYou(undefined as never)).rejects.toThrow(
-      'walletAddress',
-    );
-    await expect(controller.forYou(['a', 'b'] as never)).rejects.toThrow(
-      'walletAddress',
-    );
+    await expect(
+      controller.forYou(session, undefined as never),
+    ).rejects.toThrow('walletAddress');
+    await expect(
+      controller.forYou(session, ['a', 'b'] as never),
+    ).rejects.toThrow('walletAddress');
   });
   it('marks personalized responses private and keeps trending anonymous', async () => {
     expect(
@@ -215,7 +209,7 @@ describe('news authorization', () => {
       Reflect.getMetadata('__headers__', controller.forYou),
     ).toContainEqual({ name: 'Cache-Control', value: 'private, no-store' });
     await controller.trending();
-    expect(auth.requireResearchIdentity).not.toHaveBeenCalled();
+    expect(isPublicRoute(controller, 'trending')).toBe(true);
     expect(feed.getTrending).toHaveBeenCalledTimes(1);
   });
 });

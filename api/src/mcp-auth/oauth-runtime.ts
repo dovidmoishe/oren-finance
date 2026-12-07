@@ -1,6 +1,7 @@
 import type Provider from 'oidc-provider';
 import { createMcpOAuthAdapter } from './oauth-adapter';
 import type { Database } from '../database/database.provider';
+import type { AppEnv } from '../config/env.schema';
 
 export interface McpOAuthRuntime {
   provider: Provider;
@@ -52,6 +53,7 @@ function loopbackPath(value: string): string | undefined {
   try {
     redirect = new URL(value);
   } catch {
+    // Not a URL, so not an allowed loopback callback.
     return undefined;
   }
   if (
@@ -121,13 +123,27 @@ export function clientMayPrepareTrades(
 /** Execution also requires explicit consent and an active delegation. */
 export const clientMayExecuteTrades = clientMayPrepareTrades;
 
+export type McpOAuthEnv = Partial<
+  Pick<
+    AppEnv,
+    | 'NODE_ENV'
+    | 'MCP_OAUTH_ENABLED'
+    | 'MCP_OAUTH_ISSUER'
+    | 'MCP_APP_ORIGIN'
+    | 'MCP_OAUTH_STORAGE_KEY'
+    | 'MCP_OAUTH_COOKIE_KEYS'
+    | 'MCP_OAUTH_JWKS'
+    | 'MCP_DELEGATED_TRADES_ENABLED'
+  >
+>;
+
 /** Disabled by default; partial configuration must fail startup, not weaken auth. */
 export async function createMcpOAuthRuntime(
   db: Database,
-  env: NodeJS.ProcessEnv = process.env,
+  env: McpOAuthEnv,
 ): Promise<McpOAuthRuntime | undefined> {
   if (env.MCP_OAUTH_ENABLED !== 'true') return undefined;
-  const executeScopeEnabled = env.MCP_DELEGATED_TRADES_ENABLED === 'true';
+  const executeScopeEnabled = env.MCP_DELEGATED_TRADES_ENABLED === true;
   const issuer = env.MCP_OAUTH_ISSUER?.trim();
   const appOrigin = env.MCP_APP_ORIGIN?.trim();
   const storageKey = Buffer.from(env.MCP_OAUTH_STORAGE_KEY ?? '', 'base64');

@@ -1,3 +1,4 @@
+import { ScheduledJobs } from '../../common/jobs/scheduled-jobs';
 import type { AppEnv } from '../../config/env.schema';
 import { GrowthRollupService } from './growth-rollup.service';
 import type { GrowthRepository } from './growth.repository';
@@ -21,6 +22,7 @@ describe('growth rollup', () => {
     const service = new GrowthRollupService(
       repository as unknown as GrowthRepository,
       { GROWTH_RAW_RETENTION_DAYS: 30 } as AppEnv,
+      new ScheduledJobs(),
     );
 
     await service.tick();

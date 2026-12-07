@@ -6,7 +6,7 @@ import { X as XIcon } from "lucide-react";
 
 import { useOrenAuth } from '@/components/auth/auth-context';
 import { Button, formatDate } from '@/components/ui';
-import { listFeedback, submitFeedback } from '@/services/feedback-service';
+import { useFeedbackTickets, useSubmitFeedback } from '@/hooks/queries/feedback';
 import type { FeedbackKind, FeedbackTicket } from '@/types';
 import { FEEDBACK_KIND_LABELS, FEEDBACK_MESSAGE_MAX, FEEDBACK_SUBJECT_MAX, feedbackError, ticketReference } from './feedback-rules';
 import { useI18n, useT, type MessageKey } from "@/i18n/i18n";
@@ -59,34 +59,26 @@ function FeedbackForm({ wallet, initialSubject, initialMessage }: { wallet: stri
   const [kind, setKind] = useState<FeedbackKind>('feedback');
   const [subject, setSubject] = useState(initialSubject);
   const [message, setMessage] = useState(initialMessage);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
+  const [validationError, setValidationError] = useState<string>();
   const [sent, setSent] = useState<FeedbackTicket>();
-  const [tickets, setTickets] = useState<FeedbackTicket[]>();
+  const history = useFeedbackTickets(wallet, getAccessToken);
+  // A history that fails to load reads as empty; sending still works.
+  const tickets = history.data ?? (history.isError ? [] : undefined);
+  const submit = useSubmitFeedback(wallet, getAccessToken, t("feedback.signInAgain"));
+  const busy = submit.isPending;
+  const error = validationError ?? (submit.error ? submit.error.message || t("feedback.sendFailed") : undefined);
 
-  useEffect(() => {
-    let active = true;
-    void getAccessToken().then(token => token ? listFeedback(wallet, token) : []).then(result => { if (active) setTickets(result); }).catch(() => { if (active) setTickets([]); });
-    return () => { active = false; };
-  }, [getAccessToken, wallet]);
-
-  async function send(event: React.FormEvent) {
+  function send(event: React.FormEvent) {
     event.preventDefault();
     const problem = feedbackError(subject, message);
-    if (problem) { const key = ERROR_KEYS[problem]; setError(key ? t(key, { max: key === 'feedback.subjectTooLong' ? FEEDBACK_SUBJECT_MAX : FEEDBACK_MESSAGE_MAX }) : problem); return; }
-    setBusy(true); setError(undefined);
-    try {
-      const token = await getAccessToken();
-      if (!token) throw new Error(t("feedback.signInAgain"));
-      const ticket = await submitFeedback({ kind, subject: subject.trim(), message: message.trim(), page: pathname || undefined }, wallet, token);
-      setSent(ticket);
-      setTickets(current => [ticket, ...(current ?? [])]);
-      setSubject(''); setMessage('');
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t("feedback.sendFailed"));
-    } finally {
-      setBusy(false);
-    }
+    if (problem) { const key = ERROR_KEYS[problem]; setValidationError(key ? t(key, { max: key === 'feedback.subjectTooLong' ? FEEDBACK_SUBJECT_MAX : FEEDBACK_MESSAGE_MAX }) : problem); return; }
+    setValidationError(undefined);
+    submit.mutate({ kind, subject: subject.trim(), message: message.trim(), page: pathname || undefined }, {
+      onSuccess: (ticket) => {
+        setSent(ticket);
+        setSubject(''); setMessage('');
+      },
+    });
   }
 
   return <div className="mt-6">

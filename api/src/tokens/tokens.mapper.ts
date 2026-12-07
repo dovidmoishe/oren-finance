@@ -142,6 +142,7 @@ export function mapEquityList(items?: TokensAssetRaw[] | null): Equity[] {
       try {
         return mapEquity(item);
       } catch {
+        // One malformed asset is dropped instead of failing the whole list.
         return null;
       }
     })

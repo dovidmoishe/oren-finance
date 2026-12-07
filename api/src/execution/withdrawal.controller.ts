@@ -1,12 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Header,
-  Headers,
-  Param,
-  Post,
-} from '@nestjs/common';
+import { Body, Controller, Get, Header, Param, Post } from '@nestjs/common';
 import {
   IsIn,
   IsOptional,
@@ -16,9 +8,10 @@ import {
   MinLength,
 } from 'class-validator';
 import { WithdrawalService, type WithdrawalInput } from './withdrawal.service';
-import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
 import { WalletAddressPipe } from '../common/pipes/wallet-address.pipe';
 import { WithdrawalStocksService } from './withdrawal-stocks.service';
+import type { AuthSession } from '../auth/auth-session';
+import { CurrentSession } from '../auth/current-session.decorator';
 
 class PrepareWithdrawalDto implements WithdrawalInput {
   @IsString() @MinLength(32) @MaxLength(44) wallet!: string;
@@ -34,25 +27,23 @@ export class WithdrawalController {
   constructor(
     private readonly withdrawals: WithdrawalService,
     private readonly stocks: WithdrawalStocksService,
-    private readonly auth: PrivyWalletAuth,
   ) {}
 
   @Get('stocks/:wallet')
   @Header('Cache-Control', 'no-store')
-  async holdings(
-    @Headers('authorization') auth: string | undefined,
+  holdings(
+    @CurrentSession() session: AuthSession,
     @Param('wallet', WalletAddressPipe) wallet: string,
   ) {
-    await this.auth.requireWallet(auth, wallet);
-    return this.stocks.list(wallet);
+    return this.stocks.list(session.requireWallet(wallet));
   }
 
   @Post('prepare')
   @Header('Cache-Control', 'no-store')
   prepare(
-    @Headers('authorization') auth: string | undefined,
+    @CurrentSession() session: AuthSession,
     @Body() body: PrepareWithdrawalDto,
   ) {
-    return this.withdrawals.prepare(auth, body);
+    return this.withdrawals.prepare(session, body);
   }
 }

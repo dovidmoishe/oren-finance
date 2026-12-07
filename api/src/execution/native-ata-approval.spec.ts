@@ -1,3 +1,4 @@
+import { composeExecutionService } from '../test/execution-service.factory';
 jest.mock(
   'rpc-websockets',
   () => ({ CommonClient: class {}, WebSocket: class {} }),
@@ -29,7 +30,6 @@ import {
 import captured from '../../test/fixtures/jupiter-v2-platform-fee-tslax.json';
 import { ApprovalService } from './approval.service';
 import { ApprovalRpc } from './approval-rpc.service';
-import { ExecutionService } from './execution.service';
 import { QuoteCache } from './quote-cache';
 import { mapJupiterQuoteToDomain } from './jupiter/jupiter.mapper';
 import { expectationFor, reviewedTermsFor } from './swap-terms';
@@ -212,7 +212,7 @@ function fixture(
     }),
   };
   const inspection = new ApprovalRpc(rpc as never);
-  const execution = new ExecutionService(
+  const execution = composeExecutionService(
     router as never,
     {} as never,
     {} as never,

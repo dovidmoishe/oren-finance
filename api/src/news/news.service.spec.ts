@@ -114,7 +114,7 @@ describe('NewsService', () => {
     ).resolves.toEqual({
       assetIds: ['nvda', 'aapl'],
       items: [newItem],
-      generatedAt: expect.any(Date),
+      generatedAt: expect.any(Date) as unknown,
     });
   });
 });

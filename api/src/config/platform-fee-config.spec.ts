@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { PublicKey } from '@solana/web3.js';
 import {
   getAssociatedTokenAddressSync,
@@ -16,7 +17,9 @@ const account = '11111111111111111111111111111111';
 describe('platform fee configuration', () => {
   let warning: jest.SpyInstance;
   beforeEach(() => {
-    warning = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    warning = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
   });
   afterEach(() => warning.mockRestore());
   it('defaults to zero and keeps Titan fee support off', () => {

@@ -31,6 +31,7 @@ export function referrerHost(value: string | undefined): string | null {
     const host = new URL(value).host.toLowerCase();
     return host.length > 0 && host.length <= 200 ? host : null;
   } catch {
+    // A malformed referrer counts as no referrer.
     return null;
   }
 }

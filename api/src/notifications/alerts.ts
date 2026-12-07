@@ -23,7 +23,7 @@ import {
 import {
   alertMintAllowed,
   alertUserAllowed,
-  notificationSettings,
+  NotificationConfig,
 } from './settings';
 
 type Alert = {
@@ -41,7 +41,7 @@ type Alert = {
   quote_price: string | null;
 };
 
-type NewAlert = {
+export type NewAlert = {
   assetId: string;
   mint: string;
   direction: 'above' | 'below';
@@ -72,14 +72,17 @@ function parseAlert(body: unknown): NewAlert {
 
 @Injectable()
 export class PriceAlerts {
+  private readonly logger = new Logger(PriceAlerts.name);
+
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly jobs: NotificationJobs,
     private readonly tokens: TokensService,
+    private readonly config: NotificationConfig,
   ) {}
 
   async list(userId: string, eligible: boolean, assetId?: string) {
-    const config = notificationSettings();
+    const config = this.config.settings();
     const enabled =
       eligible && config.alerts && alertUserAllowed(userId, config);
     const rows = await this.db.execute<Alert>(sql`select * from price_alerts
@@ -102,8 +105,8 @@ export class PriceAlerts {
     };
   }
 
-  async create(userId: string, eligible: boolean, body: unknown) {
-    const config = notificationSettings();
+  async create(userId: string, eligible: boolean, body: NewAlert) {
+    const config = this.config.settings();
     if (!config.alerts || !alertUserAllowed(userId, config))
       throw new ServiceUnavailableException('Price alerts are unavailable');
     if (!eligible)
@@ -116,7 +119,13 @@ export class PriceAlerts {
     // An alert whose target is already met would never cross and so never fire.
     const snapshot = await this.tokens
       .getMarketSnapshots([alert.mint])
-      .catch((): TokensMarketSnapshotRaw[] => []);
+      // Without a quote the already-past check is skipped; the alert is still valid.
+      .catch((error: unknown): TokensMarketSnapshotRaw[] => {
+        this.logger.warn(
+          `Alert quote check failed: mint=${alert.mint} error=${error instanceof Error ? error.name : 'Error'}`,
+        );
+        return [];
+      });
     const quote = snapshot
       .map((row) => providerQuote(row, new Date(), config.quoteMaxTradeAgeMs))
       .find((q) => q?.mint === alert.mint);
@@ -198,10 +207,11 @@ export class PricePolling {
   constructor(
     private readonly jobs: NotificationJobs,
     private readonly tokens: TokensService,
+    private readonly config: NotificationConfig,
   ) {}
 
   async scan() {
-    const config = notificationSettings();
+    const config = this.config.settings();
     if (!config.alerts || !config.tokensPerMinute) return;
     // Public alerts cover every rule. The pilot list applies only while
     // PRICE_ALERTS_PUBLIC is off.
@@ -243,9 +253,9 @@ export class PricePolling {
         const mints = new Set(batch.map(({ mint }) => mint));
         const raw = await this.tokens
           .getMarketSnapshots([...mints])
-          .catch(() => {
+          .catch((error: unknown) => {
             this.logger.warn(
-              'Tokens.xyz snapshot request failed; remaining alert mints are deferred',
+              `Tokens.xyz snapshot request failed; remaining alert mints are deferred: mints=${mints.size} error=${error instanceof Error ? error.name : 'Error'}`,
             );
             return null;
           });

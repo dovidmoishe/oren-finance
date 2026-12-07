@@ -218,6 +218,7 @@ export class WrappedScanner {
         'background',
       );
       if (!response.ok) {
+        // Releasing the socket is cleanup; the HTTP error below is what matters.
         await response.body?.cancel().catch(() => undefined);
         throw new Error(`Jupiter token search HTTP ${response.status}`);
       }
@@ -369,6 +370,7 @@ export class WrappedScanner {
       try {
         return await this.tokens.resolveMint(mint);
       } catch {
+        // Counted, then reported together as one WrappedScanError below.
         failed += 1;
         return null;
       }

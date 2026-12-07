@@ -1,7 +1,11 @@
 import { stockSignals } from '../database/schema';
-import { SignalsRepository, rowToSignals, type StockSignalRow } from './signals.repository';
+import {
+  SignalsRepository,
+  rowToSignals,
+  type StockSignalRow,
+} from './signals.repository';
 
-const stockSignalRow = {
+const stockSignalRow: StockSignalRow = {
   id: '1',
   assetId: 'aapl',
   ticker: 'AAPL',
@@ -16,7 +20,7 @@ const stockSignalRow = {
   activityScore: '65',
   opportunityScore: '72.5',
   calculatedAt: new Date('2026-01-01T00:00:00Z'),
-} as StockSignalRow;
+};
 
 describe('signals.repository mapping', () => {
   it('maps numeric strings to numbers', () => {

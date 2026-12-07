@@ -6,6 +6,7 @@ import {
 import { getAssociatedTokenAddressSync } from '@solana/spl-token';
 import { PublicKey } from '@solana/web3.js';
 import { AlchemyClient } from '../alchemy/alchemy.client';
+import { solanaWebsocketUrl } from '../alchemy/solana-connection';
 import { APP_ENV, USDC_MINT } from '../config/constants';
 import type { AppEnv } from '../config/env.schema';
 import { decimalAmount, type FundingSnapshot } from './funding.types';
@@ -38,9 +39,7 @@ export class FundingRpc {
 
   get websocketUrl(): string {
     this.requireMainnet();
-    const url =
-      this.env.ALCHEMY_SOLANA_WS_URL ??
-      `wss://solana-mainnet.streaming.alchemy.com/v2/${this.env.ALCHEMY_API_KEY}`;
+    const url = solanaWebsocketUrl(this.env);
     if (!url.startsWith('wss://'))
       throw new ServiceUnavailableException(
         'Secure funding updates are not configured',
@@ -73,9 +72,10 @@ export class FundingRpc {
         [wallet, { mint: USDC_MINT }, { ...config, encoding: 'jsonParsed' }],
         signal,
       ),
-    ]).catch(() => {
+    ]).catch((error: unknown) => {
       throw new ServiceUnavailableException(
         'Unable to verify funding balances',
+        { cause: error },
       );
     });
     if (

@@ -8,7 +8,7 @@ import {
   Vault as VaultIcon,
 } from "lucide-react";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useOrenAuth } from "@/components/auth/auth-context";
 import { RestoreActions, restoreBlocked } from "@/components/auth/restore-actions";
 import {
@@ -29,21 +29,22 @@ import {
   formatCurrency,
   formatDate,
   formatNumber,
+  MISSING_VALUE,
 } from "@/components/ui";
-import { usePortfolioStore, useVaultStore, useWalletStore } from "@/store";
+import { useWalletStore } from "@/store";
+import { usePortfolioQuery, useRefreshPortfolio } from "@/hooks/queries/portfolio";
+import { useVaultsQuery } from "@/hooks/queries/vault";
 import type { VaultPosition } from "@/types";
 import { useI18n } from "@/i18n/i18n";
 import { VaultReviewModal, type VaultReviewDetails } from "./vault-review-modal";
 import { ValleyPanel } from "@/components/brand/valley-panel";
+import { MAX_VAULT_LOCK_YEARS } from "@/lib/constants";
+import { maximumUnlockDate, minimumUnlockDate, unlockDateProblem, unlockDateToInstant } from "@/lib/vault-lock";
 
 function defaultUnlockDate() {
   const date = new Date();
   date.setUTCDate(date.getUTCDate() + 90);
   return date.toISOString().slice(0, 10);
-}
-
-function minimumUnlockDate() {
-  return new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
 }
 
 function daysUntil(iso: string) {
@@ -70,21 +71,22 @@ export function VaultDashboard() {
   const wallet = useWalletStore((state) => state.address);
   const connected = useWalletStore((state) => state.connected);
 
-  const portfolio = usePortfolioStore((state) => state.portfolio);
-  const loadPortfolio = usePortfolioStore((state) => state.loadPortfolio);
-
-  const summary = useVaultStore((state) => state.summary);
-  const positions = useVaultStore((state) => state.positions);
-  const programLive = useVaultStore((state) => state.programLive);
-  const isLoading = useVaultStore((state) => state.isLoading);
-  const error = useVaultStore((state) => state.error);
-  const loadVaults = useVaultStore((state) => state.loadVaults);
-  const resetVault = useVaultStore((state) => state.reset);
+  const activeWallet = connected ? wallet : undefined;
+  const portfolioQuery = usePortfolioQuery(activeWallet);
+  const portfolio = portfolioQuery.data;
+  const refreshPortfolio = useRefreshPortfolio(activeWallet);
+  const vaults = useVaultsQuery(activeWallet);
+  const summary = vaults.data;
+  const positions = useMemo(() => summary?.positions ?? [], [summary]);
+  const programLive = summary?.programLive ?? false;
+  const isLoading = vaults.isFetching || portfolioQuery.isFetching;
+  const error = vaults.error?.message;
 
   const [assetId, setAssetId] = useState("");
   const [amount, setAmount] = useState("");
   const [unlockDate, setUnlockDate] = useState(defaultUnlockDate);
   const [minUnlockDate] = useState(minimumUnlockDate);
+  const [maxUnlockDate] = useState(maximumUnlockDate);
   const [formError, setFormError] = useState<string>();
   const [review, setReview] = useState<VaultReviewDetails>();
 
@@ -93,15 +95,6 @@ export function VaultDashboard() {
     [portfolio?.positions],
   );
   const selected = lockable.find((position) => position.assetId === assetId) ?? lockable[0];
-
-  useEffect(() => {
-    if (!wallet || !connected) {
-      resetVault();
-      return;
-    }
-    void loadVaults(wallet);
-    void loadPortfolio(wallet);
-  }, [connected, loadPortfolio, loadVaults, resetVault, wallet]);
 
   const upcoming = useMemo(
     () =>
@@ -124,11 +117,10 @@ export function VaultDashboard() {
     if (parsedAmount > selected.availableQuantity) {
       return t("vault.amountExceeds", { available: formatNumber(selected.availableQuantity, locale) });
     }
-    if (!unlockDate) return t("vault.chooseDate");
-    const unlockAt = new Date(`${unlockDate}T00:00:00.000Z`);
-    if (Number.isNaN(unlockAt.getTime()) || unlockAt.getTime() <= Date.now()) {
-      return t("vault.dateFuture");
-    }
+    const dateProblem = unlockDateProblem(unlockDate);
+    if (dateProblem === "missing") return t("vault.chooseDate");
+    if (dateProblem === "notFuture") return t("vault.dateFuture");
+    if (dateProblem === "tooFar") return t("vault.dateTooFar", { years: MAX_VAULT_LOCK_YEARS });
     return undefined;
   }
 
@@ -137,7 +129,7 @@ export function VaultDashboard() {
     setFormError(validationError);
     if (validationError || !selected) return;
 
-    const unlockAt = new Date(`${unlockDate}T00:00:00.000Z`).toISOString();
+    const unlockAt = unlockDateToInstant(unlockDate).toISOString();
     setReview({
       mode: "lock",
       ticker: selected.ticker,
@@ -202,9 +194,8 @@ export function VaultDashboard() {
         <Button
           disabled={!financialExecutionEnabled || isLoading || !wallet}
           onClick={() => {
-            if (!wallet) return;
-            void loadVaults(wallet);
-            void loadPortfolio(wallet, true);
+            void vaults.refetch();
+            void refreshPortfolio();
           }}
           variant="secondary"
         >
@@ -235,7 +226,7 @@ export function VaultDashboard() {
       {error ? (
         <ErrorState
           description={error}
-          onRetry={() => wallet && void loadVaults(wallet)}
+          onRetry={() => void vaults.refetch()}
           title={t("vault.loadFailed")}
         />
       ) : null}
@@ -253,11 +244,11 @@ export function VaultDashboard() {
         <dl className="grid divide-y divide-border @md:grid-cols-3 @md:divide-x @md:divide-y-0">
           <Metric
             label={t("vault.totalLocked")}
-            value={isLoading && !summary ? "—" : formatCurrency(summary?.totalLockedValueUsd, locale)}
+            value={formatCurrency(summary?.totalLockedValueUsd, locale)}
           />
           <Metric
             label={t("vault.activeLocks")}
-            value={isLoading && !summary ? "—" : String(positions.length)}
+            value={summary ? String(positions.length) : MISSING_VALUE}
           />
           <Metric
             detail={
@@ -329,6 +320,7 @@ export function VaultDashboard() {
                   <span className="font-medium">{t("vault.unlockDate")}</span>
                   <input
                     className="h-10 w-full min-w-0 rounded-lg border border-border bg-panel px-3 text-sm outline-none focus-visible:outline-2 focus-visible:outline-focus"
+                    max={maxUnlockDate}
                     min={minUnlockDate}
                     onChange={(event) => setUnlockDate(event.target.value)}
                     type="date"

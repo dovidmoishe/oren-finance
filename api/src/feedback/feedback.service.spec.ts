@@ -1,4 +1,5 @@
-import { BadRequestException, HttpException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { fakeSession } from '../auth/auth-session.testing';
 import { FeedbackController } from './feedback.controller';
 import {
   FEEDBACK_HOURLY_LIMIT,
@@ -98,35 +99,35 @@ describe('FeedbackService', () => {
 
 describe('FeedbackController', () => {
   const feedback = { submit: jest.fn(), list: jest.fn() };
-  const auth = { requireResearchIdentity: jest.fn() };
-  const controller = new FeedbackController(feedback as never, auth as never);
+  const controller = new FeedbackController(feedback as never);
+  const session = fakeSession({
+    userId: 'did:privy:user',
+    wallets: ['owned'],
+    email: 'user@example.com',
+  });
+  const body = { kind: 'feedback' as const, subject: 'Hi', message: 'Hello' };
 
   beforeEach(() => jest.clearAllMocks());
 
-  it('rejects an unlinked wallet before saving or listing', async () => {
-    auth.requireResearchIdentity.mockRejectedValue(
-      new HttpException('forbidden', 403),
+  it('rejects an unlinked wallet before saving or listing', () => {
+    expect(() => controller.submit(session, 'other', body)).toThrow(
+      ForbiddenException,
     );
-    await expect(
-      controller.submit('other', { kind: 'feedback' }, 'Bearer token'),
-    ).rejects.toBeInstanceOf(HttpException);
-    await expect(
-      controller.list('other', 'Bearer token'),
-    ).rejects.toBeInstanceOf(HttpException);
+    expect(() => controller.list(session, 'other')).toThrow(ForbiddenException);
     expect(feedback.submit).not.toHaveBeenCalled();
     expect(feedback.list).not.toHaveBeenCalled();
   });
 
-  it('lists only the signed-in user tickets', async () => {
-    auth.requireResearchIdentity.mockResolvedValue(owner);
+  it('saves and lists only for the signed-in user', async () => {
     feedback.list.mockResolvedValue([]);
-    await controller.list('owned', 'Bearer token');
+    await controller.list(session, 'owned');
     expect(feedback.list).toHaveBeenCalledWith('did:privy:user');
+    feedback.submit.mockResolvedValue({ id: 't1' });
+    await controller.submit(session, ' owned ', body);
+    expect(feedback.submit).toHaveBeenCalledWith(owner, body);
   });
 
-  it('requires a wallet address', async () => {
-    await expect(controller.list('', 'Bearer token')).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
+  it('requires a wallet address', () => {
+    expect(() => controller.list(session, '')).toThrow(BadRequestException);
   });
 });

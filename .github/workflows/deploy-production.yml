@@ -61,6 +61,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.sha }}
+          persist-credentials: false
       - name: Validate public application origin
         env:
           PUBLIC_APP_ORIGIN: ${{ vars.PUBLIC_APP_ORIGIN || 'https://oren.finance' }}
@@ -213,10 +214,13 @@ jobs:
         run: |
           printf '%s' "$GHCR_TOKEN" | ssh -p "${VPS_PORT:-22}" -o StrictHostKeyChecking=yes "$VPS_USER@$VPS_HOST" \
             "docker login ghcr.io -u '$GHCR_USER' --password-stdin"
+      # Profiles come from infra/production/services.env. The host lock lets the
+      # kill switch (kill-owner-buy.sh) wait for an in-flight `compose up`
+      # instead of racing it with stale settings.
       - name: Activate immutable release
         run: |
           ssh -p "${VPS_PORT:-22}" -o StrictHostKeyChecking=yes "$VPS_USER@$VPS_HOST" \
-            "cd /opt/oren && if [ -f .env.signer-gate ]; then export COMPOSE_PROFILES=delegated-trades,notifications; else export COMPOSE_PROFILES=notifications; fi && printf 'GHCR_OWNER=%s\\nIMAGE_TAG=%s\\nOREN_API_IMAGE=%s\\nOREN_APP_IMAGE=%s\\n' '$GHCR_OWNER' '$IMAGE_TAG' '$OREN_API_IMAGE' '$OREN_APP_IMAGE' > .release.env && docker compose --env-file .env --env-file .release.env -f deploy.yml pull && docker logout ghcr.io && docker compose --env-file .env --env-file .release.env -f deploy.yml up -d --wait --wait-timeout 180 --remove-orphans && if [ -f infra/preview/connect-caddy.sh ]; then bash infra/preview/connect-caddy.sh; fi && docker compose --env-file .env --env-file .release.env -f deploy.yml exec -T caddy caddy reload --config /etc/caddy/Caddyfile"
+            "cd /opt/oren && exec 9>.compose.lock && flock -w 900 9 && COMPOSE_PROFILES=\$(bash infra/production/compose-profiles.sh) && export COMPOSE_PROFILES && printf 'GHCR_OWNER=%s\\nIMAGE_TAG=%s\\nOREN_API_IMAGE=%s\\nOREN_APP_IMAGE=%s\\n' '$GHCR_OWNER' '$IMAGE_TAG' '$OREN_API_IMAGE' '$OREN_APP_IMAGE' > .release.env && docker compose --env-file .env --env-file .release.env -f deploy.yml pull && docker logout ghcr.io && docker compose --env-file .env --env-file .release.env -f deploy.yml up -d --wait --wait-timeout 180 --remove-orphans && if [ -f infra/preview/connect-caddy.sh ]; then bash infra/preview/connect-caddy.sh; fi && docker compose --env-file .env --env-file .release.env -f deploy.yml exec -T caddy caddy reload --config /etc/caddy/Caddyfile"
 
       - name: Verify public production endpoints
         env:

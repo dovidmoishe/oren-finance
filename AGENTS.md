@@ -47,6 +47,68 @@ Do not leave completed work marked `pending` on the board.
 - Do not commit secrets (`.env`). Use `api/.env.example` as the template.
 - Do not commit `node_modules/`, `dist/`, `target/`, or `.env`.
 
+## Engineering standards
+
+Write code a reviewer can trust without working it out again. These rules came out of the December 2026 codebase review. Follow them in new code, and bring old code up to them when you touch it. If a rule blocks you, say why in the PR rather than working around it quietly.
+
+### Structure
+
+- **One job per unit.** When a file passes about 400 lines or a function about 60, split it by responsibility before adding more. A class with more than about 8 injected dependencies is doing several jobs.
+- **Registries, not switches.** Agent tools, MCP tools and artifact cards are one file each, registered in a map or under an injection token. Adding one never means editing a long `switch`.
+- **HTTP lives in Nest controllers.** No raw Express routes in `main.ts`. A controller parses the input, calls one service method and returns its result.
+- **Database access goes through repositories.** Only a module's repository imports the drizzle schema to query. Services, controllers and workers call the repository.
+- **Pure logic stays pure.** Math, ranking, rule checks and quote matching are plain functions with no I/O, so they can be tested without mocks.
+- **Reuse before you write.** Search for an existing helper first: amount math, the Solana connection, the Jupiter client, formatters, `StockLogo`, the API client. Extend it rather than writing a second one.
+- **One pattern per concern.** Background jobs, config, logging and data fetching each have a single house pattern. Use it, even when a quicker one-off would work.
+
+### Boundaries and types
+
+- **Parse, don't validate.** Every request body has a DTO or zod schema; `@Body() body: unknown` is not allowed. The web app parses API responses before trusting them; don't add new `as T` casts on network data.
+- **One source for wire types.** Request and response shapes should have one definition that the API and the web app share. A shared contracts package is planned; until it lands, don't add new hand-copied types between `api/` and `app/`.
+- **Config fails at boot.** Read environment variables only through the validated config (`APP_ENV`). Add every new variable to the schema. Feature code never reads `process.env`.
+- **Strict TypeScript.** No `any` and no `@ts-ignore`. Each `as` cast and `!` assertion needs a reason the reader can see; otherwise remove it.
+
+### Money and state
+
+- **Amounts are exact.** On-chain amounts are `bigint` base units, converted only through `api/src/common/amount.ts`. Never write `Math.round(x * 10 ** decimals)` or `Number(rawAmount)`. Floats are for display only.
+- **The server owns money values.** The UI shows the minimum received, fees and slippage the server calculated. It never works them out again.
+- **Unknown is not zero.** A missing or failed amount shows as "—", never as `$0.00`.
+- **State changes are explicit transitions.** Statuses are database-constrained values, and they change only through the module's transition helper. That helper updates a row only if its current state is one of the allowed sources.
+- **Every waiting state has a way out.** For each non-final state (`signing`, `pending`, `executing`), something moves it on: a reconciler, an expiry or a retry. Write the recovery path in the same change as the happy path.
+- **Check, then act, atomically.** A check that guards a money action (grant still active, budget left, intent unused) goes in the same conditional update or transaction as the claim it protects.
+
+### Auth
+
+- **Authenticated by default.** A global guard protects every route. A public route opts out with `@Public()` and a comment explaining why.
+- **Ownership comes from the session.** Look resources up by the authenticated user or wallet. Never trust a wallet, user id or transaction sent in the request.
+
+### Errors and logs
+
+- **No silent catch.** Every `catch` either rethrows a typed error, returns a documented fallback, or logs with context.
+- **Typed errors.** Each distinct failure is its own error class. Alerts and logs keep the class name and a sanitized message, so one failure never hides another.
+- **Structured logs.** In the API, log through the Nest logger with ids as fields. Never log secrets, keys or signed transaction bytes. No `console.*` in `api/src`.
+
+### Web app
+
+- **Server state goes through TanStack Query.** Zustand holds only UI state: open panels, drafts, recent items. Don't hand-roll caches, request-id guards or fetch-in-`useEffect`.
+- **Components render, hooks decide.** Validation, quote matching and state machines live in hooks or pure functions. View components take props and render.
+- **One way to reach the API.** Every call goes through the `services/` API client. No raw `fetch` to the API from components.
+- **Shared formatting and copy.** Numbers, currency and dates go through the shared formatters. User-facing strings go through `t()`.
+- **Don't silence hooks lint.** Fix the dependency list rather than disabling `react-hooks/exhaustive-deps`.
+
+### Tests
+
+- **Test behaviour, not structure.** Web components are tested with Vitest and Testing Library by what the user sees and does. API tests use real modules, and fake only the network edges.
+- **Every bug fix adds a test that fails without it.** Money paths and state transitions also need tests for failure, retry and concurrent calls.
+- **CI covers everything that ships.** The program, the API, the web app and admin are all linted, type-checked, tested and built in CI. Run the same checks locally before opening a PR.
+
+### Shipping
+
+- **Small, focused PRs.** Aim for under about 1,000 lines of non-test code. Keep refactors and features in separate PRs.
+- **Commit subjects** follow `type(scope): message`.
+- **No throwaway files.** Don't commit one-off patch scripts or temporary files. Keep operational scripts in `scripts/ops/` with a README entry.
+- **Operational state lives in the repo.** Feature switches and service lists are declared in versioned config. A workflow that changes production must also update that config.
+
 ## Current focus (update as you go)
 
 See **Active phase** at the top of [`docs/api-build-board.md`](docs/api-build-board.md). As of the last sync: **Phase 16 — Vault UI** is active. **Phase 18 — Agent Technical Analysis** and **Phase 19 — Jupiter Limit Orders** are completed (Trigger V1 propose/sign flow; market quotes auto-refresh on expiry). Growth reporting for this checkout is documented in [`infra/growth/architecture.md`](infra/growth/architecture.md). Root `docs/` stays untracked.

@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import { buildApiUrl } from '@/services/api-client';
+import { sendGrowthEvent } from '@/services/growth-service';
 import { analyticsAllowed } from '@/lib/consent';
 import { useConsent } from '@/lib/use-consent';
 import { nextAttribution, nextSession, readUtms, attributionHeader, referrerOrigin } from '@/lib/growth-client.mjs';
@@ -104,12 +104,7 @@ export function consentAttributionHeader(): Record<string, string> {
 
 async function send(body: Record<string, unknown>) {
   try {
-    await fetch(buildApiUrl('/growth/collect'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      keepalive: true,
-    });
+    await sendGrowthEvent(body);
   } catch {
     // Collection never blocks the page.
   }

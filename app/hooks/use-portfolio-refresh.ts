@@ -1,23 +1,10 @@
 "use client";
 
-import { useCallback } from "react";
-import { usePortfolioStore } from "@/store/portfolio-store";
+import { useRefreshPortfolio } from "@/hooks/queries/portfolio";
 import { useWalletStore } from "@/store/wallet-store";
-import type { PortfolioRange } from "@/types";
 
-export function usePortfolioRefresh(range?: PortfolioRange) {
+/** Refetches the signed-in wallet's balances, history (every range) and activity. */
+export function usePortfolioRefresh() {
   const wallet = useWalletStore((state) => state.address);
-  const selectedRange = usePortfolioStore((state) => state.selectedRange);
-  const historyRange = range ?? selectedRange;
-  const loadPortfolio = usePortfolioStore((state) => state.loadPortfolio);
-  const loadHistory = usePortfolioStore((state) => state.loadHistory);
-  const loadActivity = usePortfolioStore((state) => state.loadActivity);
-
-  return useCallback(async (force = true) => {
-    if (!wallet) {
-      return;
-    }
-
-    await Promise.all([loadPortfolio(wallet, force), loadHistory(wallet, historyRange, force), loadActivity(wallet, force)]);
-  }, [loadActivity, loadHistory, loadPortfolio, historyRange, wallet]);
+  return useRefreshPortfolio(wallet);
 }

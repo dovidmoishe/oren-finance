@@ -43,6 +43,7 @@ export class GloamPartnerReporter {
           signal: AbortSignal.timeout(10_000),
         },
       );
+      // A non-JSON answer is reported below as an uncounted add.
       const json = (await res.json().catch(() => null)) as {
         ok?: boolean;
         error?: { code?: string };
@@ -51,8 +52,11 @@ export class GloamPartnerReporter {
         this.logger.warn(
           `Gloam did not count add ${row.id}: ${json?.error?.code ?? res.status}`,
         );
-    } catch {
-      this.logger.warn(`Gloam did not answer for add ${row.id}`);
+    } catch (error) {
+      // Partner reporting is best-effort; the add itself already happened.
+      this.logger.warn(
+        `Gloam did not answer for add ${row.id}: error=${error instanceof Error ? error.name : 'Error'}`,
+      );
     }
   }
 }

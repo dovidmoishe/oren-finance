@@ -53,6 +53,7 @@ export async function verifyPassword(
     salt = Buffer.from(saltRaw, 'base64url');
     expected = Buffer.from(hashRaw, 'base64url');
   } catch {
+    // A malformed stored hash never verifies.
     return false;
   }
   if (expected.length !== KEY_LEN || salt.length < 16) return false;

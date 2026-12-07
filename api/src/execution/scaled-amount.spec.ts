@@ -5,7 +5,7 @@ import {
   rawToQuoteAmount,
   stockSharesToRaw,
 } from './scaled-amount';
-import { uiAmountToRaw } from './jupiter/jupiter.mapper';
+import { uiNumberToRaw } from '../common/amount';
 import { scaledSellAmount } from './variant-selector';
 
 // Real NVDAx mint state read on 2026-11-06 for the failing "sell all".
@@ -34,14 +34,14 @@ describe('xStock scaled amounts', () => {
     expect(raw <= HELD_RAW).toBe(true);
     expect(HELD_RAW - raw <= 1n).toBe(true);
     // The old conversion asked for 528,058 raw units and failed simulation.
-    expect(uiAmountToRaw(SHOWN_SHARES, 8)).toBe('528058');
+    expect(uiNumberToRaw(SHOWN_SHARES, 8)).toBe(528_058n);
   });
 
   it('feeds the swap an amount that converts back to exactly the scaled raw units', () => {
     const multiplier = effectiveMultiplier(nvdax, Date.parse('2026-11-06'));
     const amount = scaledSellAmount(SHOWN_SHARES, 8, multiplier);
-    expect(uiAmountToRaw(amount, 8)).toBe(
-      String(stockSharesToRaw(SHOWN_SHARES, 8, multiplier)),
+    expect(uiNumberToRaw(amount, 8)).toBe(
+      stockSharesToRaw(SHOWN_SHARES, 8, multiplier),
     );
     expect(rawToQuoteAmount(527_161n, 8)).toBe(0.00527161);
   });
@@ -50,6 +50,25 @@ describe('xStock scaled amounts', () => {
     expect(scaledSellAmount(0.5, 8, undefined)).toBe(0.5);
     expect(scaledSellAmount(0.5, 8, 1)).toBe(0.5);
     expect(stockSharesToRaw(0.00528058, 8)).toBe(528_058n);
+  });
+
+  it('floors unscaled shares exactly, with no float rounding up', () => {
+    // 0.29 * 100 is 28.999999999999996 in floats.
+    expect(stockSharesToRaw(0.29, 2)).toBe(29n);
+    // More digits than the mint holds: never round up into an oversell.
+    expect(stockSharesToRaw(0.123456789999999, 8)).toBe(12_345_678n);
+    expect(stockSharesToRaw(1e-8, 8)).toBe(1n);
+    expect(stockSharesToRaw(92_233_720_368, 8)).toBe(
+      9_223_372_036_800_000_000n,
+    );
+  });
+
+  it('recovers held raw units from a shown scaled share count', () => {
+    const multiplier = 1.001701196801074;
+    for (const held of [1n, 527_162n, 10_000_000n, 5_000_000_000n]) {
+      const shown = (Number(held) / 1e8) * multiplier;
+      expect(stockSharesToRaw(shown, 8, multiplier)).toBe(held);
+    }
   });
 
   it('rejects zero, dust and invalid multipliers safely', () => {

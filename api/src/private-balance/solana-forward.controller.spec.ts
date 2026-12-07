@@ -4,7 +4,10 @@ import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { Express } from 'express';
 import request from 'supertest';
+import { APP_GUARD } from '@nestjs/core';
 import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
+import { Public } from '../auth/public.decorator';
+import { SessionGuard } from '../auth/session.guard';
 import { APP_ENV } from '../config/constants';
 import { registerSolanaForwardBody } from './gloam-forward';
 import { SolanaForwardController } from './solana-forward.controller';
@@ -30,6 +33,7 @@ jest.mock('./gloam-forward', () => {
 
 /** Stands in for the rest of the API, which must keep getting parsed JSON. */
 @Controller('other')
+@Public()
 class OtherController {
   @Post()
   echo(@Body() body: unknown) {
@@ -87,16 +91,18 @@ describe('SolanaForwardController', () => {
 
   async function boot(enabled = true, partnerKey?: string) {
     const auth = {
-      requireSession: jest.fn((authorization?: string) =>
+      verifyToken: jest.fn((authorization?: string) =>
         authorization === 'Bearer good'
-          ? Promise.resolve('did:privy:user')
+          ? Promise.resolve({ userId: 'did:privy:user', token: 'good' })
           : Promise.reject(new UnauthorizedException()),
       ),
+      authenticate: jest.fn(),
     };
     const module = await Test.createTestingModule({
       controllers: [SolanaForwardController, OtherController],
       providers: [
         { provide: PrivyWalletAuth, useValue: auth },
+        { provide: APP_GUARD, useClass: SessionGuard },
         {
           provide: APP_ENV,
           useValue: {
@@ -236,7 +242,8 @@ describe('SolanaForwardController', () => {
       .set('authorization', 'Bearer good')
       .send('{"tx":"AQID"}')
       .expect(404);
-    expect(off.auth.requireSession).not.toHaveBeenCalled();
+    // The hot route verifies the token only, never loading the Privy user.
+    expect(off.auth.authenticate).not.toHaveBeenCalled();
     await off.app.close();
 
     expect(seen).toHaveLength(0);

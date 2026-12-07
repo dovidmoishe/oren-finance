@@ -4,7 +4,7 @@ import { ArrowUpRight as ArrowUpRightIcon, Medal as MedalIcon, Users as UsersIco
 
 import { useWallet } from "@/components/auth/wallet-context";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Button,
   Card,
@@ -25,7 +25,8 @@ import {
   requestVisibilityChallenge,
   updateTraderVisibility,
 } from "@/services";
-import { useSocialStore, useWalletStore } from "@/store";
+import { useWalletStore } from "@/store";
+import { useLeaderboardQuery } from "@/hooks/queries/social";
 import type { LeaderboardRow, SocialTimeframe } from "@/types";
 import { useI18n, useT } from "@/i18n/i18n";
 
@@ -167,22 +168,17 @@ function PublishProfilePanel({ onPublished }: { onPublished: () => void }) {
 }
 
 export function Leaderboard() {
-  const timeframe = useSocialStore((state) => state.timeframe);
-  const leaderboard = useSocialStore((state) => state.leaderboard);
-  const isLoading = useSocialStore((state) => state.isLoading);
-  const error = useSocialStore((state) => state.error);
-  const loadLeaderboard = useSocialStore((state) => state.loadLeaderboard);
+  const [timeframe, setTimeframe] = useState<SocialTimeframe>("30D");
+  const { data: leaderboard, isFetching: isLoading, error: queryError, refetch } = useLeaderboardQuery(timeframe);
+  const error = queryError?.message;
   const { locale, t } = useI18n();
-
-  useEffect(() => {
-    void loadLeaderboard("30D");
-  }, [loadLeaderboard]);
 
   const rows = leaderboard?.rows ?? [];
   const stats = leaderboard?.stats;
   const topName = stats?.topPerformer?.displayName ?? t("leaderboard.noLeader");
-  const topReturn = stats?.topPerformer ? formatPercent(stats.topPerformer.pnlPct, locale) : "0.00%";
-  const averageReturn = formatPercent(stats?.averagePnlPct ?? 0, locale);
+  // Unknown stats show "—", never a made-up 0%.
+  const topReturn = formatPercent(stats?.topPerformer?.pnlPct, locale);
+  const averageReturn = formatPercent(stats?.averagePnlPct, locale);
 
   const skeletonRows = useMemo(() => Array.from({ length: 8 }), []);
 
@@ -196,16 +192,16 @@ export function Leaderboard() {
             {t("leaderboard.intro")}
           </p>
         </div>
-        <Tabs ariaLabel={t("leaderboard.timeframe")} items={timeframes} onValueChange={(value) => void loadLeaderboard(value)} value={timeframe} />
+        <Tabs ariaLabel={t("leaderboard.timeframe")} items={timeframes} onValueChange={setTimeframe} value={timeframe} />
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
         <MetricBand className="bg-accent-yellow" detail={topName} label={t("leaderboard.topPerformer")} value={topReturn} />
-        <MetricBand className="bg-accent-pink" detail={t("leaderboard.optedIn")} label={t("leaderboard.publicTraders")} value={formatNumber(stats?.totalPublicTraders ?? 0, locale, 0)} />
+        <MetricBand className="bg-accent-pink" detail={t("leaderboard.optedIn")} label={t("leaderboard.publicTraders")} value={formatNumber(stats?.totalPublicTraders, locale, 0)} />
         <MetricBand className="bg-accent-lavender" detail={t("leaderboard.observedReturn", { timeframe })} label={t("leaderboard.averagePnl")} value={averageReturn} />
       </div>
 
-      {error ? <ErrorState description={error} onRetry={() => void loadLeaderboard(timeframe)} /> : null}
+      {error ? <ErrorState description={error} onRetry={() => void refetch()} /> : null}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Card className="overflow-hidden">
@@ -249,7 +245,7 @@ export function Leaderboard() {
         </Card>
 
         <div className="space-y-5">
-          <PublishProfilePanel onPublished={() => void loadLeaderboard(timeframe)} />
+          <PublishProfilePanel onPublished={() => void refetch()} />
           <Card>
             <CardContent>
               <div className="flex items-center gap-3">
@@ -276,7 +272,7 @@ function LeaderboardTableRow({ row }: { row: LeaderboardRow }) {
       className="grid min-w-[940px] grid-cols-[80px_minmax(240px,1.3fr)_130px_130px_150px_150px_120px] items-center border-t border-border px-4 py-4 text-sm transition-colors hover:bg-panel-subtle"
       href={`/app/leaderboard/${row.slug}`}
     >
-      <div className="font-display text-xl font-semibold">#{row.rank}</div>
+      <div className="font-display text-xl font-semibold">{t("leaderboard.rankNumber", { rank: String(row.rank) })}</div>
       <div className="flex min-w-0 items-center gap-3">
         <TraderAvatar row={row} />
         <div className="min-w-0">
@@ -301,7 +297,7 @@ function LeaderboardMobileRow({ row }: { row: LeaderboardRow }) {
         <div className="flex min-w-0 items-center gap-3">
           <TraderAvatar row={row} />
           <div className="min-w-0">
-            <p className="font-display text-lg font-semibold">#{row.rank} {row.displayName}</p>
+            <p className="font-display text-lg font-semibold">{t("leaderboard.rankName", { rank: String(row.rank), name: row.displayName })}</p>
             <p className="font-mono text-xs text-muted">{row.walletPreview}</p>
           </div>
         </div>

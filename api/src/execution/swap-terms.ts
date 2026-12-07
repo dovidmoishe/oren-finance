@@ -1,6 +1,8 @@
 import type { Quote } from '../../types/quote';
 import type { JupiterQuoteRaw } from './jupiter/jupiter.types';
 import { isTitanPayload } from './titan/titan.mapper';
+import { rawToUiNumber } from '../common/amount';
+import { USDC_DECIMALS, USDC_MINT } from '../config/constants';
 
 /**
  * Venue-neutral helpers for the amounts a swap quote commits to.
@@ -139,24 +141,47 @@ export function expectationFor(
   };
 }
 
-/** Quote as returned to clients: the route payload stays server-side. */
+/**
+ * Decimals of the quote's output token, or undefined when the server does not
+ * know them. USDC is fixed; a stock output uses its variant's resolved decimals.
+ */
+export function outputDecimals(quote: Quote): number | undefined {
+  const payload = quote.routePayload;
+  if (isTitanPayload(payload)) return payload.outputDecimals;
+  if (quote.outputMint === USDC_MINT) return USDC_DECIMALS;
+  // Partial quotes from older cache entries may lack a variant.
+  const variant = quote.variant as Quote['variant'] | undefined;
+  if (variant && quote.outputMint === variant.mint) return variant.decimals;
+  return undefined;
+}
+
+/**
+ * The least output the route enforces on-chain, in UI units, computed from
+ * exact raw amounts (Jupiter's otherAmountThreshold, else outAmount less
+ * slippage, floored). Undefined when the amount or decimals are unknown, so
+ * the client shows "—" rather than a guess.
+ */
+export function minimumOutputAmount(quote: Quote): number | undefined {
+  const floor = enforcedMinimumOut(quote);
+  const decimals = outputDecimals(quote);
+  return floor === undefined || decimals === undefined
+    ? undefined
+    : rawToUiNumber(floor, decimals);
+}
+
+/**
+ * Quote as returned to clients: the route payload and fee account stay
+ * server-side, and the minimum received is always the server's own value.
+ */
 export function publicQuote<T extends Quote | undefined>(quote: T): T {
   if (!quote) return quote;
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { routePayload, platformFeeAccount, ...rest } = quote;
-  if (quote.platformFee?.bps) {
-    const floor = enforcedMinimumOut(quote);
-    const decimals = isTitanPayload(routePayload)
-      ? routePayload.outputDecimals
-      : quote.outputMint === quote.variant.mint
-        ? (quote.variant.decimals ?? 6)
-        : 6;
-    return {
-      ...rest,
-      ...(floor !== undefined
-        ? { minimumOutputAmount: Number(floor) / 10 ** decimals }
-        : {}),
-    } as T;
-  }
-  return rest as T;
+  const rest: Quote = { ...quote };
+  delete rest.routePayload;
+  delete rest.platformFeeAccount;
+  delete rest.minimumOutputAmount;
+  const minimum = minimumOutputAmount(quote);
+  return {
+    ...rest,
+    ...(minimum !== undefined ? { minimumOutputAmount: minimum } : {}),
+  } as T; // same Quote shape minus server-only fields; T is Quote here
 }

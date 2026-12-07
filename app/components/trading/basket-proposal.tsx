@@ -23,7 +23,7 @@ export function BasketProposal({ basket, onReview }: { basket: BasketResponse; o
       <div className="space-y-4">
         {basket.allocations.map((allocation) => <div key={allocation.assetId}>
           <div className="flex items-center gap-2.5">
-            <StockLogo ticker={allocation.ticker} />
+            <StockLogo className="size-7 rounded-full" name={allocation.ticker} size={28} ticker={allocation.ticker} />
             <div className="min-w-0 flex-1"><p className="text-xs font-medium">{allocation.name ?? allocation.ticker}</p><p className="mt-0.5 text-[10px] text-muted">{allocation.ticker}</p></div>
             <div className="text-right"><p className="text-xs font-medium tabular-nums">{formatCurrency(allocation.amountUsd, locale)}</p><p className="mt-0.5 text-[10px] tabular-nums text-muted">{formatNumber(allocation.weightPercent, locale, 0)}%</p></div>
           </div>

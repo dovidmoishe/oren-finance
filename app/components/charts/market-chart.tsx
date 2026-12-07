@@ -4,7 +4,7 @@ import { ChartCandlestick, ChartLine, Check, ChevronDown, Crosshair, Minus, Move
 import type { KLineData, Locales } from "klinecharts";
 import type { ChartInterval } from "@/types";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { EmptyState, LoadingState, Tabs, cn, formatCurrency, formatDate, formatPercent } from "@/components/ui";
+import { EmptyState, LoadingState, Tabs, cn, formatCompactNumber, formatCurrency, formatDate, formatPercent } from "@/components/ui";
 import { THEME_CHANGE_EVENT } from "@/components/theme/theme-script";
 import { useI18n } from "@/i18n/i18n";
 import { buildCandleData, buildLineData, INDICATORS, type ChartIndicator, type DrawingTool, type MarketCandlePoint, type MarketChartMode, type MarketChartRange, type MarketLinePoint } from "./kline-data";
@@ -173,7 +173,7 @@ export function MarketChart({
     </div>
     <div className="flex h-5 items-center gap-2 overflow-hidden whitespace-nowrap pl-11 pr-2 font-mono text-[9px] tabular-nums" aria-label={t("chart.barValues")}>
       {(["open", "high", "low", "close"] as const).map((field, index) => <span key={field} title={t(`chart.${field}`)}>{["O", "H", "L", "C"][index]} <span className="text-foreground">{formatCurrency(bar?.[field], locale)}</span></span>)}
-      <span className="hidden sm:inline">{t("chart.volume")} {typeof bar?.volume === "number" ? new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(bar.volume) : "?"}</span>
+      <span className="hidden sm:inline">{t("chart.volume")} {typeof bar?.volume === "number" ? formatCompactNumber(bar.volume, locale) : "?"}</span>
     </div>
     <div className="flex min-w-0">
       <div className="flex w-9 shrink-0 flex-col items-center gap-0.5 border-r border-border py-1" role="group" aria-label={t("chart.drawingTools")}>

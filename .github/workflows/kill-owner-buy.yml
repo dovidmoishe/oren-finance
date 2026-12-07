@@ -11,8 +11,14 @@ on:
         required: true
         type: string
 
+# Its own group: the kill must never wait behind a deploy (production-deploy
+# queues runs and a deploy can take up to an hour). `queue: max` keeps every
+# kill request; a newer one never cancels or replaces a pending one. On the
+# host, kill-owner-buy.sh stops signing first, then waits on the compose lock
+# so an in-flight deploy cannot restart the gate with old settings.
 concurrency:
-  group: production-deploy
+  group: signer-gate-kill
+  queue: max
   cancel-in-progress: false
 
 permissions:
@@ -24,6 +30,7 @@ jobs:
       (github.event_name == 'workflow_dispatch' && inputs.confirm == 'kill-owner-buy') ||
       (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/signer-gate-kill-'))
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     environment: production
     env:
       VPS_HOST: ${{ secrets.VPS_HOST }}

@@ -11,7 +11,11 @@ import type { Response } from 'express';
 import { eachDay } from './growth-time';
 import { GrowthReportService } from './growth-report.service';
 import { ReportingAuthGuard, requiredDay } from './reporting-auth.guard';
+import { Public } from '../../auth/public.decorator';
 
+// Public to the user session guard: ReportingAuthGuard checks the admin session
+// or machine report credential instead.
+@Public()
 @Controller('admin/reports')
 @UseGuards(ReportingAuthGuard)
 export class ReportingController {

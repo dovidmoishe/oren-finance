@@ -1,4 +1,5 @@
 'use client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useOrenAuth } from '@/components/auth/auth-context';
 import { Button } from '@/components/ui';
@@ -6,6 +7,7 @@ import { approveServerTrade, forgetApproval, getServerApproval, getPendingServer
 import { walletSessionIsCurrent } from '@/services/wallet-session';
 import { usePortfolioRefresh } from '@/hooks/use-portfolio-refresh';
 import { useT } from "@/i18n/i18n";
+import { queryKeys } from '@/lib/query/keys';
 export function PendingApprovalNotice() {
   const { address, getAccessToken } = useOrenAuth();
   const refreshPortfolio = usePortfolioRefresh();
@@ -14,15 +16,17 @@ export function PendingApprovalNotice() {
   const [state, setState] = useState<TradeApproval>();
   const [message, setMessage] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const [recovered, setRecovered] = useState<{ id: string; wallet: string }[]>([]);
-  useEffect(() => {
-    let active = true;
-    const current = walletSessionIsCurrent();
-    if (address) void getAccessToken().then(token => getPendingServerApprovals(address, token)).then(rows => {
-      if (active && current()) setRecovered(rows.map(({ id, wallet }) => ({ id, wallet })));
-    }).catch(() => { /* Local recovery remains available when the API is temporarily unavailable. */ });
-    return () => { active = false; };
-  }, [address, getAccessToken]);
+  const queryClient = useQueryClient();
+  const pendingKey = queryKeys.wallet.pendingApprovals(address ?? '');
+  // Best-effort: when the API is unavailable, the locally stored approvals still recover.
+  // `enabled` holds only with an address, so `address!` is set inside `queryFn`.
+  const { data: recovered = [] } = useQuery({
+    queryKey: pendingKey,
+    queryFn: async () => (await getPendingServerApprovals(address!, await getAccessToken())).map(({ id, wallet }) => ({ id, wallet })),
+    enabled: Boolean(address),
+  });
+  const forgetRecovered = (id: string) =>
+    queryClient.setQueryData<{ id: string; wallet: string }[]>(pendingKey, items => items?.filter(item => item.id !== id));
   useEffect(() => {
     const sync = () => setEntries(pendingApprovals().filter(item => item.wallet === address));
     const timer = window.setTimeout(sync, 0);
@@ -45,7 +49,7 @@ export function PendingApprovalNotice() {
       setState(result);
       if (result.status === 'confirmed' || result.status === 'failed' || result.status === 'prepared' && result.kind !== 'withdrawal') {
         forgetApproval(first.id);
-        setRecovered(items => items.filter(item => item.id !== first.id));
+        forgetRecovered(first.id);
       }
       if (result.status === 'confirmed') await refreshPortfolio();
       setMessage(result.status === 'confirmed' ? t("review.txConfirmed") : result.status === 'failed' ? t("review.txFailed") : result.status === 'prepared' ? result.kind === 'withdrawal' ? t("review.transferProcessing") : t("review.noApproval") : result.message || t("review.stillWaiting"));

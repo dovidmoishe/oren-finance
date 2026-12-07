@@ -3,7 +3,7 @@
 import { ArrowUpRight as ArrowUpRightIcon, Sparkles as SparklesIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { cn } from "@/components/ui/utils";
+import { cn, formatCurrency, formatSignedCurrency, formatSignedPercent } from "@/components/ui/utils";
 import { useI18n, type Translate } from "@/i18n/i18n";
 import type {
   MarketEvent,
@@ -20,14 +20,6 @@ type TimelineItem =
   | { id: string; at: string | null; kind: "release"; event: MarketEvent }
   | { id: string; at: string; kind: "trade"; trade: TradingCalendarTrade }
   | { id: string; at: string; kind: "activity"; event: TradingCalendarEvent };
-
-function money(value: number, locale: string, signed = false) {
-  return new Intl.NumberFormat(locale, { style: "currency", currency: "USD", signDisplay: signed ? "exceptZero" : "auto" }).format(value);
-}
-
-function percent(value: number, locale: string) {
-  return new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 2, signDisplay: "exceptZero" }).format(value / 100);
-}
 
 function tradeLabel(trade: TradingCalendarTrade, t: Translate) {
   const ticker = trade.ticker ?? "";
@@ -147,13 +139,13 @@ function TimelineRow({ item, zone, timeZone, reminder }: { item: TimelineItem; z
   } else if (item.kind === "trade") {
     dot = "bg-accent-yellow";
     title = tradeLabel(item.trade, t);
-    value = item.trade.amountUsd ? money(item.trade.amountUsd, locale) : null;
+    value = item.trade.amountUsd ? formatCurrency(item.trade.amountUsd, locale) : null;
     detail = item.trade.route ?? null;
   } else {
     dot = item.event.type === "agent" ? "bg-accent-lavender" : item.event.type === "lock" || item.event.type === "unlock" ? "bg-accent-pink" : "bg-foreground/70";
     title = item.event.title;
     detail = item.event.detail ?? null;
-    value = item.event.amountUsd ? money(item.event.amountUsd, locale) : null;
+    value = item.event.amountUsd ? formatCurrency(item.event.amountUsd, locale) : null;
   }
 
   return (
@@ -261,9 +253,9 @@ export function DayPanel({
           <div className="shrink-0 text-right">
             <p className="text-[11px] text-muted">{t("calendar.day.yourPnl")}</p>
             <p className={cn("font-money text-2xl font-medium tabular-nums tracking-tight", pnl.pnlUsd > 0 ? "text-positive" : pnl.pnlUsd < 0 ? "text-negative" : "")}>
-              {money(pnl.pnlUsd, locale, true)}
+              {formatSignedCurrency(pnl.pnlUsd, locale)}
             </p>
-            <p className="font-money text-xs tabular-nums text-muted">{percent(pnl.returnPct, locale)}</p>
+            <p className="font-money text-xs tabular-nums text-muted">{formatSignedPercent(pnl.returnPct, locale)}</p>
           </div>
         ) : null}
       </header>
@@ -284,7 +276,7 @@ export function DayPanel({
               <li className="flex items-center justify-between gap-3 py-0.5 text-sm" key={item.assetId}>
                 <span className="font-medium">{item.ticker}</span>
                 <span className={cn("font-money tabular-nums", item.valueChangeUsd > 0 ? "text-positive" : item.valueChangeUsd < 0 ? "text-negative" : "text-muted")}>
-                  {money(item.valueChangeUsd, locale, true)}
+                  {formatSignedCurrency(item.valueChangeUsd, locale)}
                 </span>
               </li>
             ))}

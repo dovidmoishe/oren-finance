@@ -4,17 +4,15 @@ import { Search as SearchIcon } from "lucide-react";
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button, Skeleton, cn, formatCompactCurrency, formatCurrency, formatPercent } from "@/components/ui";
-import { useMarketStore } from "@/store/market-store";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useElementVisible } from "@/hooks/use-element-visible";
-import { createSparklineReader } from "@/services/sparkline-read-cache";
+import { useMarketOpportunities, useMarketStocks, useSparkline, useStockSearch, useTrendingStocks } from "@/hooks/queries/market";
 import type { MarketCandle, StockSummary } from "@/types";
 import { useI18n, useT } from "@/i18n/i18n";
 import { MarketForYou } from "./market-for-you";
-import { MarketStockLogo } from "./market-stock-logo";
-
-const readSparkline = createSparklineReader();
+import { StockLogo } from "@/components/stock/stock-logo";
 
 const marketColumns = "grid grid-cols-[minmax(0,1fr)_4.75rem_4.25rem] items-center gap-2.5 px-3 @lg:grid-cols-[minmax(0,1fr)_minmax(5.5rem,0.55fr)_minmax(4rem,0.5fr)_minmax(5rem,0.55fr)] @3xl:grid-cols-[minmax(0,1fr)_minmax(5.5rem,0.55fr)_minmax(4rem,0.5fr)_minmax(6rem,0.65fr)_minmax(5rem,0.55fr)] @lg:gap-4 @lg:px-4";
 
@@ -57,24 +55,11 @@ function buildSparklinePoints(candles: MarketCandle[]) {
 function Sparkline({ stock }: { stock: StockSummary }) {
   const t = useT();
   const gradientId = useId();
-  const cacheKey = `${stock.assetId}:1D`;
   const cell = useRef<HTMLSpanElement>(null);
   const visible = useElementVisible(cell);
-  const [result, setResult] = useState<{ key: string; candles: MarketCandle[] }>();
-  const candles = result?.key === cacheKey ? result.candles : undefined;
-
-  useEffect(() => {
-    if (!visible) return;
-    const controller = new AbortController();
-    void readSparkline(stock.assetId, controller.signal)
-      .then((chart) => {
-        if (!controller.signal.aborted) setResult({ key: cacheKey, candles: chart });
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setResult({ key: cacheKey, candles: [] });
-      });
-    return () => controller.abort();
-  }, [cacheKey, stock.assetId, visible]);
+  const sparkline = useSparkline(stock.assetId, visible);
+  // A failed read shows "no data" rather than a skeleton that never resolves.
+  const candles = sparkline.data ?? (sparkline.isError ? [] : undefined);
 
   return <span className="block w-full" ref={cell}><SparklineGraphic candles={candles} gradientId={gradientId} label={t("markets.sparklineLabel", { ticker: stock.ticker })} emptyLabel={t("markets.noData24h")} /></span>;
 }
@@ -134,7 +119,7 @@ function StockRow({ stock }: { stock: StockSummary }) {
       prefetch={false}
     >
       <div className="flex min-w-0 items-center gap-2.5">
-        <MarketStockLogo stock={stock} />
+        <StockLogo logoUrl={stock.logoUrl} name={stock.name} ticker={stock.ticker} />
         <div className="min-w-0">
           <span className="block truncate font-semibold" title={stock.name}>{stock.name}</span>
           <span className="block truncate text-xs text-muted">{stock.ticker}</span>
@@ -170,38 +155,33 @@ function TableSkeleton({ count = 6 }: { count?: number }) {
 }
 
 export function MarketsOverview() {
-  const stocks = useMarketStore((state) => state.stocks);
-  const trending = useMarketStore((state) => state.trending);
-  const opportunities = useMarketStore((state) => state.opportunities);
-  const searchResults = useMarketStore((state) => state.searchResults);
-  const isLoading = useMarketStore((state) => state.isLoading);
-  const isLoadingMore = useMarketStore((state) => state.isLoadingMore);
-  const loadMoreError = useMarketStore((state) => state.loadMoreError);
-  const isSearching = useMarketStore((state) => state.isSearching);
-  const hasMore = useMarketStore((state) => state.hasMore);
-  const error = useMarketStore((state) => state.error);
-  const loadMarkets = useMarketStore((state) => state.loadMarkets);
-  const loadNextStocks = useMarketStore((state) => state.loadNextStocks);
-  const search = useMarketStore((state) => state.search);
+  const directory = useMarketStocks();
+  const trending = useTrendingStocks().data ?? [];
+  const opportunities = useMarketOpportunities().data ?? [];
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const [requestedStock, setRequestedStock] = useState<string>();
   const t = useT();
+  const normalized = query.trim();
+  // The search runs 300ms after typing stops.
+  const debouncedQuery = useDebouncedValue(normalized, 300);
+  const search = useStockSearch(debouncedQuery);
 
-  useEffect(() => {
-    void loadMarkets();
-  }, [loadMarkets]);
-
-  useEffect(() => {
-    const normalized = query.trim();
-    if (!normalized) {
-      void search("");
-      return;
-    }
-
-    const timeout = window.setTimeout(() => void search(normalized), 300);
-    return () => window.clearTimeout(timeout);
-  }, [query, search]);
+  const searching = Boolean(normalized);
+  const stocks = directory.stocks;
+  const searchResults = searching && debouncedQuery === normalized ? search.data ?? [] : [];
+  const isLoading = directory.isPending;
+  const isLoadingMore = directory.isFetchingNextPage;
+  const loadMoreError = directory.isFetchNextPageError;
+  const hasMore = directory.hasNextPage;
+  // Typing ahead of the debounce counts as searching, so "no results" never flashes.
+  const isSearching = searching && (debouncedQuery !== normalized || search.isFetching);
+  const error = searching ? search.isError : directory.isError && !directory.isFetchNextPageError;
+  // `cancelRefetch: false`: a second scroll callback joins the page already loading instead of restarting it.
+  const { fetchNextPage, isFetching: isFetchingDirectory } = directory;
+  const loadNextStocks = () => {
+    if (hasMore && !isFetchingDirectory) void fetchNextPage({ cancelRefetch: false });
+  };
 
   useEffect(() => {
     const target = loadMoreRef.current;
@@ -209,21 +189,15 @@ export function MarketsOverview() {
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
-          void loadNextStocks();
-        }
+        if (entry.isIntersecting && !isFetchingDirectory) void fetchNextPage({ cancelRefetch: false });
       },
       { rootMargin: "300px 0px" },
     );
     observer.observe(target);
     return () => observer.disconnect();
-  }, [hasMore, isLoading, isLoadingMore, loadMoreError, loadNextStocks, query, stocks.length]);
+  }, [fetchNextPage, hasMore, isFetchingDirectory, isLoading, isLoadingMore, loadMoreError, query, stocks.length]);
 
-  const searching = Boolean(query.trim());
-  const rows = useMemo(
-    () => (searching ? searchResults : stocks),
-    [searchResults, searching, stocks],
-  );
+  const rows = searching ? searchResults : stocks;
   const featured = [
     { label: t("markets.trending"), stock: trending[0] },
     { label: t("markets.opportunity"), stock: opportunities[0] },
@@ -279,7 +253,7 @@ export function MarketsOverview() {
                 {isLoadingMore ? <TableSkeleton count={4} /> : (
                   <div className="border-t border-border px-4 py-5 text-center">
                     {loadMoreError && <p className="mb-3 text-sm text-muted" role="alert">{t("markets.loadMoreError")}</p>}
-                    <Button disabled={isLoading} onClick={() => void loadNextStocks()} size="sm" variant="secondary">{loadMoreError ? t("markets.retryLoad") : t("markets.loadMore")}</Button>
+                    <Button disabled={isLoading} onClick={loadNextStocks} size="sm" variant="secondary">{loadMoreError ? t("markets.retryLoad") : t("markets.loadMore")}</Button>
                   </div>
                 )}
               </>

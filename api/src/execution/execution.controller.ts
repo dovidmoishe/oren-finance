@@ -1,12 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Headers,
-  Param,
-  Post,
-  Query,
-} from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import {
   IsBoolean,
   IsIn,
@@ -39,7 +31,9 @@ import type {
 } from '../../types/limit-order';
 import type { TradeSide } from '../../types/quote';
 import type { LimitZoneBasis } from '../../types/analysis';
-import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
+import type { AuthSession } from '../auth/auth-session';
+import { CurrentSession } from '../auth/current-session.decorator';
+import { Public } from '../auth/public.decorator';
 import { ExecutionService } from './execution.service';
 import { publicQuote } from './swap-terms';
 
@@ -273,11 +267,10 @@ class LimitOrderCancelConfirmDto {
 
 @Controller('execution')
 export class ExecutionController {
-  constructor(
-    private readonly execution: ExecutionService,
-    private readonly auth: PrivyWalletAuth,
-  ) {}
+  constructor(private readonly execution: ExecutionService) {}
 
+  // Public: prices a trade from public quotes; nothing is signed or stored per user.
+  @Public()
   @Post('quote')
   async quote(
     @Body() body: ExecutionQuoteDto,
@@ -290,28 +283,36 @@ export class ExecutionController {
   }
 
   @Post('prepare')
-  async prepare(
-    @Headers('authorization') authorization: string | undefined,
+  prepare(
+    @CurrentSession() session: AuthSession,
     @Body() body: ExecutionPrepareDto,
   ): Promise<PostExecutionPrepareResponse> {
-    await this.auth.requireWallet(authorization, body.wallet);
+    session.requireWallet(body.wallet);
     return this.execution.prepare(body);
   }
 
   @Post('confirm')
-  async confirm(
-    @Headers('authorization') authorization: string | undefined,
+  confirm(
+    @CurrentSession() session: AuthSession,
     @Body() body: ExecutionConfirmDto,
   ): Promise<PostExecutionConfirmResponse> {
-    await this.auth.requireWallet(authorization, body.wallet);
+    session.requireWallet(body.wallet);
     return this.execution.confirm(body);
   }
 
+  /** Only the wallet that ran the trade can read its status; others get 404. */
   @Get(':executionId/status')
-  status(@Param('executionId') executionId: string) {
-    return this.execution.getExecutionStatus(executionId);
+  status(
+    @CurrentSession() session: AuthSession,
+    @Param('executionId') executionId: string,
+  ) {
+    return this.execution.getExecutionStatus(executionId, (wallet) =>
+      session.ownsWallet(wallet),
+    );
   }
 
+  // Public: splits an amount across stocks from public quotes; held in memory, unsigned.
+  @Public()
   @Post('basket')
   basket(@Body() body: BasketCreateDto): Promise<PostBasketResponse> {
     return this.execution.createBasket({
@@ -322,11 +323,15 @@ export class ExecutionController {
 
   @Post('basket/prepare')
   prepareBasket(
+    @CurrentSession() session: AuthSession,
     @Body() body: BasketPrepareDto,
   ): Promise<PreparedBasketPurchase> {
+    session.requireWallet(body.wallet);
     return this.execution.prepareBasketPurchase(body);
   }
 
+  // Public: prices a limit order proposal; held in memory and signed only after prepare.
+  @Public()
   @Post('limit-order')
   proposeLimitOrder(
     @Body() body: LimitOrderProposeDto,
@@ -335,48 +340,51 @@ export class ExecutionController {
   }
 
   @Post('limit-order/prepare')
-  async prepareLimitOrder(
-    @Headers('authorization') authorization: string | undefined,
+  prepareLimitOrder(
+    @CurrentSession() session: AuthSession,
     @Body() body: LimitOrderPrepareDto,
   ): Promise<PreparedLimitOrder> {
-    await this.auth.requireWallet(authorization, body.wallet);
+    session.requireWallet(body.wallet);
     return this.execution.prepareLimitOrder(body);
   }
 
   @Post('limit-order/confirm')
-  async confirmLimitOrder(
-    @Headers('authorization') authorization: string | undefined,
+  confirmLimitOrder(
+    @CurrentSession() session: AuthSession,
     @Body() body: LimitOrderConfirmDto,
   ) {
-    await this.auth.requireWallet(authorization, body.wallet);
+    session.requireWallet(body.wallet);
     return this.execution.confirmLimitOrder(body);
   }
 
+  /** `:wallet` stays in the URL for compatibility; it must be the caller's own. */
   @Get('limit-orders/:wallet')
   listLimitOrders(
+    @CurrentSession() session: AuthSession,
     @Param('wallet') wallet: string,
     @Query('includeHistory') includeHistory?: string,
   ): Promise<LimitOrderRecord[]> {
+    session.requireWallet(wallet);
     return this.execution.listLimitOrders(wallet, {
       includeHistory: includeHistory === 'true' || includeHistory === '1',
     });
   }
 
   @Post('limit-order/prepare-cancel')
-  async prepareCancelLimitOrder(
-    @Headers('authorization') authorization: string | undefined,
+  prepareCancelLimitOrder(
+    @CurrentSession() session: AuthSession,
     @Body() body: LimitOrderCancelPrepareDto,
   ): Promise<PreparedLimitCancel> {
-    await this.auth.requireWallet(authorization, body.wallet);
+    session.requireWallet(body.wallet);
     return this.execution.prepareCancelLimitOrder(body);
   }
 
   @Post('limit-order/confirm-cancel')
-  async confirmCancelLimitOrder(
-    @Headers('authorization') authorization: string | undefined,
+  confirmCancelLimitOrder(
+    @CurrentSession() session: AuthSession,
     @Body() body: LimitOrderCancelConfirmDto,
   ) {
-    await this.auth.requireWallet(authorization, body.wallet);
+    session.requireWallet(body.wallet);
     return this.execution.confirmCancelLimitOrder(body);
   }
 }

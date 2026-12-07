@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { generateAuthorizationSignature } from '@privy-io/node';
 import { SignerGateRejection } from './signer-gate.errors';
 import type { ApiTradeAuthorizer, TradeActor } from './api-trade-authorization';
@@ -19,6 +20,8 @@ export type GateResult = {
 
 /** MCP API holds only one Privy quorum key; the gate holds the other. */
 export class SignerGateClient {
+  private readonly logger = new Logger(SignerGateClient.name);
+
   constructor(
     private readonly url: string,
     private readonly token: string,
@@ -134,8 +137,11 @@ export class SignerGateClient {
   private async abortUnsigned(executionId: string) {
     try {
       await this.post('/abort-unsigned', { executionId });
-    } catch {
-      /* The caller still reports the slippage failure. */
+    } catch (error) {
+      // Best-effort: the caller still reports the slippage failure either way.
+      this.logger.warn(
+        `Signer gate abort failed: executionId=${executionId} error=${error instanceof Error ? error.name : 'Error'}`,
+      );
     }
   }
 

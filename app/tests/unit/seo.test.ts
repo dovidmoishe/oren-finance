@@ -1,0 +1,196 @@
+// @vitest-environment node
+import { readFileSync } from "node:fs";
+import sharp from "sharp";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import * as seo from "@/lib/seo";
+import { inDeployment, preview } from "./support/seo-deployment";
+
+/** Production unless a check says otherwise. */
+beforeEach(() => vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_ENV", "production"));
+afterEach(() => vi.unstubAllEnvs());
+
+/** Compares as JSON data: drops undefined fields the way the old harness did. */
+const plain = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
+
+it("production and local builds are indexable; preview builds are hidden from crawlers", () => {
+  expect(inDeployment(undefined, () => seo.isIndexable())).toBe(true);
+  expect(seo.isIndexable()).toBe(true);
+  expect(preview(() => seo.isIndexable())).toBe(false);
+
+  expect(seo.siteRobots()).toBe(undefined);
+  expect(preview(() => seo.siteRobots())).toEqual({ index: false, follow: false });
+
+  expect(plain(seo.robotsRules())).toEqual({
+    rules: { userAgent: "*", allow: "/", disallow: "/api/" },
+    sitemap: "https://oren.finance/sitemap.xml",
+  });
+  expect(preview(() => seo.robotsRules())).toEqual({ rules: { userAgent: "*", disallow: "/" } });
+
+  const page = { title: "Roadmap", description: "What comes next.", path: "/roadmap" };
+  expect(plain(seo.pageMetadata(page).robots)).toEqual({ index: true, follow: true });
+  expect(preview(() => seo.pageMetadata(page).robots)).toEqual({ index: false, follow: false });
+});
+
+it("pages that set social metadata keep the site image, canonical url and large card", () => {
+  const metadata = seo.pageMetadata({ title: "Roadmap", description: "What comes next.", path: "/roadmap" });
+  expect(metadata.title).toBe("Roadmap");
+  expect(metadata).toHaveProperty("alternates.canonical", "/roadmap");
+  expect(plain(metadata.openGraph)).toMatchObject({ url: "/roadmap", siteName: "Oren", type: "website", images: [plain(seo.DEFAULT_OG_IMAGE)] });
+  // Next fills og:title and the Twitter card from the page title and the og image.
+  expect(metadata.openGraph).not.toHaveProperty("title");
+  expect(metadata.twitter).not.toHaveProperty("images");
+  expect(plain(metadata.twitter)).toEqual({ card: "summary_large_image", site: "@orenfinance_" });
+
+  const segment = seo.pageMetadata({ title: "Agents", description: "d", path: "/agents", image: "segment" });
+  expect(segment.openGraph).not.toHaveProperty("images");
+
+  const article = seo.pageMetadata({ title: "Release", description: "d", path: "/changelog/release", socialTitle: "Release", article: { publishedTime: "2026-11-20T12:00:00Z" } });
+  expect(article.openGraph).toMatchObject({ type: "article", publishedTime: "2026-11-20T12:00:00Z", title: "Release" });
+
+  const unknownUrl = seo.pageMetadata({ title: "Tokenized stock", description: "d" });
+  expect(unknownUrl).not.toHaveProperty("alternates");
+  expect(unknownUrl.openGraph).not.toHaveProperty("url");
+});
+
+it("the default social image constants match the committed image", async () => {
+  const image = seo.DEFAULT_OG_IMAGE;
+  const meta = await sharp(readFileSync(new URL("../../app/opengraph-image.png", import.meta.url))).metadata();
+  expect(meta.width).toBe(image.width);
+  expect(meta.height).toBe(image.height);
+  expect(readFileSync(new URL("../../app/opengraph-image.alt.txt", import.meta.url), "utf8")).toBe(image.alt);
+
+  for (const [file, size] of [["../../app/apple-icon.png", 180], ["../../public/icon-192.png", 192], ["../../public/icon-512.png", 512]] as const) {
+    const icon = await sharp(readFileSync(new URL(file, import.meta.url))).metadata();
+    expect(icon.width, file).toBe(size);
+    expect(icon.height, file).toBe(size);
+    expect(icon.hasAlpha, `${file} must be opaque; iOS fills transparency with black`).toBe(false);
+  }
+});
+
+it("stock pages name the company, ticker and tokenized asset", () => {
+  const tesla = seo.stockSeo({ id: "tesla", ticker: "TSLA", name: "Tesla", category: "equity" });
+  expect(plain(tesla)).toEqual({
+    title: "Tesla (TSLA) tokenized stock price",
+    description: "Live Tesla (TSLA) price, chart, liquidity and AI research. Trade the tokenized stock on Solana with Oren.",
+    path: "/app/stocks/tesla",
+  });
+
+  expect(seo.stockSeo({ id: "roundhill-memory-etf", ticker: "DRAM", name: "Roundhill Memory ETF", category: "etf" }).title).toBe("Roundhill Memory ETF (DRAM) tokenized ETF price");
+  expect(seo.stockSeo({ id: "x", ticker: "SPX", name: "S&P 500", category: "index" }).title).toBe("S&P 500 (SPX) tokenized index price");
+  expect(seo.stockSeo({ id: "tsla", ticker: "TSLA", name: "TSLA" }).title).toBe("TSLA tokenized stock price");
+
+  const ondo = seo.stockSeo({ id: "stock-isrsjecp", ticker: "SOXLON", name: "Direxion Daily Semi Bull 3X ETF (Ondo Tokenized)", category: "equity" });
+  expect(ondo.title).toBe("Direxion Daily Semi Bull 3X ETF (Ondo Tokenized) (SOXLON) price");
+  expect(ondo.description).toMatch(/Trade it on Solana with Oren\.$/);
+
+  expect(seo.stockSeo({ id: "a b/c", ticker: "AB", name: "AB Corp" }).path).toBe("/app/stocks/a%20b%2Fc");
+});
+
+it("the sitemap lists public pages, published releases and each catalog stock once", () => {
+  const entries = plain(seo.sitemapEntries({
+    changelog: [{ slug: "first", date: "2026-11-01" }, { slug: "latest", date: "2026-11-20" }],
+    stockIds: ["tesla", "nvidia", "tesla"],
+  }));
+  const urls = entries.map((entry) => entry.url);
+  for (const path of ["/", "/agents", "/autonomous", "/token", "/roadmap", "/changelog", "/blog", "/blog/trade-tokenized-stocks-on-solana", "/blog/buy-sp500-on-weekend", "/blog/tokenized-stock-split", "/blog/sell-if-nvidia-crashes", "/blog/nvidia-390-billion-supply-commitments", "/blog/send-tokenized-stock-solana", "/blog/jupiter-vs-titan-stock-swap", "/app/markets", "/wrapped", "/wrapped/crypto", "/wrapped/stocks"]) {
+    expect(urls.includes(`https://oren.finance${path}`), path).toBeTruthy();
+  }
+  expect(entries.find((entry) => entry.url === "https://oren.finance/changelog")).toHaveProperty("lastModified", "2026-11-20");
+  expect(entries.find((entry) => entry.url.endsWith("/changelog/first"))).toEqual({ url: "https://oren.finance/changelog/first", lastModified: "2026-11-01" });
+  expect(urls.filter((url) => url.includes("/app/stocks/"))).toEqual(["https://oren.finance/app/stocks/tesla", "https://oren.finance/app/stocks/nvidia"]);
+  expect(urls.some((url) => /\/app\/(settings|portfolio|vault|calendar)|\/connect\/|\/settings\//.test(url))).toBe(false);
+  expect(new Set(urls).size).toBe(urls.length);
+});
+
+it("structured data cannot close its script tag and matches the visible page", () => {
+  const hostile = { text: "</script><script>alert(1)</script>" };
+  const serialized = seo.serializeJsonLd(hostile);
+  expect(serialized.includes("<")).toBe(false);
+  expect(JSON.parse(serialized)).toEqual(hostile);
+
+  const faq = plain(seo.faqJsonLd([{ question: "What is Oren?", answer: "A trading terminal." }]));
+  expect(faq["@type"]).toBe("FAQPage");
+  expect(faq.mainEntity).toEqual([{ "@type": "Question", name: "What is Oren?", acceptedAnswer: { "@type": "Answer", text: "A trading terminal." } }]);
+
+  const site = plain(seo.siteJsonLd());
+  const organization = site["@graph"].find((node) => node["@type"] === "Organization");
+  expect(organization).toHaveProperty("sameAs", ["https://x.com/orenfinance_", "https://t.me/orendotfinance"]);
+  expect(organization).toHaveProperty("logo.url", "https://oren.finance/icon-512.png");
+
+  const wrapped = plain(seo.wrappedJsonLd({ path: "/wrapped/crypto", name: "Oren Crypto Wrapped", description: "Your year.", image: "/wrapped/og", faq: [{ question: "Free?", answer: "Yes." }] }));
+  const types = wrapped["@graph"].map((node) => node["@type"]);
+  expect(types).toEqual(["WebApplication", "BreadcrumbList", "FAQPage"]);
+  expect(wrapped["@graph"][0]).toHaveProperty("url", "https://oren.finance/wrapped/crypto");
+  expect(wrapped["@graph"][0]).toHaveProperty("offers.price", "0");
+  expect(wrapped["@graph"][1].itemListElement?.map((item) => item.item)).toEqual(["https://oren.finance/", "https://oren.finance/wrapped", "https://oren.finance/wrapped/crypto"]);
+
+  const entry = { slug: "gas", title: "Gas", summary: "Covered.", date: "2026-11-25" };
+  const local = plain(seo.changelogJsonLd({ ...entry, image: "/changelog/poster.webp" }));
+  expect(local["@type"]).toBe("BlogPosting");
+  expect(local.url).toBe("https://oren.finance/changelog/gas");
+  expect(local.datePublished).toBe("2026-11-25T12:00:00Z");
+  expect(local.image).toEqual(["https://oren.finance/changelog/poster.webp"]);
+  expect(plain(seo.changelogJsonLd({ ...entry, image: "https://media.example.com/p.jpg" })).image).toEqual(["https://media.example.com/p.jpg"]);
+  expect(plain(seo.changelogJsonLd(entry)).image).toEqual(["https://oren.finance/opengraph-image.png"]);
+});
+
+it("only one listing per ticker with a real market is indexed, deepest first", () => {
+  const catalog = [
+    { id: "core-scientific", ticker: "CORZ", name: "Core Scientific", liquidityUsd: 0.24 },
+    { id: "stock-f4ucqqnk", ticker: "CORZ", name: "Core Scientific", liquidityUsd: 0 },
+    { id: "nvidia", ticker: "NVDA", name: "NVIDIA", liquidityUsd: 6_600_000 },
+    { id: "stock-cfdp5ssu", ticker: "DELL", name: "Dell Technologies", liquidityUsd: 54_000 },
+    { id: "dell-old", ticker: "dell", name: "Dell Technologies", liquidityUsd: 9_000 },
+    { id: "toyota", ticker: "TM", name: "Toyota", liquidityUsd: 79 },
+    { id: "planet-labs", ticker: "PL", name: "Planet Labs" },
+    { id: "stock-aq2zxuhq", ticker: "PL", name: "Planet Labs", liquidityUsd: 0 },
+  ];
+  expect(plain(seo.indexedStocks(catalog)).map((stock) => stock.id)).toEqual(["nvidia", "stock-cfdp5ssu"]);
+
+  const index = { index: true, follow: true };
+  const hidden = { index: false, follow: true };
+  const indexing = (id: string) => plain(seo.stockIndexing(catalog.find((stock) => stock.id === id)!, catalog));
+  expect(indexing("nvidia")).toEqual({ canonicalId: "nvidia", robots: index });
+  // The deeper listing of a ticker is canonical even under a generated id.
+  expect(indexing("dell-old")).toEqual({ canonicalId: "stock-cfdp5ssu", robots: index });
+  // Equal (empty) markets fall back to the readable id.
+  expect(indexing("stock-aq2zxuhq")).toEqual({ canonicalId: "planet-labs", robots: index });
+  expect(indexing("planet-labs")).toEqual({ canonicalId: "planet-labs", robots: hidden });
+  expect(indexing("toyota")).toEqual({ canonicalId: "toyota", robots: hidden });
+  // The catalog entry wins over a different ticker from the detail endpoint.
+  expect(plain(seo.stockIndexing({ id: "stock-f4ucqqnk", ticker: "CORZON", name: "Core Scientific (Ondo Tokenized)", liquidityUsd: 0 }, catalog))).toEqual({ canonicalId: "core-scientific", robots: index });
+  // Without a catalog the page stays indexable under its own id.
+  expect(plain(seo.stockIndexing(catalog[5], []))).toEqual({ canonicalId: "toyota", robots: index });
+});
+
+it("stock pages link to their liquidity neighbours", () => {
+  const indexed = Array.from({ length: 10 }, (_, index) => ({ id: `s${index}`, ticker: `T${index}`, name: `S${index}` }));
+  const ids = (id: string) => plain(seo.relatedStocks(id, indexed, 4)).map((stock) => stock.id);
+  expect(ids("s0")).toEqual(["s1", "s2", "s3", "s4"]);
+  expect(ids("s5")).toEqual(["s3", "s4", "s6", "s7"]);
+  expect(ids("s9")).toEqual(["s5", "s6", "s7", "s8"]);
+  expect(ids("unlisted")).toEqual(["s0", "s1", "s2", "s3"]);
+});
+
+it("stock questions come from catalog facts and match the structured data", () => {
+  expect(seo.variantIssuer({ name: "Nvidia - Backpack Securities", symbol: "NVDA", issuer: "NVDA" })).toBe("Backpack Securities");
+  expect(seo.variantIssuer({ name: "SpaceX - Backpack Securities", symbol: "SPCX", issuer: "Backpack Securities" })).toBe("Backpack Securities");
+  expect(seo.variantIssuer({ name: "SP500 xStock", symbol: "SPYx" })).toBe("xStocks");
+  expect(seo.variantIssuer({ name: "Direxion Daily Semi Bull 3X ETF (Ondo Tokenized)", symbol: "SOXLON" })).toBe("Ondo");
+  expect(seo.variantIssuer({ name: "Mystery", symbol: "M" })).toBe(undefined);
+
+  const faq = plain(seo.stockFaq({
+    name: "NVIDIA", ticker: "NVDA", category: "equity", priceUsd: 131.2588, change24hPct: -2.745,
+    source: "Tokens.xyz", retrievedAt: "2026-12-07T13:49:28.709Z", issuers: ["Backpack Securities"],
+  }));
+  expect(faq.map((item) => item.question)).toEqual(["What is tokenized NVIDIA?", "How do I buy NVDA on Solana?", "What is the NVDA price on Solana?"]);
+  expect(faq[0].answer).toMatch(/track the price of NVIDIA \(NVDA\) shares\. Oren lists a version from Backpack Securities\./);
+  expect(faq[2].answer).toBe("On December 7, 2026, tokenized NVIDIA traded at $131.26, down 2.75% over 24 hours, according to Tokens.xyz. The price on this page updates live.");
+  expect(seo.stockFaq({ name: "X", ticker: "X", issuers: [] }).length).toBe(2);
+  expect(plain(seo.stockFaq({ name: "SPDR S&P 500 ETF", ticker: "SPY", issuers: ["A", "B", "C"] }))[0].answer).toMatch(/ETF shares\. Oren lists versions from A, B and C\./);
+
+  const ld = plain(seo.stockJsonLd({ path: "/app/stocks/nvidia", name: "NVIDIA", faq }));
+  expect(ld["@graph"].map((node) => node["@type"])).toEqual(["BreadcrumbList", "FAQPage"]);
+  expect(ld["@graph"][0].itemListElement?.map((item) => item.item)).toEqual(["https://oren.finance/", "https://oren.finance/app/markets", "https://oren.finance/app/stocks/nvidia"]);
+  expect(ld["@graph"][1].mainEntity?.map((item) => item.name)).toEqual(faq.map((item) => item.question));
+});

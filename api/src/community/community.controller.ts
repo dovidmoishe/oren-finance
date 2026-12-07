@@ -1,6 +1,9 @@
 import { Controller, Get, Header } from '@nestjs/common';
 import { CommunityService } from './community.service';
+import { Public } from '../auth/public.decorator';
 
+// Public: a rounded trader count for the landing page.
+@Public()
 @Controller('community')
 export class CommunityController {
   constructor(private readonly community: CommunityService) {}

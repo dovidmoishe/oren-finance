@@ -44,6 +44,7 @@ function httpsUrl(value: string | undefined): string | undefined {
     const url = new URL(value);
     return url.protocol === 'https:' ? url.href : undefined;
   } catch {
+    // Not a URL: dropped like any non-https link.
     return undefined;
   }
 }

@@ -1,8 +1,13 @@
 import { ApprovalService } from './approval.service';
 import type { ApprovalRow } from './approval.repository';
+import { USDC_MINT } from '../config/constants';
+import { approvalStates, type ApprovalStatus } from './execution-states';
 import type { AppEnv } from '../config/env.schema';
 jest.mock('@privy-io/node', () => ({ PrivyClient: jest.fn() }));
-function fixture(status = 'prepared', env: Partial<AppEnv> = {}) {
+function fixture(
+  status: ApprovalStatus = 'prepared',
+  env: Partial<AppEnv> = {},
+) {
   let row = {
     id: 'approval',
     userId: 'user',
@@ -48,10 +53,35 @@ function fixture(status = 'prepared', env: Partial<AppEnv> = {}) {
       row = { ...row, status: 'signing' };
       return Promise.resolve({ ...row });
     }),
-    patch: jest.fn((_id: string, patch: Partial<ApprovalRow>) => {
-      row = { ...row, ...patch };
-      return Promise.resolve({ ...row });
-    }),
+    // Same contract as ApprovalRepository.transition: only legal moves from
+    // the current state, signed bytes only while unexpired.
+    transition: jest.fn(
+      (
+        _id: string,
+        to: ApprovalStatus,
+        options: {
+          from?: readonly ApprovalStatus[];
+          set?: Partial<ApprovalRow>;
+        } = {},
+      ) => {
+        const from = options.from ?? approvalStates.allowedFrom(to);
+        if (
+          !from.includes(row.status) ||
+          !approvalStates.canTransition(row.status, to) ||
+          (to === 'signed' && row.expiresAt.getTime() <= Date.now())
+        )
+          return Promise.resolve(undefined);
+        row = { ...row, ...options.set, status: to };
+        return Promise.resolve({ ...row });
+      },
+    ),
+    storeSignedTransaction: jest.fn(
+      (_id: string, signedTransaction: string, status: ApprovalStatus) => {
+        if (row.status !== status) return Promise.resolve(undefined);
+        row = { ...row, signedTransaction };
+        return Promise.resolve({ ...row });
+      },
+    ),
   };
   const rpc = {
     expiryHeight: jest.fn().mockResolvedValue(200),
@@ -89,7 +119,7 @@ function fixture(status = 'prepared', env: Partial<AppEnv> = {}) {
   const executions = {
     findById: jest.fn().mockResolvedValue({ status: 'awaiting_signature' }),
     submitAndEnqueue: jest.fn(),
-    updateStatus: jest.fn(),
+    transitionStatus: jest.fn(),
   };
   const cachedQuote = {
     quote: { id: 'quote', expiresAt: new Date(Date.now() + 60000) },
@@ -137,7 +167,7 @@ function fixture(status = 'prepared', env: Partial<AppEnv> = {}) {
   };
 }
 describe('server trade approvals', () => {
-  function sponsoredFixture(status = 'prepared') {
+  function sponsoredFixture(status: ApprovalStatus = 'prepared') {
     const f = fixture(status);
     f.set({
       details: { gasSponsorship: true, gasSimulationPayer: 'simulation-payer' },
@@ -295,7 +325,7 @@ describe('server trade approvals', () => {
     expect((await f.service.status('Bearer token', 'approval')).status).toBe(
       'confirmed',
     );
-    expect(f.executions.updateStatus).not.toHaveBeenCalled();
+    expect(f.executions.transitionStatus).not.toHaveBeenCalled();
     expect(f.orders.upsert).not.toHaveBeenCalled();
   });
   it('persists a signed withdrawal before broadcast and retries only those same bytes', async () => {
@@ -311,19 +341,16 @@ describe('server trade approvals', () => {
         )
       ).status,
     ).toBe('signed');
-    expect(f.approvals.patch).toHaveBeenCalledWith(
+    expect(f.approvals.transition.mock.calls[0]).toMatchObject([
       'approval',
-      expect.objectContaining({
-        status: 'signed',
-        signedTransaction: 'signed',
-      }),
-      'signing',
-    );
+      'signed',
+      { from: ['signing'], set: { signedTransaction: 'signed' } },
+    ]);
     expect(f.auth.signTransaction).toHaveBeenCalledTimes(1);
     await f.service.approve('Bearer token', 'approval');
     expect(f.auth.signTransaction).toHaveBeenCalledTimes(1);
     expect(f.rpc.broadcast.mock.calls).toEqual([['signed'], ['signed']]);
-    expect(f.executions.updateStatus).not.toHaveBeenCalled();
+    expect(f.executions.transitionStatus).not.toHaveBeenCalled();
   });
   it('binds the approval to the quote prepare executed, without re-reading the cache (H5)', async () => {
     const f = fixture();
@@ -444,14 +471,17 @@ describe('server trade approvals', () => {
   });
   it('does not submit when expiry recovery wins the atomic signed-state transition', async () => {
     const f = fixture();
-    f.approvals.patch.mockResolvedValueOnce(undefined as never);
+    f.approvals.transition.mockImplementationOnce((_id, to) => {
+      expect(to).toBe('signed');
+      return Promise.resolve(undefined);
+    });
     await expect(
       f.service.approve('Bearer token', 'approval', 'request-signature'),
     ).rejects.toThrow('expired before submission');
-    expect(f.approvals.patch).toHaveBeenCalledWith(
+    expect(f.approvals.transition).toHaveBeenCalledWith(
       'approval',
-      expect.objectContaining({ status: 'signed' }),
-      'signing',
+      'signed',
+      expect.objectContaining({ from: ['signing'] }),
     );
     expect(f.rpc.broadcast).not.toHaveBeenCalled();
   });
@@ -521,10 +551,9 @@ describe('server trade approvals', () => {
     expect(outcomes.filter((o) => o.status === 'fulfilled')).toHaveLength(1);
     expect(f.auth.signTransaction).toHaveBeenCalledTimes(1);
     expect(f.rpc.broadcast).toHaveBeenCalledTimes(1);
-    expect(f.approvals.patch.mock.calls[0][1]).toMatchObject({
-      status: 'signed',
-      signedTransaction: 'signed',
-      signature: 'signature',
+    expect(f.approvals.transition.mock.calls[0][1]).toBe('signed');
+    expect(f.approvals.transition.mock.calls[0][2]).toMatchObject({
+      set: { signedTransaction: 'signed', signature: 'signature' },
     });
   });
   it('never broadcasts a signature that changes the reviewed transaction', async () => {
@@ -605,7 +634,7 @@ describe('server trade approvals', () => {
 });
 
 describe('external wallet reviewed approvals', () => {
-  function connected(status = 'prepared') {
+  function connected(status: ApprovalStatus = 'prepared') {
     const f = fixture(status, { PRIVY_REVIEWED_GAS_SPONSORSHIP: true });
     f.auth.requireApprovalWallet.mockResolvedValue({
       userId: 'user',
@@ -672,16 +701,15 @@ describe('external wallet reviewed approvals', () => {
         'wallet',
       );
       expect(f.rpc.inspect).toHaveBeenCalled();
-      expect(f.approvals.patch).toHaveBeenCalledWith(
+      expect(f.approvals.transition).toHaveBeenCalledWith(
         'approval',
-        expect.objectContaining({
-          status: 'signed',
-          signedTransaction: 'external-signed',
-          signature: 'signature',
-        }),
-        'signing',
+        'signed',
+        {
+          from: ['signing'],
+          set: { signedTransaction: 'external-signed', signature: 'signature' },
+        },
       );
-      expect(f.approvals.patch.mock.invocationCallOrder[0]).toBeLessThan(
+      expect(f.approvals.transition.mock.invocationCallOrder[0]).toBeLessThan(
         f.rpc.broadcast.mock.invocationCallOrder[0],
       );
       if (kind === 'withdrawal')
@@ -792,12 +820,12 @@ describe('external wallet reviewed approvals', () => {
 describe('reviewed platform fee approval details', () => {
   it('persists the displayed fee and its net balance expectation', async () => {
     const f = fixture();
-    const fee = { bps: 50, amountRaw: '50000', mint: 'usdc' };
+    const fee = { bps: 50, amountRaw: '50000', mint: USDC_MINT };
     Object.assign(f.executedQuote, {
       platformFee: fee,
       platformFeeAccount: 'fee-destination',
       inputMint: 'stock',
-      outputMint: 'usdc',
+      outputMint: USDC_MINT,
       variant: { mint: 'stock', decimals: 6 },
       routePayload: {
         inAmount: '10000000',

@@ -79,6 +79,7 @@ export class QuoteCache {
     try {
       return this.get(quoteId);
     } catch {
+      // get() throws only for a missing or expired quote, which peek reports as null.
       return null;
     }
   }

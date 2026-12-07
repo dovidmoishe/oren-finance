@@ -79,21 +79,23 @@ interface ApiActivityFeed {
 
 type ApiExecutionActivityType = Extract<ApiActivityItem, { source: "oren" }>["type"];
 
-export function getPortfolio(wallet: string) {
-  return apiRequest<ApiPortfolioSummary>(`/portfolio/${wallet}`).then(mapPortfolio);
+export function getPortfolio(wallet: string, signal?: AbortSignal) {
+  return apiRequest<ApiPortfolioSummary>(`/portfolio/${wallet}`, { signal }).then(mapPortfolio);
 }
 
 /** History, activity and calendar hold Oren-only data and need the owner's session. */
-export async function getPortfolioHistory(wallet: string, range?: PortfolioRange) {
+export async function getPortfolioHistory(wallet: string, range?: PortfolioRange, signal?: AbortSignal) {
   const history = await apiRequest<ApiPortfolioHistory>(`/portfolio/${wallet}/history`, {
     query: { range },
+    signal,
     headers: await sessionAuthorization(SESSION_PROVIDER_WAIT_MS),
   });
   return history.points;
 }
 
-export async function getPortfolioActivity(wallet: string) {
+export async function getPortfolioActivity(wallet: string, signal?: AbortSignal) {
   const feed = await apiRequest<ApiActivityFeed>(`/portfolio/${wallet}/activity`, {
+    signal,
     headers: await sessionAuthorization(SESSION_PROVIDER_WAIT_MS),
   });
   return feed.items.map(mapActivityItem);
@@ -102,9 +104,11 @@ export async function getPortfolioActivity(wallet: string) {
 export async function getTradingCalendar(
   wallet: string,
   input: { month?: string; start?: string; end?: string; timeZone?: string },
+  signal?: AbortSignal,
 ) {
   return apiRequest<TradingCalendarResponse>(`/portfolio/${wallet}/calendar`, {
     query: input,
+    signal,
     headers: await sessionAuthorization(SESSION_PROVIDER_WAIT_MS),
   });
 }
@@ -113,9 +117,11 @@ export async function getTradingCalendarDay(
   wallet: string,
   date: string,
   input: { timeZone?: string },
+  signal?: AbortSignal,
 ) {
   return apiRequest<TradingCalendarDayResponse>(`/portfolio/${wallet}/calendar/${date}`, {
     query: input,
+    signal,
     headers: await sessionAuthorization(SESSION_PROVIDER_WAIT_MS),
   });
 }

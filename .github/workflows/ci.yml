@@ -46,6 +46,7 @@ jobs:
           node-version: 22
       - run: node --test infra/ci/*.test.mjs infra/preview/*.test.mjs infra/docs/*.test.mjs infra/admin/*.test.mjs
       - run: for script in infra/ci/*.sh infra/admin/*.sh; do bash -n "$script"; done
+      - run: node --test infra/production/*.test.mjs && bash -n infra/production/compose-profiles.sh
       - run: node --test infra/signer-gate/trading-policy.test.mjs infra/signer-gate/build-launch-policy.test.mjs
       - run: node --check infra/signer-gate/prepare-trading-policy.mjs && node --check infra/signer-gate/policy-owner.mjs
       - run: for script in infra/preview/*.sh; do bash -n "$script"; done
@@ -172,6 +173,9 @@ jobs:
         timeout-minutes: 8
         run: pnpm install --frozen-lockfile
       - run: pnpm run typecheck
+      - run: pnpm run lint:check
+      - name: Check the migration journal
+        run: pnpm run db:check
       - run: pnpm test --runInBand
       - run: pnpm run test:mcp:guard
       - run: pnpm run test:withdrawals
@@ -218,7 +222,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [test, lint, build]
+        check: [test, lint, typecheck, build]
     defaults:
       run:
         working-directory: app
@@ -273,3 +277,86 @@ jobs:
           else
             pnpm run "$CHECK"
           fi
+
+  # Admin dashboard: typecheck, test and build on every PR, so the production
+  # CI gate covers it. Keeps the check name of the former admin workflow.
+  admin:
+    name: Admin test and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: admin
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 11.22.0
+          run_install: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: admin/pnpm-lock.yaml
+      - name: Install dependencies
+        timeout-minutes: 8
+        run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  # Anchor vault program: format, lint, SBF build, LiteSVM tests and the
+  # committed IDL. `make -C program ci` runs the same steps locally.
+  program:
+    name: Program lint, test and IDL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: program
+    env:
+      # Keep in step with program/Makefile.
+      SBF_CLI_VERSION: 4.6.0
+      PLATFORM_TOOLS: v1.58
+      # cargo-build-sbf itself needs a newer rustc than the program pins.
+      SBF_CLI_RUST: 1.95.0
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Install the pinned Rust toolchain
+        run: |
+          channel=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)
+          [[ "$channel" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          rustup toolchain install "$channel" --profile minimal --component rustfmt,clippy
+          rustc --version
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            ~/.cargo/bin/cargo-build-sbf
+            ~/.cargo/bin/cargo-test-sbf
+            ~/.cache/solana
+            program/target
+            program/tools/idl/target
+          key: program-${{ runner.os }}-sbf-${{ env.SBF_CLI_VERSION }}-${{ env.PLATFORM_TOOLS }}-${{ hashFiles('program/rust-toolchain.toml', 'program/Cargo.lock', 'program/tools/idl/Cargo.lock') }}
+          restore-keys: |
+            program-${{ runner.os }}-sbf-${{ env.SBF_CLI_VERSION }}-${{ env.PLATFORM_TOOLS }}-
+      - name: Install the pinned Solana SBF build tools
+        run: |
+          if [[ "$(cargo-build-sbf --version 2>/dev/null | head -n1)" != "cargo-build-sbf $SBF_CLI_VERSION" ]]; then
+            rustup toolchain install "$SBF_CLI_RUST" --profile minimal
+            cargo +"$SBF_CLI_RUST" install cargo-build-sbf --version "$SBF_CLI_VERSION" --locked --force
+          fi
+          cargo-build-sbf --version
+      - name: Format and lint
+        run: make lint
+      - name: Build for SBF and run the LiteSVM tests
+        run: make test SBF_CLI_VERSION="$SBF_CLI_VERSION" PLATFORM_TOOLS="$PLATFORM_TOOLS"
+      - name: Fail if the committed IDL is stale
+        run: make idl-check

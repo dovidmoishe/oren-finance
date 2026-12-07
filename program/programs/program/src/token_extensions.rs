@@ -1,55 +1,90 @@
-//! Minimal, read-only Token-2022 extension checks.
+//! Read-only Token-2022 extension policy for the mints this vault accepts.
 //!
-//! Token-2022 pads mints and token accounts to the 165-byte base account
-//! length, stores an `AccountType` byte at offset 165, and then a TLV list of
-//! extensions (u16 type, u16 length, value). Legacy SPL Token mints (82 bytes)
-//! and accounts (165 bytes) have no extensions.
+//! The policy is an allowlist: a mint carrying any extension not listed in
+//! [`check_mint_supported`] is rejected, including extension types added to
+//! Token-2022 after this program was built. Legacy SPL Token mints have no
+//! extensions and are always accepted.
+//!
+//! The tokenized stocks Oren supports (xStocks, Ondo Global Markets, Backpack
+//! Securities) all carry issuer controls: a permanent delegate, a pause
+//! switch, a freeze authority and a dormant transfer hook. Those controls apply
+//! to the tokens wherever they sit, in a wallet or in this vault, so the vault
+//! accepts them. See `program/README.md` for the trade-offs.
 
 use anchor_lang::prelude::*;
+use anchor_spl::token_2022::spl_token_2022::{
+    extension::{
+        default_account_state::DefaultAccountState, transfer_fee::TransferFeeAmount,
+        transfer_hook::TransferHook, BaseStateWithExtensions, ExtensionType, StateWithExtensions,
+    },
+    state::{Account, AccountState, Mint},
+};
 
-const BASE_ACCOUNT_LEN: usize = 165;
-const TLV_START: usize = BASE_ACCOUNT_LEN + 1;
+use crate::error::ErrorCode;
 
-/// `ExtensionType::TransferFeeAmount` (on token accounts).
-const TRANSFER_FEE_AMOUNT: u16 = 2;
-/// `ExtensionType::TransferHook` (on mints).
-const TRANSFER_HOOK: u16 = 14;
-
-fn find_extension(data: &[u8], wanted: u16) -> Option<&[u8]> {
-    let mut pos = TLV_START;
-    while pos + 4 <= data.len() {
-        let kind = u16::from_le_bytes([data[pos], data[pos + 1]]);
-        let len = u16::from_le_bytes([data[pos + 2], data[pos + 3]]) as usize;
-        if kind == 0 {
-            return None; // Uninitialized: end of the TLV list.
-        }
-        let value = data.get(pos + 4..pos + 4 + len)?;
-        if kind == wanted {
-            return Some(value);
-        }
-        pos += 4 + len;
+/// Rejects a mint whose extensions could make a lock fail in a confusing way
+/// or strand locked funds.
+///
+/// - `TransferHook` with a program set: hooked transfers need extra accounts
+///   this program never forwards, so the withdraw could not run. A dormant
+///   hook (authority set, no program) is accepted; every supported stock mint
+///   has one.
+/// - `NonTransferable`: tokens could never move into or out of the vault.
+/// - `DefaultAccountState` = frozen: the new vault account would start frozen.
+/// - Any extension type not named here.
+pub fn check_mint_supported(mint: &AccountInfo) -> Result<()> {
+    if *mint.owner != anchor_spl::token_2022::ID {
+        return Ok(());
     }
-    None
-}
-
-/// True when the mint has a transfer hook, or an authority that can add one
-/// later. Hooked transfers need extra accounts this program never forwards,
-/// so a hooked mint could strand locked funds.
-pub fn has_transfer_hook(mint: &AccountInfo) -> Result<bool> {
     let data = mint.try_borrow_data()?;
-    Ok(match find_extension(&data, TRANSFER_HOOK) {
-        // authority: OptionalNonZeroPubkey, program_id: OptionalNonZeroPubkey
-        Some(value) => value.iter().any(|byte| *byte != 0),
-        None => false,
-    })
+    let state = StateWithExtensions::<Mint>::unpack(&data)?;
+    // An unknown extension type fails to parse here, which also rejects it.
+    for extension in state.get_extension_types()? {
+        match extension {
+            ExtensionType::TransferHook => {
+                let hook = state.get_extension::<TransferHook>()?;
+                let program: Option<Pubkey> = hook.program_id.into();
+                require!(program.is_none(), ErrorCode::TransferHookNotSupported);
+            }
+            ExtensionType::NonTransferable => return err!(ErrorCode::NonTransferableMint),
+            ExtensionType::DefaultAccountState => {
+                let default_state = state.get_extension::<DefaultAccountState>()?;
+                require!(
+                    default_state.state != AccountState::Frozen as u8,
+                    ErrorCode::FrozenByDefaultMint
+                );
+            }
+            ExtensionType::TransferFeeConfig
+            | ExtensionType::MintCloseAuthority
+            | ExtensionType::ConfidentialTransferMint
+            | ExtensionType::ConfidentialTransferFeeConfig
+            | ExtensionType::ConfidentialMintBurn
+            | ExtensionType::InterestBearingConfig
+            | ExtensionType::PermanentDelegate
+            | ExtensionType::MetadataPointer
+            | ExtensionType::TokenMetadata
+            | ExtensionType::GroupPointer
+            | ExtensionType::TokenGroup
+            | ExtensionType::GroupMemberPointer
+            | ExtensionType::TokenGroupMember
+            | ExtensionType::ScaledUiAmount
+            | ExtensionType::Pausable => {}
+            _ => return err!(ErrorCode::UnsupportedMintExtension),
+        }
+    }
+    Ok(())
 }
 
 /// Transfer fees withheld on a Token-2022 account. Such an account cannot be
 /// closed until the fees are harvested to the mint.
 pub fn withheld_transfer_fees(account: &AccountInfo) -> Result<u64> {
+    if *account.owner != anchor_spl::token_2022::ID {
+        return Ok(0);
+    }
     let data = account.try_borrow_data()?;
-    Ok(find_extension(&data, TRANSFER_FEE_AMOUNT)
-        .and_then(|value| value.get(..8))
-        .map(|bytes| u64::from_le_bytes(bytes.try_into().unwrap()))
+    let state = StateWithExtensions::<Account>::unpack(&data)?;
+    Ok(state
+        .get_extension::<TransferFeeAmount>()
+        .map(|fees| u64::from(fees.withheld_amount))
         .unwrap_or(0))
 }

@@ -390,9 +390,11 @@ export class OfficialDataClient implements OfficialDataApi {
               ? await response.text()
               : await response.json();
       } catch {
+        // An unreadable body is returned as missing; callers treat that as no data.
         parsed = undefined;
       }
     } else {
+      // Releasing the socket is cleanup; the status is returned either way.
       await response.body?.cancel().catch(() => undefined);
     }
     return {
@@ -675,6 +677,7 @@ export function pdfText(bytes: Uint8Array): string {
     try {
       content = inflateSync(buffer.subarray(start, end)).toString('latin1');
     } catch {
+      // Skip streams that are not deflate-compressed text.
       continue;
     }
     const strings = content.match(/\((?:\\[\s\S]|[^\\)])*\)/g);

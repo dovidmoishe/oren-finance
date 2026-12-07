@@ -191,9 +191,22 @@ export class MarketService implements OnApplicationBootstrap {
       this.catalog
         .findByAssetIds([assetId])
         .then((items) => items.find((item) => item.id === assetId))
-        .catch(() => undefined)
+        // Chart metadata is optional: try the catalog, then Tokens, then render without it.
+        .catch((error: unknown) => {
+          this.logger.warn(
+            `Chart catalog lookup failed: assetId=${assetId} error=${error instanceof Error ? error.name : 'Error'}`,
+          );
+          return undefined;
+        })
         .then<EquitySummary | null>(
-          (item) => item ?? this.tokens.getStock(assetId).catch(() => null),
+          (item) =>
+            item ??
+            this.tokens.getStock(assetId).catch((error: unknown) => {
+              this.logger.warn(
+                `Chart stock lookup failed: assetId=${assetId} error=${error instanceof Error ? error.name : 'Error'}`,
+              );
+              return null;
+            }),
         ),
       interval
         ? this.tokens.getCandlesForWindow(

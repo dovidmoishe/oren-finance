@@ -6,7 +6,10 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
+import {
+  PrivyWalletAuth,
+  type AuthCredentials,
+} from '../auth/privy-wallet-auth';
 import { APP_ENV } from '../config/constants';
 import type { AppEnv } from '../config/env.schema';
 import {
@@ -36,7 +39,7 @@ export class PrivateBalanceService {
   ) {}
 
   async status(
-    authorization: string | undefined,
+    authorization: AuthCredentials,
     wallet: string,
   ): Promise<PrivateBalanceStatus> {
     const userId = await this.auth.requireWallet(authorization, wallet);
@@ -64,7 +67,7 @@ export class PrivateBalanceService {
 
   /** Records which private account this user's wallet opened. Set once. */
   async link(
-    authorization: string | undefined,
+    authorization: AuthCredentials,
     wallet: string,
     proof: PrivateAccountLinkProof,
   ): Promise<{ privateAddress: string }> {

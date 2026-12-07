@@ -1,10 +1,12 @@
-import { HttpException } from '@nestjs/common';
+import { HttpException, Logger } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import type { AgentStreamEvent } from '../../types/agent';
 import type { VerifiedAgentCaller } from '../agent/agent.service';
 import type { AgentUsageLimit } from '../common/rate-limit';
 import type { requireMcpAccess } from './mcp-resource';
 import type { McpClientKind } from './oauth-runtime';
+
+const logger = new Logger('McpAgent');
 
 /** Same cap as the app composer and POST /api/agent/message. */
 const MESSAGE_MAX_LENGTH = 4_000;
@@ -59,7 +61,11 @@ export async function handleMcpAgentRequest(
   let connection: Awaited<ReturnType<typeof requireMcpAccess>>;
   try {
     connection = await deps.access(req);
-  } catch {
+  } catch (error) {
+    // Access could not be checked (not denied): report unavailable, not 401.
+    logger.warn(
+      `MCP access check failed: error=${error instanceof Error ? error.name : 'Error'}`,
+    );
     return res.sendStatus(503);
   }
   if (!connection) {

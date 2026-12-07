@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import {
   IsDate,
@@ -6,6 +6,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  MaxDate,
   Min,
   MinLength,
 } from 'class-validator';
@@ -20,10 +21,12 @@ import type {
   PostPrepareUnlockRequest,
   PostPrepareUnlockResponse,
 } from '../../types/api';
-import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
+import type { AuthSession } from '../auth/auth-session';
+import { CurrentSession } from '../auth/current-session.decorator';
 import { VaultService } from './vault.service';
+import { latestUnlockAt, UNLOCK_TOO_FAR_MESSAGE } from './vault-limits';
 
-class PrepareLockDto implements PostPrepareLockRequest {
+export class PrepareLockDto implements PostPrepareLockRequest {
   @IsIn(['lock'])
   action!: 'lock';
 
@@ -49,6 +52,8 @@ class PrepareLockDto implements PostPrepareLockRequest {
 
   @Type(() => Date)
   @IsDate()
+  // The vault program rejects unlock times more than ten years out.
+  @MaxDate(() => latestUnlockAt(), { message: UNLOCK_TOO_FAR_MESSAGE })
   unlockAt!: Date;
 }
 
@@ -115,45 +120,50 @@ class ConfirmUnlockDto implements PostConfirmUnlockRequest {
 
 @Controller('vaults')
 export class VaultController {
-  constructor(
-    private readonly vault: VaultService,
-    private readonly auth: PrivyWalletAuth,
-  ) {}
+  constructor(private readonly vault: VaultService) {}
 
+  /** `:wallet` stays in the URL for compatibility; it must be the caller's own. */
   @Get(':wallet')
-  list(@Param('wallet') wallet: string): Promise<GetVaultsResponse> {
-    return this.vault.listVaults(wallet);
+  list(
+    @CurrentSession() session: AuthSession,
+    @Param('wallet') wallet: string,
+  ): Promise<GetVaultsResponse> {
+    return this.vault.listVaults(session.requireWallet(wallet));
   }
 
   @Post('prepare-lock')
   prepareLock(
+    @CurrentSession() session: AuthSession,
     @Body() body: PrepareLockDto,
   ): Promise<PostPrepareLockResponse> {
+    session.requireWallet(body.wallet);
     return this.vault.prepareLock(body);
   }
 
   @Post('prepare-unlock')
   prepareUnlock(
+    @CurrentSession() session: AuthSession,
     @Body() body: PrepareUnlockDto,
   ): Promise<PostPrepareUnlockResponse> {
+    session.requireWallet(body.wallet);
     return this.vault.prepareUnlock(body);
   }
 
   @Post('confirm-lock')
-  async confirmLock(
-    @Headers('authorization') authorization: string | undefined,
+  confirmLock(
+    @CurrentSession() session: AuthSession,
     @Body() body: ConfirmLockDto,
   ): Promise<PostConfirmLockResponse> {
-    await this.auth.requireWallet(authorization, body.wallet);
+    session.requireWallet(body.wallet);
     return this.vault.confirmLock(body);
   }
 
   @Post('confirm-unlock')
-  async confirmUnlock(
-    @Headers('authorization') authorization: string | undefined,
+  confirmUnlock(
+    @CurrentSession() session: AuthSession,
     @Body() body: ConfirmUnlockDto,
   ): Promise<PostConfirmUnlockResponse> {
-    await this.auth.requireWallet(authorization, body.wallet);
+    session.requireWallet(body.wallet);
     return this.vault.confirmUnlock(body);
   }
 }

@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, Optional } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  Optional,
+} from '@nestjs/common';
 import type { Equity } from '../../types/equity';
 import type { MarketNewsItem, NewsContext, NewsFeed } from '../../types/news';
 import { NEWS_TTL_MS } from '../config/constants';
@@ -14,6 +19,8 @@ const DEFAULT_LIMIT_PER_ASSET = 3;
 
 @Injectable()
 export class NewsService {
+  private readonly logger = new Logger(NewsService.name);
+
   constructor(
     private readonly tokens: TokensService,
     private readonly portfolio: PortfolioService,
@@ -34,8 +41,12 @@ export class NewsService {
     const limit = clampLimit(options?.limit);
     const [primary, secondary] = await Promise.all([
       this.getCachedOrFetch(normalizedAssetId, limit, equity),
-      this.equityNews?.getNews(equity.ticker).catch(() => []) ??
-        Promise.resolve([]),
+      // The secondary feed only adds coverage; the primary feed stands alone.
+      this.equityNews
+        ?.getNews(equity.ticker)
+        .catch((error: unknown) =>
+          this.logFailure('Equity news fetch failed', equity.id, error),
+        ) ?? Promise.resolve([]),
     ]);
     const seen = new Set<string>();
     const items = filterNewsForEquity(
@@ -113,14 +124,24 @@ export class NewsService {
     equity?: Equity,
   ): Promise<MarketNewsItem[]> {
     const now = new Date();
+    // The news cache is optional; on a read failure fetch live.
     const cached = await this.repository
       .listFresh(assetId, now, limit)
-      .catch(() => []);
+      .catch((error: unknown) =>
+        this.logFailure('News cache read failed', assetId, error),
+      );
     const cachedItems = filterNewsForEquity(cached, equity);
     if (cachedItems.length > 0) return cachedItems;
 
     const fetched = filterNewsForEquity(
-      sortNewestFirst(await this.tokens.getNews(assetId).catch(() => [])),
+      // A provider outage shows an empty feed rather than failing the page.
+      sortNewestFirst(
+        await this.tokens
+          .getNews(assetId)
+          .catch((error: unknown) =>
+            this.logFailure('Tokens news fetch failed', assetId, error),
+          ),
+      ),
       equity,
     );
     try {
@@ -129,11 +150,23 @@ export class NewsService {
         fetched,
         new Date(now.getTime() + NEWS_TTL_MS),
       );
-    } catch {
-      /* Public news remains readable when the cache database is unavailable. */
+    } catch (error) {
+      // Public news remains readable when the cache database is unavailable.
+      this.logFailure('News cache write failed', assetId, error);
     }
 
     return fetched.slice(0, limit);
+  }
+
+  private logFailure(
+    message: string,
+    assetId: string | undefined,
+    error: unknown,
+  ): MarketNewsItem[] {
+    this.logger.warn(
+      `${message}: assetId=${assetId ?? 'market'} error=${error instanceof Error ? error.name : 'Error'}`,
+    );
+    return [];
   }
 }
 

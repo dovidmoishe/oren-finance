@@ -14,7 +14,11 @@ import { NotificationDelivery, unsubscribeToken } from './delivery';
 import { insertJob, NotificationJobs } from './jobs';
 import type { ReleaseReminderScan } from './reminders';
 import { briefAdmitPerMinute } from './schedule';
-import { notificationSettings } from './settings';
+import {
+  NotificationConfig,
+  notificationSettings,
+  type NotificationEnv,
+} from './settings';
 import { NotificationWorker } from './worker';
 
 jest.mock('@privy-io/node', () => ({ PrivyClient: jest.fn() }));
@@ -49,7 +53,11 @@ run('notification jobs with disposable Postgres and Redis', () => {
   let client: ReturnType<typeof postgres>;
   let jobs: NotificationJobs;
   let worker: NotificationWorker | undefined;
-  const saved = { ...process.env };
+  const notificationEnv: NotificationEnv = {
+    ...options,
+    NOTIFICATION_REDIS_URL: redisUrl,
+  };
+  const config = new NotificationConfig(notificationEnv);
 
   beforeAll(async () => {
     const pg = new URL(pgUrl!);
@@ -61,7 +69,6 @@ run('notification jobs with disposable Postgres and Redis', () => {
       redis.protocol !== 'redis:'
     )
       throw new Error('Use disposable local test services');
-    Object.assign(process.env, options, { NOTIFICATION_REDIS_URL: redisUrl });
     admin = postgres(pgUrl!);
     await admin`create schema ${admin(namespace)}`;
     client = postgres(pgUrl!, { connection: { search_path: namespace } });
@@ -80,7 +87,7 @@ run('notification jobs with disposable Postgres and Redis', () => {
         await readFile(`lib/db/migrations/${file}.sql`, 'utf8'),
       );
     }
-    jobs = new NotificationJobs(drizzle(client) as never);
+    jobs = new NotificationJobs(drizzle(client) as never, config);
   }, 20_000);
 
   afterAll(async () => {
@@ -89,10 +96,6 @@ run('notification jobs with disposable Postgres and Redis', () => {
     if (admin) {
       await admin`drop schema ${admin(namespace)} cascade`;
       await admin.end();
-    }
-    for (const key of [...Object.keys(options), 'NOTIFICATION_REDIS_URL']) {
-      if (saved[key] === undefined) delete process.env[key];
-      else process.env[key] = saved[key];
     }
   });
 
@@ -107,7 +110,7 @@ run('notification jobs with disposable Postgres and Redis', () => {
   }
 
   it('recovers a pending outbox job, accepts it once, and holds expired handoffs as uncertain', async () => {
-    process.env.PRICE_ALERTS_ENABLED = 'false';
+    notificationEnv.PRICE_ALERTS_ENABLED = 'false';
     await client`insert into user_preferences (user_id, morning_brief, brief_time, time_zone)
       values (${user}, true, '08:00', 'UTC')`;
     const identity = {
@@ -121,6 +124,7 @@ run('notification jobs with disposable Postgres and Redis', () => {
       jobs,
       identity as unknown as PrivyWalletAuth,
       provider,
+      config,
     );
     await jobs.db.execute(
       insertJob(user, 'brief-email', 'recoverable-brief', {
@@ -139,6 +143,7 @@ run('notification jobs with disposable Postgres and Redis', () => {
       delivery,
       {} as PricePolling,
       reminderScan,
+      config,
     );
     worker.onApplicationBootstrap();
     await waitFor(async () => {
@@ -175,15 +180,25 @@ run('notification jobs with disposable Postgres and Redis', () => {
     const [prefs] =
       await client`select morning_brief from user_preferences where user_id = ${user}`;
     expect(prefs.morning_brief).toBe(false);
-    process.env.PRICE_ALERTS_ENABLED = 'true';
+    notificationEnv.PRICE_ALERTS_ENABLED = 'true';
   }, 25_000);
 
   it('checks one mint for concurrent rules and cancels queued alert email on unsubscribe', async () => {
     await seedAlertVariant();
-    const alerts = new PriceAlerts(jobs.db, jobs, {
-      getMarketSnapshots: jest.fn().mockResolvedValue([]),
-    } as unknown as TokensService);
-    const body = { assetId: 'nvda', mint, direction: 'above', target: '120' };
+    const alerts = new PriceAlerts(
+      jobs.db,
+      jobs,
+      {
+        getMarketSnapshots: jest.fn().mockResolvedValue([]),
+      } as unknown as TokensService,
+      config,
+    );
+    const body = {
+      assetId: 'nvda',
+      mint,
+      direction: 'above' as const,
+      target: '120',
+    };
     const first = await alerts.create(user, true, body);
     await expect(alerts.create(user, true, body)).rejects.toMatchObject({
       status: 409,
@@ -199,9 +214,13 @@ run('notification jobs with disposable Postgres and Redis', () => {
         lastTradeAt: Date.now() - 2000,
       },
     ]);
-    const polling = new PricePolling(jobs, {
-      getMarketSnapshots,
-    } as unknown as TokensService);
+    const polling = new PricePolling(
+      jobs,
+      {
+        getMarketSnapshots,
+      } as unknown as TokensService,
+      config,
+    );
     await Promise.all([polling.scan(), polling.scan()]);
     expect(getMarketSnapshots).toHaveBeenCalledTimes(1);
     const queued = await jobs.pending('alert-email');
@@ -211,11 +230,11 @@ run('notification jobs with disposable Postgres and Redis', () => {
     const delivery = new NotificationDelivery(
       jobs,
       {
-        getNotificationIdentity: async () => ({
-          email: options.NOTIFICATION_FIXTURE_RECIPIENT,
-        }),
+        getNotificationIdentity: () =>
+          Promise.resolve({ email: options.NOTIFICATION_FIXTURE_RECIPIENT }),
       } as unknown as PrivyWalletAuth,
       provider,
+      config,
     );
     const claimed = await jobs.claim(queued[0].id, 'alert-email');
     expect(claimed).toBeDefined();
@@ -242,10 +261,15 @@ run('notification jobs with disposable Postgres and Redis', () => {
     await seedAlertVariant();
     await client`insert into price_alerts (user_id, asset_id, ticker, variant, mint, direction, target)
       select ${user}, 'nvda', 'NVDA', 'NVDAx', ${mint}, 'above', n from generate_series(1, 19) n`;
-    const alerts = new PriceAlerts(jobs.db, jobs, {
-      getMarketSnapshots: jest.fn().mockResolvedValue([]),
-    } as unknown as TokensService);
-    const body = { assetId: 'nvda', mint, direction: 'above' };
+    const alerts = new PriceAlerts(
+      jobs.db,
+      jobs,
+      {
+        getMarketSnapshots: jest.fn().mockResolvedValue([]),
+      } as unknown as TokensService,
+      config,
+    );
+    const body = { assetId: 'nvda', mint, direction: 'above' as const };
     const races = await Promise.allSettled([
       alerts.create(user, true, { ...body, target: '200' }),
       alerts.create(user, true, { ...body, target: '201' }),
@@ -253,7 +277,7 @@ run('notification jobs with disposable Postgres and Redis', () => {
     expect(races.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
     expect(races.filter((r) => r.status === 'rejected')).toEqual([
       expect.objectContaining({
-        reason: expect.objectContaining({ status: 409 }),
+        reason: expect.objectContaining({ status: 409 }) as unknown,
       }),
     ]);
     const limits = await Promise.all(
@@ -266,10 +290,10 @@ run('notification jobs with disposable Postgres and Redis', () => {
 
   it('starts public alerts and public briefs with an empty pilot list', async () => {
     const previous = {
-      MORNING_BRIEF_ENABLED: process.env.MORNING_BRIEF_ENABLED,
-      PRICE_ALERTS_ENABLED: process.env.PRICE_ALERTS_ENABLED,
-      PRICE_ALERTS_PUBLIC: process.env.PRICE_ALERTS_PUBLIC,
-      NOTIFICATION_PILOT_USERS: process.env.NOTIFICATION_PILOT_USERS,
+      MORNING_BRIEF_ENABLED: notificationEnv.MORNING_BRIEF_ENABLED,
+      PRICE_ALERTS_ENABLED: notificationEnv.PRICE_ALERTS_ENABLED,
+      PRICE_ALERTS_PUBLIC: notificationEnv.PRICE_ALERTS_PUBLIC,
+      NOTIFICATION_PILOT_USERS: notificationEnv.NOTIFICATION_PILOT_USERS,
     };
     let started: NotificationWorker | undefined;
     const polling = {
@@ -282,71 +306,76 @@ run('notification jobs with disposable Postgres and Redis', () => {
         {} as NotificationDelivery,
         polling,
         reminderScan,
+        config,
       );
     try {
-      process.env.MORNING_BRIEF_ENABLED = 'false';
-      process.env.PRICE_ALERTS_ENABLED = 'true';
-      process.env.PRICE_ALERTS_PUBLIC = 'true';
-      process.env.NOTIFICATION_PILOT_USERS = '';
+      notificationEnv.MORNING_BRIEF_ENABLED = 'false';
+      notificationEnv.PRICE_ALERTS_ENABLED = 'true';
+      notificationEnv.PRICE_ALERTS_PUBLIC = 'true';
+      notificationEnv.NOTIFICATION_PILOT_USERS = '';
       const running = workerFor();
       started = running;
       expect(() => running.onApplicationBootstrap()).not.toThrow();
       await running.onModuleDestroy();
       started = undefined;
 
-      process.env.PRICE_ALERTS_PUBLIC = 'false';
+      notificationEnv.PRICE_ALERTS_PUBLIC = 'false';
       expect(() => workerFor().onApplicationBootstrap()).toThrow(
         /pilot accounts/,
       );
 
-      process.env.PRICE_ALERTS_ENABLED = 'false';
-      process.env.MORNING_BRIEF_ENABLED = 'true';
+      notificationEnv.PRICE_ALERTS_ENABLED = 'false';
+      notificationEnv.MORNING_BRIEF_ENABLED = 'true';
       const briefs = workerFor();
       started = briefs;
       expect(() => briefs.onApplicationBootstrap()).not.toThrow();
       await briefs.onModuleDestroy();
       started = undefined;
 
-      process.env.PRICE_ALERTS_ENABLED = 'true';
-      process.env.PRICE_ALERTS_PUBLIC = 'true';
+      notificationEnv.PRICE_ALERTS_ENABLED = 'true';
+      notificationEnv.PRICE_ALERTS_PUBLIC = 'true';
       const both = workerFor();
       started = both;
       expect(() => both.onApplicationBootstrap()).not.toThrow();
       await both.onModuleDestroy();
       started = undefined;
 
-      process.env.PRICE_ALERTS_PUBLIC = 'false';
+      notificationEnv.PRICE_ALERTS_PUBLIC = 'false';
       expect(() => workerFor().onApplicationBootstrap()).toThrow(
         /pilot accounts/,
       );
     } finally {
       if (started) await started.onModuleDestroy();
       for (const [key, value] of Object.entries(previous)) {
-        if (value === undefined) delete process.env[key];
-        else process.env[key] = value;
+        if (value === undefined)
+          delete notificationEnv[key as keyof NotificationEnv];
+        else notificationEnv[key as keyof NotificationEnv] = value;
       }
     }
   }, 20_000);
 
   it('queues a shared brief time inside the provider budgets', async () => {
     const previous = {
-      MORNING_BRIEF_ENABLED: process.env.MORNING_BRIEF_ENABLED,
-      PRICE_ALERTS_ENABLED: process.env.PRICE_ALERTS_ENABLED,
-      NOTIFICATION_EMAIL_PER_MINUTE: process.env.NOTIFICATION_EMAIL_PER_MINUTE,
+      MORNING_BRIEF_ENABLED: notificationEnv.MORNING_BRIEF_ENABLED,
+      PRICE_ALERTS_ENABLED: notificationEnv.PRICE_ALERTS_ENABLED,
+      NOTIFICATION_EMAIL_PER_MINUTE:
+        notificationEnv.NOTIFICATION_EMAIL_PER_MINUTE,
       NOTIFICATION_TOKENS_PER_MINUTE:
-        process.env.NOTIFICATION_TOKENS_PER_MINUTE,
-      NOTIFICATION_PILOT_USERS: process.env.NOTIFICATION_PILOT_USERS,
+        notificationEnv.NOTIFICATION_TOKENS_PER_MINUTE,
+      NOTIFICATION_PILOT_USERS: notificationEnv.NOTIFICATION_PILOT_USERS,
     };
     const now = new Date();
     const staleClock = new Date(now.getTime() - 3 * 60 * 60 * 1000);
     const briefTime = staleClock.toISOString().slice(11, 16);
     try {
-      process.env.MORNING_BRIEF_ENABLED = 'true';
-      process.env.PRICE_ALERTS_ENABLED = 'true';
-      process.env.NOTIFICATION_EMAIL_PER_MINUTE = '5';
-      process.env.NOTIFICATION_TOKENS_PER_MINUTE = '2';
-      process.env.NOTIFICATION_PILOT_USERS = '';
-      expect(briefAdmitPerMinute(notificationSettings())).toBe(1);
+      notificationEnv.MORNING_BRIEF_ENABLED = 'true';
+      notificationEnv.PRICE_ALERTS_ENABLED = 'true';
+      notificationEnv.NOTIFICATION_EMAIL_PER_MINUTE = '5';
+      notificationEnv.NOTIFICATION_TOKENS_PER_MINUTE = '2';
+      notificationEnv.NOTIFICATION_PILOT_USERS = '';
+      expect(briefAdmitPerMinute(notificationSettings(notificationEnv))).toBe(
+        1,
+      );
       const due = new Date(now.getTime() - 60_000).toISOString();
       const stale = staleClock.toISOString();
       for (const id of ['user-a', 'user-b', 'user-c', 'user-d', 'user-e']) {
@@ -358,8 +387,9 @@ run('notification jobs with disposable Postgres and Redis', () => {
       await client`insert into user_preferences (user_id, morning_brief, brief_time, time_zone)
         values ('user-new', true, ${briefTime}, 'UTC')`;
       expect(await jobs.schedule(now)).toBe(1);
-      const queued =
-        await client`select user_id from notification_jobs where kind = 'brief' order by user_id`;
+      const queued = await client<
+        { user_id: string }[]
+      >`select user_id from notification_jobs where kind = 'brief' order by user_id`;
       expect(queued.map((row) => row.user_id)).toEqual(['user-a']);
       const stillDue =
         await client`select count(*)::int as n from user_preferences
@@ -379,8 +409,9 @@ run('notification jobs with disposable Postgres and Redis', () => {
       expect(second[0].n).toBe(2);
     } finally {
       for (const [key, value] of Object.entries(previous)) {
-        if (value === undefined) delete process.env[key];
-        else process.env[key] = value;
+        if (value === undefined)
+          delete notificationEnv[key as keyof NotificationEnv];
+        else notificationEnv[key as keyof NotificationEnv] = value;
       }
     }
   }, 20_000);

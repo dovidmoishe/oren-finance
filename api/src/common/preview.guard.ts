@@ -1,21 +1,53 @@
-import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  Inject,
+  Injectable,
+  SetMetadata,
+} from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { APP_ENV } from '../config/constants';
 import {
   assertFinancialExecutionEnabled,
   deploymentCapabilities,
+  type DeploymentSource,
 } from '../config/deployment';
+
+const PREVIEW_ALLOWED_KEY = 'preview:allowed';
+
+/**
+ * Lets a controller run in PR previews. Every use needs a comment or an
+ * obvious reason why it cannot move money there. The MCP and OAuth routes
+ * use it: they ran outside Nest before and were never preview-gated, and
+ * their money paths stay closed in previews because delegated trading is
+ * off there and signing goes through the execution module's own check.
+ */
+export const PreviewAllowed = () => SetMetadata(PREVIEW_ALLOWED_KEY, true);
 
 /** New mutating endpoints are blocked by default until reviewed for preview use. */
 @Injectable()
 export class PreviewGuard implements CanActivate {
+  constructor(
+    @Inject(APP_ENV) private readonly env: DeploymentSource,
+    private readonly reflector: Reflector = new Reflector(),
+  ) {}
+
   canActivate(context: ExecutionContext): boolean {
-    if (deploymentCapabilities().financialExecution) return true;
+    if (deploymentCapabilities(this.env).financialExecution) return true;
+    if (
+      this.reflector.getAllAndOverride<boolean>(PREVIEW_ALLOWED_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ])
+    )
+      return true;
     const request = context
       .switchToHttp()
       .getRequest<{ method: string; path: string }>();
     const path = request.path.replace(/\/+$/, '');
     if (request.method === 'GET' || request.method === 'HEAD') {
       if (/\/execution\/approvals\//.test(path))
-        assertFinancialExecutionEnabled();
+        assertFinancialExecutionEnabled(this.env);
       return true;
     }
     if (request.method === 'OPTIONS') return true;
@@ -62,7 +94,7 @@ export class PreviewGuard implements CanActivate {
       ].includes(path)
     )
       return true;
-    assertFinancialExecutionEnabled();
+    assertFinancialExecutionEnabled(this.env);
     return false;
   }
 }

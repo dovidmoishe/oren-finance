@@ -2,6 +2,10 @@ import { ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { Server } from 'node:http';
+import { APP_GUARD } from '@nestjs/core';
+import { fakeSession } from '../auth/auth-session.testing';
+import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
+import { SessionGuard } from '../auth/session.guard';
 import { ApprovalController } from './approval.controller';
 import { ApprovalService } from './approval.service';
 jest.mock('@privy-io/node', () => ({ PrivyClient: jest.fn() }));
@@ -13,7 +17,17 @@ describe('approval endpoint contract', () => {
     };
     const module = await Test.createTestingModule({
       controllers: [ApprovalController],
-      providers: [{ provide: ApprovalService, useValue: approvals }],
+      providers: [
+        { provide: ApprovalService, useValue: approvals },
+        {
+          provide: PrivyWalletAuth,
+          useValue: {
+            authenticate: (authorization?: string) =>
+              Promise.resolve(fakeSession({ token: authorization })),
+          },
+        },
+        { provide: APP_GUARD, useClass: SessionGuard },
+      ],
     }).compile();
     const app = module.createNestApplication();
     app.useGlobalPipes(
@@ -62,7 +76,7 @@ describe('approval endpoint contract', () => {
         .send({ approved: true, signedTransaction: signed })
         .expect(201);
       expect(approvals.approve).toHaveBeenCalledWith(
-        'Bearer owner',
+        expect.objectContaining({ token: 'Bearer owner' }),
         '00000000-0000-4000-8000-000000000000',
         undefined,
         signed,

@@ -6,7 +6,10 @@ import {
   OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
-import { backgroundWorkersEnabled } from '../../config/deployment';
+import {
+  ScheduledJobs,
+  type ScheduledJob,
+} from '../../common/jobs/scheduled-jobs';
 import { APP_ENV } from '../../config/constants';
 import type { AppEnv } from '../../config/env.schema';
 import { CountryDatabase, openCountryDatabase } from './growth-geo';
@@ -28,9 +31,28 @@ export class GrowthGeoService implements OnModuleInit, OnModuleDestroy {
     now: () => new Date(),
     logger: this.logger,
   });
-  private timer?: NodeJS.Timeout;
+  private readonly job: ScheduledJob;
+  /** Whether the last refresh left a current database; picks the next delay. */
+  private ready = false;
 
-  constructor(@Inject(APP_ENV) private readonly env: AppEnv) {}
+  constructor(
+    @Inject(APP_ENV) private readonly env: AppEnv,
+    jobs: ScheduledJobs,
+  ) {
+    this.job = jobs.register({
+      name: 'growth-geoip-refresh',
+      intervalMs: () => (this.ready ? CHECK_MS : RETRY_MS),
+      firstRunAfterMs: 0,
+      // A file from GROWTH_GEOIP_DB_PATH replaces the download.
+      enabled: () =>
+        this.env.GROWTH_COLLECT_ENABLED &&
+        this.env.GROWTH_GEOIP_ENABLED &&
+        !this.env.GROWTH_GEOIP_DB_PATH,
+      run: async () => {
+        this.ready = await this.database.refresh();
+      },
+    });
+  }
 
   country(ip: string | undefined): string | null {
     return this.database.lookup(ip);
@@ -58,20 +80,10 @@ export class GrowthGeoService implements OnModuleInit, OnModuleDestroy {
       }
       return;
     }
-    if (backgroundWorkersEnabled()) this.schedule(0);
+    this.job.start();
   }
 
   onModuleDestroy() {
-    if (this.timer) clearTimeout(this.timer);
-  }
-
-  private schedule(delay: number) {
-    this.timer = setTimeout(() => void this.refresh(), delay);
-    this.timer.unref();
-  }
-
-  private async refresh() {
-    const ready = await this.database.refresh();
-    this.schedule(ready ? CHECK_MS : RETRY_MS);
+    this.job.stop();
   }
 }

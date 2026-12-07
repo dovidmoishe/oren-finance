@@ -16,6 +16,8 @@ export function gateFailureCode(error: unknown): string {
       return 'insufficient_sol_for_rent';
     case SOL_FEE_MESSAGE:
       return 'insufficient_sol_for_fees';
+    case 'Delegated signing is halted':
+      return 'signing_halted';
     case 'Delegated trade over_budget':
       return 'over_budget';
     case 'Delegated trade inactive':

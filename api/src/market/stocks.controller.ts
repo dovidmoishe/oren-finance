@@ -28,6 +28,7 @@ import type {
 import type { ChartInterval, ChartRange } from '../../types/market';
 import { IntelligenceService } from '../intelligence/intelligence.service';
 import { MarketService } from './market.service';
+import { Public } from '../auth/public.decorator';
 
 class SearchStocksDto {
   @IsString()
@@ -66,6 +67,8 @@ export class ChartsQueryDto extends ChartQueryDto {
   ids!: string;
 }
 
+// Public market data: the stock catalog, charts and analysis.
+@Public()
 @Controller('stocks')
 export class StocksController {
   constructor(

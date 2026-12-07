@@ -2,10 +2,12 @@
 
 import { X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useOrenAuth } from "@/components/auth/auth-context";
+import { usePreferencesQuery, useSavePreferences } from "@/hooks/queries/preferences";
 import { EmailChoices, SectorChoices } from "@/components/settings/preference-fields";
 import { Button } from "@/components/ui";
 import { useT } from "@/i18n/i18n";
-import { defaultPreferences, requestPreferences, sectorIds, type InterestId, type Preferences } from "@/services/preferences-service";
+import { defaultPreferences, sectorIds, type Preferences } from "@/services/preferences-service";
 import { LevelSteps } from "@/components/brand/level-steps";
 
 export function PersonalizationDialog({ getAccessToken, onFinish }: {
@@ -15,29 +17,19 @@ export function PersonalizationDialog({ getAccessToken, onFinish }: {
   const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const request = useRef<AbortController | null>(null);
+  const { userId } = useOrenAuth();
   const [step, setStep] = useState<"sectors" | "email">("sectors");
   const [draft, setDraft] = useState(defaultPreferences);
-  const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [availableInterests, setAvailableInterests] = useState<readonly InterestId[]>(sectorIds);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void requestPreferences(getAccessToken, controller.signal).then(({ supportedInterests }) => {
-      if (!controller.signal.aborted) setAvailableInterests(supportedInterests ?? sectorIds);
-    }).catch(() => { /* Standard sectors remain available with older APIs. */ });
-    return () => controller.abort();
-  }, [getAccessToken]);
+  // A failed read keeps the standard sectors, which older APIs still accept.
+  const availableInterests = usePreferencesQuery(userId, getAccessToken).data?.supportedInterests ?? sectorIds;
+  const saveMutation = useSavePreferences(userId, getAccessToken);
+  const saving = saveMutation.isPending;
+  const failed = saveMutation.isError;
 
   useLayoutEffect(() => {
     const element = dialog.current;
     element?.showModal();
-    return () => {
-      request.current?.abort();
-      request.current = null;
-      element?.close();
-    };
+    return () => element?.close();
   }, []);
 
   useEffect(() => heading.current?.focus(), [step]);
@@ -47,22 +39,10 @@ export function PersonalizationDialog({ getAccessToken, onFinish }: {
     onFinish();
   }
 
-  async function save(preferences: Preferences) {
-    if (request.current) return;
-    const controller = new AbortController();
-    request.current = controller;
+  function save(preferences: Preferences) {
+    if (saving) return;
     setDraft(preferences);
-    setSaving(true);
-    setFailed(false);
-    try {
-      await requestPreferences(getAccessToken, controller.signal, preferences);
-      if (!controller.signal.aborted) finish();
-    } catch {
-      if (!controller.signal.aborted) setFailed(true);
-    } finally {
-      if (request.current === controller) request.current = null;
-      if (!controller.signal.aborted) setSaving(false);
-    }
+    saveMutation.mutate(preferences, { onSuccess: finish });
   }
 
   return (
@@ -71,7 +51,7 @@ export function PersonalizationDialog({ getAccessToken, onFinish }: {
       className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-3xl border border-border bg-panel p-5 text-foreground shadow-xl backdrop:bg-black/30 sm:p-6"
       onCancel={(event) => {
         event.preventDefault();
-        if (!request.current) finish();
+        if (!saving) finish();
       }}
       ref={dialog}
     >
@@ -106,17 +86,17 @@ export function PersonalizationDialog({ getAccessToken, onFinish }: {
           {failed && <p className="mt-3 text-sm text-negative" role="alert">{t("preferences.saveError")}</p>}
           <div className="mt-6 flex flex-wrap justify-end gap-2">
             <Button type="button" variant="ghost" disabled={saving} onClick={() => {
-              setFailed(false);
+              saveMutation.reset();
               setStep("sectors");
             }}>{t("preferences.back")}</Button>
             {failed ? (
               <Button type="button" variant="secondary" onClick={finish}>{t("preferences.continueWithoutSaving")}</Button>
             ) : (
               <Button type="button" variant="secondary" disabled={saving} onClick={() =>
-                void save({ ...draft, morningBrief: false, breakingNews: false, tradeReceipts: false })
+                save({ ...draft, morningBrief: false, breakingNews: false, tradeReceipts: false })
               }>{t("preferences.skipEmails")}</Button>
             )}
-            <Button type="button" variant="primary" disabled={saving} onClick={() => void save(draft)}>
+            <Button type="button" variant="primary" disabled={saving} onClick={() => save(draft)}>
               {t(saving ? "preferences.saving" : failed ? "preferences.retry" : "preferences.saveContinue")}
             </Button>
           </div>

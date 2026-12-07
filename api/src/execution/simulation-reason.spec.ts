@@ -73,7 +73,9 @@ describe('simulation failure reasons', () => {
       signingGrant: 'active',
       slippageBps: 50,
       broadcast: false,
-      message: expect.stringContaining('The signing grant is still active'),
+      message: expect.stringContaining(
+        'The signing grant is still active',
+      ) as unknown,
     });
   });
 

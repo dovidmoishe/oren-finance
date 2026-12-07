@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type { Equity, TokenizedEquity } from '../../types/equity';
 import type { ChartRange, MarketCandle, OhlcvBar } from '../../types/market';
 import type { EquityRisk, MarketNewsItem } from '../../types/news';
@@ -31,6 +31,8 @@ import type {
 
 @Injectable()
 export class TokensService implements TokensServiceContract {
+  private readonly logger = new Logger(TokensService.name);
+
   constructor(private readonly client: TokensClient) {}
 
   async getStocks(): Promise<Equity[]> {
@@ -139,7 +141,13 @@ export class TokensService implements TokensServiceContract {
     const candles = mapCandles(extractCandles(raw));
     if (candles.length > 0) return candles;
 
-    const equity = await this.getStock(assetId).catch(() => null);
+    // Without the stock record, OHLCV is read without a preferred mint.
+    const equity = await this.getStock(assetId).catch((error: unknown) => {
+      this.logger.warn(
+        `Chart variant lookup failed: assetId=${assetId} error=${error instanceof Error ? error.name : 'Error'}`,
+      );
+      return null;
+    });
     const variant = equity?.variants
       .filter((item) => item.tradable && item.mint)
       .sort((a, b) => (b.liquidity ?? 0) - (a.liquidity ?? 0))[0];
@@ -209,9 +217,9 @@ export class TokensService implements TokensServiceContract {
     mints: string[],
   ): Promise<TokensMarketSnapshotRaw[]> {
     if (mints.length === 0) return [];
-    const raw = await this.client.post<Parameters<typeof normalizeMarketSnapshots>[0]>(
-      '/assets/market-snapshots', { mints: mints.slice(0, 250) },
-    );
+    const raw = await this.client.post<
+      Parameters<typeof normalizeMarketSnapshots>[0]
+    >('/assets/market-snapshots', { mints: mints.slice(0, 250) });
     return normalizeMarketSnapshots(raw);
   }
 

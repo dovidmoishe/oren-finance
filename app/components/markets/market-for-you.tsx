@@ -1,40 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useOrenAuth } from "@/components/auth/auth-context";
 import { Button } from "@/components/ui";
 import { useT } from "@/i18n/i18n";
-import { getMarketForYou, type MarketForYouResult } from "@/services/market-service";
-import { MarketStockLogo } from "./market-stock-logo";
+import { useMarketForYou } from "@/hooks/queries/market";
+import { StockLogo } from "@/components/stock/stock-logo";
 import { interestLabelKey } from "@/services/preferences-service";
 
 export function MarketForYou() {
   const auth = useOrenAuth();
   if (!auth.ready || !auth.authenticated || !auth.userId) return null;
-  return <ForYouSection key={auth.userId} getAccessToken={auth.getAccessToken} />;
+  return <ForYouSection getAccessToken={auth.getAccessToken} userId={auth.userId} />;
 }
 
-function ForYouSection({ getAccessToken }: { getAccessToken: () => Promise<string | null> }) {
+function ForYouSection({ getAccessToken, userId }: { getAccessToken: () => Promise<string | null>; userId: string }) {
   const t = useT();
-  const [result, setResult] = useState<MarketForYouResult | "loading" | "error">("loading");
-  const [attempt, setAttempt] = useState(0);
-  const tokenProvider = useRef(getAccessToken);
-  const pending = useRef<AbortController | null>(null);
-
-  useLayoutEffect(() => { tokenProvider.current = getAccessToken; }, [getAccessToken]);
-  useLayoutEffect(() => () => pending.current?.abort(), []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    pending.current = controller;
-    void getMarketForYou(tokenProvider.current, controller.signal).then((data) => {
-      if (!controller.signal.aborted) setResult(data);
-    }).catch(() => {
-      if (!controller.signal.aborted) setResult("error");
-    });
-    return () => controller.abort();
-  }, [attempt]);
+  const forYou = useMarketForYou(userId, getAccessToken);
+  const result = forYou.isPending || (forYou.isError && forYou.isFetching) ? "loading" : forYou.isError ? "error" : forYou.data;
 
   return (
     <section aria-labelledby="market-for-you-heading" className="rounded-3xl border border-border bg-panel p-4 sm:p-5">
@@ -48,10 +31,7 @@ function ForYouSection({ getAccessToken }: { getAccessToken: () => Promise<strin
       {result === "error" && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <p className="text-sm text-muted" role="status">{t("marketForYou.error")}</p>
-          <Button type="button" size="sm" variant="secondary" onClick={() => {
-            setResult("loading");
-            setAttempt((value) => value + 1);
-          }}>{t("preferences.retry")}</Button>
+          <Button type="button" size="sm" variant="secondary" onClick={() => void forYou.refetch()}>{t("preferences.retry")}</Button>
         </div>
       )}
       {typeof result === "object" && result.state === "no_preferences" && (
@@ -72,7 +52,7 @@ function ForYouSection({ getAccessToken }: { getAccessToken: () => Promise<strin
                 href={`/app/stocks/${encodeURIComponent(stock.assetId)}`}
                 prefetch={false}
               >
-                <MarketStockLogo stock={stock} />
+                <StockLogo logoUrl={stock.logoUrl} name={stock.name} ticker={stock.ticker} />
                 <span className="min-w-0">
                   <span className="block truncate text-sm"><strong>{stock.ticker}</strong> <span className="text-muted">{stock.name}</span></span>
                   <span className="block truncate text-xs text-muted">{t(interestLabelKey(stock.interestId ?? stock.sectorId))}</span>

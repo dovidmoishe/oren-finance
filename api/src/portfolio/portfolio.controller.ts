@@ -1,4 +1,5 @@
-import { Controller, Get, Headers, Param, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
+import { IsOptional, IsString } from 'class-validator';
 import type {
   GetPortfolioActivityResponse,
   GetPortfolioCalendarDayResponse,
@@ -7,21 +8,57 @@ import type {
   GetPortfolioHistoryResponse,
   GetPortfolioResponse,
 } from '../../types/api';
-import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
+import type { AuthSession } from '../auth/auth-session';
+import { CurrentSession } from '../auth/current-session.decorator';
+import { Public } from '../auth/public.decorator';
 import { WalletAddressPipe } from '../common/pipes/wallet-address.pipe';
 import { PortfolioCalendarService } from './portfolio-calendar.service';
 import { PortfolioService } from './portfolio.service';
 import type { ChartRange } from '../../types/market';
+
+class PortfolioHistoryQueryDto {
+  /** Unknown ranges fall back to the service default, as before. */
+  @IsOptional()
+  @IsString()
+  range?: ChartRange;
+}
+
+class PortfolioDayQueryDto implements Pick<
+  GetPortfolioCalendarQuery,
+  'timeZone'
+> {
+  @IsOptional()
+  @IsString()
+  timeZone?: string;
+}
+
+class PortfolioCalendarQueryDto
+  extends PortfolioDayQueryDto
+  implements GetPortfolioCalendarQuery
+{
+  /** Formats are checked by the calendar service, which owns the messages. */
+  @IsOptional()
+  @IsString()
+  month?: string;
+
+  @IsOptional()
+  @IsString()
+  start?: string;
+
+  @IsOptional()
+  @IsString()
+  end?: string;
+}
 
 @Controller('portfolio')
 export class PortfolioController {
   constructor(
     private readonly portfolio: PortfolioService,
     private readonly calendar: PortfolioCalendarService,
-    private readonly auth: PrivyWalletAuth,
   ) {}
 
-  /** Balances mirror public on-chain state; the routes below hold Oren-only data. */
+  // Public: balances mirror public on-chain state; the routes below hold Oren-only data.
+  @Public()
   @Get(':wallet')
   getPortfolio(
     @Param('wallet', WalletAddressPipe) wallet: string,
@@ -30,42 +67,42 @@ export class PortfolioController {
   }
 
   @Get(':wallet/history')
-  async getHistory(
-    @Headers('authorization') authorization: string | undefined,
+  getHistory(
+    @CurrentSession() session: AuthSession,
     @Param('wallet', WalletAddressPipe) wallet: string,
-    @Query('range') range?: ChartRange,
+    @Query() { range }: PortfolioHistoryQueryDto,
   ): Promise<GetPortfolioHistoryResponse> {
-    await this.auth.requireWallet(authorization, wallet);
+    session.requireWallet(wallet);
     return this.portfolio.getHistory(wallet, range);
   }
 
   @Get(':wallet/activity')
-  async getActivity(
-    @Headers('authorization') authorization: string | undefined,
+  getActivity(
+    @CurrentSession() session: AuthSession,
     @Param('wallet', WalletAddressPipe) wallet: string,
   ): Promise<GetPortfolioActivityResponse> {
-    await this.auth.requireWallet(authorization, wallet);
+    session.requireWallet(wallet);
     return this.portfolio.getActivity(wallet);
   }
 
   @Get(':wallet/calendar')
-  async getCalendar(
-    @Headers('authorization') authorization: string | undefined,
+  getCalendar(
+    @CurrentSession() session: AuthSession,
     @Param('wallet', WalletAddressPipe) wallet: string,
-    @Query() query: GetPortfolioCalendarQuery,
+    @Query() query: PortfolioCalendarQueryDto,
   ): Promise<GetPortfolioCalendarResponse> {
-    await this.auth.requireWallet(authorization, wallet);
+    session.requireWallet(wallet);
     return this.calendar.getCalendar(wallet, query);
   }
 
   @Get(':wallet/calendar/:date')
-  async getCalendarDay(
-    @Headers('authorization') authorization: string | undefined,
+  getCalendarDay(
+    @CurrentSession() session: AuthSession,
     @Param('wallet', WalletAddressPipe) wallet: string,
     @Param('date') date: string,
-    @Query() query: Pick<GetPortfolioCalendarQuery, 'timeZone'>,
+    @Query() query: PortfolioDayQueryDto,
   ): Promise<GetPortfolioCalendarDayResponse> {
-    await this.auth.requireWallet(authorization, wallet);
+    session.requireWallet(wallet);
     return this.calendar.getDay(wallet, date, query);
   }
 }

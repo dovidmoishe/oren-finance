@@ -13,7 +13,7 @@ import { NotificationDelivery } from './delivery';
 import { NotificationJobs, type Kind } from './jobs';
 import { ReleaseReminderScan } from './reminders';
 import { MINUTE_MS } from './schedule';
-import { notificationSettings } from './settings';
+import { NotificationConfig, type NotificationSettings } from './settings';
 
 const lanes = {
   brief: 2,
@@ -35,7 +35,7 @@ const outboxLanes: Kind[] = [
 
 /** Idle when every feature is off. Pilot accounts are required only for private price alerts. */
 export function notificationWorkerStartup(
-  config: ReturnType<typeof notificationSettings>,
+  config: NotificationSettings,
 ): 'idle' | 'ready' {
   if (!config.briefs && !config.alerts && !config.receipts) return 'idle';
   const needsPilot = config.alerts && !config.alertsPublic;
@@ -73,11 +73,12 @@ export class NotificationWorker
     private readonly delivery: NotificationDelivery,
     private readonly polling: PricePolling,
     private readonly reminders: ReleaseReminderScan,
+    private readonly config: NotificationConfig,
   ) {}
 
   onApplicationBootstrap() {
-    this.logger.log(senviokConfigSummary(process.env));
-    const config = notificationSettings();
+    this.logger.log(senviokConfigSummary(this.config.env));
+    const config = this.config.settings();
     if (notificationWorkerStartup(config) === 'idle') {
       this.logger.log('Notification features are disabled');
       // A disabled process should not enter a restart loop under Compose.
@@ -126,12 +127,12 @@ export class NotificationWorker
           try {
             if (lane === 'brief') await this.brief.build(job);
             else await this.delivery.send(job);
-          } catch {
+          } catch (error) {
             // A failure after handoff leaves state "sending". This retry only
             // touches running jobs; the sweeper handles uncertain sends.
             await this.jobs.retry(job);
             this.logger.warn(
-              `Notification job failed before completion: ${lane}`,
+              `Notification job failed before completion: lane=${lane} error=${errorName(error)}`,
             );
           }
         },
@@ -167,7 +168,7 @@ export class NotificationWorker
   }
 
   private async dispatch() {
-    const config = notificationSettings();
+    const config = this.config.settings();
     const now = new Date();
     const minute = Math.floor(now.getTime() / MINUTE_MS);
     if (minute !== this.lastMinute) {
@@ -178,7 +179,11 @@ export class NotificationWorker
       if (config.alerts) {
         await this.reminders
           .scan(now)
-          .catch(() => this.logger.warn('Release reminder scan will retry'));
+          .catch((error: unknown) =>
+            this.logger.warn(
+              `Release reminder scan will retry: error=${errorName(error)}`,
+            ),
+          );
       }
       const [stats] = await this.jobs.db.execute<{
         pending: number;
@@ -232,10 +237,7 @@ export class NotificationWorker
   }
 }
 
-function laneEnabled(
-  lane: Lane,
-  config: ReturnType<typeof notificationSettings>,
-) {
+function laneEnabled(lane: Lane, config: NotificationSettings) {
   if (lane === 'brief' || lane === 'brief-email') return config.briefs;
   if (lane === 'receipt-email') return config.receipts;
   return config.alerts;
@@ -326,4 +328,9 @@ function safeDispatchMessage(value: unknown) {
     return 'notification dispatch failed';
   }
   return line;
+}
+
+/** Class name only: provider errors can embed request data. */
+function errorName(error: unknown): string {
+  return error instanceof Error ? error.name : 'NonError';
 }

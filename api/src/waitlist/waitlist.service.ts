@@ -8,7 +8,7 @@ import {
   footerLink,
   paragraph,
 } from '../notifications/email-layout';
-import { notificationSettings } from '../notifications/settings';
+import { NotificationConfig } from '../notifications/settings';
 import { SenviokEmailService } from '../senviok/senviok.service';
 import { WaitlistRepository } from './waitlist.repository';
 
@@ -23,9 +23,17 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export type WaitlistInput = { email: string; source: string; spam: boolean };
 
+/** The sign-up form as sent; every field is checked again in `parseWaitlist`. */
+export type WaitlistBody = {
+  email?: unknown;
+  consent?: unknown;
+  source?: unknown;
+  website?: unknown;
+};
+
 /** Validates the public sign-up body. The honeypot field `website` must stay empty. */
-export function parseWaitlist(body: unknown): WaitlistInput {
-  const value = (body ?? {}) as Record<string, unknown>;
+export function parseWaitlist(body: WaitlistBody | null): WaitlistInput {
+  const value: WaitlistBody = body ?? {};
   const email =
     typeof value.email === 'string' ? value.email.trim().toLowerCase() : '';
   if (!email || email.length > 254 || !EMAIL.test(email))
@@ -109,10 +117,11 @@ export class WaitlistService {
   constructor(
     private readonly repository: WaitlistRepository,
     private readonly senviok: SenviokEmailService,
+    private readonly config: NotificationConfig,
   ) {}
 
   /** Always answers the same way, so the form never reveals who is already on the list. */
-  async join(body: unknown, now = new Date()): Promise<{ ok: true }> {
+  async join(body: WaitlistBody, now = new Date()): Promise<{ ok: true }> {
     const input = parseWaitlist(body);
     if (input.spam) return { ok: true };
     const row = await this.repository.upsert({
@@ -141,7 +150,7 @@ export class WaitlistService {
   }
 
   private async sendConfirmation(id: string, email: string, now: Date) {
-    const config = notificationSettings();
+    const config = this.config.settings();
     // Same safety rules as other Oren email: never from a preview unless it is
     // pinned to the fixture recipient.
     if (
@@ -172,17 +181,14 @@ export class WaitlistService {
   }
 
   /** Confirms a pending sign-up from the button on the waitlist page. */
-  async confirm(token: unknown, now = new Date()): Promise<boolean> {
-    const secret = notificationSettings().secret;
-    const id =
-      secret && typeof token === 'string'
-        ? waitlistTokenId(token, 'confirm', secret)
-        : null;
+  async confirm(token: string, now = new Date()): Promise<boolean> {
+    const secret = this.config.settings().secret;
+    const id = secret ? waitlistTokenId(token, 'confirm', secret) : null;
     return id ? this.repository.confirm(id, now) : false;
   }
 
   async canUnsubscribe(token: string): Promise<string | null> {
-    const secret = notificationSettings().secret;
+    const secret = this.config.settings().secret;
     const id = secret ? waitlistTokenId(token, 'stop', secret) : null;
     return id && (await this.repository.exists(id)) ? id : null;
   }

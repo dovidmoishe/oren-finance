@@ -1,30 +1,30 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Banknote, X as XIcon } from "lucide-react";
 
 import { useOrenAuth } from '@/components/auth/auth-context';
 import { Button } from '@/components/ui';
-import { stockLogos } from '@/components/stock/stock-logo-assets';
+import { StockLogo } from '@/components/stock/stock-logo';
+import { useWithdrawalRecoveryQuery, useWithdrawalStocksQuery, withdrawalKeys } from '@/hooks/queries/withdrawal';
 import { useFunding } from '@/hooks/use-funding';
 import { usePortfolioRefresh } from '@/hooks/use-portfolio-refresh';
 import { ApiError } from '@/services/api-client';
 import { approveServerTrade, forgetApproval, getServerApproval, type TradeApproval } from '@/services/approval-service';
 import { financialExecutionEnabled } from '@/services/environment';
-import { getWithdrawalStocks, prepareWithdrawal, recoverWithdrawal, solCost, type WithdrawalStock } from '@/services/withdrawal-service';
+import { prepareWithdrawal, solCost } from '@/services/withdrawal-service';
 import { walletSessionIsCurrent } from '@/services/wallet-session';
 import { MessageKeyError, useShownMessage, useT, shownFromUnknown, shownKey, type ShownMessage } from "@/i18n/i18n";
 
 // Read in event handlers only; kept outside the component for the purity lint.
 const currentTime = () => Date.now();
 
-function AssetLogo({ symbol, src }: { symbol: string; src?: string }) {
-  const [failed, setFailed] = useState(false);
-  const url = src?.startsWith('ipfs://') ? `https://ipfs.io/ipfs/${src.slice(7)}` : src;
-  return <span aria-hidden="true" className="grid h-6 w-6 shrink-0 place-items-center overflow-hidden rounded-full bg-panel text-[10px] font-semibold">
-    {url && !failed ? /* eslint-disable-next-line @next/next/no-img-element */
-      <img src={url} alt="" width={24} height={24} className="h-6 w-6 object-contain" onError={() => setFailed(true)} /> : symbol.slice(0, 2)}
-  </span>;
+type Stage = 'loading' | 'recovery-error' | 'edit' | 'review' | 'pending' | 'confirmed' | 'failed';
+type Flow = { stage: Stage; approval?: TradeApproval };
+
+function AssetLogo({ ticker, src }: { ticker: string; src?: string }) {
+  return <StockLogo className="size-6 rounded-full bg-panel" logoUrl={src} size={24} ticker={ticker} />;
 }
 
 export function WithdrawalModal({ onClose }: { onClose: () => void }) {
@@ -57,7 +57,8 @@ export function WithdrawalModal({ onClose }: { onClose: () => void }) {
   </dialog>;
 }
 
-function WithdrawalForm({ wallet }: { wallet: string }) {
+/** Exported for tests; the modal is its only caller. */
+export function WithdrawalForm({ wallet }: { wallet: string }) {
   const { getAccessToken, authorizeTrade } = useOrenAuth();
   const t = useT();
   const { snapshot, error: balanceError } = useFunding(wallet, getAccessToken);
@@ -65,8 +66,7 @@ function WithdrawalForm({ wallet }: { wallet: string }) {
   const [asset, setAsset] = useState<string>('USDC');
   const [recipient, setRecipient] = useState('');
   const [amount, setAmount] = useState('');
-  const [approval, setApproval] = useState<TradeApproval>();
-  const [stage, setStage] = useState<'loading' | 'recovery-error' | 'edit' | 'review' | 'pending' | 'confirmed' | 'failed'>('loading');
+  const [flow, setFlow] = useState<Flow>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ShownMessage>();
   const [checked, setChecked] = useState(false);
@@ -74,85 +74,68 @@ function WithdrawalForm({ wallet }: { wallet: string }) {
   const lock = useRef(false);
   const mounted = useRef(true);
   const requestId = useRef<string | undefined>(undefined);
-  const [stocks, setStocks] = useState<WithdrawalStock[]>([]);
-  const [stocksLoading, setStocksLoading] = useState(true);
-  const [stocksError, setStocksError] = useState<ShownMessage>();
-  const [stocksRevision, setStocksRevision] = useState(0);
-  const [recoveryRevision, setRecoveryRevision] = useState(0);
-  const errorText = useShownMessage(error);
+  const queryClient = useQueryClient();
+  const stocksQuery = useWithdrawalStocksQuery(wallet, getAccessToken);
+  const recovery = useWithdrawalRecoveryQuery(wallet, getAccessToken);
+  // Until the user acts, the form follows the server's answer about an unfinished transfer.
+  const recovered: Flow = recovery.isPending ? { stage: 'loading' }
+    : recovery.isError ? { stage: 'recovery-error' }
+    : recovery.data ? { stage: 'pending', approval: recovery.data }
+    : { stage: 'edit' };
+  const { stage, approval } = flow ?? recovered;
+  const stocks = stocksQuery.data?.stocks ?? [];
+  const stocksLoading = stocksQuery.isFetching && !stocksQuery.data;
+  const stocksError: ShownMessage | undefined = stocksQuery.isError ? shownKey("transfer.stocksFailed")
+    : stocksQuery.data?.incomplete ? shownKey("transfer.stocksIncomplete") : undefined;
+  const errorText = useShownMessage(error ?? (stage === 'recovery-error' ? shownKey("transfer.recoveryFailed") : undefined));
   const stocksErrorText = useShownMessage(stocksError);
   const stock = stocks.find(item => item.mint === asset);
   const symbol = stock?.symbol ?? asset;
-  const logo = stock ? stockLogos[stock.ticker.toUpperCase() as keyof typeof stockLogos] ?? stock.logoUrl : asset === 'USDC' ? '/usdc.svg' : '/integrations/solana.svg';
-  useEffect(() => {
-    let active = true;
-    const current = walletSessionIsCurrent();
-    void getAccessToken().then(token => getWithdrawalStocks(wallet, token)).then(result => {
-      if (!active || !current()) return;
-      setStocks(result.stocks); setStocksLoading(false);
-      setStocksError(result.incomplete ? shownKey("transfer.stocksIncomplete") : undefined);
-    }).catch(() => {
-      if (active && current()) { setStocksLoading(false); setStocksError(shownKey("transfer.stocksFailed")); }
-    });
-    return () => { active = false; };
-  }, [wallet, getAccessToken, stocksRevision]);
+  const logo = stock ? stock.logoUrl : asset === 'USDC' ? '/usdc.svg' : '/integrations/solana.svg';
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  useEffect(() => {
-    let active = true;
-    const current = walletSessionIsCurrent();
-    void getAccessToken().then(token => recoverWithdrawal(wallet, token)).then(pending => {
-      if (!active || !current()) return;
-      if (pending) { setApproval(pending); setStage('pending'); }
-      else setStage('edit');
-    }).catch(() => {
-      if (active && current()) { setStage('recovery-error'); setError(shownKey("transfer.recoveryFailed")); }
-    });
-    return () => { active = false; };
-  }, [wallet, getAccessToken, recoveryRevision]);
   useEffect(() => {
     if (stage !== 'review') return;
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [stage]);
 
-  async function acceptStatus(result: TradeApproval) {
+  const acceptStatus = useCallback(async (result: TradeApproval) => {
     if (result.kind !== 'withdrawal' || result.wallet !== wallet) throw new MessageKeyError("transfer.walletMismatch");
-    setApproval(result);
     if (result.status === 'confirmed' || result.status === 'failed') {
       forgetApproval(result.id);
-      setStage(result.status);
+      setFlow({ stage: result.status, approval: result });
       if (result.status === 'confirmed') {
-        setStocksLoading(true); setStocksRevision(value => value + 1);
+        void queryClient.invalidateQueries({ queryKey: withdrawalKeys.stocks(wallet) });
         void refresh().catch(() => { /* Confirmation remains valid if the portfolio refresh is unavailable. */ });
       }
-    } else setStage('pending');
-  }
+    } else setFlow({ stage: 'pending', approval: result });
+  }, [queryClient, refresh, wallet]);
 
   // Poll only the existing approval. A lost response must never create a new transfer.
+  // The poll keeps the same id and stage, so its own updates never restart the budget.
+  const pendingId = stage === 'pending' ? approval?.id : undefined;
   useEffect(() => {
-    if (stage !== 'pending' || !approval?.id) return;
+    if (!pendingId) return;
     let stopped = false;
     const current = walletSessionIsCurrent();
     let timer: ReturnType<typeof setTimeout>;
     let attempts = 0;
-    async function poll() {
+    async function poll(id: string) {
       try {
         const token = await getAccessToken();
         if (stopped || !current()) return;
-        const result = await getServerApproval(approval!.id, token);
+        const result = await getServerApproval(id, token);
         if (stopped || !current()) return;
         if (result.status === 'confirmed' || result.status === 'failed') {
           await acceptStatus(result); return;
         }
-        setApproval(result);
+        setFlow({ stage: 'pending', approval: result });
       } catch { /* Keep the pending state when confirmation is unavailable. */ }
-      if (!stopped && current() && ++attempts < 30) timer = setTimeout(() => void poll(), 2000);
+      if (!stopped && current() && ++attempts < 30) timer = setTimeout(() => void poll(id), 2000);
     }
-    timer = setTimeout(() => void poll(), 2000);
+    timer = setTimeout(() => void poll(pendingId), 2000);
     return () => { stopped = true; clearTimeout(timer); };
-    // State changes above deliberately do not restart the polling budget.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, approval?.id, getAccessToken]);
+  }, [pendingId, getAccessToken, acceptStatus]);
 
   function edited() { requestId.current = undefined; setError(undefined); }
   async function prepare(event: React.FormEvent) {
@@ -170,8 +153,8 @@ function WithdrawalForm({ wallet }: { wallet: string }) {
       const result = await prepareWithdrawal({ wallet, recipient: recipient.trim(), amount: amount.trim(), asset: kind, ...(stock ? { mint: stock.mint } : {}), requestId: requestId.current }, token);
       if (!current()) return;
       if (result.wallet !== wallet || result.kind !== 'withdrawal' || result.details.asset !== kind || result.details.mint !== stock?.mint || result.details.recipient !== recipient.trim()) throw new MessageKeyError("transfer.reviewMismatch");
-      setApproval(result); setChecked(false); setNow(currentTime());
-      if (result.status === 'prepared') setStage('review');
+      setChecked(false); setNow(currentTime());
+      if (result.status === 'prepared') setFlow({ stage: 'review', approval: result });
       else await acceptStatus(result);
     } catch (cause) { if (current()) setError(shownFromUnknown(cause, "transfer.prepareFailed")); }
     finally { lock.current = false; if (current()) setBusy(false); }
@@ -206,7 +189,7 @@ function WithdrawalForm({ wallet }: { wallet: string }) {
       if (!current()) return;
       const rejected = !submissionStarted || cause instanceof ApiError && ([400, 401, 403, 404].includes(cause.status) || (cause.details as { code?: string })?.code === 'PRIVY_SIGNING_FAILED');
       if (submissionStarted && !rejected) {
-        setStage('pending'); setError(shownKey("transfer.uncertain"));
+        setFlow({ stage: 'pending', approval }); setError(shownKey("transfer.uncertain"));
       } else {
         if (submissionStarted) forgetApproval(approval.id);
         setError(shownFromUnknown(cause, "transfer.approveFailed"));
@@ -217,11 +200,11 @@ function WithdrawalForm({ wallet }: { wallet: string }) {
   const expired = approval ? Date.parse(approval.expiresAt) <= now : false;
   const inputClass = 'w-full rounded-xl border border-border bg-background px-3 py-3 text-sm outline-offset-2';
   return <div className="mt-6">
-    {stage === 'loading' ? <p className="text-sm text-muted" role="status">{t("transfer.checkingPending")}</p> : stage === 'recovery-error' ? <Button className="w-full" onClick={() => { setStage('loading'); setError(undefined); setRecoveryRevision(value => value + 1); }}>{t("transfer.checkPending")}</Button> : stage === 'edit' ? <form onSubmit={event => void prepare(event)} className="space-y-5">
-      <label className="block text-sm font-medium">{t("transfer.asset")}<span className="relative mt-2 block"><span className="pointer-events-none absolute inset-y-0 left-3 flex items-center">{asset === 'USDC' ? <Banknote aria-hidden="true" size={24} strokeWidth={1.5} /> : <AssetLogo key={asset} symbol={symbol} src={logo} />}</span><select className={`${inputClass} mt-0 pl-12`} disabled={busy} value={asset} onChange={event => { edited(); setAsset(event.target.value); setAmount(''); }}><optgroup label={t("transfer.usdcSol")}><option value="USDC">{t("cashFlow.cash")}</option><option value="SOL">SOL</option></optgroup>{stocks.length > 0 ? <optgroup label={t("transfer.yourStocks")}>{stocks.map(item => <option key={item.mint} value={item.mint}>{item.symbol}</option>)}</optgroup> : null}</select></span></label>
+    {stage === 'loading' ? <p className="text-sm text-muted" role="status">{t("transfer.checkingPending")}</p> : stage === 'recovery-error' ? <Button className="w-full" onClick={() => { setFlow(undefined); setError(undefined); void recovery.refetch(); }}>{t("transfer.checkPending")}</Button> : stage === 'edit' ? <form onSubmit={event => void prepare(event)} className="space-y-5">
+      <label className="block text-sm font-medium">{t("transfer.asset")}<span className="relative mt-2 block"><span className="pointer-events-none absolute inset-y-0 left-3 flex items-center">{asset === 'USDC' ? <Banknote aria-hidden="true" size={24} strokeWidth={1.5} /> : <AssetLogo key={asset} ticker={stock?.ticker ?? symbol} src={logo} />}</span><select className={`${inputClass} mt-0 pl-12`} disabled={busy} value={asset} onChange={event => { edited(); setAsset(event.target.value); setAmount(''); }}><optgroup label={t("transfer.usdcSol")}><option value="USDC">{t("cashFlow.cash")}</option><option value="SOL">SOL</option></optgroup>{stocks.length > 0 ? <optgroup label={t("transfer.yourStocks")}>{stocks.map(item => <option key={item.mint} value={item.mint}>{item.symbol}</option>)}</optgroup> : null}</select></span></label>
       <p className="text-xs text-muted" role="status">{stock ? t("transfer.available", { amount: stock.balance, symbol: stock.symbol }) : snapshot ? t("transfer.available", { amount: asset === 'USDC' ? snapshot.usdc : snapshot.sol, symbol: asset === 'USDC' ? t("cashFlow.cash") : asset }) : balanceError || t("transfer.loadingBalance")}</p>
-      {stocksLoading ? <p className="text-xs text-muted" role="status">{t("transfer.loadingStocks")}</p> : stocksErrorText ? <div className="text-xs text-muted" role="status"><p>{stocksErrorText}</p><button type="button" className="mt-1 underline" disabled={busy} onClick={() => { setStocksLoading(true); setStocksRevision(value => value + 1); }}>{t("transfer.retryStocks")}</button></div> : stocks.length === 0 ? <p className="text-xs text-muted">{t("transfer.noStocks")}</p> : null}
-      <label className="block text-sm font-medium">{t("transfer.amount")}<span className="relative mt-2 block"><span className="pointer-events-none absolute inset-y-0 left-3 flex items-center">{asset === 'USDC' ? <Banknote aria-hidden="true" size={24} strokeWidth={1.5} /> : <AssetLogo key={asset} symbol={symbol} src={logo} />}</span><input className={`${inputClass} mt-0 pl-12 pr-20`} disabled={busy} required inputMode="decimal" autoComplete="off" maxLength={30} placeholder="0.00" value={amount} onChange={event => { edited(); setAmount(event.target.value); }} /><span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-3 flex max-w-16 items-center truncate text-xs text-muted">{asset === 'USDC' ? t("cashFlow.cash") : symbol}</span></span></label>
+      {stocksLoading ? <p className="text-xs text-muted" role="status">{t("transfer.loadingStocks")}</p> : stocksErrorText ? <div className="text-xs text-muted" role="status"><p>{stocksErrorText}</p><button type="button" className="mt-1 underline" disabled={busy} onClick={() => void stocksQuery.refetch()}>{t("transfer.retryStocks")}</button></div> : stocks.length === 0 ? <p className="text-xs text-muted">{t("transfer.noStocks")}</p> : null}
+      <label className="block text-sm font-medium">{t("transfer.amount")}<span className="relative mt-2 block"><span className="pointer-events-none absolute inset-y-0 left-3 flex items-center">{asset === 'USDC' ? <Banknote aria-hidden="true" size={24} strokeWidth={1.5} /> : <AssetLogo key={asset} ticker={stock?.ticker ?? symbol} src={logo} />}</span><input className={`${inputClass} mt-0 pl-12 pr-20`} disabled={busy} required inputMode="decimal" autoComplete="off" maxLength={30} placeholder="0.00" value={amount} onChange={event => { edited(); setAmount(event.target.value); }} /><span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-3 flex max-w-16 items-center truncate text-xs text-muted">{asset === 'USDC' ? t("cashFlow.cash") : symbol}</span></span></label>
       <label className="block text-sm font-medium">{t("transfer.receivingWallet")}<input className={`${inputClass} mt-2`} disabled={busy} required autoComplete="off" autoCapitalize="none" spellCheck={false} minLength={32} maxLength={44} placeholder={t("transfer.walletPlaceholder")} value={recipient} onChange={event => { edited(); setRecipient(event.target.value); }} /></label>
       {stock ? <p className="text-xs leading-5 text-muted">{t("transfer.stockNote", { symbol: stock.symbol })}</p> : null}
       <p className="text-xs leading-5 text-muted">{t(asset !== 'SOL' ? "transfer.feeNoteAccount" : "transfer.feeNote", { symbol })}</p>
@@ -243,14 +226,14 @@ function WithdrawalForm({ wallet }: { wallet: string }) {
         <label className="flex items-start gap-3 text-sm leading-6"><input className="mt-1" type="checkbox" checked={checked} disabled={busy} onChange={event => setChecked(event.target.checked)} />{t("transfer.confirmCheck")}</label>
         {expired ? <p role="status" className="text-sm text-muted">{t("transfer.expired")}</p> : null}
         <Button className="w-full" variant="primary" disabled={busy || !checked || expired} onClick={() => void submit()}>{busy ? t("transfer.approving") : t("transfer.confirm")}</Button>
-        <Button className="w-full" disabled={busy} onClick={() => { requestId.current = undefined; setApproval(undefined); setStage('edit'); setError(undefined); }}>{t("transfer.edit")}</Button>
+        <Button className="w-full" disabled={busy} onClick={() => { requestId.current = undefined; setFlow({ stage: 'edit' }); setError(undefined); }}>{t("transfer.edit")}</Button>
       </> : <>
         <p role="status" className="text-sm leading-6">{stage === 'confirmed' ? t("transfer.confirmed") : stage === 'failed' ? t("transfer.failed") : approval.status === 'prepared' ? t("transfer.processing") : t("transfer.awaiting")}</p>
         {approval.signature ? <a className="block text-sm underline" target="_blank" rel="noopener noreferrer" href={`https://solscan.io/tx/${encodeURIComponent(approval.signature)}`}>{t("transfer.viewTx")}</a> : null}
         {stage === 'pending' ? <>
           <Button className="w-full" disabled={busy} onClick={() => void submit(true)}>{busy ? t("transfer.checking") : t("transfer.checkStatus")}</Button>
           {approval.status === 'signed' ? <Button className="w-full" disabled={busy} onClick={() => void submit(true, true)}>{t("transfer.retrySame")}</Button> : null}
-        </> : <Button className="w-full" onClick={() => { requestId.current = undefined; setApproval(undefined); setAmount(''); setChecked(false); setError(undefined); setStage('edit'); }}>{t("transfer.newTransfer")}</Button>}
+        </> : <Button className="w-full" onClick={() => { requestId.current = undefined; setAmount(''); setChecked(false); setError(undefined); setFlow({ stage: 'edit' }); }}>{t("transfer.newTransfer")}</Button>}
       </>}
     </div> : null}
     {errorText ? <p role="alert" className="mt-4 text-sm leading-6 text-error">{errorText}</p> : null}

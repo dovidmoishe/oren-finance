@@ -44,6 +44,7 @@ export function readerLookup(reader: {
     try {
       return countryCode(reader.get(ip));
     } catch {
+      // Country is optional decoration; an unreadable address stays unknown.
       return null;
     }
   };

@@ -39,6 +39,7 @@ import {
 } from './us-equity-calendar';
 import { UsEquityCalendarService } from './us-equity-calendar.service';
 import { MarketDayRecapService } from './market-day-recap.service';
+import { Public } from '../../auth/public.decorator';
 
 const LIVE_CACHE = 'public, max-age=30';
 const STABLE_CACHE = 'public, max-age=3600, stale-while-revalidate=86400';
@@ -104,6 +105,8 @@ function answer<T>(work: () => T): T {
  * Public, read-only US equity cash-session hours. These describe the NYSE
  * session, not whether a tokenized stock can be swapped on-chain right now.
  */
+// Public market data: exchange hours and closures.
+@Public()
 @Controller('markets')
 export class MarketHoursController {
   constructor(
@@ -145,6 +148,8 @@ export class MarketHoursController {
 }
 
 /** Public, read-only official US macro releases, read from Postgres only. */
+// Public market data: earnings and macro event calendar.
+@Public()
 @Controller('calendar')
 export class MarketCalendarController {
   constructor(

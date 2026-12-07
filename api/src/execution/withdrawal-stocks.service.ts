@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Injectable,
+  Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import {
@@ -108,6 +109,8 @@ export function rawStockShares(
 
 @Injectable()
 export class WithdrawalStocksService {
+  private readonly logger = new Logger(WithdrawalStocksService.name);
+
   constructor(
     private readonly rpc: AlchemyClient,
     private readonly tokens: TokensService,
@@ -212,7 +215,11 @@ export class WithdrawalStocksService {
                         token.scaleMultiplier,
                       ),
               });
-          } catch {
+          } catch (error) {
+            // One unreadable stock must not hide the rest; the list is flagged incomplete.
+            this.logger.warn(
+              `Withdrawal stock lookup failed: mint=${mint} error=${error instanceof Error ? error.name : 'Error'}`,
+            );
             incomplete = true;
           }
         }),

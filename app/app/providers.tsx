@@ -1,23 +1,21 @@
 "use client";
 
-import {
-  WalletContext,
-  type WalletContextState,
-} from "@/components/auth/wallet-context";
+import { WalletContext } from "@/components/auth/wallet-context";
 import { LoaderCircle as LoaderCircleIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { preconnect } from "react-dom";
-import { AuthContext, type OrenAuth } from "@/components/auth/auth-context";
+import { AuthContext } from "@/components/auth/auth-context";
+import { createLoadingSession, signedOutWallet } from "@/components/auth/loading-session";
 import type { PublishedSession } from "@/components/auth/privy-auth";
+import { loadPrivyAuth, usePrivyModule } from "@/components/auth/privy-module";
 import { browserHasPrivySession, isPrivyTokenKey, PRIVY_ORIGIN } from "@/components/auth/privy-session-hint";
 import {
   WalletModalContext,
   type WalletModalContextState,
 } from "@/components/auth/wallet-modal-context";
 import { useT } from "@/i18n/i18n";
-import { reloadOnceForChunkFailure } from "@/lib/chunk-reload";
 import { recordPerformanceMetric } from "@/lib/performance-client";
 
 const appId = process.env.NEXT_PUBLIC_PRIVY_APP_ID?.trim();
@@ -25,46 +23,6 @@ const appId = process.env.NEXT_PUBLIC_PRIVY_APP_ID?.trim();
 /** Bound the entire restore, including the SDK download, without cancelling a late session. */
 export const PRIVY_STILL_LOADING_MS = 8_000;
 export const PRIVY_READY_TIMEOUT_MS = 28_000;
-
-type PrivyModuleState = { status: "pending" } | { status: "loaded" } | { status: "failed" };
-
-let privyModuleState: PrivyModuleState = { status: "pending" };
-const privyModuleListeners = new Set<(state: PrivyModuleState) => void>();
-
-function setPrivyModuleState(state: PrivyModuleState) {
-  privyModuleState = state;
-  for (const listener of privyModuleListeners) listener(state);
-}
-
-function subscribePrivyModule(listener: (state: PrivyModuleState) => void) {
-  privyModuleListeners.add(listener);
-  listener(privyModuleState);
-  return () => {
-    privyModuleListeners.delete(listener);
-  };
-}
-
-function importPrivyAuth() {
-  return import("@/components/auth/privy-auth")
-    .then((mod) => {
-      setPrivyModuleState({ status: "loaded" });
-      return mod.PrivyAuth;
-    })
-    .catch(() => {
-      setPrivyModuleState({ status: "failed" });
-      return function PrivyAuthUnavailable() {
-        return null;
-      };
-    });
-}
-
-let privyAuthModule: ReturnType<typeof importPrivyAuth> | undefined;
-
-/** One download per page, shared by restore, sign-in intent and the dynamic component. */
-function loadPrivyAuth() {
-  privyAuthModule ??= importPrivyAuth();
-  return privyAuthModule;
-}
 
 // Privy (with its bundled wallet libraries) is the largest part of the app's
 // JavaScript. Visitors without a saved session never download it until they
@@ -82,37 +40,6 @@ function hasDepositLink() {
 if (appId && typeof document !== "undefined" && (browserHasPrivySession() || hasDepositLink())) {
   preconnect(PRIVY_ORIGIN);
   void loadPrivyAuth();
-}
-
-const REVIEW_IN_OREN =
-  "Review and confirm this trade in Oren before submission.";
-
-/** Matches what `PrivySession` provides while signed out or not ready. */
-function signedOutWallet(
-  connecting: boolean,
-  connect: () => void,
-): WalletContextState {
-  return {
-    autoConnect: false,
-    wallets: [],
-    wallet: null,
-    publicKey: null,
-    connected: false,
-    connecting,
-    disconnecting: false,
-    select() {},
-    async connect() {
-      connect();
-    },
-    async disconnect() {},
-    async sendTransaction() {
-      throw new Error(REVIEW_IN_OREN);
-    },
-    signTransaction: undefined,
-    signAllTransactions: undefined,
-    signMessage: undefined,
-    signIn: undefined,
-  };
 }
 
 const unconfiguredWallet = signedOutWallet(false, () => {});
@@ -169,96 +96,6 @@ function sessionHint() {
 /** The server cannot see web storage, so it and hydration render "not ready". */
 const unknownSessionHint = () => null;
 
-type AuthRequest = "signIn" | "deposit";
-
-/** Auth while Privy loads: not ready, signed out, with sign-in/deposit requests queued. */
-function createLoadingSession(start: (request: AuthRequest) => void) {
-  const queued = { signIn: false, walletSignIn: false, deposit: false };
-  const signIn = () => {
-    start("signIn");
-    queued.signIn = true;
-  };
-  // Wrapped asks for the wallet-only sign-in; remember that, not just "sign in".
-  const walletSignIn = () => {
-    signIn();
-    queued.walletSignIn = true;
-  };
-  const auth: OrenAuth = {
-    configured: true,
-    ready: false,
-    authenticated: false,
-    wallets: [],
-    linkEmail() {},
-    linkWallet() {},
-    signInWithWallet: walletSignIn,
-    connectWallet() {},
-    busy: false,
-    walletPreparing: false,
-    depositOpen: false,
-    openDeposit() {
-      start("deposit");
-      queued.deposit = true;
-    },
-    closeDeposit() {
-      queued.deposit = false;
-    },
-    open: signIn,
-    prefetch() {
-      void loadPrivyAuth();
-    },
-    async signOut() {},
-    selectWallet() {},
-    async createWallet() {},
-    async getAccessToken() {
-      return null;
-    },
-    async authorizeTrade() {
-      throw new Error("Sign in before approving a trade.");
-    },
-    async signTradePermission() {
-      throw new Error("Sign in before authorizing chat trading.");
-    },
-    async signPrivateAccountMessage() {
-      throw new Error("Sign in before opening your private balance.");
-    },
-    async addTradeSigner() {
-      throw new Error("Sign in before granting a trade signer.");
-    },
-    async removeTradeSigners() {
-      throw new Error("Sign in before removing trade signers.");
-    },
-  };
-  const modal: WalletModalContextState = {
-    visible: false,
-    setVisible(next) {
-      if (next) signIn();
-    },
-  };
-  /** Replays queued requests into the loaded session, once. */
-  function replay(session: PublishedSession) {
-    const { signIn: wantsSignIn, walletSignIn: wantsWallet, deposit } = queued;
-    queued.signIn = false;
-    queued.walletSignIn = false;
-    queued.deposit = false;
-    if (wantsWallet) session.auth.signInWithWallet();
-    else if (wantsSignIn) session.auth.open();
-    if (deposit) session.auth.openDeposit();
-  }
-  /** Forgets a sign-in whose waiting notice was closed. Privy keeps loading. */
-  function cancelSignIn() {
-    queued.signIn = false;
-    queued.walletSignIn = false;
-  }
-  return {
-    auth,
-    wallet: signedOutWallet(true, signIn),
-    idleWallet: signedOutWallet(false, signIn),
-    modal,
-    replay,
-    cancelSignIn,
-  };
-}
-
 function DeferredPrivy({
   appId,
   children,
@@ -276,10 +113,9 @@ function DeferredPrivy({
     setRequested(true);
     if (request === "signIn") setSignInPending(true);
   }));
-  const [moduleLoaded, setModuleLoaded] = useState(false);
+  const { moduleLoaded, restoreError } = usePrivyModule();
   const [stillLoading, setStillLoading] = useState(false);
   const [restoreTimedOut, setRestoreTimedOut] = useState(false);
-  const [restoreError, setRestoreError] = useState<string>();
   // A saved session restores at once (its download already started); otherwise
   // Privy loads when the visitor asks to sign in or add money. Both stay true,
   // so Privy stays mounted once it starts.
@@ -299,13 +135,6 @@ function DeferredPrivy({
     // Restores only: a sign-in started by a click would also time the visitor's pause.
     if (session?.auth.ready && !requested) recordPerformanceMetric({ name: "account-ready", value: Date.now() - restoreStarted });
   }, [restoreStarted, session?.auth.ready, requested]);
-
-  useEffect(() => {
-    return subscribePrivyModule((state) => {
-      if (state.status === "loaded") setModuleLoaded(true);
-      if (state.status === "failed" && !reloadOnceForChunkFailure()) setRestoreError("auth.restoreSlow");
-    });
-  }, []);
 
   useEffect(() => {
     // Timed from the moment Privy is needed: at load for a saved session, at the click otherwise.

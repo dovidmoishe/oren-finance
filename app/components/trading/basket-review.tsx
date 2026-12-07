@@ -96,7 +96,7 @@ export function BasketReview({ basket, progress }: BasketReviewProps) {
               <article className="rounded-[18px] border border-border p-4" key={allocation.assetId}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <StockLogo ticker={allocation.ticker} size={30} />
+                    <StockLogo className="size-[30px] rounded-full" name={allocation.ticker} size={30} ticker={allocation.ticker} />
                     <div>
                       <div className="flex items-center gap-2">
                         <h3 className="font-display text-lg font-semibold">{allocation.ticker}</h3>
@@ -120,7 +120,7 @@ export function BasketReview({ basket, progress }: BasketReviewProps) {
                 {leg?.quote?.platformFee && leg.quote.platformFee.bps > 0 ? (
                   <p className="mt-3 flex justify-between gap-3 text-xs text-muted">
                     <span>{t("review.orenFee")}</span>
-                    <span className="font-mono">{formatNumber(leg.quote.platformFee.bps / 100, locale, 2)}% &middot; {formatCurrency(Number(leg.quote.platformFee.amountRaw) / 1e6, locale, 6)} USDC</span>
+                    <span className="font-mono">{t("review.platformFeeAmount", { percent: formatNumber(leg.quote.platformFee.bps / 100, locale, 2), amount: formatCurrency(Number(leg.quote.platformFee.amountRaw) / 1e6, locale, 6) })}</span>
                   </p>
                 ) : null}
                 {leg?.error ? <p className="mt-3 rounded-[12px] bg-error-surface p-3 text-xs leading-5 text-error">{leg.error}</p> : null}

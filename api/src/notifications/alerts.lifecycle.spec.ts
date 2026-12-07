@@ -5,6 +5,7 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import type { TokensService } from '../tokens/tokens.service';
 import { PriceAlerts, PricePolling } from './alerts';
 import { NotificationJobs } from './jobs';
+import { NotificationConfig, type NotificationEnv } from './settings';
 
 const pgUrl = process.env.MCP_TEST_POSTGRES_URL;
 const run = pgUrl ? describe : describe.skip;
@@ -44,11 +45,12 @@ const tokens = {
 } as unknown as TokensService;
 
 run('price alert life cycle with disposable Postgres', () => {
-  const saved = { ...process.env };
+  const notificationEnv: NotificationEnv = { ...env };
+  const config = new NotificationConfig(notificationEnv);
   const ns = `lifecycle_${randomUUID().replaceAll('-', '')}`;
   let admin: ReturnType<typeof postgres>, client: ReturnType<typeof postgres>;
   let jobs: NotificationJobs, alerts: PriceAlerts, polling: PricePolling;
-  const body = (direction: string, target: string) => ({
+  const body = (direction: 'above' | 'below', target: string) => ({
     assetId: 'nvda',
     mint,
     direction,
@@ -66,7 +68,6 @@ run('price alert life cycle with disposable Postgres', () => {
   beforeAll(async () => {
     if (new URL(pgUrl!).hostname !== '127.0.0.1')
       throw new Error('Use a disposable local test database');
-    Object.assign(process.env, env);
     admin = postgres(pgUrl!);
     await admin`create schema ${admin(ns)}`;
     client = postgres(pgUrl!, { connection: { search_path: ns } });
@@ -80,19 +81,15 @@ run('price alert life cycle with disposable Postgres', () => {
       await client.unsafe(await readFile(`lib/db/migrations/${f}.sql`, 'utf8'));
     await client`insert into cached_stocks values ('nvda','NVDA','equity',now()+interval '1 hour',
       ${client.unsafe(`'${JSON.stringify([{ mint, symbol: 'NVDAx' }])}'::jsonb`)})`;
-    jobs = new NotificationJobs(drizzle(client) as never);
-    alerts = new PriceAlerts(jobs.db, jobs, tokens);
-    polling = new PricePolling(jobs, tokens);
+    jobs = new NotificationJobs(drizzle(client) as never, config);
+    alerts = new PriceAlerts(jobs.db, jobs, tokens, config);
+    polling = new PricePolling(jobs, tokens, config);
   }, 30000);
   afterAll(async () => {
     if (client) await client.end();
     if (admin) {
       await admin`drop schema ${admin(ns)} cascade`;
       await admin.end();
-    }
-    for (const key of Object.keys(env)) {
-      if (saved[key] === undefined) delete process.env[key];
-      else process.env[key] = saved[key];
     }
   });
 
@@ -171,7 +168,7 @@ run('price alert life cycle with disposable Postgres', () => {
   it('evaluates every user while alerts are public and only the pilot otherwise', async () => {
     await client`truncate price_alerts, notification_jobs, notification_budgets, price_poll_cursor`;
     const outsider = 'did:privy:public';
-    process.env.PRICE_ALERTS_PUBLIC = 'true';
+    notificationEnv.PRICE_ALERTS_PUBLIC = 'true';
     try {
       price = 100;
       const created = await alerts.create(outsider, true, body('above', '120'));
@@ -184,7 +181,7 @@ run('price alert life cycle with disposable Postgres', () => {
         await client`select state from price_alerts where user_id = ${outsider}`;
       expect(fired.state).toBe('triggered');
 
-      delete process.env.PRICE_ALERTS_PUBLIC;
+      delete notificationEnv.PRICE_ALERTS_PUBLIC;
       await client`truncate price_alerts, notification_jobs, notification_budgets, price_poll_cursor`;
       await client`insert into price_alerts
         (user_id, asset_id, ticker, variant, mint, direction, target, created_at, quote_at, quote_price)
@@ -209,7 +206,7 @@ run('price alert life cycle with disposable Postgres', () => {
         await client`select user_id from notification_jobs where kind = 'alert-email'`;
       expect(queued).toEqual([{ user_id: user }]);
     } finally {
-      delete process.env.PRICE_ALERTS_PUBLIC;
+      delete notificationEnv.PRICE_ALERTS_PUBLIC;
     }
   }, 60000);
 
@@ -233,10 +230,10 @@ run('price alert life cycle with disposable Postgres', () => {
         ),
       ),
     } as unknown as TokensService;
-    const anyStock = new PriceAlerts(jobs.db, jobs, quiet);
-    const anyPolling = new PricePolling(jobs, quiet);
-    process.env.NOTIFICATION_ALERT_MINTS = '*';
-    process.env.NOTIFICATION_QUOTE_MAX_TRADE_AGE_SECONDS = '600';
+    const anyStock = new PriceAlerts(jobs.db, jobs, quiet, config);
+    const anyPolling = new PricePolling(jobs, quiet, config);
+    notificationEnv.NOTIFICATION_ALERT_MINTS = '*';
+    notificationEnv.NOTIFICATION_QUOTE_MAX_TRADE_AGE_SECONDS = '600';
     try {
       price = 100;
       for (const [assetId, m] of [
@@ -263,8 +260,8 @@ run('price alert life cycle with disposable Postgres', () => {
       expect(states.map((r) => r.state)).toEqual(['triggered', 'triggered']);
       expect(await client`select 1 from notification_jobs`).toHaveLength(2);
     } finally {
-      process.env.NOTIFICATION_ALERT_MINTS = mint;
-      delete process.env.NOTIFICATION_QUOTE_MAX_TRADE_AGE_SECONDS;
+      notificationEnv.NOTIFICATION_ALERT_MINTS = mint;
+      delete notificationEnv.NOTIFICATION_QUOTE_MAX_TRADE_AGE_SECONDS;
       await client`delete from cached_stocks where asset_id = 'thin'`;
       await client`update cached_stocks set expires_at = now() + interval '1 hour'`;
     }

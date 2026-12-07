@@ -7,6 +7,7 @@ import {
   mcpApiTradeAuthorizations,
   mcpConnections,
   mcpTradeIntents,
+  signingControls,
 } from '../database/schema';
 import { ApiTradeAuthorization } from './api-trade-authorization';
 import { inspectApiTradeTransaction } from './api-trade-transaction';
@@ -78,36 +79,46 @@ function fixture() {
     connection,
     authorizations,
     missingGrant: false,
+    signingHalted: false,
   };
   const db = {
     select: (fields?: { total?: unknown }) => ({
       from: (table: unknown) => ({
+        // Gate-reported failure candidates: none in these fixtures.
+        innerJoin: () => ({
+          leftJoin: () => ({
+            where: () => ({ limit: () => Promise.resolve([]) }),
+          }),
+        }),
         where: () => {
           const rows =
-            table === mcpTradeIntents
-              ? [state.intent]
-              : table === mcpApiTradeGrants
-                ? state.missingGrant
-                  ? []
-                  : [state.grant]
-                : table === mcpConnections
-                  ? [state.connection]
-                  : fields?.total
-                    ? [
-                        {
-                          total: state.authorizations
-                            .reduce(
-                              (sum, item) => sum + Number(item.amountUsd),
-                              0,
-                            )
-                            .toFixed(6),
-                        },
-                      ]
-                    : state.authorizations.filter(
-                        (item) => item.intentId === state.intent.id,
-                      );
+            table === signingControls
+              ? [{ halted: state.signingHalted }]
+              : table === mcpTradeIntents
+                ? [state.intent]
+                : table === mcpApiTradeGrants
+                  ? state.missingGrant
+                    ? []
+                    : [state.grant]
+                  : table === mcpConnections
+                    ? [state.connection]
+                    : fields?.total
+                      ? [
+                          {
+                            total: state.authorizations
+                              .reduce(
+                                (sum, item) => sum + Number(item.amountUsd),
+                                0,
+                              )
+                              .toFixed(6),
+                          },
+                        ]
+                      : state.authorizations.filter(
+                          (item) => item.intentId === state.intent.id,
+                        );
           return Object.assign(Promise.resolve(rows), {
             for: () => Promise.resolve(rows),
+            limit: () => Promise.resolve(rows),
           });
         },
       }),
@@ -162,6 +173,15 @@ function fixture() {
 }
 
 describe('independent API signing authorization', () => {
+  it('refuses to co-sign while ops have halted delegated signing', async () => {
+    const f = fixture();
+    inspect.mockResolvedValue('1.000000');
+    f.state.signingHalted = true;
+    await expect(f.authorize()).rejects.toThrow('Delegated signing is halted');
+    expect(f.state.authorizations).toHaveLength(0);
+    f.state.signingHalted = false;
+    await expect(f.authorize()).resolves.toBeInstanceOf(Buffer);
+  });
   it('authorizes sponsored bytes only with independent opt-in and the same intent binding', async () => {
     const f = fixture();
     f.request.body = sponsoredRequestBody(

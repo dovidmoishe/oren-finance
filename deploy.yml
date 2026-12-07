@@ -19,6 +19,9 @@ services:
       retries: 20
       start_period: 10s
     networks: [oren, signer-db]
+    # The entrypoint chowns the data directory and drops to the postgres user,
+    # so it keeps Docker's default capabilities.
+    security_opt: [no-new-privileges:true]
 
   api-migrate:
     image: ${OREN_API_IMAGE:-ghcr.io/${GHCR_OWNER:?set GHCR_OWNER in .release.env}/oren-api:${IMAGE_TAG:?set IMAGE_TAG in .release.env}}
@@ -29,6 +32,9 @@ services:
         condition: service_healthy
     restart: "no"
     networks: [oren]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
 
   api:
     environment:
@@ -60,6 +66,10 @@ services:
       retries: 8
       start_period: 20s
     networks: [oren, signer-api, signer-db]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    # Generous: about 4x the notification worker, which runs the same image.
+    mem_limit: 1536m
 
   notification-redis:
     profiles: [notifications]
@@ -68,6 +78,7 @@ services:
     volumes: [notification_data:/data]
     networks: [notifications]
     mem_limit: 160m
+    security_opt: [no-new-privileges:true]
     restart: unless-stopped
     healthcheck:
       test: [CMD, redis-cli, ping]
@@ -125,6 +136,9 @@ services:
       retries: 8
       start_period: 20s
     networks: [signer-db, signer-api, signer-egress]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
 
   app:
     image: ${OREN_APP_IMAGE:-ghcr.io/${GHCR_OWNER:?set GHCR_OWNER in .release.env}/oren-app:${IMAGE_TAG:?set IMAGE_TAG in .release.env}}
@@ -146,6 +160,9 @@ services:
       retries: 8
       start_period: 20s
     networks: [oren]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 1g
 
   caddy:
     image: caddy:2.10.2-alpine
@@ -168,6 +185,21 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     networks: [oren, preview-edge]
+    # Caddy runs as root in the stock image. NET_BIND_SERVICE binds :80 and
+    # :443. DAC_OVERRIDE reads the preview routes in /etc/caddy/previews, which
+    # the deploy user writes with mode 600; without it Caddy silently skips
+    # them.
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE, DAC_OVERRIDE]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    # The admin endpoint (localhost only) answers once the config is loaded.
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:2019/config/]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 10s
 
   # Intentional, manual first-run/catalog refresh task; never on user requests.
   catalog-sync:
@@ -180,6 +212,9 @@ services:
         condition: service_healthy
     restart: "no"
     networks: [oren]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
 
 networks:
   notifications:

@@ -13,10 +13,11 @@ export function getStockResearch(
   assetId: string,
   walletAddress: string,
   token: string,
+  signal?: AbortSignal,
 ): Promise<StockResearch> {
   return apiRequest<StockResearch>(
     `/research/stocks/${encodeURIComponent(assetId)}`,
-    options(walletAddress, token),
+    { ...options(walletAddress, token), signal },
   );
 }
 

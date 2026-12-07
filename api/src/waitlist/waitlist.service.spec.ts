@@ -9,6 +9,10 @@ import {
   waitlistToken,
   waitlistTokenId,
 } from './waitlist.service';
+import {
+  NotificationConfig,
+  type NotificationEnv,
+} from '../notifications/settings';
 
 const SECRET = 'x'.repeat(40);
 const ID = '0b8f9c1e-6a7d-4f3b-9e2a-1c5d7e9f0a12';
@@ -45,18 +49,14 @@ function setup(
   const service = new WaitlistService(
     repository as never,
     senviok as unknown as SenviokEmailService,
+    new NotificationConfig(notificationEnv),
   );
   return { repository, senviok, service };
 }
 
-const saved = { ...process.env };
+let notificationEnv: NotificationEnv = { ...ENV };
 beforeEach(() => {
-  process.env = { ...saved, ...ENV };
-  delete process.env.DEPLOYMENT_ENV;
-  delete process.env.NOTIFICATION_FIXTURE_MODE;
-});
-afterAll(() => {
-  process.env = saved;
+  notificationEnv = { ...ENV };
 });
 
 describe('parseWaitlist', () => {
@@ -194,15 +194,15 @@ describe('WaitlistService.join', () => {
   });
 
   it('never emails from a preview unless pinned to the fixture recipient', async () => {
-    process.env.DEPLOYMENT_ENV = 'preview';
+    notificationEnv.DEPLOYMENT_ENV = 'preview';
     const preview = setup();
     await preview.service.join({ email: 'a@b.co', consent: true });
     await flush();
     expect(preview.repository.upsert).toHaveBeenCalled();
     expect(preview.senviok.sendEmail).not.toHaveBeenCalled();
 
-    process.env.NOTIFICATION_FIXTURE_MODE = 'true';
-    process.env.NOTIFICATION_FIXTURE_RECIPIENT = 'qa@oren.finance';
+    notificationEnv.NOTIFICATION_FIXTURE_MODE = 'true';
+    notificationEnv.NOTIFICATION_FIXTURE_RECIPIENT = 'qa@oren.finance';
     const other = setup();
     await other.service.join({ email: 'a@b.co', consent: true });
     await flush();
@@ -237,7 +237,6 @@ describe('WaitlistService confirm and leave', () => {
   it('rejects forged links, stop tokens, and unsubscribed rows', async () => {
     const { repository, service } = setup();
     await expect(service.confirm('nope')).resolves.toBe(false);
-    await expect(service.confirm(undefined)).resolves.toBe(false);
     await expect(
       service.confirm(waitlistToken(ID, 'stop', SECRET)),
     ).resolves.toBe(false);

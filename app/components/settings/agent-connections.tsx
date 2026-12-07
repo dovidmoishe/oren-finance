@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import {
   ArrowUpRight as ArrowUpRightIcon,
   Link as LinkIcon,
@@ -10,12 +11,12 @@ import {
 import { useOrenAuth } from "@/components/auth/auth-context";
 import { Button, formatDate } from "@/components/ui";
 import { mcpApiOrigin } from "@/services/mcp-api-origin";
+import { listMcpConnections, revokeMcpConnection, type McpConnection } from "@/services/mcp-service";
+import { queryKeys } from "@/lib/query/keys";
 import { AgentClientLogo, agentClient } from "@/components/brand/agent-client";
 import { TradeGrant } from "@/app/settings/mcp/trade-grant";
 import { chatConnectionStatus, type TradingPermission } from "@/services/mcp-trading-status";
-import { useI18n, type MessageKey } from "@/i18n/i18n";
-
-type Connection = { clientKind?: string | null; nativeClient?: boolean; grantId: string; clientId: string; wallet: string; scopes: string; createdAt: string; tradeConsentExpiresAt?: string };
+import { MessageKeyError, useI18n, useShownMessage, shownFromUnknown, type MessageKey } from "@/i18n/i18n";
 
 type Access = "chat" | "browser" | "read";
 
@@ -43,53 +44,43 @@ export function AgentConnections({ connectionUid }: { connectionUid?: string } =
 
 function ConnectionsContent({ connectionUid }: { connectionUid?: string }) {
   const { authenticated, configured, ready, getAccessToken, open, email, address } = useOrenAuth();
-  const [result, setResult] = useState<{ connections: Connection[]; error?: string; loading: boolean }>({ connections: [], loading: true });
-  const [busy, setBusy] = useState<string>();
-  const [revokeError, setRevokeError] = useState<string>();
-  const [notice, setNotice] = useState<string>();
   const [permission, setPermission] = useState<TradingPermission>();
-  const [attempt, setAttempt] = useState(0);
   const apiOrigin = mcpApiOrigin();
   const { locale, timeZone, t } = useI18n();
-
-  useEffect(() => {
-    if (!ready || !authenticated || !apiOrigin) return;
-    const controller = new AbortController();
-    void (async () => {
-      try {
-        const token = await getAccessToken();
-        if (controller.signal.aborted) return;
-        if (!token) throw new Error(t("connections.signInAgain"));
-        const response = await fetch(`${apiOrigin}/oauth/connections`, {
-          headers: { Authorization: `Bearer ${token}` }, cache: "no-store", signal: controller.signal,
-        });
-        if (!response.ok) throw new Error(t("connections.loadFailed"));
-        const connections = await response.json() as Connection[];
-        if (!controller.signal.aborted) setResult({ connections, loading: false });
-      } catch (cause) {
-        if (!controller.signal.aborted) setResult({ connections: [], loading: false, error: cause instanceof Error ? cause.message : t("connections.loadFailedShort") });
-      }
-    })();
-    return () => controller.abort();
-    // `t` only labels errors; a language change must not refetch connections.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, authenticated, apiOrigin, getAccessToken, attempt]);
-
-  async function revoke(grantId: string) {
-    if (!apiOrigin || busy) return;
-    setBusy(grantId);
-    setRevokeError(undefined);
-    setNotice(undefined);
-    try {
+  const queryClient = useQueryClient();
+  // Errors are stored as message keys, so a language change relabels them without refetching.
+  const connectionsQuery = useQuery({
+    queryKey: queryKeys.mcp.connections(),
+    queryFn: async ({ signal }) => {
       const token = await getAccessToken();
-      if (!token) throw new Error(t("connections.signInRevoke"));
-      const response = await fetch(`${apiOrigin}/oauth/connections/${encodeURIComponent(grantId)}/revoke`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
-      if (!response.ok) throw new Error(t("connections.revokeFailed"));
-      setResult(current => ({ ...current, connections: current.connections.filter(item => item.grantId !== grantId) }));
-      setNotice(t("connections.revoked"));
-    } catch (cause) {
-      setRevokeError(cause instanceof Error ? cause.message : t("connections.revokeFailedShort"));
-    } finally { setBusy(undefined); }
+      if (!token) throw new MessageKeyError("connections.signInAgain");
+      return listMcpConnections(token, signal).catch(() => { throw new MessageKeyError("connections.loadFailed"); });
+    },
+    enabled: ready && authenticated && Boolean(apiOrigin),
+    staleTime: 0,
+  });
+  const revokeMutation = useMutation({
+    mutationFn: async (grantId: string) => {
+      const token = await getAccessToken();
+      if (!token) throw new MessageKeyError("connections.signInRevoke");
+      await revokeMcpConnection(token, grantId).catch(() => { throw new MessageKeyError("connections.revokeFailed"); });
+      return grantId;
+    },
+    onSuccess: (grantId) => {
+      queryClient.setQueryData<McpConnection[]>(queryKeys.mcp.connections(), (current) => current?.filter((item) => item.grantId !== grantId));
+    },
+  });
+  const connections = connectionsQuery.data ?? [];
+  const loadError = useShownMessage(connectionsQuery.error ? shownFromUnknown(connectionsQuery.error, "connections.loadFailedShort") : undefined);
+  const revokeError = useShownMessage(revokeMutation.error ? shownFromUnknown(revokeMutation.error, "connections.revokeFailedShort") : undefined);
+  const busy = revokeMutation.isPending ? revokeMutation.variables : undefined;
+  const notice = revokeMutation.isSuccess ? t("connections.revoked") : undefined;
+  // Never show "no connections" before the list has loaded.
+  const loading = !connectionsQuery.data && (connectionsQuery.isPending || connectionsQuery.isFetching);
+
+  function revoke(grantId: string) {
+    if (!apiOrigin || busy) return;
+    revokeMutation.mutate(grantId);
   }
 
   return (
@@ -116,12 +107,12 @@ function ConnectionsContent({ connectionUid }: { connectionUid?: string }) {
           <TradeGrant connectionUid={connectionUid} onPermissionChange={setPermission} />
           <section aria-labelledby="connected-apps-heading" className="mt-8 overflow-hidden rounded-2xl border border-border bg-panel">
             <div className="border-b border-border px-5 py-5 sm:px-6">
-              <div className="flex items-center gap-2.5"><h2 id="connected-apps-heading" className="text-lg font-semibold">{t("connections.connectedApps")}</h2>{!result.loading && !result.error && apiOrigin && <span className="rounded-full bg-background px-2 py-0.5 text-xs text-muted">{result.connections.length}</span>}</div>
+              <div className="flex items-center gap-2.5"><h2 id="connected-apps-heading" className="text-lg font-semibold">{t("connections.connectedApps")}</h2>{!loading && !loadError && apiOrigin && <span className="rounded-full bg-background px-2 py-0.5 text-xs text-muted">{connections.length}</span>}</div>
               <p className="mt-1 text-sm text-muted">{email ? t("connections.connectionsFor", { email }) : t("connections.appsWithAccess")} {t("connections.revokeAnytime")}</p>
             </div>
-            {!apiOrigin ? <p className="p-6 text-sm text-muted" role="status">{t("connections.unavailable")}</p> : result.loading ? <p className="p-6 text-sm text-muted" role="status">{t("connections.loading")}</p> : result.error ? (
-              <div className="p-6"><p className="text-sm text-error" role="alert">{result.error}</p><Button className="mt-4" size="sm" onClick={() => { setResult({ connections: [], loading: true }); setAttempt(current => current + 1); }}>{t("connections.tryAgain")}</Button></div>
-            ) : result.connections.length === 0 ? (
+            {!apiOrigin ? <p className="p-6 text-sm text-muted" role="status">{t("connections.unavailable")}</p> : loading ? <p className="p-6 text-sm text-muted" role="status">{t("connections.loading")}</p> : loadError ? (
+              <div className="p-6"><p className="text-sm text-error" role="alert">{loadError}</p><Button className="mt-4" size="sm" onClick={() => void connectionsQuery.refetch()}>{t("connections.tryAgain")}</Button></div>
+            ) : connections.length === 0 ? (
               <div className="px-6 py-10 text-center sm:py-14">
                 <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-background text-muted"><LinkIcon size={24} aria-hidden="true" /></span>
                 <h3 className="mt-4 text-base font-semibold">{t("connections.firstTitle")}</h3>
@@ -130,7 +121,7 @@ function ConnectionsContent({ connectionUid }: { connectionUid?: string }) {
               </div>
             ) : (
               <ul className="divide-y divide-border">
-                {result.connections.map((connection, index) => {
+                {connections.map((connection, index) => {
                   const access = accessLevel(connection.scopes);
                   const chatStatus = access === "chat" ? chatConnectionStatus(connection, permission, address) : undefined;
                   return (

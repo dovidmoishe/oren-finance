@@ -1,8 +1,8 @@
+use crate::{error::ErrorCode, events::VaultToppedUp, state::LockBoxState};
 use anchor_lang::prelude::*;
 use anchor_spl::token_interface::{
     transfer_checked, Mint, TokenAccount, TokenInterface, TransferChecked,
 };
-use crate::{error::ErrorCode, state::LockBoxState};
 
 #[derive(Accounts)]
 pub struct TopUpVault<'info> {
@@ -39,7 +39,7 @@ pub struct TopUpVault<'info> {
     pub token_program: Interface<'info, TokenInterface>,
 }
 
-pub fn handler(ctx: Context<TopUpVault>, amount: u64) -> Result<()> {
+pub fn handle_top_up_vault(ctx: Context<TopUpVault>, amount: u64) -> Result<()> {
     require!(amount > 0, ErrorCode::ZeroAmount);
 
     let vault_before = ctx.accounts.token_vault.amount;
@@ -61,7 +61,7 @@ pub fn handler(ctx: Context<TopUpVault>, amount: u64) -> Result<()> {
         .token_vault
         .amount
         .checked_sub(vault_before)
-        .ok_or(ErrorCode::DepositOverflow)?;
+        .ok_or(ErrorCode::VaultBalanceDecreased)?;
     require!(received > 0, ErrorCode::ZeroAmount);
 
     let lockbox = &mut ctx.accounts.lockbox;
@@ -70,10 +70,14 @@ pub fn handler(ctx: Context<TopUpVault>, amount: u64) -> Result<()> {
         .checked_add(received)
         .ok_or(ErrorCode::DepositOverflow)?;
 
-    msg!(
-        "Topped up vault with {} tokens; total deposited: {}",
-        received,
-        lockbox.total_deposited
-    );
+    emit!(VaultToppedUp {
+        owner: lockbox.owner,
+        mint: lockbox.token_mint,
+        lockbox: lockbox.key(),
+        vault: ctx.accounts.token_vault.key(),
+        amount_received: received,
+        total_deposited: lockbox.total_deposited,
+        unlock_time: lockbox.unlock_time,
+    });
     Ok(())
 }

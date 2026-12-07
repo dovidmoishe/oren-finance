@@ -42,7 +42,8 @@ export function buildHighlights(
   }
 
   if (signals.sma20 > 0 && signals.sma50 > 0) {
-    if (signals.sma20 > signals.sma50) highlights.push('Uptrend (SMA20 > SMA50)');
+    if (signals.sma20 > signals.sma50)
+      highlights.push('Uptrend (SMA20 > SMA50)');
     else if (signals.sma20 < signals.sma50) {
       highlights.push('Downtrend (SMA20 < SMA50)');
     }

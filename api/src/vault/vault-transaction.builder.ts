@@ -16,6 +16,8 @@ import {
 import { createHash } from 'node:crypto';
 import { APP_ENV } from '../config/constants';
 import type { AppEnv } from '../config/env.schema';
+import { uiNumberToRaw } from '../common/amount';
+import { SOLANA_CONNECTION } from '../alchemy/solana-connection';
 
 export interface BuildLockInput {
   wallet: string;
@@ -40,11 +42,12 @@ export interface BuiltVaultTransaction {
 
 @Injectable()
 export class VaultTransactionBuilder {
-  private readonly connection: Connection;
   private readonly programId: PublicKey;
 
-  constructor(@Inject(APP_ENV) private readonly env: AppEnv) {
-    this.connection = new Connection(rpcUrl(env), 'confirmed');
+  constructor(
+    @Inject(APP_ENV) env: AppEnv,
+    @Inject(SOLANA_CONNECTION) private readonly connection: Connection,
+  ) {
     this.programId = new PublicKey(env.VAULT_PROGRAM_ID);
   }
 
@@ -109,7 +112,12 @@ export class VaultTransactionBuilder {
       data: encodeWithdrawTokens(),
     });
 
-    return this.serialize(wallet, [createUserAta, withdraw], lockbox, tokenVault);
+    return this.serialize(
+      wallet,
+      [createUserAta, withdraw],
+      lockbox,
+      tokenVault,
+    );
   }
 
   async getTokenProgramId(mint: string): Promise<string> {
@@ -184,17 +192,10 @@ export function decimalToRaw(amount: number, decimals: number): bigint {
   if (!Number.isFinite(amount) || amount <= 0) {
     throw new Error('amount must be > 0');
   }
-  const [whole, fraction = ''] = String(amount).split('.');
-  const padded = `${fraction}${'0'.repeat(decimals)}`.slice(0, decimals);
-  return BigInt(whole) * 10n ** BigInt(decimals) + BigInt(padded || '0');
+  // Truncates past the mint's precision so a lock never takes more than asked.
+  return uiNumberToRaw(amount, decimals, 'floor');
 }
 
 function toUnixSeconds(date: Date): bigint {
   return BigInt(Math.floor(date.getTime() / 1000));
-}
-
-function rpcUrl(env: AppEnv): string {
-  const network =
-    env.SOLANA_NETWORK === 'devnet' ? 'solana-devnet' : 'solana-mainnet';
-  return `https://${network}.g.alchemy.com/v2/${env.ALCHEMY_API_KEY}`;
 }

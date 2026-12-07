@@ -16,7 +16,8 @@ export class JupiterClient {
   private readonly trackingAccount?: string;
 
   constructor(
-    @Inject(APP_ENV) env: AppEnv,
+    @Inject(APP_ENV)
+    env: Pick<AppEnv, 'JUPITER_API_URL' | 'JUPITER_TRACKING_ACCOUNT'>,
     private readonly gateway: JupiterGateway,
   ) {
     this.baseUrl = (
@@ -74,7 +75,7 @@ export class JupiterClient {
         trackingAccount:
           body.trackingAccount === null
             ? undefined
-            : body.trackingAccount ?? this.trackingAccount,
+            : (body.trackingAccount ?? this.trackingAccount),
       }),
     });
   }
@@ -94,9 +95,12 @@ export class JupiterClient {
     try {
       detail = await response.text();
     } catch {
+      // An unreadable error body still has a status line; the HTTP error is logged below.
       detail = response.statusText;
     }
-    this.logger.warn(`Jupiter HTTP ${response.status}: ${detail.slice(0, 200)}`);
+    this.logger.warn(
+      `Jupiter HTTP ${response.status}: ${detail.slice(0, 200)}`,
+    );
 
     if (response.status === 400 || response.status === 422) {
       throw new JupiterBadRequestError(

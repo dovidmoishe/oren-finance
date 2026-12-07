@@ -9,7 +9,7 @@ const url =
   'postgresql://postgres:postgres@localhost:5432/oren';
 
 export default defineConfig({
-  schema: './lib/db/schema.ts',
+  schema: './src/database/schema.ts',
   out: './lib/db/migrations',
   dialect: 'postgresql',
   dbCredentials: {

@@ -8,6 +8,7 @@ import { releaseSpec } from '../market/calendar/macro-catalog';
 import { releaseRow } from '../market/calendar/market-events.sync';
 import { NotificationDelivery, unsubscribeToken } from './delivery';
 import { NotificationJobs } from './jobs';
+import { NotificationConfig, type NotificationEnv } from './settings';
 import {
   MAX_ACTIVE_REMINDERS,
   ReleaseReminders,
@@ -36,7 +37,8 @@ const env = {
 const MINUTE = 60_000;
 
 run('release reminder life cycle with disposable Postgres', () => {
-  const saved = { ...process.env };
+  const notificationEnv: NotificationEnv = { ...env };
+  const config = new NotificationConfig(notificationEnv);
   const ns = `reminders_${randomUUID().replaceAll('-', '')}`;
   let admin: ReturnType<typeof postgres>, client: ReturnType<typeof postgres>;
   let jobs: NotificationJobs;
@@ -94,7 +96,6 @@ run('release reminder life cycle with disposable Postgres', () => {
   beforeAll(async () => {
     if (new URL(pgUrl!).hostname !== '127.0.0.1')
       throw new Error('Use a disposable local test database');
-    Object.assign(process.env, env);
     admin = postgres(pgUrl!);
     await admin`create schema ${admin(ns)}`;
     client = postgres(pgUrl!, {
@@ -110,9 +111,9 @@ run('release reminder life cycle with disposable Postgres', () => {
       '0029_release_reminders',
     ])
       await client.unsafe(await readFile(`lib/db/migrations/${f}.sql`, 'utf8'));
-    jobs = new NotificationJobs(drizzle(client) as never);
-    reminders = new ReleaseReminders(jobs.db, jobs);
-    scan = new ReleaseReminderScan(jobs);
+    jobs = new NotificationJobs(drizzle(client) as never, config);
+    reminders = new ReleaseReminders(jobs.db, jobs, config);
+    scan = new ReleaseReminderScan(jobs, config);
     delivery = new NotificationDelivery(
       jobs,
       {
@@ -120,6 +121,7 @@ run('release reminder life cycle with disposable Postgres', () => {
           Promise.resolve({ email: env.NOTIFICATION_FIXTURE_RECIPIENT }),
       } as unknown as PrivyWalletAuth,
       { sendEmail: jest.fn() },
+      config,
     );
   }, 30_000);
   afterAll(async () => {
@@ -128,13 +130,9 @@ run('release reminder life cycle with disposable Postgres', () => {
       await admin`drop schema ${admin(ns)} cascade`;
       await admin.end();
     }
-    for (const key of Object.keys(env)) {
-      if (saved[key] === undefined) delete process.env[key];
-      else process.env[key] = saved[key];
-    }
   });
   beforeEach(async () => {
-    delete process.env.PRICE_ALERTS_PUBLIC;
+    delete notificationEnv.PRICE_ALERTS_PUBLIC;
     await client`truncate release_reminders, notification_jobs, notification_budgets, market_events cascade`;
   });
 
@@ -395,7 +393,7 @@ run('release reminder life cycle with disposable Postgres', () => {
     >`select user_id from notification_jobs`;
     expect(pilotOnly).toEqual([{ user_id: user }]);
 
-    process.env.PRICE_ALERTS_PUBLIC = 'true';
+    notificationEnv.PRICE_ALERTS_PUBLIC = 'true';
     await scan.scan();
     expect(await client`select 1 from notification_jobs`).toHaveLength(2);
 

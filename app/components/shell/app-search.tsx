@@ -4,17 +4,21 @@ import { X as XIcon, Search as SearchIcon } from "lucide-react";
 
 import Link from "next/link";
 import { useEffect, useState, type RefObject } from "react";
-import { MarketStockLogo } from "@/components/markets/market-stock-logo";
+import { StockLogo } from "@/components/stock/stock-logo";
 import { useT } from "@/i18n/i18n";
-import { searchStocks } from "@/services/market-service";
-import type { StockSummary } from "@/types";
+import { useStockSearch } from "@/hooks/queries/market";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 export function AppSearch({ dialog }: { dialog: RefObject<HTMLDialogElement | null> }) {
   const t = useT();
   const [query, setQuery] = useState("");
-  const [result, setResult] = useState<{ query: string; stocks: StockSummary[]; failed?: boolean }>();
   const term = query.trim();
-  const current = result?.query === term ? result : undefined;
+  const debouncedTerm = useDebouncedValue(term, 250);
+  const search = useStockSearch(debouncedTerm);
+  // Results belong to the term on screen only once its search has answered.
+  const current = term && debouncedTerm === term && !search.isPending
+    ? { stocks: search.data?.slice(0, 8) ?? [], failed: search.isError }
+    : undefined;
 
   useEffect(() => {
     function onShortcut(event: KeyboardEvent) {
@@ -28,24 +32,6 @@ export function AppSearch({ dialog }: { dialog: RefObject<HTMLDialogElement | nu
     return () => window.removeEventListener("keydown", onShortcut);
   }, [dialog]);
 
-  useEffect(() => {
-    if (!term) return;
-    const request = new AbortController();
-    const timer = window.setTimeout(() => {
-      void searchStocks(term, request.signal)
-        .then((stocks) => {
-          if (!request.signal.aborted) setResult({ query: term, stocks: stocks.slice(0, 8) });
-        })
-        .catch(() => {
-          if (!request.signal.aborted) setResult({ query: term, stocks: [], failed: true });
-        });
-    }, 250);
-    return () => {
-      window.clearTimeout(timer);
-      request.abort();
-    };
-  }, [term]);
-
   return (
     <dialog
       aria-label={t("markets.searchLabel")}
@@ -55,7 +41,7 @@ export function AppSearch({ dialog }: { dialog: RefObject<HTMLDialogElement | nu
         const rect = event.currentTarget.getBoundingClientRect();
         if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) event.currentTarget.close();
       }}
-      onClose={() => { setQuery(""); setResult(undefined); }}
+      onClose={() => setQuery("")}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
         event.preventDefault();
@@ -86,7 +72,7 @@ export function AppSearch({ dialog }: { dialog: RefObject<HTMLDialogElement | nu
               {current.stocks.map((stock) => (
                 <li key={stock.assetId}>
                   <Link className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-1.5 hover:bg-panel-subtle focus-visible:outline-2 focus-visible:outline-focus" href={"/app/stocks/" + encodeURIComponent(stock.assetId)} onClick={() => dialog.current?.close()}>
-                    <span aria-hidden="true" className="shrink-0"><MarketStockLogo stock={stock} /></span>
+                    <span aria-hidden="true" className="shrink-0"><StockLogo logoUrl={stock.logoUrl} ticker={stock.ticker} /></span>
                     <span className="min-w-14 shrink-0 text-sm font-semibold">{stock.ticker}</span>
                     <span className="min-w-0 truncate text-sm text-muted" title={stock.name}>{stock.name}</span>
                   </Link>

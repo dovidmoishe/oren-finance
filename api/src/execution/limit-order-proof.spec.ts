@@ -1,3 +1,4 @@
+import { composeExecutionService } from '../test/execution-service.factory';
 // Real transaction bytes. The module mapper would replace web3.js with a stub.
 jest.mock(
   'rpc-websockets',
@@ -19,7 +20,6 @@ import {
   TransactionInstruction,
 } from '@solana/web3.js';
 import bs58 from 'bs58';
-import { ExecutionService } from './execution.service';
 import { LimitOrderCache } from './limit-order-cache';
 import { OnchainTransactions } from './onchain-transaction';
 
@@ -108,10 +108,12 @@ describe('limit order confirmation proof', () => {
       updateStatus: jest.fn(),
       upsert: jest.fn(),
     };
-    const executions = { updateStatus: jest.fn() };
+    const executions = {
+      confirmVerified: jest.fn().mockResolvedValue({ id: 'exec-cancel' }),
+    };
     const portfolio = { getPortfolio: jest.fn().mockResolvedValue({}) };
     const limits = new LimitOrderCache();
-    const service = new ExecutionService(
+    const service = composeExecutionService(
       {} as never,
       {} as never,
       {} as never,
@@ -157,7 +159,7 @@ describe('limit order confirmation proof', () => {
     ).rejects.toThrow('does not match the prepared transaction');
     expect(orders.updateStatus).not.toHaveBeenCalled();
 
-    const accepting = new ExecutionService(
+    const accepting = composeExecutionService(
       {} as never,
       {} as never,
       {} as never,

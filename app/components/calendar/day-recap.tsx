@@ -1,13 +1,9 @@
 "use client";
 
-import { cn } from "@/components/ui/utils";
+import { cn, formatSignedPercent } from "@/components/ui/utils";
 import { useI18n } from "@/i18n/i18n";
 import type { MarketDayMove, MarketDayRecap } from "@/types";
 import { NEW_YORK, formatClock } from "./market-layer";
-
-function percent(value: number, locale: string) {
-  return new Intl.NumberFormat(locale, { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero" }).format(value / 100);
-}
 
 function tone(value: number) {
   return value > 0 ? "text-positive" : value < 0 ? "text-negative" : "text-muted";
@@ -22,7 +18,7 @@ function MoveRow({ label, title, move }: { label: string; title?: string; move: 
   return (
     <li className="flex items-baseline justify-between gap-3 py-1 text-sm" title={title}>
       <span className="truncate">{label}</span>
-      <span className={cn("shrink-0 font-money tabular-nums", tone(move.changePct))}>{percent(move.changePct, locale)}</span>
+      <span className={cn("shrink-0 font-money tabular-nums", tone(move.changePct))}>{formatSignedPercent(move.changePct, locale, { minimumFractionDigits: 2 })}</span>
     </li>
   );
 }

@@ -1,4 +1,5 @@
 import { and, eq, gt, isNull, or, sql } from 'drizzle-orm';
+import { transition } from '../common/state/transition';
 import type { Database } from '../database/database.provider';
 import {
   mcpBudgetReservations,
@@ -9,6 +10,11 @@ import {
 } from '../database/schema';
 
 import { DAY_MS, grantExpired } from './grant-duration';
+import { budgetReservationStates, tradeIntentStates } from './trade-states';
+
+/** A drizzle handle or an open transaction on it. */
+type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
+type Executor = Database | Tx;
 
 /** Numeric(18,6) amounts are compared as exact integer microdollars. */
 export function usdMicros(value: string): bigint {
@@ -32,6 +38,7 @@ export function buyNotionalUsd(rawInput: string, amountUsd: string | null) {
       ? microsUsd(raw)
       : undefined;
   } catch {
+    // An unparseable amount has no trusted notional; callers treat undefined as reject.
     return undefined;
   }
 }
@@ -207,6 +214,9 @@ export async function reserveTradeBudget(
     if (amount <= 0n) return { status: 'invalid_intent' } as const;
     if (amount > usdMicros(delegation.perTradeLimitUsd))
       return { status: 'over_budget' } as const;
+    // An open reservation counts until it settles, however old: it may still
+    // land. The reconciler releases it once it provably cannot. A consumed
+    // one counts for 24 hours. A released (definitely failed) one never does.
     const [usage] = await tx
       .select({
         total: sql<string>`COALESCE(SUM(${mcpBudgetReservations.amountUsd}), 0)`,
@@ -229,10 +239,18 @@ export async function reserveTradeBudget(
       );
     if (usdMicros(usage.total) + amount > usdMicros(delegation.dailyLimitUsd))
       return { status: 'over_budget' } as const;
-    await tx
-      .update(mcpTradeIntents)
-      .set({ status: 'executing', idempotencyKey: input.idempotencyKey })
-      .where(eq(mcpTradeIntents.id, intent.id));
+    const claimed = await transition(tx, {
+      table: mcpTradeIntents,
+      machine: tradeIntentStates,
+      idColumn: mcpTradeIntents.id,
+      stateColumn: mcpTradeIntents.status,
+      stateKey: 'status',
+      id: intent.id,
+      to: 'executing',
+      set: { idempotencyKey: input.idempotencyKey },
+    });
+    // The intent row is locked FOR UPDATE above, so this cannot lose a race.
+    if (!claimed) return { status: 'conflict' } as const;
     const [reservation] = await tx
       .insert(mcpBudgetReservations)
       .values({
@@ -260,29 +278,47 @@ export async function reserveTradeBudget(
   });
 }
 
-/** Only a confirmed trade consumes budget; only a definite failure releases it. */
+/**
+ * Only a confirmed trade consumes budget; only a definite failure releases it.
+ * Pass an open transaction to settle together with the execution's own move.
+ */
 export async function settleTradeBudget(
-  db: Database,
+  db: Executor,
   intentId: string,
   outcome: 'confirmed' | 'definite_failure',
+  executionError?: string,
 ) {
-  return db.transaction(async (tx) => {
+  const settle = async (tx: Executor) => {
     const [reservation] = await tx
       .select()
       .from(mcpBudgetReservations)
       .where(eq(mcpBudgetReservations.intentId, intentId))
       .for('update');
     if (!reservation || reservation.status !== 'reserved') return reservation;
-    const status = outcome === 'confirmed' ? 'consumed' : 'released';
-    const [updated] = await tx
-      .update(mcpBudgetReservations)
-      .set({ status, settledAt: new Date() })
-      .where(eq(mcpBudgetReservations.id, reservation.id))
-      .returning();
-    await tx
-      .update(mcpTradeIntents)
-      .set({ status: outcome === 'confirmed' ? 'confirmed' : 'failed' })
-      .where(eq(mcpTradeIntents.id, intentId));
+    const updated = await transition(tx, {
+      table: mcpBudgetReservations,
+      machine: budgetReservationStates,
+      idColumn: mcpBudgetReservations.id,
+      stateColumn: mcpBudgetReservations.status,
+      stateKey: 'status',
+      id: reservation.id,
+      to: outcome === 'confirmed' ? 'consumed' : 'released',
+      set: { settledAt: new Date() },
+    });
+    // Locked FOR UPDATE above; a null here means another writer settled it.
+    if (!updated) return reservation;
+    await transition(tx, {
+      table: mcpTradeIntents,
+      machine: tradeIntentStates,
+      idColumn: mcpTradeIntents.id,
+      stateColumn: mcpTradeIntents.status,
+      stateKey: 'status',
+      id: intentId,
+      to: outcome === 'confirmed' ? 'confirmed' : 'failed',
+      ...(executionError ? { set: { executionError } } : {}),
+    });
     return updated;
-  });
+  };
+  // Inside an open transaction this is a savepoint.
+  return db.transaction(settle);
 }

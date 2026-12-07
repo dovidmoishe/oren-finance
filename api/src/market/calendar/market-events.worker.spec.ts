@@ -1,3 +1,4 @@
+import { ScheduledJobs } from '../../common/jobs/scheduled-jobs';
 import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { APP_ENV, DRIZZLE } from '../../config/constants';
@@ -121,6 +122,7 @@ describe('MarketEventsWorker', () => {
         repository() as never,
         new UsEquityCalendarService(),
         { BEA_API_KEY: 'k', CENSUS_API_KEY: 'k' } as never,
+        new ScheduledJobs(),
       );
       const interval = jest.spyOn(global, 'setInterval');
       preview.onModuleInit();
@@ -144,6 +146,7 @@ describe('MarketEventsWorker', () => {
       store as never,
       new UsEquityCalendarService(),
       {} as never,
+      new ScheduledJobs(),
     );
     worker.onModuleInit();
     // Let the first pass, started on boot, finish against the mocks.
@@ -167,6 +170,7 @@ describe('MarketEventsWorker', () => {
       store as never,
       new UsEquityCalendarService(),
       {} as never,
+      new ScheduledJobs(),
     );
     await worker.tick(at('2026-11-27T16:00:00Z'));
     expect(store.claimSync).toHaveBeenCalledWith(
@@ -185,6 +189,7 @@ describe('MarketEventsWorker', () => {
       store as never,
       new UsEquityCalendarService(),
       {} as never,
+      new ScheduledJobs(),
     );
     jest.spyOn(MarketEventsSync.prototype, 'run').mockResolvedValueOnce(
       quietReport({
@@ -224,6 +229,7 @@ describe('MarketEventsWorker', () => {
       store as never,
       new UsEquityCalendarService(),
       {} as never,
+      new ScheduledJobs(),
     );
     await worker.tick(at('2026-11-27T16:00:00Z'));
     await worker.tick(at('2026-11-27T16:30:00Z'));
@@ -246,6 +252,7 @@ describe('macro calendar providers', () => {
           MarketEventsRepository,
           MarketCalendarService,
           MarketEventsWorker,
+          ScheduledJobs,
           { provide: APP_ENV, useValue: {} },
           { provide: DRIZZLE, useValue: {} },
         ],

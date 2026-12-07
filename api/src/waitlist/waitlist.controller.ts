@@ -9,8 +9,41 @@ import {
   Param,
   Post,
 } from '@nestjs/common';
+import { IsBoolean, IsOptional, IsString } from 'class-validator';
+import { Public } from '../auth/public.decorator';
 import { WaitlistService } from './waitlist.service';
 
+const CONFIRM_FAILED =
+  'That confirmation link did not work. Join again to get a new one.';
+
+/** Field types only; `parseWaitlist` normalizes and gives the friendly errors. */
+class JoinWaitlistDto {
+  @IsOptional()
+  @IsString({ message: 'Enter a valid email address.' })
+  email?: string;
+
+  @IsOptional()
+  @IsBoolean({ message: 'Agree to receive waitlist emails to join.' })
+  consent?: boolean;
+
+  @IsOptional()
+  @IsString()
+  source?: string;
+
+  /** Honeypot: people never see it, so any value marks the sign-up as spam. */
+  @IsOptional()
+  @IsString()
+  website?: string;
+}
+
+class ConfirmWaitlistDto {
+  @IsString({ message: CONFIRM_FAILED })
+  token!: string;
+}
+
+// Public: signed-out visitors join from the landing page; unsubscribe and
+// confirm are authorized by the signed token they carry.
+@Public()
 @Controller('waitlist')
 export class WaitlistController {
   constructor(private readonly waitlist: WaitlistService) {}
@@ -18,7 +51,7 @@ export class WaitlistController {
   @Post()
   @HttpCode(202)
   @Header('Cache-Control', 'no-store')
-  join(@Body() body: unknown) {
+  join(@Body() body: JoinWaitlistDto) {
     return this.waitlist.join(body);
   }
 
@@ -26,12 +59,9 @@ export class WaitlistController {
   @Post('confirm')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
-  async confirm(@Body() body: unknown) {
-    const token = (body as { token?: unknown } | null)?.token;
-    if (!(await this.waitlist.confirm(token)))
-      throw new BadRequestException(
-        'That confirmation link did not work. Join again to get a new one.',
-      );
+  async confirm(@Body() body: ConfirmWaitlistDto) {
+    if (!(await this.waitlist.confirm(body.token)))
+      throw new BadRequestException(CONFIRM_FAILED);
     return { ok: true };
   }
 

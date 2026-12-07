@@ -604,6 +604,7 @@ export function priorDripToolNote(
         JSON.stringify(replay),
       ].join('\n');
     } catch {
+      // An unparseable stored tool result just means no replay; the tool runs again.
       return undefined;
     }
   }
@@ -645,7 +646,7 @@ export function linkCompanyCitations(
   let linked = text;
   let hasCitation = false;
   const citations = [...byUrl.values()].map(({ title, url }) => {
-    const label = (title || new URL(url).hostname).replace(/[\[\]]/g, '\\$&');
+    const label = (title || new URL(url).hostname).replace(/[[\]]/g, '\\$&');
     const href = url.replace(/[<>\s]/g, encodeURIComponent);
     const markdown = `[${label}](<${href}>)`;
     if (title) {

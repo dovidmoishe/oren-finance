@@ -117,6 +117,8 @@ describe('PortfolioCalendarService helpers', () => {
           platformFeeMint: null,
           featureSource: 'direct',
           transactionSignature: null,
+          quoteId: null,
+          preparedTransaction: null,
           createdAt: new Date('2026-09-15T12:00:00.000Z'),
           submittedAt: null,
         },
@@ -206,6 +208,8 @@ function execution(input: {
     platformFeeMint: null,
     featureSource: 'direct' as const,
     transactionSignature: null,
+    quoteId: null,
+    preparedTransaction: null,
     createdAt: new Date('2026-09-15T12:00:00.000Z'),
     submittedAt: null,
   };

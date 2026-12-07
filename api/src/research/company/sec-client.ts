@@ -182,6 +182,7 @@ export class SecEdgarClient {
       this.remember(url, body, fetchedAt, ttlMs);
       return { body, fetchedAt, freshness: 'fresh' };
     } catch (error) {
+      // Within the grace window a stale filing beats no filing; it is labelled stale.
       if (hit && this.now() - hit.storedAt < hit.ttlMs + this.staleGraceMs) {
         return { body: hit.body, fetchedAt: hit.fetchedAt, freshness: 'stale' };
       }

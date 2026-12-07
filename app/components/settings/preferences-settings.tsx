@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useOrenAuth } from "@/components/auth/auth-context";
 import { RestoreActions, restoreBlocked } from "@/components/auth/restore-actions";
 import { Button } from "@/components/ui";
 import { useT } from "@/i18n/i18n";
-import { defaultPreferences, requestPreferences, sectorIds, type InterestId, type Preferences } from "@/services/preferences-service";
+import { usePreferencesQuery, useSavePreferences } from "@/hooks/queries/preferences";
+import { defaultPreferences, sectorIds, type InterestId, type Preferences } from "@/services/preferences-service";
 import { EmailChoices, SectorChoices } from "./preference-fields";
 
 export function PreferencesSettings() {
@@ -18,7 +19,7 @@ export function PreferencesSettings() {
         {restoreBlocked(auth) ? <RestoreActions signInLabel={t("account.signIn")} /> : !auth.ready ? (
           <p role="status">{t("account.loading")}</p>
         ) : auth.authenticated && auth.userId ? (
-          <><PreferencesForm key={`${auth.userId}:${auth.email ?? ''}`} getAccessToken={auth.getAccessToken} />{!auth.email && <Button className="mt-4" size="sm" disabled={auth.busy} onClick={auth.linkEmail}>{t('walletAuth.addEmail')}</Button>}</>
+          <><PreferencesForm key={`${auth.userId}:${auth.email ?? ''}`} userId={auth.userId} getAccessToken={auth.getAccessToken} />{!auth.email && <Button className="mt-4" size="sm" disabled={auth.busy} onClick={auth.linkEmail}>{t('walletAuth.addEmail')}</Button>}</>
         ) : (
           <Button type="button" variant="primary" disabled={!auth.configured} onClick={auth.open}>{t("account.signIn")}</Button>
         )}
@@ -27,77 +28,66 @@ export function PreferencesSettings() {
   );
 }
 
-function PreferencesForm({ getAccessToken }: {
+function PreferencesForm({ userId, getAccessToken }: {
+  userId: string;
   getAccessToken: () => Promise<string | null>;
 }) {
   const t = useT();
-  const [draft, setDraft] = useState<Preferences>();
-  const [eligible, setEligible] = useState(false);
-  const [availableInterests, setAvailableInterests] = useState<readonly InterestId[]>(sectorIds);
-  const [loadAttempt, setLoadAttempt] = useState(0);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const request = useRef<AbortController | null>(null);
-  const tokenProvider = useRef(getAccessToken);
-  useLayoutEffect(() => { tokenProvider.current = getAccessToken; }, [getAccessToken]);
-  useLayoutEffect(() => () => request.current?.abort(), []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    request.current = controller;
-    void requestPreferences(tokenProvider.current, controller.signal).then(({ preferences, emailEligible, supportedInterests }) => {
-      if (controller.signal.aborted) return;
-      setDraft(preferences ?? defaultPreferences());
-      setEligible(emailEligible);
-      setAvailableInterests(supportedInterests ?? sectorIds);
-    }).catch(() => {
-      if (!controller.signal.aborted) setLoadFailed(true);
-    }).finally(() => {
-      if (request.current === controller) request.current = null;
-    });
-    return () => controller.abort();
-  }, [loadAttempt]);
-
-  async function save(event: FormEvent) {
-    event.preventDefault();
-    if (!draft || request.current) return;
-    const controller = new AbortController();
-    request.current = controller;
-    setStatus("saving");
-    try {
-      const { preferences, emailEligible } = await requestPreferences(tokenProvider.current, controller.signal, {
-        ...draft,
-        morningBrief: eligible && draft.morningBrief,
-        breakingNews: eligible && draft.breakingNews,
-        tradeReceipts: eligible && Boolean(draft.tradeReceipts),
-        timeZone: draft.timeZone.trim(),
-      });
-      if (controller.signal.aborted) return;
-      if (preferences) setDraft(preferences);
-      setEligible(emailEligible);
-      setStatus("saved");
-    } catch {
-      if (!controller.signal.aborted) setStatus("error");
-    } finally {
-      if (request.current === controller) request.current = null;
-    }
-  }
-
-  if (!draft) {
-    return loadFailed ? (
+  const preferences = usePreferencesQuery(userId, getAccessToken);
+  if (!preferences.data) {
+    return preferences.isError ? (
       <div className="space-y-3">
         <p role="alert" className="text-negative">{t("preferences.loadError")}</p>
-        <Button type="button" variant="secondary" onClick={() => {
-          setLoadFailed(false);
-          setLoadAttempt((attempt) => attempt + 1);
-        }}>{t("preferences.retry")}</Button>
+        <Button type="button" variant="secondary" onClick={() => void preferences.refetch()}>{t("preferences.retry")}</Button>
       </div>
     ) : <p role="status">{t("account.loading")}</p>;
+  }
+  const { preferences: saved, emailEligible, supportedInterests } = preferences.data;
+  return (
+    <PreferencesEditor
+      availableInterests={supportedInterests ?? sectorIds}
+      eligible={emailEligible}
+      getAccessToken={getAccessToken}
+      initial={saved ?? defaultPreferences()}
+      userId={userId}
+    />
+  );
+}
+
+/** Edits a local draft of the loaded preferences; saving replaces it with the server's copy. */
+function PreferencesEditor({ userId, getAccessToken, initial, eligible, availableInterests }: {
+  userId: string;
+  getAccessToken: () => Promise<string | null>;
+  initial: Preferences;
+  eligible: boolean;
+  availableInterests: readonly InterestId[];
+}) {
+  const t = useT();
+  const [draft, setDraft] = useState(initial);
+  const [edited, setEdited] = useState(false);
+  const saveMutation = useSavePreferences(userId, getAccessToken);
+  const status = saveMutation.isPending ? "saving" : edited || saveMutation.isIdle ? "idle" : saveMutation.isError ? "error" : "saved";
+
+  function save(event: FormEvent) {
+    event.preventDefault();
+    if (saveMutation.isPending) return;
+    setEdited(false);
+    saveMutation.mutate({
+      ...draft,
+      morningBrief: eligible && draft.morningBrief,
+      breakingNews: eligible && draft.breakingNews,
+      tradeReceipts: eligible && Boolean(draft.tradeReceipts),
+      timeZone: draft.timeZone.trim(),
+    }, {
+      onSuccess: ({ preferences }) => {
+        if (preferences) setDraft(preferences);
+      },
+    });
   }
 
   function edit(next: Preferences) {
     setDraft(next);
-    setStatus("idle");
+    setEdited(true);
   }
 
   const inputClass = "mt-1 block w-full rounded-xl border border-border bg-background px-3 py-2 text-sm";

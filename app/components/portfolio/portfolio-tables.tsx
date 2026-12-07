@@ -14,6 +14,7 @@ import {
 import { useI18n, type MessageKey } from "@/i18n/i18n";
 import type { PortfolioActivityItem, PortfolioPosition } from "@/types";
 import { PillSwitch } from "@/components/ui/pill-switch";
+import { StockLogo } from "@/components/stock/stock-logo";
 
 const activityLabels: Record<PortfolioActivityItem["type"], MessageKey> = {
   trade: "common.activityTrade",
@@ -30,19 +31,7 @@ const desktopCell = "hidden @2xl:table-cell";
 const toolbarButton = "inline-flex size-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-border text-xs font-semibold text-muted hover:bg-panel-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-50 pointer-coarse:min-h-11";
 
 function PositionLogo({ position }: { position: PortfolioPosition }) {
-  const [failed, setFailed] = useState(false);
-  const logo = position.logoUrl;
-  const url = logo?.startsWith("ipfs://") ? "https://ipfs.io/ipfs/" + logo.slice(7)
-    : logo?.startsWith("//") ? "https:" + logo : logo;
-
-  return (
-    <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-xl border border-border/60 bg-panel text-[10px] font-bold text-muted sm:size-10">
-      {url && !failed ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img alt="" className="size-full rounded-[inherit] object-contain p-1" onError={() => setFailed(true)} src={url} />
-      ) : position.ticker.slice(0, 2)}
-    </span>
-  );
+  return <StockLogo className="size-8 rounded-xl border border-border/60 bg-panel p-1 sm:size-10" logoUrl={position.logoUrl} size={40} ticker={position.ticker} />;
 }
 
 function PositionsTable({ positions, hidden }: { positions: PortfolioPosition[]; hidden: boolean }) {

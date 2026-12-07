@@ -58,6 +58,7 @@ function settledAt(iso: string, zone: string | null | undefined) {
   try {
     return format(zone || 'America/New_York');
   } catch {
+    // An unknown stored zone falls back to Eastern, the market's clock.
     return format('America/New_York');
   }
 }

@@ -5,7 +5,7 @@
  * body; condition schemas have no id). Privy may also return `rules` in a
  * different order without setting `updated_at`. The fingerprint allowlists
  * semantic fields, so ids never enter the hash, and then restores the order
- * emitted by build-launch-policy.mjs and build-proof-policy.mjs.
+ * emitted by build-launch-policy.mjs and scripts/ops/build-proof-policy.mjs.
  *
  * That order is what SIGNER_GATE_POLICY_HASH was computed from. A lexical sort
  * of rule JSON would not reproduce it. Ranking reviewed names and condition

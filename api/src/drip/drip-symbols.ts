@@ -31,6 +31,7 @@ export async function resolveDripTicker(
   const raw = input.trim();
   if (!raw) return null;
 
+  // A failed lookup only means the catalog cannot confirm; the rules below still apply.
   const direct = await lookup(raw).catch(() => null);
   if (direct) {
     const fromCatalog = tickerFromMatch(raw, direct);
@@ -39,6 +40,7 @@ export async function resolveDripTicker(
 
   const stripped = xStockUnderlying(raw);
   if (stripped) {
+    // Unconfirmed is fine here: the stripped symbol is used as is.
     const confirmed = await lookup(stripped).catch(() => null);
     const ticker = normalizeTicker(confirmed?.ticker) ?? stripped;
     return { ticker, mappedFrom: raw };
@@ -48,6 +50,7 @@ export async function resolveDripTicker(
   if (upper.endsWith('X') && upper.length > 1) {
     const candidate = upper.slice(0, -1);
     if (DRIP_TICKER_PATTERN.test(candidate)) {
+      // Unconfirmed means the suffix rule does not apply.
       const confirmed = await lookup(candidate).catch(() => null);
       if (confirmed && hasXStockVariant(confirmed, upper)) {
         const ticker = normalizeTicker(confirmed.ticker);

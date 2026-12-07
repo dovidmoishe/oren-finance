@@ -1,4 +1,5 @@
 import { apiRequest } from "./api-client";
+import { SESSION_PROVIDER_WAIT_MS, sessionAuthorization } from "./session-token";
 
 /** These routes require the Privy session of the wallet they act for. */
 function authHeaders(token: string | null | undefined): Record<string, string> {
@@ -58,10 +59,11 @@ export function createBasket(intent: BasketIntent) {
   });
 }
 
-export function prepareBasket(intent: { basketId: string; wallet: string }) {
+export async function prepareBasket(intent: { basketId: string; wallet: string }) {
   return apiRequest<PreparedBasketPurchase>("/execution/basket/prepare", {
     method: "POST",
     body: intent,
+    headers: await sessionAuthorization(SESSION_PROVIDER_WAIT_MS),
   });
 }
 
@@ -102,13 +104,15 @@ export function confirmLimitOrder(
   });
 }
 
-export function listLimitOrders(
+/** The wallet's orders are owner-only, so this waits briefly for the session. */
+export async function listLimitOrders(
   wallet: string,
-  options?: { includeHistory?: boolean },
+  options?: { includeHistory?: boolean; signal?: AbortSignal },
 ) {
   const query = options?.includeHistory ? "?includeHistory=true" : "";
   return apiRequest<LimitOrderRecord[]>(
     `/execution/limit-orders/${encodeURIComponent(wallet)}${query}`,
+    { signal: options?.signal, headers: await sessionAuthorization(SESSION_PROVIDER_WAIT_MS) },
   );
 }
 

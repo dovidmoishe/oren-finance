@@ -23,7 +23,7 @@ export class FeedbackService {
 
   async submit(
     owner: { userId: string; walletAddress: string; email?: string },
-    body: unknown,
+    body: FeedbackTicketInput,
   ): Promise<FeedbackTicket> {
     const input = parseFeedback(body);
     const since = new Date(Date.now() - 60 * 60 * 1000);

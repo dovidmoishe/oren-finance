@@ -7,7 +7,10 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
+import {
+  PrivyWalletAuth,
+  type AuthCredentials,
+} from '../auth/privy-wallet-auth';
 import { APP_ENV } from '../config/constants';
 import { assertFinancialExecutionEnabled } from '../config/deployment';
 import type { AppEnv } from '../config/env.schema';
@@ -78,7 +81,7 @@ export class PrivateAddService {
     @Inject(APP_ENV) private readonly env: AppEnv,
   ) {}
 
-  async prepare(authorization: string | undefined, input: PrivateAddInput) {
+  async prepare(authorization: AuthCredentials, input: PrivateAddInput) {
     assertFinancialExecutionEnabled();
     if (!this.env.PRIVATE_BALANCE_ENABLED) throw new NotFoundException();
     if (this.env.SOLANA_NETWORK !== 'mainnet')

@@ -9,10 +9,13 @@ export function isJupiterSlippageFailure(
     !('InstructionError' in error)
   )
     return false;
-  const detail = error.InstructionError;
+  const detail: unknown = error.InstructionError;
+  if (!Array.isArray(detail) || !Number.isSafeInteger(detail[0])) return false;
+  const reason: unknown = detail[1];
   return (
-    Array.isArray(detail) &&
-    Number.isSafeInteger(detail[0]) &&
-    detail[1]?.Custom === 6001
+    typeof reason === 'object' &&
+    reason !== null &&
+    'Custom' in reason &&
+    reason.Custom === 6001
   );
 }

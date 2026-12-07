@@ -1,6 +1,7 @@
 import type { TradeSide } from '../../../types/quote';
 import { USDC_DECIMALS } from '../../config/constants';
 import { stockSharesToRaw } from '../scaled-amount';
+import { uiNumberToRaw } from '../../common/amount';
 
 /** Jupiter Trigger V1 minimum making notional (~$5). */
 export const LIMIT_ORDER_MIN_USD = 5;
@@ -62,7 +63,7 @@ export function computeLimitOrderAmounts(
     return {
       makingAmount,
       takingAmount,
-      makingAmountRaw: toRawAmount(makingAmount, USDC_DECIMALS),
+      makingAmountRaw: usdcRaw(makingAmount),
       takingAmountRaw: stockRaw(takingAmount),
       amountUsd,
       wouldFillImmediately,
@@ -86,19 +87,20 @@ export function computeLimitOrderAmounts(
     makingAmount,
     takingAmount,
     makingAmountRaw: stockRaw(makingAmount),
-    takingAmountRaw: toRawAmount(takingAmount, USDC_DECIMALS),
+    takingAmountRaw: usdcRaw(takingAmount),
     amountUsd,
     wouldFillImmediately,
   };
 }
 
-export function toRawAmount(uiAmount: number, decimals: number): string {
-  const factor = 10 ** decimals;
-  const raw = Math.round(uiAmount * factor);
-  if (!Number.isFinite(raw) || raw <= 0) {
-    throw new Error('Computed raw amount is invalid');
-  }
-  return String(raw);
+/** USDC base units for a computed dollar amount, rounded half up. */
+function usdcRaw(uiAmount: number): string {
+  const raw =
+    Number.isFinite(uiAmount) && uiAmount > 0
+      ? uiNumberToRaw(uiAmount, USDC_DECIMALS)
+      : 0n;
+  if (raw <= 0n) throw new Error('Computed raw amount is invalid');
+  return raw.toString();
 }
 
 /** Default limit order expiry: 30 days from now (unix seconds). */

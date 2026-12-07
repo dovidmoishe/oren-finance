@@ -1,6 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { sql } from 'drizzle-orm';
 import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
 import { SenviokEmailService } from '../senviok/senviok.service';
 import { renderBriefEmail, type BriefEmailFacts } from './brief-email';
@@ -14,7 +13,9 @@ import { BRIEF_GRACE_MS, briefEmailSlots } from './schedule';
 import {
   alertMintAllowed,
   alertUserAllowed,
-  notificationSettings,
+  NotificationConfig,
+  type NotificationEnv,
+  type NotificationSettings,
 } from './settings';
 
 export function unsubscribeToken(id: string, secret: string) {
@@ -32,12 +33,8 @@ export function unsubscribeJobId(token: string, secret: string) {
     : null;
 }
 
-function senviokSecrets(recipient: string) {
-  return [
-    recipient,
-    process.env.SENVIOK_API_KEY,
-    process.env.SENVIOK_FROM,
-  ].filter(
+function senviokSecrets(recipient: string, env: NotificationEnv) {
+  return [recipient, env.SENVIOK_API_KEY, env.SENVIOK_FROM].filter(
     (value): value is string =>
       typeof value === 'string' && value.trim().length > 0,
   );
@@ -145,10 +142,7 @@ function alertClock(iso: string) {
 }
 
 /** Whether this kind of email is switched on for the deployment. */
-function kindEnabled(
-  kind: Job['kind'],
-  config: ReturnType<typeof notificationSettings>,
-) {
+function kindEnabled(kind: Job['kind'], config: NotificationSettings) {
   if (kind === 'brief-email') return config.briefs;
   if (kind === 'receipt-email') return config.receipts;
   return config.alerts;
@@ -162,10 +156,11 @@ export class NotificationDelivery {
     private readonly jobs: NotificationJobs,
     private readonly auth: PrivyWalletAuth,
     private readonly senviok: SenviokEmailService,
+    private readonly config: NotificationConfig,
   ) {}
 
   async send(job: Job) {
-    const config = notificationSettings();
+    const config = this.config.settings();
     const brief = job.kind === 'brief-email';
     const receipt = job.kind === 'receipt-email';
     const allowed = brief || receipt || alertUserAllowed(job.user_id, config);
@@ -238,7 +233,10 @@ export class NotificationDelivery {
         }),
       ]);
     } catch (error: unknown) {
-      const failure = senviokSendFailure(error, senviokSecrets(email));
+      const failure = senviokSendFailure(
+        error,
+        senviokSecrets(email, this.config.env),
+      );
       this.logger.warn({
         event: 'senviok_send_failed',
         jobId: job.id,
@@ -266,43 +264,9 @@ export class NotificationDelivery {
   }
 
   async subscription(token: string, apply: boolean) {
-    const { secret } = notificationSettings();
+    const { secret } = this.config.settings();
     const id = secret && unsubscribeJobId(token, secret);
     if (!id) return null;
-    return this.jobs.db.transaction(async (tx) => {
-      const [source] = await tx.execute<{
-        user_id: string;
-        kind:
-          'brief-email' | 'alert-email' | 'reminder-email' | 'receipt-email';
-      }>(sql`
-        select user_id, kind from notification_jobs where id = ${id} and kind in ('brief-email','alert-email','reminder-email','receipt-email')`);
-      if (!source || !apply) return source?.kind ?? null;
-      const { user_id: userId, kind } = source;
-      if (kind === 'brief-email') {
-        await tx.execute(
-          sql`update user_preferences set morning_brief = false, brief_due_at = null where user_id = ${userId}`,
-        );
-      } else if (kind === 'receipt-email') {
-        await tx.execute(
-          sql`update user_preferences set trade_receipts = false where user_id = ${userId}`,
-        );
-      } else if (kind === 'reminder-email') {
-        await tx.execute(
-          sql`select pg_advisory_xact_lock(hashtext(${`reminders-${userId}`}))`,
-        );
-        await tx.execute(sql`update release_reminders set state = 'canceled'
-          where user_id = ${userId} and state in ('active','sent','failed')`);
-      } else {
-        await tx.execute(
-          sql`select pg_advisory_xact_lock(hashtext(${`alerts-${userId}`}))`,
-        );
-        await tx.execute(sql`update price_alerts set state = 'canceled'
-          where user_id = ${userId} and state in ('active','triggered','failed')`);
-      }
-      await tx.execute(sql`update notification_jobs set state = 'canceled', updated_at = now()
-        where user_id = ${userId} and state in ('pending','running')
-          and (kind = ${kind} or (${kind} = 'brief-email' and kind = 'brief'))`);
-      return kind;
-    });
+    return this.jobs.unsubscribe(id, apply);
   }
 }

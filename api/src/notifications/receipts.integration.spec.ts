@@ -7,6 +7,7 @@ import { VolumeRepository } from '../analytics/volume.repository';
 import { SenviokEmailService } from '../senviok/senviok.service';
 import { NotificationDelivery, unsubscribeToken } from './delivery';
 import { NotificationJobs, type Job } from './jobs';
+import { NotificationConfig, type NotificationEnv } from './settings';
 
 jest.mock('@privy-io/node', () => ({ PrivyClient: jest.fn() }));
 
@@ -29,7 +30,8 @@ run('trade receipts on a fully migrated database', () => {
   let client: ReturnType<typeof postgres>;
   let jobs: NotificationJobs;
   let volume: VolumeRepository;
-  const saved = { ...process.env };
+  const notificationEnv: NotificationEnv = { ...env };
+  const config = new NotificationConfig(notificationEnv);
 
   beforeAll(async () => {
     const url = new URL(pgUrl!);
@@ -40,9 +42,10 @@ run('trade receipts on a fully migrated database', () => {
     url.pathname = `/${name}`;
     client = postgres(url.href, { max: 2, onnotice: () => {} });
     await migrate(drizzle(client), { migrationsFolder: 'lib/db/migrations' });
-    Object.assign(process.env, env);
-    jobs = new NotificationJobs(drizzle(client) as never);
-    volume = new VolumeRepository(drizzle(client) as never);
+    jobs = new NotificationJobs(drizzle(client) as never, config);
+    volume = new VolumeRepository(drizzle(client) as never, config, {
+      SOLANA_NETWORK: 'mainnet',
+    });
   }, 60_000);
 
   afterAll(async () => {
@@ -50,10 +53,6 @@ run('trade receipts on a fully migrated database', () => {
     if (admin) {
       await admin.unsafe(`drop database if exists ${name} with (force)`);
       await admin.end();
-    }
-    for (const key of Object.keys(env)) {
-      if (saved[key] === undefined) delete process.env[key];
-      else process.env[key] = saved[key];
     }
   });
 
@@ -110,6 +109,7 @@ run('trade receipts on a fully migrated database', () => {
         jobs,
         auth as unknown as PrivyWalletAuth,
         provider,
+        config,
       ),
     };
   }
@@ -144,13 +144,13 @@ run('trade receipts on a fully migrated database', () => {
   });
 
   it('queues nothing while receipts are switched off for the deployment', async () => {
-    process.env.TRADE_RECEIPTS_ENABLED = 'false';
+    notificationEnv.TRADE_RECEIPTS_ENABLED = 'false';
     try {
       await optIn('owner', [wallet]);
       await confirmFill();
       expect(await client`select id from notification_jobs`).toHaveLength(0);
     } finally {
-      process.env.TRADE_RECEIPTS_ENABLED = 'true';
+      notificationEnv.TRADE_RECEIPTS_ENABLED = 'true';
     }
   });
 

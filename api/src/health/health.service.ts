@@ -64,7 +64,10 @@ export class HealthService {
         ? { ok: true }
         : { ok: false, error: `${deadJobs} volume job(s) require attention` };
     } catch (err) {
-      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : String(err),
+      };
     }
   }
 
@@ -101,6 +104,7 @@ export class HealthService {
       try {
         return await this.alchemy.ping();
       } catch {
+        // The ping is only a second opinion; report the original balance failure.
         return {
           ok: false,
           error: err instanceof Error ? err.message : String(err),

@@ -2,11 +2,11 @@
 
 import { ArrowUpRight, Newspaper, RefreshCw, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef } from "react";
 import { useOrenAuth } from "@/components/auth/auth-context";
-import { Button, cn } from "@/components/ui";
+import { Button, cn, formatDateTime } from "@/components/ui";
 import { useI18n, useT } from "@/i18n/i18n";
-import { exploreFeedKey, useAgentStore, useExploreStore, type ExploreScope } from "@/store";
+import { useNewsFeed } from "@/hooks/queries/news";
+import { useAgentStore, useExploreStore, type ExploreScope } from "@/store";
 import type { NewsStory } from "@/types/news-feed";
 import { ValleyPanel } from "@/components/brand/valley-panel";
 
@@ -63,19 +63,13 @@ function NewsFeedSection({ scope, userId, wallet, getAccessToken }: {
   getAccessToken: () => Promise<string | null>;
 }) {
   const { locale, timeZone, t } = useI18n();
-  const key = exploreFeedKey(scope, userId, wallet);
-  const entry = useExploreStore((state) => key ? state.feeds[key] : undefined);
-  const loadFeed = useExploreStore((state) => state.loadFeed);
-  const feed = entry?.feed;
-  const error = entry?.error ?? false;
-  const loading = entry?.isLoading ?? true;
-  const tokenProvider = useRef(getAccessToken);
-  useLayoutEffect(() => { tokenProvider.current = getAccessToken; }, [getAccessToken]);
-  useEffect(() => {
-    void loadFeed(scope, userId && wallet ? { userId, wallet, getAccessToken: () => tokenProvider.current() } : undefined);
-  }, [scope, userId, wallet, loadFeed]);
+  const news = useNewsFeed(scope, { userId, wallet, getAccessToken });
+  const feed = news.data;
+  // A refresh in flight clears the last error, as Retry did before.
+  const error = news.isError && !news.isFetching;
+  const loading = news.isFetching || news.isPending;
   const personal = scope === "for-you";
-  const refresh = () => { void loadFeed(scope, userId && wallet ? { userId, wallet, getAccessToken: () => tokenProvider.current() } : undefined, true); };
+  const refresh = () => { void news.refetch(); };
   return (
     <section aria-label={t(personal ? "news.forYou" : "news.trending")}>
       <div className="flex flex-wrap items-center justify-between gap-3 py-4">
@@ -105,7 +99,7 @@ function NewsFeedSection({ scope, userId, wallet, getAccessToken }: {
               ) : null}
             </div>
           )}
-          <p className="mt-6 text-[11px] text-muted">{t("news.updated", { time: new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone }).format(new Date(feed.generatedAt)) })}</p>
+          <p className="mt-6 text-[11px] text-muted">{t("news.updated", { time: formatDateTime(feed.generatedAt, locale, timeZone, t("common.unknown")) })}</p>
         </>
       ) : null}
     </section>

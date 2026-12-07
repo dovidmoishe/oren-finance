@@ -11,6 +11,8 @@ const fields = new Set([
   'tradeReceipts',
 ]);
 
+export type Preferences = ReturnType<typeof parsePreferences>;
+
 export function parsePreferences(body: unknown) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     throw new BadRequestException('Preferences are required');

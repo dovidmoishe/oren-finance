@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { McpServer } from '@modelcontextprotocol/server';
 import { handleMcpRequest, type McpResourceDeps } from './mcp-resource';
+import { mcpRepositoriesFor } from '../mcp/repositories/mcp-repositories.testing';
 import {
   mcpConnections,
   mcpDelegatedExecutions,
@@ -8,7 +9,7 @@ import {
 } from '../database/schema';
 import { USDC_MINT } from '../config/constants';
 import type { Quote } from '../../types/quote';
-import { uiAmountToRaw } from '../execution/jupiter/jupiter.mapper';
+import { uiNumberToRaw } from '../common/amount';
 import { rawSellReferenceUsd } from './delegated-amounts';
 import { SignerGateRejection } from './signer-gate.errors';
 
@@ -90,7 +91,7 @@ async function registeredTools(
     ? jest.fn().mockRejectedValue(new Error('unavailable'))
     : jest.fn().mockResolvedValue(review?.reconciled);
   const deps = {
-    db: {
+    ...mcpRepositoriesFor({
       update: () => ({ set }),
       select: () => ({
         from: (table: unknown) => ({
@@ -126,7 +127,7 @@ async function registeredTools(
         }),
       }),
       insert: () => ({ values }),
-    },
+    }),
     auth: { verifyMcpWallet: jest.fn().mockResolvedValue(undefined) },
     oauth: {
       resource: 'https://api.oren.finance/mcp',
@@ -577,7 +578,7 @@ describe('MCP trade tool exposure', () => {
     'persists and reports exact rounded sell shares (execute scope: %s)',
     async (execute) => {
       const requested = 0.123456789;
-      const raw = uiAmountToRaw(requested, 8);
+      const raw = uiNumberToRaw(requested, 8).toString();
       expect(raw).toBe('12345679');
       const quote = {
         id: 'quote-test',

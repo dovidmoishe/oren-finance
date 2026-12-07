@@ -3,7 +3,6 @@ import {
   Body,
   Controller,
   Get,
-  Headers,
   Param,
   ParseUUIDPipe,
   Post,
@@ -18,6 +17,8 @@ import {
   MinLength,
 } from 'class-validator';
 import { ApprovalService, type ApprovalKind } from './approval.service';
+import type { AuthSession } from '../auth/auth-session';
+import { CurrentSession } from '../auth/current-session.decorator';
 class PrepareApprovalDto {
   @IsIn(['swap', 'limit', 'cancel']) kind!: ApprovalKind;
   @IsString() @MinLength(1) @MaxLength(120) referenceId!: string;
@@ -43,21 +44,21 @@ export class ApprovalController {
   constructor(private readonly approvals: ApprovalService) {}
   @Post()
   prepare(
-    @Headers('authorization') auth: string | undefined,
+    @CurrentSession() session: AuthSession,
     @Body() body: PrepareApprovalDto,
   ) {
-    return this.approvals.prepare(auth, body);
+    return this.approvals.prepare(session, body);
   }
   @Post(':id/approve')
   approve(
-    @Headers('authorization') auth: string | undefined,
+    @CurrentSession() session: AuthSession,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: ConfirmApprovalDto,
   ) {
     if (body.approved !== true)
       throw new BadRequestException('Explicit approval is required');
     return this.approvals.approve(
-      auth,
+      session,
       id,
       body.authorizationSignature,
       body.signedTransaction,
@@ -65,23 +66,23 @@ export class ApprovalController {
   }
   @Get(':id/authorization')
   authorizationRequest(
-    @Headers('authorization') auth: string | undefined,
+    @CurrentSession() session: AuthSession,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.approvals.authorizationRequest(auth, id);
+    return this.approvals.authorizationRequest(session, id);
   }
   @Get('pending/:wallet')
   pending(
-    @Headers('authorization') auth: string | undefined,
+    @CurrentSession() session: AuthSession,
     @Param('wallet') wallet: string,
   ) {
-    return this.approvals.pending(auth, wallet);
+    return this.approvals.pending(session, wallet);
   }
   @Get(':id')
   status(
-    @Headers('authorization') auth: string | undefined,
+    @CurrentSession() session: AuthSession,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.approvals.status(auth, id);
+    return this.approvals.status(session, id);
   }
 }

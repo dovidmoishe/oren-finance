@@ -1,4 +1,5 @@
 import { buildApiUrl } from './api-client';
+import { USDC_MINT } from '../lib/constants';
 
 export interface FundingSnapshot {
   wallet: string;
@@ -48,7 +49,7 @@ function isFundingEvent(event: unknown): event is FundingEvent {
   if (event.type === 'status') return ['connecting', 'live', 'reconnecting'].includes(String(event.status));
   const data = event.data;
   return event.type === 'snapshot' && record(data) && data.network === 'mainnet' && data.commitment === 'confirmed' &&
-    typeof data.wallet === 'string' && data.usdcMint === 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v' &&
+    typeof data.wallet === 'string' && data.usdcMint === USDC_MINT &&
     typeof data.solLamports === 'string' && /^\d{1,30}$/.test(data.solLamports) &&
     typeof data.usdcAtomic === 'string' && /^\d{1,30}$/.test(data.usdcAtomic) &&
     typeof data.sol === 'string' && /^\d+(\.\d{1,9})?$/.test(data.sol) &&

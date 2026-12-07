@@ -1,61 +1,53 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useOrenAuth } from '@/components/auth/auth-context';
-import { Button } from '@/components/ui';
+import { Button, formatCurrency, formatDateTime, formatNumber } from '@/components/ui';
 import { QuoteReviewModal } from '@/components/trading/quote-review-modal';
 import { useQuoteExecution } from '@/hooks/use-quote-execution';
+import { MessageKeyError, shownFromUnknown, useI18n, useShownMessage, type ShownMessage } from '@/i18n/i18n';
+import { USDC_MINT } from '@/lib/constants';
+import { queryKeys } from '@/lib/query/keys';
+import { quoteMatchesAgentIntent } from '@/lib/quote-matching';
 import { getExecutionQuote } from '@/services/execution-service';
 import { mcpApiOrigin } from '@/services/mcp-api-origin';
+import { approveAgentTradeIntent, getAgentTradeIntent } from '@/services/mcp-service';
 import type { QuoteResponse } from '@/types';
 
-type Intent = {
-  id: string;
-  assetId: string;
-  ticker: string;
-  side: 'buy' | 'sell';
-  stockMint?: string;
-  amountUsd?: number;
-  amountShares?: number;
-  slippageBps: number;
-  wallet: string;
-  expiresAt: string;
-};
-
-const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+function isExpired(expiresAt: string) {
+  return new Date(expiresAt).getTime() <= Date.now();
+}
 
 export function BrowserTradeReview({ intentId }: { intentId: string }) {
-  const auth = useOrenAuth();
-  const { authenticated, address, getAccessToken, open } = auth;
-  const [intent, setIntent] = useState<Intent>();
+  const { authenticated, address, getAccessToken, open } = useOrenAuth();
+  const { locale, timeZone, t } = useI18n();
   const [quote, setQuote] = useState<QuoteResponse>();
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<ShownMessage>();
   const execution = useQuoteExecution();
   const apiOrigin = mcpApiOrigin();
 
-  useEffect(() => {
-    if (!authenticated || !address || !apiOrigin) return;
-    let cancelled = false;
-    void (async () => {
-      try {
-        const token = await getAccessToken();
-        if (!token) throw new Error('Sign in again to review this request.');
-        const response = await fetch(`${apiOrigin}/mcp/intents/${encodeURIComponent(intentId)}`, {
-          headers: { Authorization: `Bearer ${token}` },
-          cache: 'no-store',
-        });
-        if (!response.ok) throw new Error('This request expired or is unavailable.');
-        const data = (await response.json()) as Intent;
-        if (data.id !== intentId || data.wallet !== address || new Date(data.expiresAt).getTime() <= Date.now())
-          throw new Error('This request expired or is unavailable.');
-        if (!cancelled) setIntent(data);
-      } catch (cause) {
-        if (!cancelled) setError(cause instanceof Error ? cause.message : 'Unable to load request.');
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [authenticated, address, apiOrigin, getAccessToken, intentId]);
+  const intentQuery = useQuery({
+    queryKey: queryKeys.mcp.intent(intentId),
+    queryFn: async ({ signal }) => {
+      const token = await getAccessToken();
+      if (!token) throw new MessageKeyError('tradeReview.signInToReview');
+      const intent = await getAgentTradeIntent(token, intentId, signal).catch(() => {
+        throw new MessageKeyError('tradeReview.unavailable');
+      });
+      // The request must be this one, for the signed-in wallet, and still live.
+      if (intent.id !== intentId || intent.wallet !== address || isExpired(intent.expiresAt))
+        throw new MessageKeyError('tradeReview.unavailable');
+      return intent;
+    },
+    enabled: Boolean(authenticated && address && apiOrigin),
+    staleTime: Infinity,
+  });
+  const intent = intentQuery.data;
+  const shownError = useShownMessage(
+    error ?? (intentQuery.error ? shownFromUnknown(intentQuery.error, 'tradeReview.loadFailed') : undefined),
+  );
 
   async function loadQuote() {
     if (!intent || !address || loading) return;
@@ -64,8 +56,7 @@ export function BrowserTradeReview({ intentId }: { intentId: string }) {
     setQuote(undefined);
     execution.resetFeedback();
     try {
-      if (new Date(intent.expiresAt).getTime() <= Date.now())
-        throw new Error('This request expired. Ask the agent for a new one.');
+      if (isExpired(intent.expiresAt)) throw new MessageKeyError('tradeReview.expired');
       const result = await getExecutionQuote({
         side: intent.side,
         assetId: intent.assetId,
@@ -76,20 +67,10 @@ export function BrowserTradeReview({ intentId }: { intentId: string }) {
         slippageBps: intent.slippageBps,
         wallet: address,
       });
-      if (
-        result.side !== intent.side ||
-        result.assetId !== intent.assetId ||
-        (intent.stockMint && result.variant.mint !== intent.stockMint) ||
-        (intent.side === 'buy' &&
-          (result.inputMint !== USDC_MINT || Math.abs(result.amountUsd - (intent.amountUsd ?? 0)) > 0.000001)) ||
-        (intent.side === 'sell' &&
-          (result.outputMint !== USDC_MINT || Math.abs(result.inputAmount - (intent.amountShares ?? 0)) > 0.000000001)) ||
-        result.slippageBps > intent.slippageBps
-      )
-        throw new Error('The quote does not match this request.');
+      if (!quoteMatchesAgentIntent(result, intent, USDC_MINT)) throw new MessageKeyError('tradeReview.mismatch');
       setQuote(result);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Unable to get a quote.');
+      setError(shownFromUnknown(cause, 'tradeReview.quoteFailed'));
     } finally {
       setLoading(false);
     }
@@ -99,36 +80,37 @@ export function BrowserTradeReview({ intentId }: { intentId: string }) {
     if (!apiOrigin || !intent) return;
     try {
       const token = await getAccessToken();
-      if (!token) throw new Error('Sign in again before approving this trade.');
-      const response = await fetch(
-        `${apiOrigin}/mcp/intents/${encodeURIComponent(intent.id)}/approval/${encodeURIComponent(approvalId)}`,
-        { method: 'POST', headers: { Authorization: `Bearer ${token}` } },
-      );
-      if (!response.ok) throw new Error('This approval no longer matches the agent request. Get a fresh quote.');
+      if (!token) throw new MessageKeyError('tradeReview.signInToApprove');
+      await approveAgentTradeIntent(token, intent.id, approvalId).catch(() => {
+        throw new MessageKeyError('tradeReview.approvalMismatch');
+      });
       await execution.executeQuote(reviewedQuote, approvalId);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Unable to approve this trade.');
+      setError(shownFromUnknown(cause, 'tradeReview.approveFailed'));
     }
   }
 
+  const title = intent?.side === 'buy' ? 'tradeReview.titleBuy' : intent?.side === 'sell' ? 'tradeReview.titleSell' : 'tradeReview.titleTrade';
   return <section className="mx-auto max-w-xl px-5 py-12">
-    <h1 className="text-3xl font-semibold">Review agent {intent?.side ?? 'trade'} request</h1>
-    <p className="mt-3 text-muted">Oren will show a fresh quote and ask you to authorize the exact transaction in your wallet.</p>
-    {!authenticated && <Button className="mt-6" onClick={open} size="xl" variant="primary">Sign in with email code</Button>}
+    <h1 className="text-3xl font-semibold">{t(title)}</h1>
+    <p className="mt-3 text-muted">{t('tradeReview.intro')}</p>
+    {!authenticated && <Button className="mt-6" onClick={open} size="xl" variant="primary">{t('tradeReview.signIn')}</Button>}
     {intent && <div className="mt-6 rounded-2xl border border-border bg-panel p-5">
-      <p>Stock: {intent.assetId}</p>
-      <p>{intent.side === 'buy' ? `Spend: $${intent.amountUsd?.toFixed(2)} USDC` : `Sell: ${intent.amountShares} shares`}</p>
-      <p>Maximum slippage: {(intent.slippageBps / 100).toFixed(2)}%</p>
-      <p className="mt-3 text-sm text-muted">Expires {new Date(intent.expiresAt).toLocaleTimeString()}</p>
+      <p>{t('tradeReview.stock', { stock: intent.assetId })}</p>
+      <p>{intent.side === 'buy'
+        ? t('tradeReview.spend', { amount: formatCurrency(intent.amountUsd, locale) })
+        : t('tradeReview.sell', { shares: formatNumber(intent.amountShares, locale, 9) })}</p>
+      <p>{t('tradeReview.maxSlippage', { percent: `${formatNumber(intent.slippageBps / 100, locale, 2)}%` })}</p>
+      <p className="mt-3 text-sm text-muted">{t('tradeReview.expires', { time: formatDateTime(intent.expiresAt, locale, timeZone, t('common.unknown')) })}</p>
     </div>}
-    {error && <p className="mt-5 text-sm text-error" role="alert">{error}</p>}
-    {intent && <Button className="mt-6" disabled={loading} onClick={() => void loadQuote()} size="xl" variant="primary">{loading ? 'Getting quote…' : quote ? 'Refresh quote' : 'Get quote to review'}</Button>}
+    {shownError && <p className="mt-5 text-sm text-error" role="alert">{shownError}</p>}
+    {intent && <Button className="mt-6" disabled={loading} onClick={() => void loadQuote()} size="xl" variant="primary">{loading ? t('tradeReview.gettingQuote') : quote ? t('tradeReview.refreshQuote') : t('tradeReview.getQuote')}</Button>}
     <QuoteReviewModal
       open={Boolean(quote)}
       quote={quote}
       status={execution.flowStatus}
       confirmation={execution.confirmation}
-      error={execution.error ?? error}
+      error={execution.error ?? shownError}
       onClose={() => setQuote(undefined)}
       onSign={signReviewedQuote}
     />

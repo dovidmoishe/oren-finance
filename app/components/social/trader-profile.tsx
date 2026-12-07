@@ -4,13 +4,12 @@ import { financialExecutionEnabled } from "@/services/environment";
 
 import {
   ChevronLeft as ChevronLeftIcon,
-  BriefcaseBusiness as BriefcaseBusinessIcon,
   ArrowLeftRight as ArrowLeftRightIcon,
   LoaderCircle as LoaderCircleIcon,
 } from "lucide-react";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { MarketChart, type MarketChartMode, type MarketChartRange } from "@/components/charts";
 import { BasketReview } from "@/components/trading";
 import {
@@ -33,10 +32,10 @@ import {
   formatDate,
   formatNumber,
   formatPercent,
-  formatRelativeTime,
 } from "@/components/ui";
-import { useExecutionStore, useSocialStore, useWalletStore } from "@/store";
-import type { PortfolioPosition } from "@/types";
+import { StockLogo } from "@/components/stock/stock-logo";
+import { useCopyPortfolioMutation, useTraderProfileQuery } from "@/hooks/queries/social";
+import { useExecutionStore, useWalletStore } from "@/store";
 import { useI18n, useT } from "@/i18n/i18n";
 
 function TraderAvatar({ name, avatarUrl }: { name: string; avatarUrl?: string }) {
@@ -54,22 +53,6 @@ function TraderAvatar({ name, avatarUrl }: { name: string; avatarUrl?: string })
   );
 }
 
-function PositionLogo({ position }: { position: PortfolioPosition }) {
-  const t = useT();
-  if (position.logoUrl) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img alt={t("trader.logoAlt", { name: position.name })} className="h-8 w-8 rounded-full border border-border object-contain p-1" src={position.logoUrl} />
-    );
-  }
-
-  return (
-    <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-panel-subtle font-mono text-[10px] font-semibold">
-      {position.ticker.slice(0, 2)}
-    </div>
-  );
-}
-
 function DetailMetric({ label, value, detail, className }: { label: string; value: string; detail: string; className: string }) {
   return (
     <section className={cn("rounded-[24px] p-4 text-foreground shadow-[0_18px_60px_rgb(18_15_11/0.05)]", className)}>
@@ -83,11 +66,10 @@ function DetailMetric({ label, value, detail, className }: { label: string; valu
 function CopyPortfolioDrawer({ slug }: { slug: string }) {
   const wallet = useWalletStore((state) => state.address);
   const connected = useWalletStore((state) => state.connected);
-  const proposal = useSocialStore((state) => state.copyProposal);
-  const isCopying = useSocialStore((state) => state.isCopying);
-  const copyError = useSocialStore((state) => state.copyError);
-  const prepareCopy = useSocialStore((state) => state.prepareCopy);
-  const clearCopy = useSocialStore((state) => state.clearCopy);
+  const copy = useCopyPortfolioMutation();
+  const proposal = copy.data;
+  const isCopying = copy.isPending;
+  const copyError = copy.error?.message;
   const preparedBasket = useExecutionStore((state) => state.preparedBasket);
   const executionError = useExecutionStore((state) => state.error);
   const executionLoading = useExecutionStore((state) => state.isLoading);
@@ -99,13 +81,14 @@ function CopyPortfolioDrawer({ slug }: { slug: string }) {
 
   const close = () => {
     setOpen(false);
-    clearCopy();
+    copy.reset();
     resetAll();
   };
 
-  const handlePrepareCopy = async () => {
+  const handlePrepareCopy = () => {
     if (!wallet || !connected) return;
-    await prepareCopy({
+    copy.reset();
+    copy.mutate({
       sourceSlug: slug,
       wallet,
       amountUsd: Number(amountUsd),
@@ -177,18 +160,12 @@ function CopyPortfolioDrawer({ slug }: { slug: string }) {
 }
 
 export function TraderProfile({ slug }: { slug: string }) {
-  const trader = useSocialStore((state) => state.selectedTrader);
-  const timeframe = useSocialStore((state) => state.timeframe);
-  const isLoading = useSocialStore((state) => state.isLoading);
-  const error = useSocialStore((state) => state.error);
-  const loadTrader = useSocialStore((state) => state.loadTrader);
+  const { data: trader, isPending: isLoading, error: queryError, refetch } = useTraderProfileQuery(slug, "30D");
+  const error = queryError?.message;
+  const wallet = useWalletStore((state) => state.address);
   const [chartMode, setChartMode] = useState<MarketChartMode>("line");
   const [chartRange, setChartRange] = useState<MarketChartRange>("30D");
   const { locale, timeZone, t } = useI18n();
-
-  useEffect(() => {
-    void loadTrader(slug, "30D");
-  }, [loadTrader, slug]);
 
   const chartData = useMemo(
     () =>
@@ -214,7 +191,7 @@ export function TraderProfile({ slug }: { slug: string }) {
   if (!trader) {
     return (
       <div className="mx-auto max-w-3xl py-16">
-        <ErrorState description={error ?? t("trader.loadFailed")} onRetry={() => void loadTrader(slug, timeframe)} title={t("trader.unavailable")} />
+        <ErrorState description={error ?? t("trader.loadFailed")} onRetry={() => void refetch()} title={t("trader.unavailable")} />
       </div>
     );
   }
@@ -238,7 +215,8 @@ export function TraderProfile({ slug }: { slug: string }) {
             {trader.profile.bio ? <p className="mt-1 max-w-2xl text-sm text-muted">{trader.profile.bio}</p> : null}
           </div>
         </div>
-        <CopyPortfolioDrawer slug={slug} />
+        {/* A new wallet (or signing out) starts over without the last proposal. */}
+        <CopyPortfolioDrawer key={wallet ?? ""} slug={slug} />
       </section>
 
       <div className="grid gap-4 md:grid-cols-3">
@@ -308,7 +286,7 @@ export function TraderProfile({ slug }: { slug: string }) {
                     <TableRow className="transition-colors hover:bg-panel-subtle/70" key={position.assetId}>
                       <TableCell>
                         <Link className="flex min-w-[220px] items-center gap-3" href={`/app/stocks/${position.assetId}`}>
-                          <PositionLogo position={position} />
+                          <StockLogo className="size-8 rounded-full border border-border p-1" logoUrl={position.logoUrl} name={position.name} ticker={position.ticker} />
                           <div className="min-w-0">
                             <div className="truncate font-semibold">{position.name}</div>
                             <div className="font-mono text-xs text-muted">{position.ticker}</div>

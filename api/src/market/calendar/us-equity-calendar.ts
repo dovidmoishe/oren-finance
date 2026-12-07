@@ -450,6 +450,7 @@ export function isCivilDate(value: string): boolean {
     parseCivilDate(value);
     return true;
   } catch {
+    // parseCivilDate throws only for invalid input.
     return false;
   }
 }

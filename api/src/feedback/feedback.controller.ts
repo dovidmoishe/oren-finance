@@ -4,49 +4,65 @@ import {
   Controller,
   Get,
   Header,
-  Headers,
   Post,
   Query,
 } from '@nestjs/common';
-import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
+import { IsIn, IsOptional, IsString } from 'class-validator';
+import {
+  FEEDBACK_KINDS,
+  type FeedbackKind,
+  type FeedbackTicketInput,
+} from '../../types/feedback';
+import type { AuthSession } from '../auth/auth-session';
+import { CurrentSession } from '../auth/current-session.decorator';
 import { FeedbackService } from './feedback.service';
+
+/** Shape only; `parseFeedback` trims and enforces the length limits. */
+class SubmitFeedbackDto implements FeedbackTicketInput {
+  @IsIn(FEEDBACK_KINDS, { message: 'Choose feedback, a bug, or support' })
+  kind!: FeedbackKind;
+
+  @IsString()
+  subject!: string;
+
+  @IsString()
+  message!: string;
+
+  @IsOptional()
+  @IsString()
+  page?: string;
+}
 
 @Controller('feedback')
 export class FeedbackController {
-  constructor(
-    private readonly feedback: FeedbackService,
-    private readonly auth: PrivyWalletAuth,
-  ) {}
+  constructor(private readonly feedback: FeedbackService) {}
 
   @Post()
-  async submit(
+  submit(
+    @CurrentSession() session: AuthSession,
     @Query('walletAddress') walletAddress: string,
-    @Body() body: unknown,
-    @Headers('authorization') authorization?: string,
+    @Body() body: SubmitFeedbackDto,
   ) {
-    const identity = await this.auth.requireResearchIdentity(
-      authorization,
-      requiredWallet(walletAddress),
+    return this.feedback.submit(
+      session.research(requiredWallet(walletAddress)),
+      body,
     );
-    return this.feedback.submit(identity, body);
   }
 
   @Get()
   @Header('Cache-Control', 'no-store')
-  async list(
+  list(
+    @CurrentSession() session: AuthSession,
     @Query('walletAddress') walletAddress: string,
-    @Headers('authorization') authorization?: string,
   ) {
-    const identity = await this.auth.requireResearchIdentity(
-      authorization,
-      requiredWallet(walletAddress),
+    return this.feedback.list(
+      session.research(requiredWallet(walletAddress)).userId,
     );
-    return this.feedback.list(identity.userId);
   }
 }
 
 function requiredWallet(value: string | undefined): string {
-  if (!value?.trim())
+  if (typeof value !== 'string' || !value.trim())
     throw new BadRequestException('walletAddress is required');
   return value.trim();
 }

@@ -2,7 +2,8 @@ import { PriceMovedError } from '../../common/errors/provider.errors';
 import { BadRequestException, HttpException } from '@nestjs/common';
 import { PROVIDER_REQUESTS_PER_MINUTE } from '../../common/rate-limit';
 import { UsEquityCalendarRangeError } from '../../market/calendar/us-equity-calendar';
-import { AgentToolRegistry } from './agent-tool.registry';
+import type { AgentToolRegistry } from './agent-tool.registry';
+import { agentToolRegistryForTest } from './agent-tool.registry.testing';
 
 describe('AgentToolRegistry', () => {
   const ctx = { walletAddress: 'wallet-1' };
@@ -51,17 +52,17 @@ describe('AgentToolRegistry', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    registry = new AgentToolRegistry(
-      bitget as never,
-      portfolio as never,
-      market as never,
-      news as never,
-      intelligence as never,
-      execution as never,
-      vault as never,
-      social as never,
-      calendar as never,
-    );
+    registry = agentToolRegistryForTest({
+      bitget,
+      portfolio,
+      market,
+      news,
+      intelligence,
+      execution,
+      vault,
+      social,
+      calendar,
+    });
   });
 
   it('publishes OpenAI-compatible strict function schemas', () => {
@@ -587,10 +588,9 @@ describe('AgentToolRegistry', () => {
     );
     const rejected = burst.filter((result) => result.status === 'rejected');
     expect(rejected).toHaveLength(1);
-    expect((rejected[0] as PromiseRejectedResult).reason).toBeInstanceOf(
-      HttpException,
-    );
-    expect((rejected[0] as PromiseRejectedResult).reason.getStatus()).toBe(429);
+    const reason: unknown = rejected[0]?.reason;
+    expect(reason).toBeInstanceOf(HttpException);
+    expect((reason as HttpException).getStatus()).toBe(429);
     expect(execution.getQuote).toHaveBeenCalledTimes(
       PROVIDER_REQUESTS_PER_MINUTE,
     );
@@ -619,18 +619,7 @@ describe('AgentToolRegistry Drip gating', () => {
     getOpinions: jest.fn(),
     getPicks: jest.fn(),
   };
-  const registry = new AgentToolRegistry(
-    {} as never,
-    {} as never,
-    {} as never,
-    {} as never,
-    {} as never,
-    {} as never,
-    {} as never,
-    {} as never,
-    {} as never,
-    drip as never,
-  );
+  const registry = agentToolRegistryForTest({ drip });
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -728,19 +717,7 @@ describe('AgentToolRegistry research identity', () => {
   const research = {
     getStock: jest.fn().mockResolvedValue({ assetId: 'nvda', ticker: 'NVDA' }),
   };
-  const registry = new AgentToolRegistry(
-    {} as never,
-    {} as never,
-    {} as never,
-    {} as never,
-    {} as never,
-    {} as never,
-    {} as never,
-    {} as never,
-    {} as never,
-    undefined,
-    research as never,
-  );
+  const registry = agentToolRegistryForTest({ research });
 
   it('registers and dispatches stock research only with a server-bound user and wallet', async () => {
     expect(
@@ -774,22 +751,10 @@ describe('AgentToolRegistry US market calendar tools', () => {
     getMarketCalendar: jest.fn(),
   };
   const build = (calendar?: unknown) =>
-    new AgentToolRegistry(
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      { getCalendar: jest.fn(), getDay: jest.fn() } as never,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      calendar as never,
-    );
+    agentToolRegistryForTest({
+      calendar: { getCalendar: jest.fn(), getDay: jest.fn() },
+      marketCalendar: calendar,
+    });
 
   beforeEach(() => jest.clearAllMocks());
 

@@ -1,0 +1,37 @@
+name: PR title
+
+# Squash merges use the PR title as the commit subject, so it must follow
+# `type(scope): message` (see AGENTS.md). Runs no repository code.
+on:
+  pull_request:
+    branches: [master]
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-title:
+    name: PR title follows type(scope) message
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Check the title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          # type(scope): message, lowercase type and scope, message starts
+          # lowercase, no trailing period, at most 72 characters.
+          pattern='^(feat|fix|refactor|perf|style|chore|docs|test|build|ci)\([a-z0-9][a-z0-9-]*\): [a-z0-9`].*[^.]$'
+          if [[ ! "$TITLE" =~ $pattern ]]; then
+            echo "::error::PR title must look like 'fix(savings): show the api rate on the plan sheet'. Types: feat fix refactor perf style chore docs test build ci; scope and message start lowercase; no trailing period."
+            exit 1
+          fi
+          if (( ${#TITLE} > 72 )); then
+            echo "::error::PR title is ${#TITLE} characters; keep it to 72 or fewer and put detail in the description."
+            exit 1
+          fi
+          echo "PR title OK"

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Lock as LockIcon, LockOpen as LockOpenIcon, X as XIcon } from "lucide-react";
 
 import { useOrenAuth } from "@/components/auth/auth-context";
@@ -25,6 +26,7 @@ import { PrivateVaultError, usePrivateBalanceStore, type UnlockStep } from "@/st
 import { useWalletStore } from "@/store/wallet-store";
 
 type Mode = "add" | "cashOut";
+type AddFlow = { stage: "loading" | "edit" | "review" | "pending" | "confirmed" | "failed"; approval?: TradeApproval };
 
 const unlockSteps = {
   signing: "privateBalance.stepSigning",
@@ -202,8 +204,7 @@ function AddForm({ wallet, onClose }: { wallet: string; onClose: () => void }) {
   const privateAddress = usePrivateBalanceStore((state) => state.privateAddress);
   const refreshPrivate = usePrivateBalanceStore((state) => state.refresh);
   const [amount, setAmount] = useState("");
-  const [approval, setApproval] = useState<TradeApproval>();
-  const [stage, setStage] = useState<"loading" | "edit" | "review" | "pending" | "confirmed" | "failed">("loading");
+  const [flow, setFlow] = useState<AddFlow>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ShownMessage>();
   const [now, setNow] = useState(currentTime);
@@ -220,25 +221,17 @@ function AddForm({ wallet, onClose }: { wallet: string; onClose: () => void }) {
   }, []);
 
   // An earlier add whose answer was lost must be resolved before another is prepared.
-  useEffect(() => {
-    let active = true;
-    const current = walletSessionIsCurrent();
-    void getAccessToken()
-      .then((token) => recoverPrivateAdd(wallet, token))
-      .then((pending) => {
-        if (!active || !current()) return;
-        if (pending) {
-          setApproval(pending);
-          setStage("pending");
-        } else setStage("edit");
-      })
-      .catch(() => {
-        if (active && current()) setStage("edit");
-      });
-    return () => {
-      active = false;
-    };
-  }, [wallet, getAccessToken]);
+  // Until the user acts, the form follows that check; a failed check opens the form.
+  const recovery = useQuery({
+    queryKey: ["wallet", wallet, "private-add-recovery"],
+    queryFn: async () => (await recoverPrivateAdd(wallet, await getAccessToken())) ?? null,
+    staleTime: 0,
+    gcTime: 0,
+  });
+  const recovered: AddFlow = recovery.isPending ? { stage: "loading" }
+    : recovery.data ? { stage: "pending", approval: recovery.data }
+    : { stage: "edit" };
+  const { stage, approval } = flow ?? recovered;
 
   useEffect(() => {
     if (stage !== "review") return;
@@ -246,48 +239,47 @@ function AddForm({ wallet, onClose }: { wallet: string; onClose: () => void }) {
     return () => window.clearInterval(timer);
   }, [stage]);
 
-  function acceptStatus(result: TradeApproval) {
+  const acceptStatus = useCallback((result: TradeApproval) => {
     if (result.kind !== PRIVATE_ADD_KIND || result.wallet !== wallet) throw new MessageKeyError("privateBalance.mismatch");
-    setApproval(result);
     if (result.status === "confirmed" || result.status === "failed") {
       forgetApproval(result.id);
-      setStage(result.status);
+      setFlow({ stage: result.status, approval: result });
       if (result.status === "confirmed") {
         void refreshPrivate();
         void refreshPortfolio().catch(() => { /* The add stands even if the portfolio cannot refresh. */ });
       }
-    } else setStage("pending");
-  }
+    } else setFlow({ stage: "pending", approval: result });
+  }, [refreshPortfolio, refreshPrivate, wallet]);
 
   // Poll only the existing approval. A lost response must never create a second add.
+  // The poll keeps the same id and stage, so its own updates never restart the budget.
+  const pendingId = stage === "pending" ? approval?.id : undefined;
   useEffect(() => {
-    if (stage !== "pending" || !approval?.id) return;
+    if (!pendingId) return;
     let stopped = false;
     const current = walletSessionIsCurrent();
     let timer: ReturnType<typeof setTimeout>;
     let attempts = 0;
-    async function poll() {
+    async function poll(id: string) {
       try {
         const token = await getAccessToken();
         if (stopped || !current()) return;
-        const result = await getServerApproval(approval!.id, token);
+        const result = await getServerApproval(id, token);
         if (stopped || !current()) return;
         if (result.status === "confirmed" || result.status === "failed") {
           acceptStatus(result);
           return;
         }
-        setApproval(result);
+        setFlow({ stage: "pending", approval: result });
       } catch { /* Keep waiting when the status cannot be read. */ }
-      if (!stopped && current() && ++attempts < 30) timer = setTimeout(() => void poll(), 2000);
+      if (!stopped && current() && ++attempts < 30) timer = setTimeout(() => void poll(id), 2000);
     }
-    timer = setTimeout(() => void poll(), 2000);
+    timer = setTimeout(() => void poll(pendingId), 2000);
     return () => {
       stopped = true;
       clearTimeout(timer);
     };
-    // State changes above deliberately do not restart the polling budget.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, approval?.id, getAccessToken]);
+  }, [pendingId, getAccessToken, acceptStatus]);
 
   async function prepare(event: React.FormEvent) {
     event.preventDefault();
@@ -316,9 +308,8 @@ function AddForm({ wallet, onClose }: { wallet: string; onClose: () => void }) {
         result.details.privateAddress !== privateAddress
       )
         throw new MessageKeyError("privateBalance.mismatch");
-      setApproval(result);
       setNow(currentTime());
-      if (result.status === "prepared") setStage("review");
+      if (result.status === "prepared") setFlow({ stage: "review", approval: result });
       else acceptStatus(result);
     } catch (cause) {
       if (current()) setError(shownFromUnknown(cause, "privateBalance.prepareFailed"));
@@ -363,7 +354,7 @@ function AddForm({ wallet, onClose }: { wallet: string; onClose: () => void }) {
         (cause instanceof ApiError &&
           ([400, 401, 403, 404].includes(cause.status) || (cause.details as { code?: string })?.code === "PRIVY_SIGNING_FAILED"));
       if (submissionStarted && !rejected) {
-        setStage("pending");
+        setFlow({ stage: "pending", approval });
         setError(shownKey("privateBalance.uncertain"));
       } else {
         if (submissionStarted) forgetApproval(approval.id);
@@ -414,7 +405,7 @@ function AddForm({ wallet, onClose }: { wallet: string; onClose: () => void }) {
             <>
               {expired ? <p className="text-sm text-muted" role="status">{t("privateBalance.expired")}</p> : null}
               <Button className="w-full" disabled={busy || expired} onClick={() => void submit()} variant="primary">{t(busy ? "privateBalance.confirming" : "privateBalance.confirm")}</Button>
-              <Button className="w-full" disabled={busy} onClick={() => { requestId.current = undefined; setApproval(undefined); setError(undefined); setStage("edit"); }}>{t("privateBalance.back")}</Button>
+              <Button className="w-full" disabled={busy} onClick={() => { requestId.current = undefined; setError(undefined); setFlow({ stage: "edit" }); }}>{t("privateBalance.back")}</Button>
             </>
           ) : (
             <>

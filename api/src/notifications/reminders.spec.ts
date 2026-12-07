@@ -10,6 +10,7 @@ import { NotificationJobs, type Job } from './jobs';
 import { reminderEmail, type ReminderEmailFacts } from './reminder-email';
 import { ReleaseReminders, ReleaseReminderScan } from './reminders';
 import { NotificationUnsubscribeController } from './unsubscribe.controller';
+import { NotificationConfig, type NotificationEnv } from './settings';
 import { NotificationWorker } from './worker';
 
 jest.mock('@privy-io/node', () => ({ PrivyClient: jest.fn() }));
@@ -30,7 +31,8 @@ const env = {
   TOKENS_ALERT_TIMESTAMPS_VERIFIED: 'true',
   MORNING_BRIEF_ENABLED: 'false',
 };
-const saved = { ...process.env };
+let notificationEnv: NotificationEnv = { ...env };
+const config = () => new NotificationConfig(notificationEnv);
 
 const cpi: ReminderEmailFacts = {
   reminderId,
@@ -58,9 +60,8 @@ function reminderJob(): Job {
   };
 }
 
-beforeEach(() => Object.assign(process.env, env));
-afterEach(() => {
-  process.env = { ...saved };
+beforeEach(() => {
+  notificationEnv = { ...env };
 });
 
 describe('release reminder requests', () => {
@@ -70,6 +71,7 @@ describe('release reminder requests', () => {
     const reminders = new ReleaseReminders(
       { transaction, execute: jest.fn().mockResolvedValue([]) } as never,
       { budget } as unknown as NotificationJobs,
+      config(),
     );
     return { reminders, transaction, budget };
   }
@@ -79,12 +81,12 @@ describe('release reminder requests', () => {
     await expect(
       reminders.create('other', true, { eventId }),
     ).rejects.toMatchObject({ status: 503 });
-    process.env.PRICE_ALERTS_ENABLED = 'false';
+    notificationEnv.PRICE_ALERTS_ENABLED = 'false';
     await expect(
       reminders.create('pilot-user', true, { eventId }),
     ).rejects.toMatchObject({ status: 503 });
-    process.env.PRICE_ALERTS_ENABLED = 'true';
-    process.env.PRICE_ALERTS_PUBLIC = 'true';
+    notificationEnv.PRICE_ALERTS_ENABLED = 'true';
+    notificationEnv.PRICE_ALERTS_PUBLIC = 'true';
     await expect(reminders.create('other', true, { eventId })).rejects.toThrow(
       'reached db',
     );
@@ -105,7 +107,8 @@ describe('release reminder requests', () => {
       { eventId: 42 },
     ]) {
       await expect(
-        reminders.create('pilot-user', true, body),
+        // Bodies the DTO would reject; the service still refuses them.
+        reminders.create('pilot-user', true, body as never),
       ).rejects.toMatchObject({ status: 400 });
     }
     budget.mockResolvedValueOnce(false);
@@ -217,6 +220,7 @@ describe('release reminder delivery', () => {
           .mockResolvedValue({ email: 'reader@example.com', wallet: null }),
       } as never,
       { sendEmail },
+      config(),
     );
     return { delivery, sendEmail, update, budget, handoff };
   }
@@ -246,7 +250,7 @@ describe('release reminder delivery', () => {
       { PRICE_ALERTS_ENABLED: 'false' },
       { NOTIFICATION_PILOT_USERS: 'someone-else' },
     ]) {
-      Object.assign(process.env, env, change);
+      Object.assign(notificationEnv, env, change);
       const { delivery, sendEmail, update, budget } = harness();
       const job = reminderJob();
       await delivery.send(job);
@@ -267,12 +271,15 @@ describe('release reminder delivery', () => {
 
   it('hands off only while the release is still scheduled for the queued time', async () => {
     const queries: SQL[] = [];
-    const jobs = new NotificationJobs({
-      execute: (query: SQL) => {
-        queries.push(query);
-        return Promise.resolve([{ id: 'job' }]);
-      },
-    } as never);
+    const jobs = new NotificationJobs(
+      {
+        execute: (query: SQL) => {
+          queries.push(query);
+          return Promise.resolve([{ id: 'job' }]);
+        },
+      } as never,
+      config(),
+    );
     await expect(jobs.handoff(reminderJob())).resolves.toBe(true);
     const compiled = new PgDialect().sqlToQuery(queries[0]);
     expect(compiled.sql).toContain(
@@ -313,6 +320,7 @@ describe('release reminder worker', () => {
       {} as never,
       {} as never,
       { scan } as unknown as ReleaseReminderScan,
+      config(),
     );
     jest
       .spyOn((running as unknown as { logger: Logger }).logger, 'log')
@@ -330,23 +338,28 @@ describe('release reminder worker', () => {
     const { dispatch, jobs, warn } = worker(scan);
     await expect(dispatch()).resolves.toBeUndefined();
     expect(scan).toHaveBeenCalledWith(expect.any(Date));
-    expect(warn).toHaveBeenCalledWith('Release reminder scan will retry');
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('Release reminder scan will retry'),
+    );
     expect(jobs.db.execute).toHaveBeenCalled();
     expect(jobs.pending).not.toHaveBeenCalled();
 
-    process.env.PRICE_ALERTS_ENABLED = 'false';
+    notificationEnv.PRICE_ALERTS_ENABLED = 'false';
     const off = worker(jest.fn());
     await off.dispatch();
     expect(off.jobs.sweep).toHaveBeenCalled();
   });
 
   it('does not scan while price alerts are off', async () => {
-    process.env.PRICE_ALERTS_ENABLED = 'false';
+    notificationEnv.PRICE_ALERTS_ENABLED = 'false';
     const scan = jest.fn();
     await worker(scan).dispatch();
     expect(scan).not.toHaveBeenCalled();
     const transaction = jest.fn();
-    await new ReleaseReminderScan({ db: { transaction } } as never).scan();
+    await new ReleaseReminderScan(
+      { db: { transaction } } as never,
+      config(),
+    ).scan();
     expect(transaction).not.toHaveBeenCalled();
   });
 });

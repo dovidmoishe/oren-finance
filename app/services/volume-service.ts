@@ -1,4 +1,5 @@
 import { apiRequest } from "./api-client";
+import { SESSION_PROVIDER_WAIT_MS, sessionAuthorization } from "./session-token";
 import type {
   FeatureVolume,
   StockVolume,
@@ -32,8 +33,10 @@ export function getStockVolume(assetId: string, range: VolumeRange = "24h") {
   });
 }
 
-export function getExecutionTrackingStatus(executionId: string) {
+/** Execution status is owner-only, so it carries the signed-in session. */
+export async function getExecutionTrackingStatus(executionId: string) {
   return apiRequest<{ executionId: string; signature?: string; status: string; submittedAt?: string }>(
     `/execution/${encodeURIComponent(executionId)}/status`,
+    { headers: await sessionAuthorization(SESSION_PROVIDER_WAIT_MS) },
   );
 }

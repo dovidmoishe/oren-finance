@@ -8,16 +8,41 @@ import {
   Post,
   Req,
 } from '@nestjs/common';
+import { IsObject, IsOptional, IsString } from 'class-validator';
 import type { Request } from 'express';
+import { Public } from '../../auth/public.decorator';
 import { APP_ENV } from '../../config/constants';
 import type { AppEnv } from '../../config/env.schema';
 import { cleanUtm } from './growth-attribution';
-import { decideCollect } from './growth-collect';
+import { decideCollect, type CollectBody } from './growth-collect';
 import { GrowthGeoService } from './growth-geo.service';
 import { GrowthRecorder } from './growth-recorder.service';
 
+/**
+ * The beacon's fields, typed loosely: `decideCollect` owns the rules and answers
+ * with a reason code, and unknown fields (personal data) are refused outright.
+ */
+class CollectBeaconDto implements CollectBody {
+  @IsOptional() @IsString() eventId?: string;
+  @IsOptional() @IsString() event?: string;
+  @IsOptional() @IsString() occurredAt?: string;
+  @IsOptional() @IsString() path?: string;
+  @IsOptional() @IsString() visitorId?: string;
+  @IsOptional() @IsString() sessionId?: string;
+  @IsOptional() @IsString() host?: string;
+  @IsOptional() @IsString() referrer?: string;
+  @IsOptional() @IsString() userAgent?: string;
+  @IsOptional() @IsString() slot?: string;
+  @IsOptional() @IsString() action?: string;
+  @IsOptional() @IsObject() utm?: Record<string, string | undefined>;
+  @IsOptional() @IsObject() headers?: Record<string, unknown>;
+}
+
 const buckets = new Map<string, { count: number; reset: number }>();
 
+// Public: anonymous, consented page-view beacons from signed-out visitors.
+// It is rate limited per IP below and stores no personal fields.
+@Public()
 @Controller('growth')
 export class GrowthCollectController {
   constructor(
@@ -28,7 +53,10 @@ export class GrowthCollectController {
 
   @Post('collect')
   @HttpCode(204)
-  async collect(@Body() body: unknown, @Req() request: Request): Promise<void> {
+  async collect(
+    @Body() body: CollectBeaconDto,
+    @Req() request: Request,
+  ): Promise<void> {
     if (!this.env.GROWTH_COLLECT_ENABLED) return;
     if (!this.allowed(request)) {
       throw new HttpException({ reason: 'rate_limited' }, 429);
@@ -36,7 +64,7 @@ export class GrowthCollectController {
     if (!body || typeof body !== 'object')
       throw new BadRequestException({ reason: 'body' });
     const decision = decideCollect(
-      body as Record<string, unknown>,
+      { ...body },
       new Date(),
       this.env.GROWTH_HASH_KEY || 'oren-growth-unset-pepper',
       this.env.GROWTH_EXCLUDE_HOSTS,

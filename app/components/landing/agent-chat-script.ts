@@ -1,3 +1,4 @@
+import { formatCurrency } from "@/components/ui/utils";
 // Shared scroll timeline for research and order preparation in both demo modes.
 
 export const GREETING = "Which stock should we look at?";
@@ -113,7 +114,7 @@ export type ChatStock = StockInput & {
 
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 const pct = (value: number, signed = true) => `${signed && value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toFixed(2)}%`;
-export const money = (value: number) => `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export const money = (value: number) => formatCurrency(value, "en-US");
 const TREND = { uptrend: "an uptrend", downtrend: "a downtrend", range: "a sideways range" } as const;
 
 /** True when a stock has enough real data to talk about. */

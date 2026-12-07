@@ -69,12 +69,17 @@ mv "$gate_file" .env.signer-gate
 
 restore() {
   "${compose[@]}" --profile delegated-trades stop signer-gate >/dev/null 2>&1 || true
+  "${compose[@]}" run --rm --no-deps -T api-migrate \
+    node lib/db/signing-control.mjs halt enable-owner-buy-failed >/dev/null 2>&1 || true
   install -m 600 "$api_backup" .env.api
   install -m 600 "$gate_backup" .env.signer-gate
   "${compose[@]}" --profile delegated-trades up -d --no-deps --wait --wait-timeout 120 signer-gate >/dev/null || true
   "${compose[@]}" up -d --no-deps --wait --wait-timeout 120 api >/dev/null || true
 }
 trap restore ERR
+# Clear the database halt a previous kill set; the gate refuses to sign while it is on.
+"${compose[@]}" run --rm --no-deps -T api-migrate \
+  node lib/db/signing-control.mjs resume >/dev/null
 "${compose[@]}" --profile delegated-trades up -d --no-deps --wait --wait-timeout 120 signer-gate >/dev/null
 "${compose[@]}" up -d --no-deps --wait --wait-timeout 120 api >/dev/null
 "${compose[@]}" exec -T api node -e '
@@ -84,7 +89,7 @@ trap restore ERR
       new URL(process.env.POSTGRES_URL).username !== "oren_api_runtime" ||
       process.env.SIGNER_GATE_PRIVATE_KEY) process.exit(1);
   fetch("http://signer-gate:3001/health").then(r => r.json()).then(body => {
-    if (!body.ok || body.signingEnabled !== true) process.exitCode = 1;
+    if (!body.ok || body.signingEnabled !== true || body.signingHalted !== false) process.exitCode = 1;
   }).catch(() => { process.exitCode = 1; });
 '
 "${compose[@]}" --profile delegated-trades exec -T signer-gate node -e '

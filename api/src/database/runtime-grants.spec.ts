@@ -148,7 +148,7 @@ live('runtime grants against disposable Postgres', () => {
   });
 
   it('lets oren_api_runtime write new tables without truncate', async () => {
-    const existing = await admin`
+    const existing = await admin<{ rolname: string }[]>`
       select rolname from pg_roles where rolname in ('oren', 'oren_api_runtime')`;
     const present = new Set(existing.map((row) => row.rolname));
     if (!present.has('oren')) {
@@ -209,7 +209,7 @@ live('runtime grants against disposable Postgres', () => {
           'notification_jobs', 'price_alerts', 'notification_budgets',
           'price_poll_cursor', 'brief_valuations', 'user_preferences'
         )`);
-    expect(tables.map((row) => row.relname).sort()).toEqual([
+    expect(tables.map((row) => String(row.relname)).sort()).toEqual([
       'brief_valuations',
       'notification_budgets',
       'notification_jobs',

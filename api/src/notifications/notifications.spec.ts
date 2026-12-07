@@ -19,7 +19,12 @@ import {
   briefSnapshotSlots,
   nextBrief,
 } from './schedule';
-import { alertUserAllowed, notificationSettings } from './settings';
+import {
+  alertUserAllowed,
+  NotificationConfig,
+  notificationSettings,
+  type NotificationEnv,
+} from './settings';
 import { NotificationUnsubscribeController } from './unsubscribe.controller';
 import {
   notificationDispatchError,
@@ -357,10 +362,7 @@ describe('notification rules', () => {
     expect(copy.text).toContain('130.50 USD');
     expect(copy.text).not.toContain('00000000');
 
-    const saved = {
-      ...process.env,
-    };
-    Object.assign(process.env, alertRuntime());
+    const notificationEnv: NotificationEnv = alertRuntime();
     const update = jest.fn();
     const budget = jest.fn().mockResolvedValue(false);
     const defer = jest.fn();
@@ -373,71 +375,68 @@ describe('notification rules', () => {
       } as never,
       {} as never,
       {} as never,
+      new NotificationConfig(notificationEnv),
     );
     const alert = alertJob('other');
-    try {
-      await delivery.send(alert);
-      expect(update).toHaveBeenCalledWith(alert, 'canceled');
-      expect(budget).not.toHaveBeenCalled();
+    await delivery.send(alert);
+    expect(update).toHaveBeenCalledWith(alert, 'canceled');
+    expect(budget).not.toHaveBeenCalled();
 
-      process.env.PRICE_ALERTS_PUBLIC = 'true';
-      update.mockClear();
-      await delivery.send(alert);
-      expect(update).not.toHaveBeenCalled();
-      expect(budget).toHaveBeenCalled();
-      expect(defer).toHaveBeenCalledWith(alert);
+    notificationEnv.PRICE_ALERTS_PUBLIC = 'true';
+    update.mockClear();
+    await delivery.send(alert);
+    expect(update).not.toHaveBeenCalled();
+    expect(budget).toHaveBeenCalled();
+    expect(defer).toHaveBeenCalledWith(alert);
 
-      process.env.MORNING_BRIEF_ENABLED = 'true';
-      process.env.NOTIFICATION_PILOT_USERS = '';
-      update.mockClear();
-      budget.mockClear();
-      defer.mockClear();
-      const brief = {
-        ...alert,
-        user_id: 'other',
-        kind: 'brief-email' as const,
-        payload: {
-          scheduled: new Date().toISOString(),
-          stories: [],
-          moves: [],
-        },
-      };
-      await delivery.send(brief);
-      expect(update).not.toHaveBeenCalled();
-      expect(budget).toHaveBeenCalled();
-      expect(defer).toHaveBeenCalledWith(brief);
+    notificationEnv.MORNING_BRIEF_ENABLED = 'true';
+    notificationEnv.NOTIFICATION_PILOT_USERS = '';
+    update.mockClear();
+    budget.mockClear();
+    defer.mockClear();
+    const brief = {
+      ...alert,
+      user_id: 'other',
+      kind: 'brief-email' as const,
+      payload: {
+        scheduled: new Date().toISOString(),
+        stories: [],
+        moves: [],
+      },
+    };
+    await delivery.send(brief);
+    expect(update).not.toHaveBeenCalled();
+    expect(budget).toHaveBeenCalled();
+    expect(defer).toHaveBeenCalledWith(brief);
 
-      process.env.MORNING_BRIEF_ENABLED = 'false';
-      update.mockClear();
-      budget.mockClear();
-      await delivery.send(brief);
-      expect(update).toHaveBeenCalledWith(brief, 'canceled');
-      expect(budget).not.toHaveBeenCalled();
+    notificationEnv.MORNING_BRIEF_ENABLED = 'false';
+    update.mockClear();
+    budget.mockClear();
+    await delivery.send(brief);
+    expect(update).toHaveBeenCalledWith(brief, 'canceled');
+    expect(budget).not.toHaveBeenCalled();
 
-      process.env.MORNING_BRIEF_ENABLED = 'true';
-      update.mockClear();
-      budget.mockClear();
-      const expired = {
-        ...brief,
-        payload: {
-          ...brief.payload,
-          scheduled: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
-        },
-      };
-      await delivery.send(expired);
-      expect(update).toHaveBeenCalledWith(expired, 'canceled');
-      expect(budget).not.toHaveBeenCalled();
-    } finally {
-      process.env = saved;
-    }
+    notificationEnv.MORNING_BRIEF_ENABLED = 'true';
+    update.mockClear();
+    budget.mockClear();
+    const expired = {
+      ...brief,
+      payload: {
+        ...brief.payload,
+        scheduled: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
+      },
+    };
+    await delivery.send(expired);
+    expect(update).toHaveBeenCalledWith(expired, 'canceled');
+    expect(budget).not.toHaveBeenCalled();
   });
 
   it('uses unique theme and sector news assets for an opted-in user outside the pilot list', async () => {
-    const saved = { ...process.env };
-    Object.assign(process.env, alertRuntime(), {
+    const notificationEnv: NotificationEnv = {
+      ...alertRuntime(),
       MORNING_BRIEF_ENABLED: 'true',
       NOTIFICATION_PILOT_USERS: '',
-    });
+    };
     const identity = jest
       .fn()
       .mockResolvedValue({ email: 'person@example.com', wallet: null });
@@ -496,30 +495,27 @@ describe('notification rules', () => {
       { getRecentNews } as never,
       null,
       { OPENAI_MODEL: 'gpt-5-mini' } as never,
+      new NotificationConfig(notificationEnv),
     );
-    try {
-      await brief.build({
-        id: 'c1bdb5a5-22d1-43ac-b125-c30466655829',
-        user_id: 'someone-else',
-        kind: 'brief',
-        attempts: 1,
-        lease_token: 'lease',
-        logical_key: 'brief-someone-else-2026-11-14',
-        payload: {
-          date: '2026-11-14',
-          time: '08:00',
-          zone: 'UTC',
-          scheduled: new Date().toISOString(),
-        },
-      });
-      expect(identity).toHaveBeenCalledWith('someone-else', null);
-      expect(getRecentNews).toHaveBeenCalledWith(
-        ['nvidia', 'amd', 'exxon-mobil'],
-        { limitPerAsset: 2 },
-      );
-    } finally {
-      process.env = saved;
-    }
+    await brief.build({
+      id: 'c1bdb5a5-22d1-43ac-b125-c30466655829',
+      user_id: 'someone-else',
+      kind: 'brief',
+      attempts: 1,
+      lease_token: 'lease',
+      logical_key: 'brief-someone-else-2026-11-14',
+      payload: {
+        date: '2026-11-14',
+        time: '08:00',
+        zone: 'UTC',
+        scheduled: new Date().toISOString(),
+      },
+    });
+    expect(identity).toHaveBeenCalledWith('someone-else', null);
+    expect(getRecentNews).toHaveBeenCalledWith(
+      ['nvidia', 'amd', 'exxon-mobil'],
+      { limitPerAsset: 2 },
+    );
   });
 
   it('logs a dispatch failure code without the query and then rate limits it', () => {

@@ -18,10 +18,8 @@ import {
 } from '../../common/errors/provider.errors';
 import type { RateLane } from '../../common/rate-limiter';
 import { JupiterClient } from './jupiter.client';
-import {
-  mapJupiterQuoteToDomain,
-  uiAmountToRaw,
-} from './jupiter.mapper';
+import { mapJupiterQuoteToDomain } from './jupiter.mapper';
+import { positiveUiNumberToRaw } from '../../common/amount';
 import type { JupiterQuoteRaw, JupiterSwapRaw } from './jupiter.types';
 import type { PlatformFeeConfig } from '../../config/platform-fee-config';
 import { mappedPlatformFee, quoteFeeConfig, usdcPair } from '../platform-fee';
@@ -83,8 +81,7 @@ export class JupiterService implements ExecutionProvider {
       inputDecimals,
       outputDecimals,
       amountUi: input.amount,
-      amountUsd:
-        input.inputMint === USDC_MINT ? input.amount : input.amount,
+      amountUsd: input.inputMint === USDC_MINT ? input.amount : input.amount,
       slippageBps,
       inputMint: input.inputMint,
       outputMint: input.outputMint,
@@ -95,7 +92,10 @@ export class JupiterService implements ExecutionProvider {
     ctx: JupiterQuoteContext & { inputMint: string; outputMint: string },
   ): Promise<Quote> {
     const slippageBps = ctx.slippageBps ?? DEFAULT_SLIPPAGE_BPS;
-    const rawAmount = uiAmountToRaw(ctx.amountUi, ctx.inputDecimals);
+    const rawAmount = positiveUiNumberToRaw(
+      ctx.amountUi,
+      ctx.inputDecimals,
+    ).toString();
     const platformFee =
       usdcPair(ctx.inputMint, ctx.outputMint) && (ctx.platformFee?.bps ?? 0) > 0
         ? ctx.platformFee
@@ -202,6 +202,6 @@ export class JupiterService implements ExecutionProvider {
     ) {
       throw new QuoteExpiredError('Quote has expired');
     }
-    return true;
+    return Promise.resolve(true);
   }
 }

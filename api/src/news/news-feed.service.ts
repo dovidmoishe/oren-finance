@@ -1,6 +1,10 @@
 import { createHash } from 'node:crypto';
 import type { Equity } from '../../types/equity';
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import type {
   CuratedNewsFeed,
   CuratedNewsStory,
@@ -18,6 +22,7 @@ const WEEK = 7 * 86_400_000;
 
 @Injectable()
 export class NewsFeedService {
+  private readonly logger = new Logger(NewsFeedService.name);
   private trending?: { expires: number; feed: CuratedNewsFeed };
   private pendingTrending?: Promise<CuratedNewsFeed>;
 
@@ -47,7 +52,11 @@ export class NewsFeedService {
     let partial = false;
     const trending: Equity[] = await this.tokens
       .getTrendingStocks()
-      .catch((): Equity[] => {
+      // A partial feed is still useful; it is marked partial for the client.
+      .catch((error: unknown): Equity[] => {
+        this.logger.warn(
+          `Trending stocks fetch failed: error=${error instanceof Error ? error.name : 'Error'}`,
+        );
         partial = true;
         return [];
       });
@@ -60,7 +69,11 @@ export class NewsFeedService {
     ).slice(0, 6);
     const [scoped, market] = await Promise.all([
       this.collect(stocks),
-      this.news.getMarketNews({ limit: 25 }).catch(() => {
+      // Market news is one of two sources; the throw below covers both failing.
+      this.news.getMarketNews({ limit: 25 }).catch((error: unknown) => {
+        this.logger.warn(
+          `Market news fetch failed: error=${error instanceof Error ? error.name : 'Error'}`,
+        );
         partial = true;
         return null;
       }),
@@ -189,6 +202,7 @@ export function cleanStories(
     try {
       url = new URL(item.url ?? '');
     } catch {
+      // Stories without a valid link are dropped.
       continue;
     }
     if (url.protocol !== 'https:' || url.username || url.password) continue;

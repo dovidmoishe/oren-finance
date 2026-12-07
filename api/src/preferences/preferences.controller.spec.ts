@@ -1,18 +1,40 @@
-import { BadRequestException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { drizzle } from 'drizzle-orm/pg-proxy';
-import type { PrivyWalletAuth } from '../auth/privy-wallet-auth';
+import { fakeSession } from '../auth/auth-session.testing';
 import type { Database } from '../database/database.provider';
 import { PreferencesController } from './preferences.controller';
-import { interestIds } from '../../types/sectors';
+import { PreferencesRepository } from './preferences.repository';
+import { PreferencesService } from './preferences.service';
+import { interestIds, type InterestId } from '../../types/sectors';
 
 jest.mock('@privy-io/node', () => ({ PrivyClient: jest.fn() }));
 
-const draft = {
+const draft: {
+  sectors: InterestId[];
+  morningBrief: boolean;
+  breakingNews: boolean;
+  briefTime: string;
+  timeZone: string;
+  tradeReceipts?: boolean;
+} = {
   sectors: ['energy', 'informationTechnology'],
   morningBrief: true,
   breakingNews: false,
   briefTime: '08:00',
   timeZone: 'Africa/Lagos',
+};
+
+const sessions = {
+  alice: fakeSession({
+    userId: 'did:privy:alice',
+    email: 'alice@example.test',
+  }),
+  bob: fakeSession({ userId: 'did:privy:bob' }),
+  unverified: fakeSession({
+    userId: 'did:privy:unverified',
+    email: 'unverified@example.test',
+    emailVerified: false,
+  }),
 };
 
 function setup() {
@@ -24,31 +46,10 @@ function setup() {
     return Promise.resolve({ rows: row ? [row] : [] });
   });
   const db = drizzle(query);
-  const auth = {
-    requireAccountIdentity: jest.fn((token?: string) => {
-      if (token === 'Bearer alice')
-        return Promise.resolve({
-          userId: 'did:privy:alice',
-          email: 'alice@example.test',
-          emailVerified: true,
-        });
-      if (token === 'Bearer bob')
-        return Promise.resolve({
-          userId: 'did:privy:bob',
-          emailVerified: false,
-        });
-      if (token === 'Bearer unverified')
-        return Promise.resolve({
-          userId: 'did:privy:unverified',
-          email: 'unverified@example.test',
-          emailVerified: false,
-        });
-      return Promise.reject(new UnauthorizedException());
-    }),
-  };
   const controller = new PreferencesController(
-    auth as unknown as PrivyWalletAuth,
-    db as unknown as Database,
+    new PreferencesService(
+      new PreferencesRepository(db as unknown as Database),
+    ),
   );
   return { controller, query };
 }
@@ -56,24 +57,24 @@ function setup() {
 describe('account preferences', () => {
   it('does not enable email features for an address without verified ownership', async () => {
     const { controller, query } = setup();
-    expect((await controller.get('Bearer unverified')).emailEligible).toBe(
+    expect((await controller.get(sessions.unverified)).emailEligible).toBe(
       false,
     );
     query.mockClear();
     await expect(
-      controller.put(draft, 'Bearer unverified'),
+      controller.put(sessions.unverified, draft),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(query).not.toHaveBeenCalled();
   });
   it('stores one set per authenticated user and can revoke either opt-in independently', async () => {
     const { controller } = setup();
-    const alice = 'Bearer alice';
+    const alice = sessions.alice;
     expect(await controller.get(alice)).toEqual({
       preferences: null,
       emailEligible: true,
       supportedInterests: interestIds,
     });
-    expect(await controller.put(draft, alice)).toEqual({
+    expect(await controller.put(alice, draft)).toEqual({
       preferences: draft,
       emailEligible: true,
       supportedInterests: interestIds,
@@ -84,13 +85,13 @@ describe('account preferences', () => {
       breakingNews: true,
       briefTime: '17:45',
     };
-    await controller.put(update, alice);
+    await controller.put(alice, update);
     expect(await controller.get(alice)).toEqual({
       preferences: update,
       emailEligible: true,
       supportedInterests: interestIds,
     });
-    expect(await controller.get('Bearer bob')).toEqual({
+    expect(await controller.get(sessions.bob)).toEqual({
       preferences: null,
       emailEligible: false,
       supportedInterests: interestIds,
@@ -101,28 +102,54 @@ describe('account preferences', () => {
     const { controller } = setup();
     const preferences = {
       ...draft,
-      sectors: ['artificialIntelligence', 'semiconductors', 'energy'],
+      sectors: [
+        'artificialIntelligence',
+        'semiconductors',
+        'energy',
+      ] as InterestId[],
     };
-    await controller.put(preferences, 'Bearer alice');
-    expect(await controller.get('Bearer alice')).toEqual({
+    await controller.put(sessions.alice, preferences);
+    expect(await controller.get(sessions.alice)).toEqual({
       preferences,
       emailEligible: true,
       supportedInterests: interestIds,
     });
   });
 
-  it('rejects missing authorization and email opt-in without a verified email before reaching storage', async () => {
+  it('rejects email opt-in without a verified email before reaching storage', async () => {
     const { controller, query } = setup();
-    await expect(controller.get()).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
-    await expect(controller.put(draft)).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
-    await expect(controller.put(draft, 'Bearer bob')).rejects.toBeInstanceOf(
+    await expect(controller.put(sessions.bob, draft)).rejects.toBeInstanceOf(
       BadRequestException,
     );
     expect(query).not.toHaveBeenCalled();
+  });
+
+  it('rejects trade receipts without a verified email before reaching storage', async () => {
+    const { controller, query } = setup();
+    await expect(
+      controller.put(sessions.unverified, {
+        ...draft,
+        morningBrief: false,
+        tradeReceipts: true,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it('saves trade receipts with the account wallets from the session', async () => {
+    const { controller, query } = setup();
+    const session = fakeSession({
+      userId: 'did:privy:carol',
+      email: 'carol@example.test',
+      wallets: ['WalletA', 'WalletB'],
+    });
+    await controller.put(session, { ...draft, tradeReceipts: true });
+    const [sql, params] = query.mock.calls.find(([text]) =>
+      text.startsWith('insert'),
+    )!;
+    expect(sql).toContain('"receipt_wallets"');
+    expect(params).toContain('{"WalletA","WalletB"}');
+    expect(params).toContain(true);
   });
 
   it.each([
@@ -139,7 +166,7 @@ describe('account preferences', () => {
   ])('rejects malformed or identity fields %p', async (change) => {
     const { controller, query } = setup();
     await expect(
-      controller.put({ ...draft, ...change }, 'Bearer alice'),
+      controller.put(sessions.alice, { ...draft, ...change } as never),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(query).not.toHaveBeenCalled();
   });

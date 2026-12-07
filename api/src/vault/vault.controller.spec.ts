@@ -1,8 +1,11 @@
 jest.mock('@privy-io/node', () => ({ PrivyClient: jest.fn() }));
+import { ForbiddenException } from '@nestjs/common';
+import { fakeSession } from '../auth/auth-session.testing';
 import { VaultController } from './vault.controller';
 
 describe('VaultController', () => {
-  const auth = { requireWallet: jest.fn().mockResolvedValue('user-1') };
+  const owner = fakeSession({ wallets: ['wallet'] });
+  const stranger = fakeSession({ wallets: ['attacker'] });
 
   it('delegates prepare-lock to VaultService', async () => {
     const vault = {
@@ -11,10 +14,10 @@ describe('VaultController', () => {
         transaction: 'base64',
       }),
     };
-    const controller = new VaultController(vault as never, auth as never);
+    const controller = new VaultController(vault as never);
 
     await expect(
-      controller.prepareLock({
+      controller.prepareLock(owner, {
         action: 'lock',
         wallet: 'wallet',
         asset: 'NVDA',
@@ -37,10 +40,10 @@ describe('VaultController', () => {
         portfolioRefreshed: true,
       }),
     };
-    const controller = new VaultController(vault as never, auth as never);
+    const controller = new VaultController(vault as never);
 
     await expect(
-      controller.confirmUnlock('Bearer token', {
+      controller.confirmUnlock(owner, {
         wallet: 'wallet',
         lockAddress: 'lockbox',
         signature: 'sig',
@@ -54,30 +57,53 @@ describe('VaultController', () => {
     });
   });
 
-  it('refuses confirm routes for callers who do not own the wallet', async () => {
-    const vault = { confirmLock: jest.fn(), confirmUnlock: jest.fn() };
-    const denied = new Error('Wallet is not linked to this account');
-    auth.requireWallet.mockRejectedValueOnce(denied).mockRejectedValueOnce(denied);
-    const controller = new VaultController(vault as never, auth as never);
+  it('refuses every wallet route for callers who do not own the wallet', () => {
+    const vault = {
+      listVaults: jest.fn(),
+      prepareLock: jest.fn(),
+      prepareUnlock: jest.fn(),
+      confirmLock: jest.fn(),
+      confirmUnlock: jest.fn(),
+    };
+    const controller = new VaultController(vault as never);
 
-    await expect(
-      controller.confirmUnlock(undefined, {
-        wallet: 'victim',
+    expect(() => controller.list(stranger, 'wallet')).toThrow(
+      ForbiddenException,
+    );
+    expect(() =>
+      controller.prepareLock(stranger, {
+        action: 'lock',
+        wallet: 'wallet',
+        asset: 'NVDA',
+        amount: 1,
+        unlockAt: new Date(),
+      }),
+    ).toThrow(ForbiddenException);
+    expect(() =>
+      controller.prepareUnlock(stranger, {
+        action: 'unlock',
+        wallet: 'wallet',
+        lockAddress: 'lockbox',
+      }),
+    ).toThrow(ForbiddenException);
+    expect(() =>
+      controller.confirmUnlock(stranger, {
+        wallet: 'wallet',
         lockAddress: 'lockbox',
         signature: 'sig',
       }),
-    ).rejects.toBe(denied);
-    await expect(
-      controller.confirmLock(undefined, {
-        wallet: 'victim',
+    ).toThrow(ForbiddenException);
+    expect(() =>
+      controller.confirmLock(stranger, {
+        wallet: 'wallet',
         lockAddress: 'lockbox',
         signature: 'sig',
         mint: 'mint',
         amount: 1,
         unlockAt: new Date(),
       }),
-    ).rejects.toBe(denied);
-    expect(vault.confirmUnlock).not.toHaveBeenCalled();
-    expect(vault.confirmLock).not.toHaveBeenCalled();
+    ).toThrow(ForbiddenException);
+    for (const method of Object.values(vault))
+      expect(method).not.toHaveBeenCalled();
   });
 });

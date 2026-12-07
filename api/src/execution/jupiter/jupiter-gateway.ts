@@ -47,7 +47,7 @@ export class JupiterGateway {
   private readonly fetchImpl: typeof fetch;
 
   constructor(
-    @Inject(APP_ENV) env: AppEnv,
+    @Inject(APP_ENV) env: Pick<AppEnv, 'JUPITER_API_KEY' | 'JUPITER_MAX_RPS'>,
     @Optional() options?: JupiterGatewayOptions,
   ) {
     this.apiKey = env.JUPITER_API_KEY;
@@ -117,6 +117,7 @@ export class JupiterGateway {
       this.logger.warn(
         `${label} HTTP 429 (attempt ${attempt + 1}); backing off ${waitMs}ms`,
       );
+      // Releasing the socket is cleanup; the 429 handling below is what matters.
       await response.body?.cancel().catch(() => undefined);
 
       if (attempt >= JUPITER_MAX_429_RETRIES || waitMs > JUPITER_MAX_QUEUE_MS) {
@@ -131,6 +132,7 @@ export function isJupiterHost(url: string): boolean {
     const host = new URL(url).hostname;
     return host === 'jup.ag' || host.endsWith('.jup.ag');
   } catch {
+    // Not a URL, so not a Jupiter host.
     return false;
   }
 }

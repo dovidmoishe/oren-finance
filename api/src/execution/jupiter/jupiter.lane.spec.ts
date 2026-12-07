@@ -24,7 +24,7 @@ describe('Jupiter quote rate lanes', () => {
       ),
     };
     const client = new JupiterClient(
-      { JUPITER_API_URL: 'https://api.jup.ag/swap/v1' } as never,
+      { JUPITER_API_URL: 'https://api.jup.ag/swap/v1' },
       gateway as never,
     );
     return { gateway, service: new JupiterService(client) };

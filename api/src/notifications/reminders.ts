@@ -21,7 +21,11 @@ import {
   REMINDER_LEAD_MINUTES,
   type ReminderEmailFacts,
 } from './reminder-email';
-import { alertUserAllowed, notificationSettings } from './settings';
+import {
+  alertUserAllowed,
+  NotificationConfig,
+  type NotificationSettings,
+} from './settings';
 
 /** Most reminders one account can have waiting at once. */
 export const MAX_ACTIVE_REMINDERS = 50;
@@ -39,10 +43,7 @@ type Row = { id: string; event_id: string; remind_at: string };
  * Reminders ride on the price-alert switches: the same feature flag, pilot
  * list, verified-email rule, outbox, email budget and unsubscribe handling.
  */
-export function remindersAllowed(
-  userId: string,
-  config = notificationSettings(),
-) {
+export function remindersAllowed(userId: string, config: NotificationSettings) {
   return config.alerts && alertUserAllowed(userId, config);
 }
 
@@ -77,6 +78,7 @@ export class ReleaseReminders {
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly jobs: NotificationJobs,
+    private readonly config: NotificationConfig,
   ) {}
 
   /** Reminders that are still on, whether or not the feature is on, so they can be turned off. */
@@ -91,7 +93,7 @@ export class ReleaseReminders {
         and e.scheduled_at > now()
       order by e.scheduled_at, r.id limit ${MAX_ACTIVE_REMINDERS * 2}`);
     return {
-      enabled: remindersAllowed(userId),
+      enabled: remindersAllowed(userId, this.config.settings()),
       emailVerified: eligible,
       reminders: rows.map(toResponse),
     };
@@ -101,9 +103,9 @@ export class ReleaseReminders {
   async create(
     userId: string,
     eligible: boolean,
-    body: unknown,
+    body: { eventId: string },
   ): Promise<ReleaseReminder> {
-    if (!remindersAllowed(userId))
+    if (!remindersAllowed(userId, this.config.settings()))
       throw new ServiceUnavailableException(
         'Release reminders are unavailable',
       );
@@ -192,10 +194,13 @@ export class ReleaseReminders {
  */
 @Injectable()
 export class ReleaseReminderScan {
-  constructor(private readonly jobs: NotificationJobs) {}
+  constructor(
+    private readonly jobs: NotificationJobs,
+    private readonly config: NotificationConfig,
+  ) {}
 
   async scan(now = new Date()) {
-    const config = notificationSettings();
+    const config = this.config.settings();
     if (!config.alerts) return;
     const at = sql`${now.toISOString()}::timestamptz`;
     // Same membership as price alerts: everyone when public, else the pilot list.

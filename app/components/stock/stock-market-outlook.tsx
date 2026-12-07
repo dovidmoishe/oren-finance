@@ -59,7 +59,7 @@ export function StockMarketOutlook({ stock, analysis, news, analysisLoading = fa
           {boundedScore !== undefined && (
             <div aria-label={t("stock.opportunity")} aria-valuemax={100} aria-valuemin={0} aria-valuenow={boundedScore} className="flex items-center gap-2.5 rounded-lg bg-panel-subtle px-3 py-2" role="meter">
               <span className="text-[11px] text-muted">{t("stock.opportunity")}</span>
-              <span className="font-money text-sm font-semibold tabular-nums">{boundedScore}<span className="font-normal text-muted"> / 100</span></span>
+              <span className="font-money text-sm font-semibold tabular-nums">{boundedScore}<span className="font-normal text-muted"> {t("stock.scoreMax")}</span></span>
               <span aria-hidden="true" className="flex gap-0.5">
                 {Array.from({ length: 10 }, (_, index) => <span className={cn("h-3 w-1 rounded-full", index < Math.round(boundedScore / 10) ? "bg-foreground/75" : "bg-border")} key={index} />)}
               </span>
@@ -129,7 +129,7 @@ export function StockMarketOutlook({ stock, analysis, news, analysisLoading = fa
                 ...(!brief ? [[t("stock.rsi14"), metric(t, locale, analysis.signals.rsi14)]] : []),
                 [t("stock.volumeTrend"), percent(t, locale, analysis.signals.volumeTrend)],
                 [t("stock.liquidity"), typeof stock.liquidityUsd === "number" ? formatCurrency(stock.liquidityUsd, locale, 0) : t("stock.unavailable")],
-                [t("stock.liquidityScore"), typeof analysis.signals.liquidityScore === "number" ? `${metric(t, locale, analysis.signals.liquidityScore)} / 100` : t("stock.unavailable")],
+                [t("stock.liquidityScore"), typeof analysis.signals.liquidityScore === "number" ? `${metric(t, locale, analysis.signals.liquidityScore)} ${t("stock.scoreMax")}` : t("stock.unavailable")],
                 [t("stock.sma20"), typeof analysis.signals.sma20 === "number" ? formatCurrency(analysis.signals.sma20, locale) : t("stock.unavailable")],
                 [t("stock.sma50"), typeof analysis.signals.sma50 === "number" ? formatCurrency(analysis.signals.sma50, locale) : t("stock.unavailable")],
               ].map(([label, value]) => (

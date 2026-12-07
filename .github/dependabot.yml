@@ -1,0 +1,44 @@
+# Weekly, grouped dependency updates: one PR per ecosystem and directory.
+# Base images are pinned by digest in the Dockerfiles; Dependabot keeps the
+# digests current. Every update PR runs the full CI before it can merge.
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly, day: monday}
+    commit-message: {prefix: ci, include: scope}
+    groups:
+      actions: {patterns: ['*']}
+
+  - package-ecosystem: docker
+    directories: [/api, /app, /admin, /docs-site]
+    schedule: {interval: weekly, day: monday}
+    commit-message: {prefix: build, include: scope}
+    groups:
+      base-images: {patterns: ['*']}
+
+  - package-ecosystem: docker-compose
+    directories: [/, /admin, /docs-site, /infra/preview]
+    schedule: {interval: weekly, day: monday}
+    commit-message: {prefix: build, include: scope}
+    groups:
+      compose-images: {patterns: ['*']}
+
+  - package-ecosystem: npm
+    directories: [/api, /app, /admin, /docs-site, /cli]
+    schedule: {interval: weekly, day: monday}
+    open-pull-requests-limit: 10
+    commit-message: {prefix: chore, include: scope}
+    groups:
+      # Patch and minor releases together; majors get their own PRs.
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: cargo
+    directory: /program
+    schedule: {interval: weekly, day: monday}
+    commit-message: {prefix: chore, include: scope}
+    groups:
+      cargo-minor-and-patch:
+        update-types: [minor, patch]

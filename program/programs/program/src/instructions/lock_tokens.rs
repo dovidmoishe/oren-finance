@@ -1,6 +1,10 @@
+use crate::{
+    error::ErrorCode, events::TokensLocked, state::LockBoxState, token_extensions, MAX_LOCK_SECONDS,
+};
 use anchor_lang::prelude::*;
-use anchor_spl::token_interface::{Mint, TokenAccount, TokenInterface, TransferChecked, transfer_checked};
-use crate::{error::ErrorCode, state::LockBoxState, token_extensions};
+use anchor_spl::token_interface::{
+    transfer_checked, Mint, TokenAccount, TokenInterface, TransferChecked,
+};
 
 #[derive(Accounts)]
 pub struct LockTokens<'info> {
@@ -42,16 +46,15 @@ pub struct LockTokens<'info> {
     pub token_program: Interface<'info, TokenInterface>,
 }
 
-pub fn handler(ctx: Context<LockTokens>, amount: u64, unlock_time: i64) -> Result<()> {
+pub fn handle_lock_tokens(ctx: Context<LockTokens>, amount: u64, unlock_time: i64) -> Result<()> {
     require!(amount > 0, ErrorCode::ZeroAmount);
+    let now = Clock::get()?.unix_timestamp;
+    require!(unlock_time > now, ErrorCode::UnlockTimeInPast);
     require!(
-        unlock_time > Clock::get()?.unix_timestamp,
-        ErrorCode::UnlockTimeInPast
+        unlock_time - now <= MAX_LOCK_SECONDS,
+        ErrorCode::UnlockTimeTooFar
     );
-    require!(
-        !token_extensions::has_transfer_hook(&ctx.accounts.token_mint.to_account_info())?,
-        ErrorCode::TransferHookNotSupported
-    );
+    token_extensions::check_mint_supported(&ctx.accounts.token_mint.to_account_info())?;
 
     let vault_before = ctx.accounts.token_vault.amount;
     let cpi_program = ctx.accounts.token_program.key();
@@ -61,7 +64,7 @@ pub fn handler(ctx: Context<LockTokens>, amount: u64, unlock_time: i64) -> Resul
         to: ctx.accounts.token_vault.to_account_info(),
         authority: ctx.accounts.user.to_account_info(),
     };
-    
+
     let cpi_ctx = CpiContext::new(cpi_program, cpi_accounts);
     transfer_checked(cpi_ctx, amount, ctx.accounts.token_mint.decimals)?;
 
@@ -73,7 +76,7 @@ pub fn handler(ctx: Context<LockTokens>, amount: u64, unlock_time: i64) -> Resul
         .token_vault
         .amount
         .checked_sub(vault_before)
-        .ok_or(ErrorCode::DepositOverflow)?;
+        .ok_or(ErrorCode::VaultBalanceDecreased)?;
     require!(received > 0, ErrorCode::ZeroAmount);
 
     let lockbox = &mut ctx.accounts.lockbox;
@@ -83,6 +86,14 @@ pub fn handler(ctx: Context<LockTokens>, amount: u64, unlock_time: i64) -> Resul
     lockbox.bump = ctx.bumps.lockbox;
     lockbox.total_deposited = received;
 
-    msg!("Successfully locked {} tokens until timestamp {}", received, unlock_time);
+    emit!(TokensLocked {
+        owner: lockbox.owner,
+        mint: lockbox.token_mint,
+        lockbox: lockbox.key(),
+        vault: ctx.accounts.token_vault.key(),
+        amount_received: received,
+        total_deposited: received,
+        unlock_time,
+    });
     Ok(())
 }

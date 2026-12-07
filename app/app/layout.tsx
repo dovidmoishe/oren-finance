@@ -14,6 +14,7 @@ import { IntlErrorProvider } from "@/i18n/intl-error";
 import { LocaleSync } from "@/i18n/locale-sync";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { GrowthCollector } from "@/components/growth/growth-collector";
+import { QueryProvider } from "./query-provider";
 import { DEFAULT_DESCRIPTION, HOME_TITLE, SITE_NAME, SITE_URL, X_HANDLE, siteRobots } from "@/lib/seo";
 
 // Defaults only. No canonical or og:url here: every page would inherit them.
@@ -42,13 +43,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full bg-background text-foreground font-sans selection:bg-primary selection:text-primary-foreground">
         <NextIntlClientProvider locale={DEFAULT_LOCALE} messages={rootMessages} timeZone="UTC">
           <IntlErrorProvider>
-            <LocaleSync />
-            <PreviewBanner />
-            <CookieConsentGate />
-            <GrowthCollector />
-            <PerformanceReporter />
-            <ChunkLoadRecoveryGate />
-            {children}
+            <QueryProvider>
+              <LocaleSync />
+              <PreviewBanner />
+              <CookieConsentGate />
+              <GrowthCollector />
+              <PerformanceReporter />
+              <ChunkLoadRecoveryGate />
+              {children}
+            </QueryProvider>
           </IntlErrorProvider>
         </NextIntlClientProvider>
       </body>

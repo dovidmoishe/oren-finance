@@ -1,3 +1,5 @@
+import { exactFraction, rawToUiNumber } from '../common/amount';
+
 /**
  * Token-2022 scaled UI amounts (used by xStocks): the share count users see is
  * raw / 10^decimals * multiplier. Converting shares to raw units without the
@@ -33,17 +35,30 @@ export function stockSharesToRaw(
 ): bigint {
   if (!Number.isFinite(shares) || shares <= 0)
     throw new Error('Share amount must be positive');
-  const scale = validMultiplier(multiplier) ? multiplier : 1;
-  // Small epsilon absorbs float error such as 0.00528058 * 1e8 = 528057.99999.
-  const raw = Math.floor((shares * 10 ** decimals) / scale + 1e-6);
-  if (!Number.isSafeInteger(raw) || raw <= 0)
-    throw new Error('Share amount is below the token precision');
-  return BigInt(raw);
+  const amount = exactFraction(shares);
+  const unscaled = amount.numerator * 10n ** BigInt(decimals);
+  if (!validMultiplier(multiplier) || multiplier === 1) {
+    const raw = unscaled / amount.denominator;
+    if (raw <= 0n) throw new Error('Share amount is below the token precision');
+    return raw;
+  }
+  // The shown share count is itself a float product of raw units and the
+  // multiplier, so dividing back can land a hair under a whole unit. Allow a
+  // millionth of a raw unit, as the float version did, and floor the rest.
+  const scale = exactFraction(multiplier);
+  const numerator = unscaled * scale.denominator;
+  const denominator = amount.denominator * scale.numerator;
+  const raw =
+    (numerator * RAW_TOLERANCE + denominator) / (denominator * RAW_TOLERANCE);
+  if (raw <= 0n) throw new Error('Share amount is below the token precision');
+  return raw;
 }
+
+const RAW_TOLERANCE = 1_000_000n;
 
 /** The share amount to quote so downstream raw conversion lands on `raw` exactly. */
 export function rawToQuoteAmount(raw: bigint, decimals: number): number {
-  return Number(raw) / 10 ** decimals;
+  return rawToUiNumber(raw, decimals);
 }
 
 export function parseScaledUiConfig(

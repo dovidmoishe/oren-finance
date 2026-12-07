@@ -10,15 +10,17 @@ import type {
   UpdateTraderVisibilityRequest,
 } from "@/types";
 
-export function getLeaderboard(timeframe: SocialTimeframe = "30D", limit = 50) {
+export function getLeaderboard(timeframe: SocialTimeframe = "30D", limit = 50, signal?: AbortSignal) {
   return apiRequest<LeaderboardResponse>("/social/leaderboard", {
     query: { timeframe, limit },
+    signal,
   });
 }
 
-export function getTraderProfile(slug: string, timeframe: SocialTimeframe = "30D") {
+export function getTraderProfile(slug: string, timeframe: SocialTimeframe = "30D", signal?: AbortSignal) {
   return apiRequest<ApiTraderDetailResponse>(`/social/traders/${slug}`, {
     query: { timeframe },
+    signal,
   }).then(mapTraderDetail);
 }
 

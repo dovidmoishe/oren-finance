@@ -125,6 +125,7 @@ export function safeStoredAvatarUrl(value?: string | null): string | undefined {
   try {
     return normalizeAvatarUrl(value);
   } catch {
+    // A legacy invalid avatar is hidden rather than failing the whole profile.
     return undefined;
   }
 }

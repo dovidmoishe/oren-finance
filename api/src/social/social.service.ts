@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { createPublicKey, verify } from 'crypto';
@@ -26,7 +27,10 @@ import type {
 import { MIN_BASKET_LEG_USD } from '../config/constants';
 import { ExecutionService } from '../execution/execution.service';
 import { equityValueFromSnapshot } from '../portfolio/portfolio.mapper';
-import { PortfolioRepository, type SnapshotRow } from '../portfolio/portfolio.repository';
+import {
+  PortfolioRepository,
+  type SnapshotRow,
+} from '../portfolio/portfolio.repository';
 import { PortfolioService } from '../portfolio/portfolio.service';
 import {
   normalizeAvatarUrl,
@@ -35,11 +39,14 @@ import {
   safeStoredAvatarUrl,
 } from './profile-challenge';
 import { SocialRepository, type TraderProfileRow } from './social.repository';
+import { scalarText } from '../common/scalar-text';
 
 const ED25519_SPKI_PREFIX = Buffer.from('302a300506032b6570032100', 'hex');
 
 @Injectable()
 export class SocialService {
+  private readonly logger = new Logger(SocialService.name);
+
   constructor(
     private readonly socialRepository: SocialRepository,
     private readonly portfolioRepository: PortfolioRepository,
@@ -85,7 +92,9 @@ export class SocialService {
     const stats = buildLeaderboardRow(profile, snapshots, normalizedTimeframe);
 
     if (!stats) {
-      throw new NotFoundException('Public trader profile has no portfolio history yet');
+      throw new NotFoundException(
+        'Public trader profile has no portfolio history yet',
+      );
     }
     stats.rank = await this.getRank(profile.slug, normalizedTimeframe);
 
@@ -93,10 +102,20 @@ export class SocialService {
     const latest = [...snapshots].sort(
       (a, b) => b.timestamp.getTime() - a.timestamp.getTime(),
     )[0];
-    const portfolio = portfolioFromSnapshot(profile.walletAddress, latest, stats);
+    const portfolio = portfolioFromSnapshot(
+      profile.walletAddress,
+      latest,
+      stats,
+    );
     const activity = await this.portfolio
       .getActivity(profile.walletAddress)
-      .catch(() => ({ walletAddress: profile.walletAddress, items: [] }));
+      // Activity is a secondary section; the public profile renders without it.
+      .catch((error: unknown) => {
+        this.logger.warn(
+          `Profile activity failed: slug=${profile.slug} error=${error instanceof Error ? error.name : 'Error'}`,
+        );
+        return { walletAddress: profile.walletAddress, items: [] };
+      });
 
     return {
       profile: toPublicProfile(profile),
@@ -203,7 +222,9 @@ export class SocialService {
     );
     const stats = buildLeaderboardRow(profile, snapshots, '30D');
     if (!stats) {
-      throw new BadRequestException('No observed portfolio history is available to copy');
+      throw new BadRequestException(
+        'No observed portfolio history is available to copy',
+      );
     }
     const latest = [...snapshots].sort(
       (a, b) => b.timestamp.getTime() - a.timestamp.getTime(),
@@ -219,7 +240,9 @@ export class SocialService {
     );
 
     if (selected.length === 0) {
-      throw new BadRequestException('No supported holdings are available to copy');
+      throw new BadRequestException(
+        'No supported holdings are available to copy',
+      );
     }
 
     const allocations = buildCopyAllocations(selected, amountUsd);
@@ -342,9 +365,9 @@ function positionsFromSnapshot(snapshot: SnapshotRow): SocialHoldingSummary[] {
     .map((item) => {
       const position = item as Record<string, unknown>;
       return {
-        assetId: String(position.assetId ?? ''),
-        ticker: String(position.ticker ?? ''),
-        name: String(position.name ?? position.ticker ?? ''),
+        assetId: scalarText(position.assetId) ?? '',
+        ticker: scalarText(position.ticker) ?? '',
+        name: scalarText(position.name ?? position.ticker) ?? '',
         logoUrl:
           typeof position.logo === 'string'
             ? position.logo
@@ -365,7 +388,9 @@ function positionsFromSnapshot(snapshot: SnapshotRow): SocialHoldingSummary[] {
     .sort((a, b) => b.valueUsd - a.valueUsd);
 }
 
-function fullPositionsFromSnapshot(snapshot: SnapshotRow): Portfolio['positions'] {
+function fullPositionsFromSnapshot(
+  snapshot: SnapshotRow,
+): Portfolio['positions'] {
   const positions = Array.isArray(snapshot.positionsJson)
     ? snapshot.positionsJson
     : [];
@@ -375,9 +400,9 @@ function fullPositionsFromSnapshot(snapshot: SnapshotRow): Portfolio['positions'
       const position = item as Record<string, unknown>;
       return Boolean(
         position.assetId &&
-          position.ticker &&
-          position.name &&
-          Number.isFinite(Number(position.valueUsd)),
+        position.ticker &&
+        position.name &&
+        Number.isFinite(Number(position.valueUsd)),
       );
     })
     .sort((a, b) => b.valueUsd - a.valueUsd);
@@ -387,14 +412,12 @@ function historyFromSnapshots(
   walletAddress: string,
   snapshots: SnapshotRow[],
 ): TraderDetailResponse['history'] {
-  const points = [...snapshots]
-    .reverse()
-    .map((row) => ({
-      timestamp: row.timestamp,
-      totalValueUsd: Number(row.totalValueUsd),
-      availableValueUsd: Number(row.availableValueUsd),
-      lockedValueUsd: Number(row.lockedValueUsd),
-    }));
+  const points = [...snapshots].reverse().map((row) => ({
+    timestamp: row.timestamp,
+    totalValueUsd: Number(row.totalValueUsd),
+    availableValueUsd: Number(row.availableValueUsd),
+    lockedValueUsd: Number(row.lockedValueUsd),
+  }));
 
   return { walletAddress, points };
 }
@@ -544,6 +567,7 @@ function verifyWalletSignature(
     });
     return verify(null, Buffer.from(message), key, Buffer.from(signatureBytes));
   } catch {
+    // Malformed keys or signatures (bad base58, bad DER) never verify.
     return false;
   }
 }
@@ -596,7 +620,8 @@ function normalizeSlug(value: string, fallbackWallet?: string): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 48);
   if (normalized.length >= 3) return normalized;
-  if (fallbackWallet) return `trader-${fallbackWallet.slice(0, 8).toLowerCase()}`;
+  if (fallbackWallet)
+    return `trader-${fallbackWallet.slice(0, 8).toLowerCase()}`;
   throw new BadRequestException('slug is required');
 }
 
@@ -606,15 +631,16 @@ function walletPreview(walletAddress: string): string {
 
 function average(values: number[]): number {
   if (!values.length) return 0;
-  return roundPercent(values.reduce((sum, value) => sum + value, 0) / values.length);
+  return roundPercent(
+    values.reduce((sum, value) => sum + value, 0) / values.length,
+  );
 }
 
 function standardDeviation(values: number[]): number {
   if (values.length === 0) return 0;
   const mean = average(values);
   const variance =
-    values.reduce((sum, value) => sum + (value - mean) ** 2, 0) /
-    values.length;
+    values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / values.length;
   return Math.sqrt(variance);
 }
 

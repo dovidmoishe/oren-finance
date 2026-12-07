@@ -199,19 +199,21 @@ describe('research route', () => {
 
   it('uses PrivyWalletAuth and refuses a wallet that is not linked', async () => {
     const { service, portfolio } = harness();
-    const controller = new ResearchController(service, auth);
-    const report = await controller.getStock('apple', 'owned', 'Bearer token');
+    const controller = new ResearchController(service);
+    // The global SessionGuard runs `authenticate`; the handler reads its session.
+    const session = await auth.authenticate('Bearer token');
+    const report = await controller.getStock(session, 'apple', 'owned');
     expect(report.portfolio.data).toMatchObject({ allocationPercent: 12.5 });
     expect(portfolio.getPortfolio).toHaveBeenCalledWith('owned');
-    await expect(
-      controller.getStock('apple', 'attacker', 'Bearer token'),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(() => controller.getStock(session, 'apple', 'attacker')).toThrow(
+      ForbiddenException,
+    );
     expect(portfolio.getPortfolio).not.toHaveBeenCalledWith('attacker');
     expect(verify).toHaveBeenCalled();
     portfolio.getPortfolio.mockClear();
-    await expect(
-      controller.getStock('apple', 'owned', undefined),
-    ).rejects.toMatchObject({ status: 401 });
+    await expect(auth.authenticate(undefined)).rejects.toMatchObject({
+      status: 401,
+    });
     expect(portfolio.getPortfolio).not.toHaveBeenCalled();
   });
 });

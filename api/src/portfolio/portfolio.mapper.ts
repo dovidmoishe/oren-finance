@@ -122,13 +122,14 @@ export function buildPositions(
       availableAmount += available;
       lockedAmount += locked;
 
-      const tokenVariant: TokenizedEquity =
-        group.equity.variants.find((v) => v.mint === mint) ?? {
-          mint,
-          symbol: mint.slice(0, 6),
-          name: mint,
-          tradable: true,
-        };
+      const tokenVariant: TokenizedEquity = group.equity.variants.find(
+        (v) => v.mint === mint,
+      ) ?? {
+        mint,
+        symbol: mint.slice(0, 6),
+        name: mint,
+        tradable: true,
+      };
 
       variants.push({
         variant: tokenVariant,

@@ -126,6 +126,7 @@ export function decodeAttribution(
         : undefined,
     };
   } catch {
+    // A tampered or corrupt cookie starts attribution afresh.
     return {};
   }
 }

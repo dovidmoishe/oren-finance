@@ -1,8 +1,4 @@
-import {
-  Inject,
-  Injectable,
-  Logger,
-} from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { APP_ENV } from '../config/constants';
 import type { AppEnv } from '../config/env.schema';
 import {
@@ -18,7 +14,10 @@ export class TokensClient {
   private readonly baseUrl: string;
   private readonly apiKey: string;
 
-  constructor(@Inject(APP_ENV) env: AppEnv) {
+  constructor(
+    @Inject(APP_ENV)
+    env: Pick<AppEnv, 'TOKENS_API_BASE_URL' | 'TOKENS_API_KEY'>,
+  ) {
     this.baseUrl = `${env.TOKENS_API_BASE_URL}/v1`;
     this.apiKey = env.TOKENS_API_KEY;
   }
@@ -55,7 +54,9 @@ export class TokensClient {
     query?: Record<string, string | number | undefined>,
   ): string {
     const url = new URL(
-      path.startsWith('http') ? path : `${this.baseUrl}${path.startsWith('/') ? path : `/${path}`}`,
+      path.startsWith('http')
+        ? path
+        : `${this.baseUrl}${path.startsWith('/') ? path : `/${path}`}`,
     );
     if (query) {
       for (const [key, value] of Object.entries(query)) {
@@ -99,12 +100,12 @@ export class TokensClient {
     try {
       body = (await response.json()) as TokensErrorBody;
     } catch {
+      // A non-JSON error body still maps to a typed error from the status below.
       body = undefined;
     }
 
     const message =
-      body?.error?.message ??
-      `Tokens API error ${response.status} for ${url}`;
+      body?.error?.message ?? `Tokens API error ${response.status} for ${url}`;
 
     if (response.status === 404) {
       throw new TokensNotFoundError(message, body);

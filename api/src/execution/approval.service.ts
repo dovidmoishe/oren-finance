@@ -6,10 +6,15 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
   ServiceUnavailableException,
   Optional,
 } from '@nestjs/common';
+import {
+  ApprovalStateChangedError,
+  BroadcastSignatureMismatchError,
+} from './approval.errors';
 import type {
   PreparedLimitCancel,
   PreparedLimitOrder,
@@ -17,7 +22,10 @@ import type {
 } from '../../types/limit-order';
 import { APP_ENV } from '../config/constants';
 import type { AppEnv } from '../config/env.schema';
-import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
+import {
+  PrivyWalletAuth,
+  type AuthCredentials,
+} from '../auth/privy-wallet-auth';
 import { ApprovalRepository, type ApprovalRow } from './approval.repository';
 import { ApprovalRpc } from './approval-rpc.service';
 import { ExecutionService } from './execution.service';
@@ -56,6 +64,8 @@ function external(row: ApprovalRow) {
 export type ApprovalKind = 'swap' | 'limit' | 'cancel';
 @Injectable()
 export class ApprovalService {
+  private readonly logger = new Logger(ApprovalService.name);
+
   constructor(
     private readonly auth: PrivyWalletAuth,
     private readonly approvals: ApprovalRepository,
@@ -73,7 +83,7 @@ export class ApprovalService {
   ) {}
 
   async prepare(
-    authorization: string | undefined,
+    authorization: AuthCredentials,
     input: { kind: ApprovalKind; referenceId: string; wallet: string },
   ) {
     assertFinancialExecutionEnabled();
@@ -178,7 +188,7 @@ export class ApprovalService {
     return this.view(row);
   }
 
-  async pending(authorization: string | undefined, wallet: string) {
+  async pending(authorization: AuthCredentials, wallet: string) {
     const userId = await this.auth.requireWallet(authorization, wallet);
     return (await this.approvals.pending(userId, wallet)).map((row) =>
       this.view(row),
@@ -186,7 +196,7 @@ export class ApprovalService {
   }
 
   private async owned(
-    authorization: string | undefined,
+    authorization: AuthCredentials,
     id: string,
     signing = true,
   ) {
@@ -213,7 +223,7 @@ export class ApprovalService {
     return { row };
   }
 
-  async authorizationRequest(authorization: string | undefined, id: string) {
+  async authorizationRequest(authorization: AuthCredentials, id: string) {
     assertFinancialExecutionEnabled();
     const { row } = await this.owned(authorization, id);
     if (row.status !== 'prepared' || row.expiresAt.getTime() <= Date.now())
@@ -240,7 +250,7 @@ export class ApprovalService {
   }
 
   async approve(
-    authorization: string | undefined,
+    authorization: AuthCredentials,
     id: string,
     authorizationSignature?: string,
     signedTransaction?: string,
@@ -317,14 +327,12 @@ export class ApprovalService {
             row.expiresAt,
           );
           // Preserve the returned hash before any validation or follow-up can fail.
-          row = await this.approvals.patch(
-            row.id,
-            {
-              status: 'submitted',
-              signature: result.signature,
-            },
-            'signing',
-          );
+          const sent = await this.approvals.transition(row.id, 'submitted', {
+            from: ['signing'],
+            set: { signature: result.signature },
+          });
+          if (!sent) throw new ApprovalStateChangedError(row.id, 'submitted');
+          row = sent;
           if (result.signedTransaction) {
             validateSponsoredTransaction(
               row.transaction,
@@ -332,11 +340,12 @@ export class ApprovalService {
               row.wallet,
               result.signature,
             );
-            row = await this.approvals.patch(
-              row.id,
-              { signedTransaction: result.signedTransaction },
-              'submitted',
-            );
+            row =
+              (await this.approvals.storeSignedTransaction(
+                row.id,
+                result.signedTransaction,
+                'submitted',
+              )) ?? row;
           }
           return this.status(authorization, id);
         } catch (error) {
@@ -346,7 +355,9 @@ export class ApprovalService {
             !row.signature &&
             /^privy_rejected_(400|401|403|404|422)$/.test(failure.errorCode)
           )
-            await this.approvals.patch(row.id, { status: 'failed' }, 'signing');
+            await this.approvals.transition(row.id, 'failed', {
+              from: ['signing'],
+            });
           return {
             ...this.view((await this.approvals.get(row.id)) ?? row),
             message:
@@ -374,22 +385,19 @@ export class ApprovalService {
           row.wallet,
         );
         // Persist signed bytes before the first network submission; retry only these bytes.
-        const persisted = await this.approvals.patch(
-          row.id,
-          {
-            status: 'signed',
-            signedTransaction: signed,
-            signature,
-          },
-          'signing',
-        );
+        const persisted = await this.approvals.transition(row.id, 'signed', {
+          from: ['signing'],
+          set: { signedTransaction: signed, signature },
+        });
         if (!persisted)
           throw new BadRequestException(
             'Approval expired before submission. Review the trade again.',
           );
         row = persisted;
       } catch (error) {
-        await this.approvals.patch(row.id, { status: 'failed' }, 'signing');
+        await this.approvals.transition(row.id, 'failed', {
+          from: ['signing'],
+        });
         throw error;
       }
     }
@@ -398,18 +406,19 @@ export class ApprovalService {
     try {
       const signature = await this.rpc.broadcast(row.signedTransaction);
       if (signature !== row.signature)
-        throw new Error('RPC signature mismatch');
+        throw new BroadcastSignatureMismatchError();
       row =
-        (await this.approvals.patch(
-          row.id,
-          { status: 'submitted' },
-          'signed',
-        )) ??
+        (await this.approvals.transition(row.id, 'submitted', {
+          from: ['signed'],
+        })) ??
         (await this.approvals.get(row.id)) ??
         row;
       await this.track(row);
-    } catch {
+    } catch (error) {
       // A network timeout does not prove rejection. Keep signed bytes for an identical retry.
+      this.logger.warn(
+        `Approval broadcast unconfirmed; left pending: approvalId=${row.id} error=${error instanceof Error ? error.name : 'Error'}`,
+      );
       return {
         ...this.view(row),
         message:
@@ -419,7 +428,7 @@ export class ApprovalService {
     return this.view(row);
   }
 
-  async status(authorization: string | undefined, id: string) {
+  async status(authorization: AuthCredentials, id: string) {
     assertFinancialExecutionEnabled();
     let { row } = await this.owned(authorization, id, false);
     if (
@@ -428,11 +437,9 @@ export class ApprovalService {
       row.expiresAt.getTime() <= Date.now()
     )
       row =
-        (await this.approvals.patch(
-          row.id,
-          { status: 'failed' },
-          'prepared',
-        )) ??
+        (await this.approvals.transition(row.id, 'failed', {
+          from: ['prepared'],
+        })) ??
         (await this.approvals.get(row.id)) ??
         row;
     if (row.status === 'signing' && sponsored(row)) {
@@ -443,13 +450,15 @@ export class ApprovalService {
         );
         if (signature)
           row =
-            (await this.approvals.patch(
-              row.id,
-              { status: 'submitted', signature },
-              'signing',
-            )) ?? row;
-      } catch {
-        /* Keep ambiguous broadcasts pending, including after original blockhash expiry. */
+            (await this.approvals.transition(row.id, 'submitted', {
+              from: ['signing'],
+              set: { signature },
+            })) ?? row;
+      } catch (error) {
+        // Keep ambiguous broadcasts pending, including after original blockhash expiry.
+        this.logger.warn(
+          `Sponsored transaction lookup failed: approvalId=${row.id} error=${error instanceof Error ? error.name : 'Error'}`,
+        );
       }
     }
     if (
@@ -458,7 +467,9 @@ export class ApprovalService {
       row.expiresAt.getTime() <= Date.now()
     )
       row =
-        (await this.approvals.patch(row.id, { status: 'failed' }, 'signing')) ??
+        (await this.approvals.transition(row.id, 'failed', {
+          from: ['signing'],
+        })) ??
         (await this.approvals.get(row.id)) ??
         row;
     if (
@@ -466,8 +477,7 @@ export class ApprovalService {
       (row.status === 'signed' || row.status === 'submitted')
     ) {
       const status = await this.rpc.status(row.signature);
-      if (status?.err)
-        row = await this.approvals.patch(row.id, { status: 'failed' });
+      if (status?.err) row = await this.settle(row, 'failed');
       else if (
         !status &&
         !sponsored(row) &&
@@ -477,7 +487,7 @@ export class ApprovalService {
           Number(row.details.blockhashExpiryHeight),
         ))
       )
-        row = await this.approvals.patch(row.id, { status: 'failed' });
+        row = await this.settle(row, 'failed');
       else if (
         status &&
         ['confirmed', 'finalized'].includes(status.confirmationStatus ?? '')
@@ -491,11 +501,12 @@ export class ApprovalService {
             row.wallet,
           );
           if (!row.signedTransaction)
-            row = await this.approvals.patch(
-              row.id,
-              { signedTransaction: signed },
-              'submitted',
-            );
+            row =
+              (await this.approvals.storeSignedTransaction(
+                row.id,
+                signed,
+                'submitted',
+              )) ?? row;
         }
         await this.track(row);
         if (row.kind === 'limit') {
@@ -528,17 +539,39 @@ export class ApprovalService {
           );
         }
         if (row.kind !== 'swap' && !transfer(row))
-          await this.executions.updateStatus(row.executionId, {
-            status: 'confirmed',
+          await this.executions.transitionStatus(row.executionId, 'confirmed', {
+            from: ['awaiting_signature', 'submitted'],
             transactionSignature: confirmedSignature,
           });
-        row = await this.approvals.patch(row.id, { status: 'confirmed' });
+        const settled = await this.approvals.transition(row.id, 'confirmed', {
+          from: ['signed', 'submitted'],
+        });
+        // Another status check confirmed it first; it already ran the hook.
+        if (!settled)
+          return this.view((await this.approvals.get(row.id)) ?? row);
+        row = settled;
         const confirmed = row;
         if (this.onConfirmed)
-          void this.onConfirmed(confirmed).catch(() => undefined);
+          // Follow-ups such as partner reporting must not fail a confirmed approval.
+          void this.onConfirmed(confirmed).catch((error: unknown) =>
+            this.logger.warn(
+              `Approval confirmed hook failed: approvalId=${confirmed.id} error=${error instanceof Error ? error.name : 'Error'}`,
+            ),
+          );
       }
     }
     return this.view(row);
+  }
+
+  /** signed/submitted -> final. A lost race returns the row as the winner left it. */
+  private async settle(row: ApprovalRow, to: 'failed' | 'confirmed') {
+    return (
+      (await this.approvals.transition(row.id, to, {
+        from: ['signed', 'submitted'],
+      })) ??
+      (await this.approvals.get(row.id)) ??
+      row
+    );
   }
 
   /** Titan routes carry a slot after which their on-chain state is stale. */
@@ -564,8 +597,8 @@ export class ApprovalService {
         transactionSignature: row.signature,
       });
     else
-      await this.executions.updateStatus(row.executionId, {
-        status: 'submitted',
+      await this.executions.transitionStatus(row.executionId, 'submitted', {
+        from: ['awaiting_signature'],
         transactionSignature: row.signature,
       });
   }

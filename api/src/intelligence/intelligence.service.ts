@@ -61,9 +61,15 @@ export class IntelligenceService {
 
   private async loadAnalysis(assetId: string): Promise<StockAnalysis> {
     const equity = await this.tokens.getStock(assetId);
+    // Stored signals are a cache; on a read failure recompute them live.
     const cached = await this.repository
       .getByAssetId(assetId)
-      .catch(() => null);
+      .catch((error: unknown) => {
+        this.logger.warn(
+          `Signal cache read failed: assetId=${assetId} error=${error instanceof Error ? error.name : 'Error'}`,
+        );
+        return null;
+      });
     const fresh =
       cached && Date.now() - cached.calculatedAt.getTime() < SIGNAL_TTL_MS;
     const computed = fresh
@@ -74,10 +80,10 @@ export class IntelligenceService {
     if (computed) {
       try {
         await this.repository.upsert(signals);
-      } catch {
+      } catch (error) {
         // Persistence is app memory, not a prerequisite for this live read.
         this.logger.warn(
-          `Signal persistence failed for ${equity.id}; returning live analysis`,
+          `Signal persistence failed; returning live analysis: assetId=${equity.id} error=${error instanceof Error ? error.name : 'Error'}`,
         );
       }
     }
@@ -88,8 +94,11 @@ export class IntelligenceService {
     try {
       const risk = await this.tokens.getRisk(assetId);
       tokensRisk = risk.label ?? undefined;
-    } catch {
-      // risk optional
+    } catch (error) {
+      // Provider risk is optional; the label falls back to our volatility measure.
+      this.logger.warn(
+        `Tokens risk lookup failed: assetId=${assetId} error=${error instanceof Error ? error.name : 'Error'}`,
+      );
     }
 
     const riskLabel = riskLabelFromVolatility(
@@ -99,10 +108,15 @@ export class IntelligenceService {
     const [dailyBars, hourlyBars, newsFeed] = await Promise.all([
       this.fetchTaBars(equity.id, TA_DAILY_LOOKBACK_DAYS, '1D'),
       this.fetchTaBars(equity.id, TA_HOURLY_LOOKBACK_DAYS, '1H'),
-      this.news.getEquityNews(equity.id, { limit: 3 }).catch(() => ({
-        assetId: equity.id,
-        items: [],
-      })),
+      // Headlines are optional context; the analysis renders without them.
+      this.news
+        .getEquityNews(equity.id, { limit: 3 })
+        .catch((error: unknown) => {
+          this.logger.warn(
+            `Analysis news failed: assetId=${equity.id} error=${error instanceof Error ? error.name : 'Error'}`,
+          );
+          return { assetId: equity.id, items: [] };
+        }),
     ]);
 
     // Persisted signals do not store the bar count. Reuse TA daily bars within

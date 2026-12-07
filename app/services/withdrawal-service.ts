@@ -22,10 +22,10 @@ export interface WithdrawalStock {
   balance: string;
 }
 
-export function getWithdrawalStocks(wallet: string, token: string | null) {
+export function getWithdrawalStocks(wallet: string, token: string | null, signal?: AbortSignal) {
   if (!token) throw new Error('Sign in again to load your stocks.');
   return apiRequest<{ stocks: WithdrawalStock[]; incomplete: boolean }>(`/execution/withdrawals/stocks/${encodeURIComponent(wallet)}`, {
-    headers: { Authorization: `Bearer ${token}` }, cache: 'no-store',
+    headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal,
   });
 }
 
