@@ -1,0 +1,277 @@
+.landing-navigation {
+  @apply sticky top-0 z-[30] isolate;
+}
+
+/*
+ * At the top the nav runs edge to edge with no surface. Once the page scrolls, a frosted card
+ * gathers in behind it. The nav's own box and content never move: only the card animates, so the
+ * browser repaints one layer instead of re-laying out the nav on every frame.
+ */
+.landing-navigation > nav {
+  @apply isolate;
+}
+
+.landing-navigation > nav::before {
+  content: "";
+  @apply pointer-events-none absolute -z-1 rounded-[14px];
+  inset: 0;
+  opacity: 0;
+  background: rgb(255 255 255 / .76);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow: 0 0 0 1px rgb(18 15 11 / .07), 0 16px 40px -22px rgb(40 30 20 / .38), inset 0 1px 0 rgb(255 255 255 / .85);
+  transition:
+    inset 560ms cubic-bezier(.16, 1, .3, 1),
+    border-radius 560ms cubic-bezier(.16, 1, .3, 1),
+    opacity 320ms cubic-bezier(.33, 1, .68, 1);
+  will-change: inset, opacity;
+}
+
+.landing-navigation[data-scrolled="true"] > nav::before {
+  @apply rounded-[22px];
+  inset: 8px 26px;
+  opacity: 1;
+}
+
+/* Keep about 20px between the card edge and the nav content as page padding narrows. */
+@media (max-width: 1050px) {
+  .landing-navigation[data-scrolled="true"] > nav::before {
+    inset: 8px 14px;
+  }
+}
+
+@media (max-width: 767px) {
+  .landing-navigation[data-scrolled="true"] > nav::before {
+    @apply rounded-[20px];
+    inset: 9px 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-navigation > nav::before {
+    transition: opacity 120ms linear;
+  }
+}
+
+.landing-backdrop {
+  @apply absolute [inset:0_0_auto] h-[650px] pointer-events-none;
+  background: url('/oren-editorial-landscape-hero.webp') center 52% / cover no-repeat;
+  @apply [mask-image:linear-gradient(to_bottom,_#000_0%,_#000_65%,_transparent_100%)] opacity-[.88];
+}
+
+.landing-backdrop::after {
+  content: "";
+  @apply absolute inset-0 [background:linear-gradient(to_bottom,_rgb(249_249_247_/_.48),_transparent_28%),_linear-gradient(to_right,_rgb(249_249_247_/_.94),_rgb(249_249_247_/_.83)_34%,_rgb(249_249_247_/_.2)_70%,_rgb(249_249_247_/_.08))];
+}
+
+@keyframes landing-text-focus {
+  from {
+    opacity: .12;
+    filter: blur(var(--focus-blur));
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+.landing-market-link {
+  @apply inline-flex items-center gap-[8px] text-[13px] text-[var(--paper-600)];
+}
+
+.landing-market-link:hover {
+  @apply text-[var(--paper-800)];
+}
+
+.landing-market-link:focus-visible {
+  @apply [outline:2px_solid_var(--focus)] outline-offset-[6px] rounded-[3px];
+}
+
+@media (max-width: 767px) {
+  .landing-backdrop {
+    @apply h-[760px] [background-position:62%_center] [mask-image:linear-gradient(to_bottom,_#000_0%,_#000_65%,_transparent_100%)];
+  }
+  .landing-backdrop::after {
+    @apply [background:linear-gradient(to_bottom,_rgb(249_249_247_/_.88),_rgb(249_249_247_/_.8)_36%,_rgb(249_249_247_/_.12)_68%,_rgb(249_249_247_/_.25))];
+  }
+  .landing-market-link {
+    @apply text-[12px];
+  }
+}
+
+/* How a trade moves */
+.trade-path {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .6), 0 0 0 1px rgb(40 30 60 / .06), 0 34px 80px -50px rgb(70 50 90 / .4);
+}
+
+/* Mist over the river so the cards and line stay readable; the sky and corners keep their color. */
+.trade-path-veil {
+  background: linear-gradient(to bottom, rgb(254 251 245 / .05) 0%, rgb(254 251 245 / .5) 26%, rgb(254 251 245 / .62) 50%, rgb(254 251 245 / .45) 74%, rgb(254 251 245 / .08) 100%);
+}
+
+@media (max-width: 1100px) {
+  .trade-path-veil {
+    background: linear-gradient(to right, rgb(254 251 245 / .9), rgb(254 251 245 / .72) 60%, rgb(254 251 245 / .45));
+  }
+}
+
+.trade-path-dot {
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--lilac-200);
+}
+
+.trade-path [data-reached="true"] > .trade-path-dot {
+  background: var(--brand);
+  box-shadow: 0 0 0 4px rgb(110 92 156 / .18);
+}
+
+.trade-path-card {
+  background: rgb(255 255 255 / .55);
+  box-shadow: 0 0 0 1px rgb(40 30 60 / .05);
+}
+
+.trade-path [data-reached="true"] > .trade-path-card {
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(40 30 60 / .08), 0 16px 34px -22px rgb(70 50 90 / .5);
+}
+
+.trade-path [data-chosen="false"] > .trade-path-card {
+  opacity: .55;
+}
+
+.trade-path [data-chosen="false"] > .trade-path-card:hover {
+  opacity: .9;
+}
+
+.trade-path-agent {
+  translate: -50% -50%;
+}
+
+/* The stop the mascot is resting at breathes. */
+.trade-path [data-current="true"] > .trade-path-dot::after {
+  content: "";
+  @apply absolute -inset-[5px] rounded-full border border-brand opacity-0;
+  animation: trade-path-ping 1.6s cubic-bezier(.22, 1, .36, 1) infinite;
+}
+
+.trade-path [data-current="true"] > .trade-path-card {
+  box-shadow: 0 0 0 1px var(--brand-line), 0 18px 38px -22px rgb(70 50 90 / .6);
+}
+
+/* The order ticket */
+.order-ticket {
+  box-shadow: 0 0 0 1px rgb(40 30 60 / .08), 0 22px 44px -24px rgb(70 50 90 / .55), 0 2px 4px rgb(40 30 60 / .04);
+}
+
+.ticket-signature path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 900ms cubic-bezier(.65, 0, .35, 1) 120ms;
+}
+
+.order-ticket[data-signed="true"] .ticket-signature path {
+  stroke-dashoffset: 0;
+}
+
+.ticket-stamp {
+  @apply border-dashed border-[var(--paper-300)] bg-transparent text-[var(--paper-400)];
+  transform: scale(.92);
+  transition:
+    background-color 240ms ease,
+    color 240ms ease,
+    border-color 240ms ease,
+    transform 460ms cubic-bezier(.34, 1.7, .64, 1);
+  transition-delay: calc(var(--index) * 180ms + 100ms);
+}
+
+.ticket-stamp svg {
+  @apply opacity-0;
+  transition: opacity 200ms ease calc(var(--index) * 180ms + 160ms);
+}
+
+/* Signing presses each stamp in turn: it fills with the accent and settles with a small bounce. */
+.order-ticket[data-signed="true"] .ticket-stamp {
+  @apply border-solid border-brand-line bg-brand-soft text-brand-text;
+  transform: none;
+}
+
+.order-ticket[data-signed="true"] .ticket-stamp svg {
+  @apply opacity-100;
+}
+
+.ticket-status-dot {
+  background: var(--paper-300);
+}
+
+[data-tone="busy"] > .ticket-status-dot {
+  background: var(--brand);
+  animation: ticket-blink 1s ease-in-out infinite;
+}
+
+[data-tone="done"] > .ticket-status-dot {
+  background: var(--brand);
+}
+
+.ticket-progress > span {
+  animation: ticket-progress 1.1s cubic-bezier(.65, 0, .35, 1) infinite;
+}
+
+.ticket-receipt {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 500ms cubic-bezier(.22, 1, .36, 1), opacity 300ms ease;
+}
+
+.ticket-receipt[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+@keyframes ticket-blink {
+  50% { opacity: .35; }
+}
+
+@keyframes ticket-progress {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(220%); }
+}
+
+@keyframes trade-path-ping {
+  0% { opacity: .7; transform: scale(.7); }
+  100% { opacity: 0; transform: scale(1.9); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trade-path [data-current="true"] > .trade-path-dot::after,
+  [data-tone="busy"] > .ticket-status-dot,
+  .ticket-progress > span {
+    animation: none;
+  }
+  .ticket-signature path,
+  .ticket-stamp,
+  .ticket-stamp svg,
+  .ticket-receipt {
+    transition: none;
+  }
+}
+
+/* Autonomous waitlist */
+.autonomous-hero {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .55), 0 34px 80px -50px rgb(70 50 90 / .4);
+}
+
+.autonomous-veil {
+  background: radial-gradient(ellipse 58% 70% at 50% 46%, rgb(253 251 247 / .92), rgb(253 251 247 / .7) 55%, rgb(253 251 247 / .2));
+}
+
+.waitlist-field {
+  box-shadow: 0 0 0 1px rgb(40 30 60 / .1), 0 14px 30px -20px rgb(70 50 90 / .45);
+}
+
+.waitlist-field:focus-within {
+  box-shadow: 0 0 0 1px var(--brand-line), 0 0 0 4px var(--brand-soft), 0 14px 30px -20px rgb(70 50 90 / .45);
+}
+
+.waitlist-done {
+  box-shadow: 0 0 0 1px var(--brand-line), 0 14px 30px -20px rgb(70 50 90 / .45);
+}

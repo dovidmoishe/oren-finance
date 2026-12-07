@@ -16,21 +16,68 @@ import type {
   AgentThreadMessagesResponse,
   AgentToolActivity,
 } from '../../types/agent';
-import type { AgentToolContext } from './tools/agent-tool.registry';
 import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
 import { AgentUnavailableError } from '../common/errors/provider.errors';
+import { toolFailurePayload } from '../execution/simulation-reason';
 import { APP_ENV } from '../config/constants';
 import type { AppEnv } from '../config/env.schema';
 import { isSameReply, previousAssistantContent } from './agent-followup';
 import { buildInstructions, portfolioToContext } from './agent-context';
-import { priorDripToolNote, stripEmptyDetailsFences } from './agent-reply';
+import {
+  linkCompanyCitations,
+  priorDripToolNote,
+  stripEmptyDetailsFences,
+  stripUnsolicitedTradeOffer,
+} from './agent-reply';
 import { AgentRepository } from './agent.repository';
 import { OPENAI_CLIENT, type OpenAIClient } from './openai.provider';
 import { PortfolioService } from '../portfolio/portfolio.service';
-import { AgentToolRegistry } from './tools/agent-tool.registry';
+import {
+  AgentToolRegistry,
+  type AgentToolContext,
+  type AgentToolResult,
+} from './tools/agent-tool.registry';
+import { GrowthRecorder } from '../admin/reporting/growth-recorder.service';
 
 const MAX_TOOL_ROUNDS = 5;
 const HISTORY_LIMIT = 100;
+
+/**
+ * The tools the terminal may use: reads and quotes. Anything that builds a wallet transaction
+ * stays in the web app, and writer opinions stay off MCP clients, as on the MCP server itself.
+ * A tool added to the registry is off here until it's listed.
+ */
+export const TERMINAL_TOOLS = new Set([
+  'getPortfolio',
+  'getPortfolioActivity',
+  'getTradingCalendar',
+  'getTradingCalendarDay',
+  'isMarketOpen',
+  'getMarketCalendar',
+  'getMarketDayRecap',
+  'getStock',
+  'getBitgetMarketContext',
+  'getStockChart',
+  'getStockNews',
+  'analyzeStock',
+  'searchStocks',
+  'findOpportunities',
+  'getSignals',
+  'getSwapQuote',
+  'getLimitOrders',
+  'getVaults',
+  'getLeaderboard',
+  'getTraderProfile',
+  'getCompanyBrief',
+  'getStockResearch',
+]);
+
+/** A caller already verified by an Oren MCP sign-in, such as the terminal. */
+export interface VerifiedAgentCaller {
+  userId: string;
+  email?: string;
+  surface: 'terminal';
+}
 
 type ResponseInput = unknown[];
 type ResponseOutputItem = Record<string, unknown>;
@@ -47,6 +94,7 @@ export class AgentService {
     @Inject(APP_ENV) private readonly env: AppEnv,
     @Inject(OPENAI_CLIENT) private readonly openai: OpenAIClient,
     @Optional() private readonly auth?: PrivyWalletAuth,
+    @Optional() private readonly growth?: GrowthRecorder,
   ) {}
 
   async message(
@@ -88,8 +136,11 @@ export class AgentService {
   async *streamMessage(
     body: AgentChatRequest,
     signal?: AbortSignal,
-    authorization?: string,
+    access?: string | VerifiedAgentCaller,
   ): AsyncGenerator<AgentStreamEvent> {
+    const verified = typeof access === 'object' ? access : undefined;
+    const authorization = typeof access === 'string' ? access : undefined;
+    const surface = verified?.surface ?? 'app';
     const turnId = randomUUID();
     let sequence = 0;
     const timestamp = () => new Date();
@@ -131,15 +182,31 @@ export class AgentService {
       let input: ResponseInput = messagesToInput(history);
       const artifacts: AgentArtifact[] = [];
       const activities: AgentToolActivity[] = [];
+      const companySources: NonNullable<AgentToolResult['companySources']> = [];
       let assistantContent = '';
       const portfolioContext = await this.loadPortfolioContext(walletAddress);
-      const caller = await this.callerFor(walletAddress, authorization);
-      const schemas = this.tools.getSchemas(caller);
+      const caller: AgentToolContext = verified
+        ? {
+            walletAddress,
+            userId: verified.userId,
+            ...(verified.email ? { email: verified.email } : {}),
+          }
+        : await this.callerFor(walletAddress, authorization);
+      if (signal) caller.signal = signal;
+      const schemas = this.tools
+        .getSchemas(caller)
+        .filter(
+          (schema) => surface !== 'terminal' || TERMINAL_TOOLS.has(schema.name),
+        );
       let instructions = buildInstructions(
         walletAddress,
         body.context,
         portfolioContext,
-        { includeDrip: this.tools.dripEnabledFor(caller) },
+        {
+          includeDrip:
+            surface !== 'terminal' && this.tools.dripEnabledFor(caller),
+          surface,
+        },
       );
       const priorDrip = priorDripToolNote(history);
       if (priorDrip) instructions += `\n\n${priorDrip}`;
@@ -274,6 +341,30 @@ export class AgentService {
               delta: assistantContent,
             };
           }
+          const withoutOffer = stripUnsolicitedTradeOffer(
+            assistantContent,
+            activities,
+          );
+          const withCitations = linkCompanyCitations(
+            withoutOffer,
+            companySources,
+          );
+          if (withCitations !== assistantContent) {
+            assistantContent = withCitations;
+            yield {
+              type: 'assistant_reset',
+              turnId,
+              sequence: sequence++,
+              timestamp: timestamp(),
+            };
+            yield {
+              type: 'assistant_delta',
+              turnId,
+              sequence: sequence++,
+              timestamp: timestamp(),
+              delta: withCitations,
+            };
+          }
           const finalText =
             stripEmptyDetailsFences(assistantContent) ||
             'I could not produce a response.';
@@ -308,8 +399,20 @@ export class AgentService {
           };
 
           try {
+            if (surface === 'terminal' && !TERMINAL_TOOLS.has(toolName))
+              throw new BadRequestException(
+                `${toolName} is only available in the Oren app`,
+              );
             const args = parseArguments(call.arguments);
             const result = await this.tools.dispatch(toolName, args, caller);
+            if (toolName === 'getStockResearch' && caller.userId) {
+              void this.growth?.recordResearch({
+                accountId: caller.userId,
+                sourceId: `in_app:${caller.userId}:${callId}`,
+                lane: 'in_app',
+                tool: 'getStockResearch',
+              });
+            }
             await this.repository.insertMessage({
               threadId: thread.id,
               role: 'tool',
@@ -318,6 +421,8 @@ export class AgentService {
               toolPayload: args,
             });
             if (result.artifact) artifacts.push(result.artifact);
+            if (result.companySources)
+              companySources.push(...result.companySources);
             const activity = activities.find((item) => item.callId === callId);
             if (activity) activity.status = 'completed';
             yield {
@@ -333,19 +438,18 @@ export class AgentService {
               functionOutput(call, result.modelOutput ?? result.output),
             );
           } catch (error) {
-            const message =
-              error instanceof Error ? error.message : String(error);
+            const payload = toolFailurePayload(error);
             await this.repository.insertMessage({
               threadId: thread.id,
               role: 'tool',
-              content: JSON.stringify({ error: message }),
+              content: JSON.stringify(payload),
               toolName,
               toolPayload: { failed: true },
             });
             const activity = activities.find((item) => item.callId === callId);
             if (activity) {
               activity.status = 'failed';
-              activity.error = message;
+              activity.error = payload.error;
             }
             yield {
               type: 'tool_failed',
@@ -354,9 +458,9 @@ export class AgentService {
               timestamp: timestamp(),
               callId,
               toolName,
-              error: message,
+              error: payload.error,
             };
-            input.push(functionOutput(call, { error: message }));
+            input.push(functionOutput(call, payload));
           }
         }
       }

@@ -7,6 +7,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement } from 'react';
 import ts from 'typescript';
 
+import * as tradingStatus from '../services/mcp-trading-status.ts';
+
 const require = createRequire(import.meta.url);
 const source = readFileSync(new URL('../components/settings/agent-connections.tsx', import.meta.url), 'utf8');
 
@@ -14,7 +16,7 @@ const source = readFileSync(new URL('../components/settings/agent-connections.ts
 function fixture({ authenticated = true, ready = true, apiOrigin = 'https://api.example.test', fetch } = {}) {
   const slots = [], effects = [], buttons = [];
   let cursor = 0;
-  const auth = { authenticated, ready, configured: true, email: 'test@example.test', getAccessToken: async () => 'test-token', open() {} };
+  const auth = { authenticated, ready, configured: true, address: 'wallet', email: 'test@example.test', getAccessToken: async () => 'test-token', open() {} };
   const compiled = { exports: {} };
   const hooks = {
     useState(initial) {
@@ -27,12 +29,13 @@ function fixture({ authenticated = true, ready = true, apiOrigin = 'https://api.
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText, {
     module: compiled, exports: compiled.exports, AbortController, fetch,
     require(name) {
+      if (name === '@/services/mcp-trading-status') return tradingStatus;
       if (name === 'react') return hooks;
       if (name === '@/components/auth/auth-context') return { useOrenAuth: () => auth };
       if (name === '@/services/mcp-api-origin') return { mcpApiOrigin: () => apiOrigin };
       if (name === 'next/link') return { default: ({ children, ...props }) => createElement('a', props, children) };
-      if (name === '@hugeicons/core-free-icons') return {};
-      if (name === '@hugeicons/react') return { HugeiconsIcon: () => null };
+      if (name === 'lucide-react') return new Proxy({}, { get: () => () => null });
+      if (name === '@/components/ui/interface-icon') return { InterfaceIcon: () => null };
       if (name === '@/components/brand/agent-client') return { agentClient: () => undefined, AgentClientLogo: () => null };
       if (name === '@/app/settings/mcp/trade-grant') return { TradeGrant: ({ connectionUid }) => createElement('section', { 'data-connection': connectionUid }, 'Chat trading permission') };
       if (name === '@/components/ui') return { Button: ({ children, ...props }) => { buttons.push(props); return createElement(props.href ? 'a' : 'button', props, children); }, formatDate: (value) => String(value ?? "") };
@@ -80,7 +83,7 @@ test('failed revoke preserves the connection; successful revoke removes it after
     return options.method === 'POST' ? { ok: allowRevoke } : { ok: true, json: async () => [row] };
   } });
   f.render(); await f.load();
-  assert.match(f.render(), /Chat trading/);
+  assert.match(f.render(), /Trading status unavailable/);
   await f.buttons.find(button => button['aria-label'] === 'Revoke agent connection 1').onClick();
   await new Promise(resolve => setImmediate(resolve));
   assert.match(f.render(), /Unable to revoke/);

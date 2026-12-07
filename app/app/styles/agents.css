@@ -1,0 +1,108 @@
+.agents-nav {
+  @apply relative [max-width:1280px] [height:76px] [padding:0_48px] [margin:auto] flex justify-between items-center [gap:20px];
+}
+
+.agents-nav-links {
+  @apply flex items-center justify-center [gap:24px] [color:#676762] [font-size:14px];
+}
+
+.agents-nav-links a {
+  @apply [transition:color_180ms_ease];
+}
+
+.agents-nav-links a:hover, .agents-nav-links [aria-current] {
+  @apply [color:#292820];
+}
+
+.agents-nav-right {
+  @apply shrink-0 flex items-center [gap:14px];
+}
+
+/* Shared site nav (SiteNav). */
+
+/* The agent apps sit together in one soft basket, overlapping like a stack, and fan out on hover. */
+.agents-nav-clients {
+  @apply flex items-center list-none m-0 rounded-full p-[3px] pr-[5px] [background:rgb(18_15_11_/_.045)];
+  box-shadow: inset 0 0 0 1px rgb(18 15 11 / .05);
+}
+
+.agents-nav-clients li {
+  @apply relative -ml-[7px] first:ml-0;
+  transition: margin 320ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.agents-nav-clients a {
+  @apply relative grid size-[32px] place-items-center rounded-full bg-white text-[#4a463e];
+  box-shadow: 0 0 0 2px #f2f1ee, 0 2px 6px -2px rgb(40 30 20 / .22);
+  transition: transform 220ms cubic-bezier(.22, 1, .36, 1), box-shadow 220ms ease;
+}
+
+.agents-nav-clients:hover li,
+.agents-nav-clients:focus-within li {
+  @apply ml-[3px] first:ml-0;
+}
+
+.agents-nav-clients li:hover,
+.agents-nav-clients li:focus-within {
+  @apply z-1;
+}
+
+.agents-nav-clients a:hover,
+.agents-nav-clients a:focus-visible {
+  @apply text-[#292820] -translate-y-[2px];
+  box-shadow: 0 0 0 2px #f2f1ee, 0 8px 16px -6px rgb(40 30 20 / .3);
+}
+
+.agents-nav-clients a:focus-visible {
+  @apply outline-2 outline-offset-2 outline-(--focus);
+}
+
+.agents-nav-clients .agents-client-logo {
+  @apply size-[16px];
+}
+
+.agents-nav-clients span {
+  @apply absolute [width:1px] [height:1px] overflow-hidden [clip:rect(0_0_0_0)] whitespace-nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agents-nav-clients li,
+  .agents-nav-clients a {
+    transition: none;
+  }
+}
+
+/* Phones: the nav keeps the logo and the main button; the agent-app links live on /agents. */
+@media (max-width: 767px) {
+  .agents-nav-clients {
+    @apply hidden;
+  }
+}
+
+.agents-client-logo {
+  @apply [width:18px] [height:18px] object-contain shrink-0;
+}
+
+@media (max-width: 1050px) {
+  .agents-nav-links {
+    @apply hidden;
+  }
+  .agents-nav {
+    @apply [padding:0_24px];
+  }
+}
+
+@media (max-width: 640px) {
+  .agents-nav {
+    @apply [padding:0_16px] [gap:8px];
+  }
+  .agents-nav-right {
+    @apply [gap:6px];
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agents-nav-links a {
+    @apply [transition:none];
+  }
+}

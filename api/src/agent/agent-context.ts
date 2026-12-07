@@ -32,15 +32,16 @@ export function buildInstructions(
   walletAddress: string,
   context?: AgentPageContext,
   portfolio?: AgentPortfolioContext,
-  options?: { includeDrip?: boolean },
+  options?: { includeDrip?: boolean; surface?: 'app' | 'terminal' },
 ): string {
   const sections = [OREN_AGENT_PROMPT];
   if (options?.includeDrip) sections.push(DRIP_AGENT_GUIDANCE);
   else
     sections.push(
-      'Writer opinions are not available on this turn. If the user asks what people or writers are saying, say that plainly. Do not answer from the news feed or from Oren technical analysis and present it as those opinions, Drip, or Drip Stack.',
+      'Writer opinions are not available on this turn. If the user asks what people or writers are saying, or for sentiment, say that plainly. Do not answer from the news feed, from Oren technical analysis, or from an opportunity score and present it as those opinions, Drip, Drip Stack, or sentiment.',
     );
   sections.push(walletSection(walletAddress));
+  if (options?.surface === 'terminal') sections.push(TERMINAL_SECTION);
 
   if (portfolio) {
     sections.push(portfolioSection(portfolio));
@@ -62,6 +63,14 @@ export function buildInstructions(
 
   return sections.join('\n\n');
 }
+
+const TERMINAL_SECTION = [
+  'Surface: the user is in the Oren terminal app (npx oren-finance), a text-only interface in their shell.',
+  '- Write plain sentences, short bullet lists and **bold** only. No tables, images, HTML, details blocks or links to app pages.',
+  '- Tools that build wallet transactions are not available here. When the user asks to buy or sell, call getSwapQuote. The terminal shows the quote and lets the user send it to their Oren wallet, where they review and sign it.',
+  '- After a quote, say in one sentence that they can press enter to send it to their Oren wallet for approval. Never say a trade was placed, sent or filled.',
+  '- Limit orders, baskets, copy portfolios and vault locks are only in the Oren app. Say so in one sentence when asked.',
+].join('\n');
 
 function walletSection(walletAddress: string): string {
   return [

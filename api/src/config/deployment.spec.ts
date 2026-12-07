@@ -66,6 +66,34 @@ describe('preview capabilities', () => {
       guard.canActivate(context('POST', '/api/agent/message/stream')),
     ).toBe(true);
     expect(guard.canActivate(context('POST', '/api/feedback'))).toBe(true);
+    for (const path of [
+      '/api/waitlist',
+      '/api/waitlist/confirm',
+      '/api/waitlist/unsubscribe/abc.def',
+    ])
+      expect(guard.canActivate(context('POST', path))).toBe(true);
+    expect(guard.canActivate(context('POST', '/api/wrapped'))).toBe(true);
+    for (const method of ['PATCH', 'DELETE'])
+      expect(
+        guard.canActivate(context(method, '/api/wrapped/abcdefghijkl')),
+      ).toBe(true);
+    for (const [method, path] of [
+      ['POST', '/api/wrapped/abcdefghijkl'],
+      ['PATCH', '/api/wrapped/me'],
+      ['DELETE', '/api/wrapped/../portfolio'],
+    ])
+      expect(() => guard.canActivate(context(method, path))).toThrow(
+        ForbiddenException,
+      );
+    expect(guard.canActivate(context('POST', '/api/growth/collect'))).toBe(
+      true,
+    );
+    expect(guard.canActivate(context('POST', '/api/admin/auth/session'))).toBe(
+      true,
+    );
+    expect(() =>
+      guard.canActivate(context('POST', '/api/admin/imports/aggregates')),
+    ).toThrow(ForbiddenException);
     for (const [method, path] of [
       ['POST', '/api/execution/prepare'],
       ['POST', '/api/future-money-endpoint'],

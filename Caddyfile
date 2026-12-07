@@ -22,6 +22,10 @@ import /etc/caddy/previews/*.caddy
 	}
 }
 
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} 308
+}
+
 {$DOMAIN} {
 	import access_log site
 	encode zstd gzip

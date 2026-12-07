@@ -1,12 +1,12 @@
+import type { Metadata } from "next";
 import { VaultDashboard } from "@/components/vault";
-import { AppShell } from "@/components/shell";
+
+export const metadata: Metadata = { title: "Vault" };
 
 export default function VaultPage() {
   return (
-    <AppShell>
-      <div className="mx-auto max-w-[1540px] pb-20">
-        <VaultDashboard />
-      </div>
-    </AppShell>
+    <div className="mx-auto max-w-[1540px] pb-20">
+      <VaultDashboard />
+    </div>
   );
 }

@@ -19,6 +19,36 @@ export class PreviewGuard implements CanActivate {
       return true;
     }
     if (request.method === 'OPTIONS') return true;
+    if (request.method === 'PUT' && path === '/api/me/preferences') return true;
+    if (
+      request.method === 'DELETE' &&
+      /^\/api\/me\/price-alerts\/[\da-f-]+$/i.test(path)
+    )
+      return true;
+    if (
+      request.method === 'POST' &&
+      (path === '/api/me/price-alerts' ||
+        /^\/api\/notifications\/unsubscribe\/[\w.-]+$/.test(path))
+    )
+      return true;
+    // The waitlist only stores an email; it never moves money.
+    if (
+      request.method === 'POST' &&
+      (path === '/api/waitlist' ||
+        path === '/api/waitlist/confirm' ||
+        /^\/api\/waitlist\/unsubscribe\/[\w.-]+$/.test(path))
+    )
+      return true;
+    // Wrapped reads a wallet's history and stores counts; it never moves money.
+    if (
+      (request.method === 'POST' && path === '/api/wrapped') ||
+      (['PATCH', 'DELETE'].includes(request.method) &&
+        /^\/api\/wrapped\/[\w-]{12}$/.test(path))
+    )
+      return true;
+    if (request.method === 'POST' && path.startsWith('/api/admin/auth/')) {
+      return true;
+    }
     if (
       request.method === 'POST' &&
       [
@@ -28,6 +58,7 @@ export class PreviewGuard implements CanActivate {
         '/api/execution/basket',
         '/api/execution/limit-order',
         '/api/feedback',
+        '/api/growth/collect',
       ].includes(path)
     )
       return true;

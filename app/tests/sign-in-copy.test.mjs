@@ -67,27 +67,33 @@ test("the email step renders catalog copy and never the raw SDK string", () => {
   vm.runInNewContext(code, {
     exports,
     require(id) {
-      if (id === "@privy-io/react-auth") return { Captcha: () => null, useLoginWithEmail: () => ({ sendCode() {}, loginWithCode() {} }) };
+      if (id === "@privy-io/react-auth") return { Captcha: () => null };
       if (id === "@/i18n/i18n") return require("@/i18n/i18n");
       if (id === "./sign-in-error") return errors;
       if (id === "react") return require("react");
       if (id === "react/jsx-runtime") return require("react/jsx-runtime");
+      if (id === "lucide-react") return require("lucide-react");
       throw new Error(id);
     },
   });
-  const html = renderToStaticMarkup(createElement(exports.EmailLogin, { onComplete() {} }));
+  const html = renderToStaticMarkup(createElement(exports.EmailLogin, { sendCode() {}, loginWithCode() {} }));
   assert.match(html, /Sign in to Oren/);
   assert.match(html, /one-time code/);
   assert.match(html, /Email address/);
   assert.match(html, /you@example.com/);
   assert.match(html, /Continue/);
   assert.doesNotMatch(html, /Unable to send a code/);
+  // The /login page leads with its own heading and keeps the label for screen readers only.
+  const page = renderToStaticMarkup(createElement(exports.EmailLogin, { standalone: true, sendCode() {}, loginWithCode() {} }));
+  assert.match(page, /<h1[^>]*>Log in or sign up<\/h1>/);
+  assert.match(page, /<span class="sr-only">Email address<\/span>/);
+  assert.doesNotMatch(page, /Sign in to Oren/);
 });
 
 test("compact USD liquidity follows the active locale", () => {
   const en = format.formatCompactCurrency(1_200_000, "en");
   const de = format.formatCompactCurrency(1_200_000, "de");
-  assert.match(en, /\$1\.20M/);
+  assert.match(en, /\$1\.20?M/);
   assert.notEqual(de, en);
   assert.match(de, /1,2/);
   assert.equal(format.formatCompactCurrency(undefined, "en"), format.formatCompactCurrency(0, "en"));

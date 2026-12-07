@@ -4,13 +4,13 @@ import { financialExecutionEnabled } from "@/services/environment";
 import { routeVenueLabel } from "@/services/route-label";
 
 import {
-  AlertCircleIcon,
-  CheckmarkCircle01Icon,
-  Clock01Icon,
-  Loading03Icon,
-  Wallet02Icon,
-} from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
+  CircleAlert as CircleAlertIcon,
+  CircleCheck as CircleCheckIcon,
+  Clock as ClockIcon,
+  LoaderCircle as LoaderCircleIcon,
+  WalletCards as WalletCardsIcon,
+} from "lucide-react";
+
 import { useState } from "react";
 import { Button, Modal, Toast, formatCurrency, formatNumber } from "@/components/ui";
 import type { ExecutionStatus, QuoteResponse } from "@/types";
@@ -18,6 +18,7 @@ import { useApprovalReview } from "@/hooks/use-approval-review";
 import { MarketSessionNotice } from "./market-session-notice";
 import { PriceMovedReview } from "./price-moved-review";
 import { useI18n, type Translate } from "@/i18n/i18n";
+import { OrenLogo } from "@/components/brand/oren-logo";
 
 type TradeFlowStatus = "idle" | "quoted" | "preparing" | "signing" | "confirming" | "submitted" | "confirmed" | "failed";
 
@@ -92,7 +93,7 @@ export function QuoteReviewModal({
   const waitingOnRefresh = expired || isRefreshingQuote;
   const signDisabled = !quote || !review.approval || review.approval.status !== 'prepared' || review.expired || waitingOnRefresh || isBusy || submitted || confirmed || refreshFailed;
   const minimumReceived = quote
-    ? quote.outputAmount * (1 - quote.slippageBps / 10_000)
+    ? quote.minimumOutputAmount ?? quote.outputAmount * (1 - quote.slippageBps / 10_000)
     : 0;
   const route = routeVenueLabel(quote?.provider);
   const warnings = [
@@ -122,6 +123,9 @@ export function QuoteReviewModal({
             <Row label={t("review.slippage")} value={`${formatNumber(quote.slippageBps / 100, locale, 2)}%`} />
             {route ? <Row label={t("review.route")} value={route} /> : null}
             <Row label={t("review.estimatedFee")} value={review.approval ? `${Number(review.approval.feeLamports) / 1e9} SOL` : t("review.preparing")} />
+            {quote.platformFee && quote.platformFee.bps > 0 ? (
+              <Row label={t("review.orenFee")} value={formatNumber(quote.platformFee.bps / 100, locale, 2) + "% \u00b7 " + formatCurrency(Number(quote.platformFee.amountRaw) / 1e6, locale, 6) + " USDC"} />
+            ) : null}
             <Row label={t("review.quoteExpiry")} value={formatExpiryLabel(t, secondsLeft, isRefreshingQuote)} />
           </div>
 
@@ -141,49 +145,56 @@ export function QuoteReviewModal({
           {review.expired && !signed ? <Toast title={t("review.approvalExpired")} description={t("review.approvalExpiredDescription")} tone="info" /> : null}
 
           {confirmation ? (
-            <div className="rounded-[18px] border border-green-200 bg-green-50 p-4 text-sm text-green-900">
+            <div className="rounded-[20px] border border-brand-line bg-brand-soft/60 p-4 text-sm" role="status">
               <div className="flex items-start gap-3">
-                <HugeiconsIcon className="mt-0.5 shrink-0" color="currentColor" icon={CheckmarkCircle01Icon} size={16} strokeWidth={1.8} />
-                <div>
-                  <p className="font-semibold">{t("review.tracking")}</p>
-                  <p className="mt-1 text-xs opacity-75">{t("review.trackingDescription")}</p>
-                  {route ? <p className="mt-1 text-xs font-medium">{t("review.routedThrough", { route })}</p> : null}
-                  <p className="mt-1 break-all text-xs opacity-75">{confirmation.signature}</p>
+                <OrenLogo className="shrink-0" size={32} state={confirmed ? "success" : "processing"} />
+                <div className="min-w-0">
+                  <p className="font-medium text-foreground">{t("review.tracking")}</p>
+                  <p className="mt-1 text-xs leading-5 text-muted">{t("review.trackingDescription")}</p>
+                  {/* Receipt stamps, as on the site's order ticket. */}
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {[t("review.signedInWallet"), confirmed ? t("review.confirmed") : t("review.confirming"), route ? t("review.routedThrough", { route }) : null].filter(Boolean).map((stamp) => (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-brand-line bg-panel px-2 py-0.5 text-[11px] font-medium text-brand-text" key={stamp}>
+                        <CircleCheckIcon aria-hidden="true" color="currentColor" size={11} strokeWidth={2.2} />{stamp}
+                      </span>
+                    ))}
+                  </div>
+                  <p className="mt-2 break-all font-mono text-[11px] text-muted">{confirmation.signature}</p>
                 </div>
               </div>
             </div>
           ) : null}
 
           {refreshFailed && onRefreshQuote ? (
-            <Button className="h-12 w-full rounded-[16px]" onClick={onRefreshQuote} variant="secondary">
-              <HugeiconsIcon color="currentColor" icon={AlertCircleIcon} size={16} strokeWidth={1.8} />
+            <Button className="w-full" size="xl" onClick={onRefreshQuote} variant="secondary">
+              <CircleAlertIcon color="currentColor" size={16} strokeWidth={1.5} />
               {t("review.retryRefresh")}
             </Button>
           ) : (
-            <Button className="h-12 w-full rounded-[16px]" disabled={!financialExecutionEnabled || signDisabled} onClick={() => review.approval && reviewQuote && void onSign(review.approval.id, reviewQuote)} variant="primary">
+            <Button className="w-full" size="xl" disabled={!financialExecutionEnabled || signDisabled} onClick={() => review.approval && reviewQuote && void onSign(review.approval.id, reviewQuote)} variant="primary">
               {isBusy ? (
                 <>
-                  <HugeiconsIcon className="animate-spin" color="currentColor" icon={Clock01Icon} size={16} strokeWidth={1.8} />
+                  <ClockIcon className="animate-spin" color="currentColor" size={16} strokeWidth={1.5} />
                   {status === "preparing" ? t("review.preparingShort") : status === "signing" ? t("review.approvingTrade") : t("review.confirming")}
                 </>
               ) : status === "submitted" ? (
                 <>
-                  <HugeiconsIcon color="currentColor" icon={CheckmarkCircle01Icon} size={16} strokeWidth={1.8} />
+                  <CircleCheckIcon color="currentColor" size={16} strokeWidth={1.5} />
                   {t("review.submittedSyncing")}
                 </>
               ) : confirmed ? (
                 <>
-                  <HugeiconsIcon color="currentColor" icon={CheckmarkCircle01Icon} size={16} strokeWidth={1.8} />
+                  <CircleCheckIcon color="currentColor" size={16} strokeWidth={1.5} />
                   {t("review.confirmed")}
                 </>
               ) : waitingOnRefresh ? (
                 <>
-                  <HugeiconsIcon className="animate-spin" color="currentColor" icon={Loading03Icon} size={16} strokeWidth={1.8} />
+                  <LoaderCircleIcon className="animate-spin" color="currentColor" size={16} strokeWidth={1.5} />
                   {t("review.updatingQuote")}
                 </>
               ) : (
                 <>
-                  <HugeiconsIcon color="currentColor" icon={Wallet02Icon} size={16} strokeWidth={1.8} />
+                  <WalletCardsIcon color="currentColor" size={16} strokeWidth={1.5} />
                   {review.loading ? t("review.preparingTrade") : quote.side === "buy" ? t("review.confirmBuy") : t("review.confirmSell")}
                 </>
               )}

@@ -1,12 +1,8 @@
+import type { Metadata } from "next";
 import { PortfolioDashboard } from "@/components/portfolio";
-import { AppShell } from "@/components/shell";
+
+export const metadata: Metadata = { title: "Portfolio" };
 
 export default function AppHome() {
-  return (
-    <AppShell>
-      <div className="mx-auto max-w-[1540px] pb-20">
-        <PortfolioDashboard />
-      </div>
-    </AppShell>
-  );
+  return <PortfolioDashboard />;
 }

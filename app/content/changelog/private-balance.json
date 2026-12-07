@@ -1,0 +1,38 @@
+{
+  "slug": "private-balance",
+  "date": "2026-12-02",
+  "status": "published",
+  "title": "A private balance in your portfolio, powered by Gloam",
+  "summary": "Keep USDC in a private balance that only your wallet can open. Add to it from your cash and cash out whenever you're ready to trade.",
+  "sections": [
+    {
+      "heading": "Added",
+      "items": [
+        {
+          "title": "Private balance",
+          "description": "A new card in your portfolio holds USDC in Gloam's shielded pool on Solana, so the amount isn't shown publicly onchain."
+        },
+        {
+          "title": "Unlocked by your wallet",
+          "description": "Tap Unlock and approve once in your wallet. The key comes from that signature and stays in your browser; Oren never holds it. The balance is decrypted on your device."
+        },
+        {
+          "title": "Add and cash out",
+          "description": "Move USDC in from your Oren wallet, or cash out back to it. Gloam covers the network fee on cash-outs."
+        }
+      ]
+    }
+  ],
+  "links": [
+    { "label": "Open Portfolio", "href": "/app/portfolio" },
+    { "label": "About Gloam", "href": "https://gloam.trade" }
+  ],
+  "video": {
+    "src": "/videos/oren-private-balance-v1.mp4",
+    "poster": "/videos/oren-private-balance-v1-poster.png",
+    "label": "Private balance walkthrough",
+    "caption": "Unlock the private balance with your wallet and see it decrypt on your device. The balances shown are sample figures.",
+    "width": 1920,
+    "height": 1080
+  }
+}

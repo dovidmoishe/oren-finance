@@ -34,9 +34,20 @@
     "note": "Official header wordmark including Stripe company attribution"
   },
   {
+    "name": "Privy",
+    "file": "privy-wordmark.svg",
+    "source": "https://privy.io",
+    "note": "The privy.svg wordmark paths only, without the Stripe attribution, for the sign-in panel's Protected by line"
+  },
+  {
     "name": "Alchemy",
     "file": "alchemy.svg",
     "source": "https://media.alchemy.com/1699253173-alchemy-logo.svg"
+  },
+  {
+    "name": "Grok Bot",
+    "file": "grok-bot.svg",
+    "source": "https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.102.0/icons/grokbot.svg"
   },
   {
     "name": "Claude",
@@ -55,5 +66,11 @@
     "file": "codex.svg",
     "source": "https://cdn.jsdelivr.net/npm/simple-icons@13/icons/openai.svg",
     "note": "OpenAI mark from Simple Icons (CC0), unmodified, used to identify Codex on /agents. Trademark belongs to OpenAI."
+  },
+  {
+    "name": "gloam.trade",
+    "file": "gloam.svg",
+    "source": "https://www.gloam.trade/favicon.svg",
+    "note": "Official site mark, unmodified"
   }
 ]

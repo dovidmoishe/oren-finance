@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useOrenAuth } from '@/components/auth/auth-context';
+import { Button } from '@/components/ui';
 import { QuoteReviewModal } from '@/components/trading/quote-review-modal';
 import { useQuoteExecution } from '@/hooks/use-quote-execution';
 import { getExecutionQuote } from '@/services/execution-service';
@@ -110,18 +111,18 @@ export function BrowserTradeReview({ intentId }: { intentId: string }) {
     }
   }
 
-  return <main className="mx-auto max-w-xl px-5 py-12">
+  return <section className="mx-auto max-w-xl px-5 py-12">
     <h1 className="text-3xl font-semibold">Review agent {intent?.side ?? 'trade'} request</h1>
     <p className="mt-3 text-muted">Oren will show a fresh quote and ask you to authorize the exact transaction in your wallet.</p>
-    {!authenticated && <button className="mt-6 rounded-xl bg-foreground px-5 py-3 text-white" onClick={open} type="button">Sign in with email code</button>}
+    {!authenticated && <Button className="mt-6" onClick={open} size="xl" variant="primary">Sign in with email code</Button>}
     {intent && <div className="mt-6 rounded-2xl border border-border bg-panel p-5">
       <p>Stock: {intent.assetId}</p>
       <p>{intent.side === 'buy' ? `Spend: $${intent.amountUsd?.toFixed(2)} USDC` : `Sell: ${intent.amountShares} shares`}</p>
       <p>Maximum slippage: {(intent.slippageBps / 100).toFixed(2)}%</p>
       <p className="mt-3 text-sm text-muted">Expires {new Date(intent.expiresAt).toLocaleTimeString()}</p>
     </div>}
-    {error && <p className="mt-5 text-sm text-red-700" role="alert">{error}</p>}
-    {intent && <button className="mt-6 rounded-xl bg-foreground px-5 py-3 text-white disabled:opacity-50" disabled={loading} onClick={() => void loadQuote()} type="button">{loading ? 'Getting quote…' : quote ? 'Refresh quote' : 'Get quote to review'}</button>}
+    {error && <p className="mt-5 text-sm text-error" role="alert">{error}</p>}
+    {intent && <Button className="mt-6" disabled={loading} onClick={() => void loadQuote()} size="xl" variant="primary">{loading ? 'Getting quote…' : quote ? 'Refresh quote' : 'Get quote to review'}</Button>}
     <QuoteReviewModal
       open={Boolean(quote)}
       quote={quote}
@@ -131,5 +132,5 @@ export function BrowserTradeReview({ intentId }: { intentId: string }) {
       onClose={() => setQuote(undefined)}
       onSign={signReviewedQuote}
     />
-  </main>;
+  </section>;
 }

@@ -6,14 +6,14 @@ import {
 import { useT } from "@/i18n/i18n";
 
 const linkClass =
-  "text-sky-700 underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none";
+  "text-link underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none";
 
 export function AgentMessageBody({ content }: { content: string }) {
   const t = useT();
   const blocks = parseAgentMessage(content);
   if (!blocks.length) return null;
   return (
-    <div className="space-y-3 text-[15px] leading-7 text-foreground">
+    <div className="min-w-0 max-w-full space-y-3 text-sm leading-6 text-foreground [overflow-wrap:anywhere]">
       {blocks.map((block, index) => {
         if (block.type === "details") {
           const lines = block.text

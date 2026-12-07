@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import vm from "node:vm";
 import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { createRequire } from "node:module";
 import { createElement } from "react";
 import { jsx as realJsx, jsxs as realJsxs, Fragment } from "react/jsx-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
+import { compile } from "tailwindcss";
 
 const require = createRequire(import.meta.url);
 
@@ -20,6 +23,71 @@ function load(file, sandbox) {
 }
 
 const locales = load("../i18n/locales.ts", {});
+
+test("header popovers follow their trigger when the copilot changes the workspace width", () => {
+  let rect = { right: 900, top: 30, bottom: 66 };
+  let pending;
+  let cancelled = 0;
+  const popover = {
+    style: {}, offsetWidth: 224, offsetHeight: 420, scrollHeight: 420,
+    matches: () => true,
+  };
+  const refs = [{ current: { getBoundingClientRect: () => rect } }, { current: popover }, { current: 0 }];
+  const { useAnchoredPopover } = load("../hooks/use-anchored-popover.ts", {
+    require: () => ({ useRef: () => refs.shift(), useEffect() {}, useCallback: (callback) => callback }),
+    window: { innerHeight: 900 },
+    document: { documentElement: { clientWidth: 1440 } },
+    requestAnimationFrame(callback) { pending = callback; return 1; },
+    cancelAnimationFrame(id) { cancelled = id; },
+  });
+  const hook = useAnchoredPopover();
+  hook.onToggle({ newState: "open" });
+  assert.equal(popover.style.left, "676px");
+  assert.equal(popover.style.top, "74px");
+  rect = { right: 650, top: 30, bottom: 66 };
+  pending();
+  assert.equal(popover.style.left, "426px");
+  rect = { right: 120, top: 30, bottom: 66 };
+  pending();
+  assert.equal(popover.style.left, "8px", "a trigger near the left edge keeps the menu in view");
+  hook.onToggle({ newState: "closed" });
+  assert.equal(cancelled, 1);
+});
+
+test("a header menu opened before hydration is positioned without another toggle", () => {
+  let mount;
+  let cancelled;
+  let pending;
+  let open = true;
+  const popover = {
+    style: {}, offsetWidth: 224, offsetHeight: 420, scrollHeight: 420,
+    matches: () => open,
+  };
+  const refs = [
+    { current: { getBoundingClientRect: () => ({ right: 1200, top: 20, bottom: 60 }) } },
+    { current: popover },
+    { current: 0 },
+  ];
+  const { useAnchoredPopover } = load("../hooks/use-anchored-popover.ts", {
+    require: () => ({
+      useRef: () => refs.shift(), useEffect(callback) { mount = callback; },
+      useCallback: (callback) => callback,
+    }),
+    window: { innerHeight: 900 },
+    document: { documentElement: { clientWidth: 1440 } },
+    requestAnimationFrame(callback) { pending = callback; return 7; },
+    cancelAnimationFrame(id) { cancelled = id; },
+  });
+  useAnchoredPopover();
+  const unmount = mount();
+  assert.equal(popover.style.left, "976px");
+  assert.equal(popover.style.top, "68px");
+  assert.equal(popover.style.visibility, "visible");
+  open = false;
+  pending();
+  unmount();
+  assert.equal(cancelled, 7);
+});
 
 test("NEXT_LOCALE is still found when another cookie is joined without a space", () => {
   const preview = "__Host-oren-preview=session;NEXT_LOCALE=de";
@@ -70,9 +138,10 @@ test("a language row commits on pointerdown when the click never arrives", async
         },
       };
       if (id === "react") return require("react");
+      if (id === "@/hooks/use-anchored-popover") return load("../hooks/use-anchored-popover.ts", { require });
       if (id === "next/navigation") return { useRouter: () => ({ refresh: () => { refreshes += 1; } }) };
-      if (id === "@hugeicons/core-free-icons") return { Globe02Icon: {}, Tick02Icon: {} };
-      if (id === "@hugeicons/react") return { HugeiconsIcon: () => null };
+      if (id === "lucide-react") return new Proxy({}, { get: () => () => null });
+      if (id === "@/components/ui/interface-icon") return { InterfaceIcon: () => null };
       if (id === "@/components/ui") return { cn: (...parts) => parts.filter(Boolean).join(" ") };
       if (id === "@/i18n/i18n") return { useI18n: () => ({ locale: "en", t: (key) => key }) };
       if (id === "@/i18n/locale-sync") return { rememberLocale: (locale) => remembered.push(locale) };
@@ -105,12 +174,23 @@ test("a language row commits on pointerdown when the click never arrives", async
   assert.deepEqual(remembered, ["de", "fr"]);
 });
 
-test("the language popover itself is not transformed, so iOS hit targets stay put", () => {
-  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-  const popover = css.match(/\.oren-account-menu \{[^}]*\}/)?.[0] ?? "";
-  const surface = css.match(/\.oren-account-menu-surface \{[^}]*\}/)?.[0] ?? "";
-  assert.doesNotMatch(popover, /transform/);
-  assert.match(surface, /transform:\s*scale/);
+test("the language popover itself is not transformed, so iOS hit targets stay put", async () => {
+  const entry = fileURLToPath(new URL("../app/globals.css", import.meta.url));
+  const stylesheet = await compile(readFileSync(entry, "utf8"), {
+    base: dirname(entry),
+    async loadStylesheet(id, base) {
+      const path = id === "tailwindcss" ? require.resolve("tailwindcss/index.css") : resolve(base, id);
+      return { path, base: dirname(path), content: readFileSync(path, "utf8") };
+    },
+  });
+  const css = stylesheet.build([]);
+  const popover = css.match(/\.oren-account-menu\s*\{[^}]*\}/g);
+  const surface = css.match(/\.oren-account-menu-surface\s*\{[^}]*\}/)?.[0];
+  assert.ok(popover?.length, "the compiled stylesheet contains the popover rules");
+  assert.match(popover.join("\n"), /visibility:\s*hidden/, "menus stay hidden until positioned, including before hydration");
+  assert.doesNotMatch(popover.join("\n"), /\b(?:transform|scale|rotate|translate)\s*:/);
+  assert.doesNotMatch(css, /\.oren-account-menu:popover-open\s*\{[^}]*\b(?:transform|scale|rotate|translate)\s*:/);
+  assert.match(surface ?? "", /transform:\s*scale\(/);
   const menu = readFileSync(new URL("../components/language/language-menu.tsx", import.meta.url), "utf8");
   assert.match(menu, /onPointerDown/);
   assert.match(menu, /oren-account-menu-surface/);

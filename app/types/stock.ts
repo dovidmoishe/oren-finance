@@ -1,4 +1,5 @@
 export type ChartRange = "1D" | "1W" | "1M" | "3M" | "1Y" | "ALL";
+export type ChartInterval = "1m" | "5m" | "15m" | "1H" | "4H" | "1D";
 
 export interface TokenizedEquityVariant {
   mint: string;
@@ -38,6 +39,7 @@ export interface StocksPage {
 
 export interface StockDetail extends StockSummary {
   sector?: string;
+  marketData?: { source: string; retrievedAt: string };
   variants: TokenizedEquityVariant[];
 }
 
@@ -49,6 +51,17 @@ export interface MarketCandle {
   close: number;
   volume?: number;
 }
+
+export interface StockChartSeries {
+  assetId: string;
+  ticker: string;
+  range: ChartRange;
+  interval?: ChartInterval;
+  candles: MarketCandle[];
+}
+
+/** Public display series keyed by asset id; failed ids are omitted. */
+export type StockCharts = Partial<Record<string, StockChartSeries>>;
 
 export interface StockSignals {
   assetId: string;

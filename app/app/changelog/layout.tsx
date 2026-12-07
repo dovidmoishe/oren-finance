@@ -1,23 +1,12 @@
-
-import { ArrowRight02Icon } from '@hugeicons/core-free-icons';
-import { HugeiconsIcon } from '@hugeicons/react';
-import Link from 'next/link';
-import { OrenLogo } from '@/components/brand/oren-logo';
-import { LandingHeader } from '@/components/landing/landing-header';
 import { LandingFooter } from '@/components/landing/landing-footer';
-import { ButtonLink } from '@/components/ui/button';
+import { SiteNav } from '@/components/landing/site-nav';
 import { previewDrafts } from '@/content/changelog';
-import styles from '@/components/changelog/changelog.module.css';
 
 export default function ChangelogLayout({ children }: { children: React.ReactNode }) {
-  return <div className={styles.page} id="top">
-    <LandingHeader><nav className={styles.nav} aria-label="Main navigation">
-      <Link className={styles.brand} href="/" aria-label="Oren home"><OrenLogo size={28} /><span>OREN</span></Link>
-      <div className={styles.navLinks}><Link href="/#product">Product</Link><Link href="/app/markets">Markets</Link><Link href="/token">Token</Link><Link href="/roadmap">Roadmap</Link><Link href="/changelog" aria-current="page">Changelog</Link></div>
-      <ButtonLink className="h-10 rounded-full px-4 text-sm font-medium" href="/app" variant="primary">Launch App <HugeiconsIcon icon={ArrowRight02Icon} size={16} strokeWidth={1.5} color="currentColor" aria-hidden="true" focusable="false" className="inline-block shrink-0 align-middle" /></ButtonLink>
-    </nav></LandingHeader>
-    <main className={styles.main}>
-      {previewDrafts && <aside className={styles.previewNotice}>Local draft preview. Unpublished entries are visible only in this development server.</aside>}
+  return <div className="relative min-h-screen overflow-x-clip bg-paper-50 text-valley-ink" id="top">
+    <SiteNav current="/changelog" />
+    <main className="relative mx-auto max-w-[1280px] px-[48px] pb-[96px] at-most-1023:px-[32px] at-most-767:px-[16px] at-most-767:pb-[64px]">
+      {previewDrafts && <aside className="my-[20px] rounded-[12px] bg-brand-soft px-[18px] py-[14px] text-[13px] text-brand-text ring-1 ring-brand-line">Local draft preview. Unpublished entries are visible only in this development server.</aside>}
       {children}
     </main>
     <LandingFooter />

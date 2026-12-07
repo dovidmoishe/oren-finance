@@ -1,12 +1,12 @@
+import type { Metadata } from "next";
 import { TradingCalendar } from "@/components/calendar";
-import { AppShell } from "@/components/shell";
+
+export const metadata: Metadata = { title: "Calendar" };
 
 export default function CalendarPage() {
   return (
-    <AppShell>
-      <div className="mx-auto max-w-[1540px] pb-20">
-        <TradingCalendar />
-      </div>
-    </AppShell>
+    <div className="mx-auto max-w-[1540px] pb-20">
+      <TradingCalendar />
+    </div>
   );
 }

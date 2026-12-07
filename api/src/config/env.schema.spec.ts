@@ -7,6 +7,32 @@ const required = {
 };
 
 describe('validateEnv — Jupiter', () => {
+  it('keeps gas sponsorship opt-in and requires a mainnet simulation configuration', () => {
+    const defaults = validateEnv(required);
+    expect(defaults.PRIVY_REVIEWED_GAS_SPONSORSHIP).toBe(false);
+    expect(defaults.PRIVY_MCP_GAS_SPONSORSHIP).toBe(false);
+    const config = {
+      ...required,
+      PRIVY_APP_ID: 'app',
+      PRIVY_APP_SECRET: 'secret',
+      PRIVY_REVIEWED_GAS_SPONSORSHIP: 'true',
+      PRIVY_GAS_SIMULATION_PAYER: '11111111111111111111111111111111',
+    };
+    expect(validateEnv(config).PRIVY_REVIEWED_GAS_SPONSORSHIP).toBe(true);
+    expect(() =>
+      validateEnv({ ...config, PRIVY_GAS_SIMULATION_PAYER: '' }),
+    ).toThrow('SIMULATION_PAYER');
+    expect(() => validateEnv({ ...config, SOLANA_NETWORK: 'devnet' })).toThrow(
+      'mainnet',
+    );
+    expect(() =>
+      validateEnv({
+        ...config,
+        DEPLOYMENT_ENV: 'preview',
+        PREVIEW_PR_NUMBER: '123',
+      }),
+    ).toThrow();
+  });
   beforeEach(() => {
     jest.spyOn(console, 'warn').mockImplementation(() => undefined);
   });
@@ -258,6 +284,32 @@ describe('validateEnv — CORS_ORIGIN', () => {
     expect(() => validateEnv({ ...production, CORS_ORIGIN: '*' })).toThrow(
       /CORS_ORIGIN/,
     );
+  });
+});
+
+describe('validateEnv — notifications', () => {
+  it('leaves price alerts private unless PRICE_ALERTS_PUBLIC is set', () => {
+    expect(validateEnv(required).PRICE_ALERTS_PUBLIC).toBeUndefined();
+    expect(
+      validateEnv({ ...required, PRICE_ALERTS_PUBLIC: 'true' })
+        .PRICE_ALERTS_PUBLIC,
+    ).toBe('true');
+    expect(
+      validateEnv({ ...required, PRICE_ALERTS_PUBLIC: 'false' })
+        .PRICE_ALERTS_PUBLIC,
+    ).toBe('false');
+  });
+
+  it('reads the morning brief switch without a pilot list', () => {
+    expect(validateEnv(required).MORNING_BRIEF_ENABLED).toBeUndefined();
+    expect(validateEnv(required).NOTIFICATION_PILOT_USERS).toBeUndefined();
+    expect(
+      validateEnv({
+        ...required,
+        MORNING_BRIEF_ENABLED: 'true',
+        NOTIFICATION_PILOT_USERS: '',
+      }).MORNING_BRIEF_ENABLED,
+    ).toBe('true');
   });
 });
 

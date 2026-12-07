@@ -10,9 +10,11 @@ import { PortfolioModule } from '../portfolio/portfolio.module';
 import { ResearchModule } from '../research/research.module';
 import { SocialModule } from '../social/social.module';
 import { VaultModule } from '../vault/vault.module';
+import { AdminModule } from '../admin/admin.module';
 import { AgentController } from './agent.controller';
 import { AgentRepository } from './agent.repository';
 import { AgentService } from './agent.service';
+import { CompanyBriefService } from './company-brief.service';
 import { openAiClientProvider } from './openai.provider';
 import { AgentToolRegistry } from './tools/agent-tool.registry';
 import { AgentUsageLimit, PaidProviderToolBudget } from '../common/rate-limit';
@@ -30,6 +32,7 @@ import { AgentUsageLimit, PaidProviderToolBudget } from '../common/rate-limit';
     ExecutionModule,
     VaultModule,
     SocialModule,
+    AdminModule,
   ],
   controllers: [AgentController],
   providers: [
@@ -37,6 +40,7 @@ import { AgentUsageLimit, PaidProviderToolBudget } from '../common/rate-limit';
     AgentRepository,
     AgentToolRegistry,
     AgentService,
+    CompanyBriefService,
     AgentUsageLimit,
     PaidProviderToolBudget,
   ],

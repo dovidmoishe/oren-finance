@@ -1,5 +1,9 @@
 import { deploymentCapabilities } from './deployment';
 import { DEFAULT_VAULT_PROGRAM_ID } from './constants';
+import {
+  platformFeeConfig,
+  type PlatformFeeConfig,
+} from './platform-fee-config';
 
 export type SolanaNetwork = 'mainnet' | 'devnet';
 
@@ -45,6 +49,17 @@ export interface AppEnv {
   SOLANA_NETWORK: SolanaNetwork;
   PRIVY_APP_ID?: string;
   PRIVY_APP_SECRET?: string;
+  /** Native sponsorship is opt-in and applies only to eligible reviewed trades. */
+  PRIVY_REVIEWED_GAS_SPONSORSHIP?: boolean;
+  PRIVY_MCP_GAS_SPONSORSHIP?: boolean;
+  /** Public funded system account used ONLY for unsigned fee-free simulations. */
+  PRIVY_GAS_SIMULATION_PAYER?: string;
+  PLATFORM_FEE_BPS?: number;
+  PLATFORM_FEE_CONFIG?: PlatformFeeConfig;
+  PLATFORM_FEE_USDC_ACCOUNT?: string;
+  PLATFORM_FEE_OWNER?: string;
+  PLATFORM_FEE_CONFIG_INVALID?: boolean;
+  TITAN_PLATFORM_FEE_ENABLED?: boolean;
   MCP_DELEGATED_TRADES_ENABLED: boolean;
   MCP_DELEGATED_BUYS_ENABLED: boolean;
   MCP_DELEGATED_SELLS_ENABLED: boolean;
@@ -101,14 +116,78 @@ export interface AppEnv {
   DRIP_REQUEST_TIMEOUT_MS: number;
   SENVIOK_API_KEY?: string;
   SENVIOK_FROM?: string;
+  /**
+   * When "true", every opted-in user with a verified email receives the
+   * Morning Brief. NOTIFICATION_PILOT_USERS is not consulted. Unset or any
+   * other value leaves briefs off.
+   */
+  MORNING_BRIEF_ENABLED?: string;
+  PRICE_ALERTS_ENABLED?: string;
+  /**
+   * When "true", price alerts are available to every signed-in user with a
+   * verified email. Unset or any other value keeps the pilot allowlist.
+   * Defaults to off. Does not affect Morning Brief.
+   */
+  PRICE_ALERTS_PUBLIC?: string;
+  TOKENS_ALERT_TIMESTAMPS_VERIFIED?: string;
+  /** Comma-separated mints, or "*" for every tradable catalog variant. */
+  NOTIFICATION_ALERT_MINTS?: string;
+  /** Seconds a last trade may age before a quote is ignored. Default 120. */
+  NOTIFICATION_QUOTE_MAX_TRADE_AGE_SECONDS?: string;
+  NOTIFICATION_REDIS_URL?: string;
+  NOTIFICATION_APP_ORIGIN?: string;
+  NOTIFICATION_API_ORIGIN?: string;
+  NOTIFICATION_UNSUBSCRIBE_SECRET?: string;
+  NOTIFICATION_TOKENS_PER_MINUTE?: string;
+  NOTIFICATION_EMAIL_PER_MINUTE?: string;
+  NOTIFICATION_PILOT_USERS?: string;
+  NOTIFICATION_FIXTURE_MODE?: string;
+  NOTIFICATION_FIXTURE_RECIPIENT?: string;
   VAULT_PROGRAM_ID: string;
   /** When false, vault prepare/confirm routes return 503. Defaults to false until the program is deployed. */
   VAULT_PROGRAM_LIVE: boolean;
+  /** When false, the private balance routes answer 404 and the app hides the feature. */
+  PRIVATE_BALANCE_ENABLED: boolean;
+  /** Where Gloam's Solana endpoints live. The forwarder appends /api/solana/{rpc,spr,relay}. */
+  GLOAM_SOLANA_BASE_URL: string;
+  /**
+   * Gloam partner API key (gloam_live_... or gloam_test_...). Server-side only:
+   * the forwarder adds it to relay sends and confirmed adds are reported with
+   * it, so private balance activity counts to Oren's partner account.
+   */
+  GLOAM_PARTNER_API_KEY?: string;
+  /** Most USDC one add to a private balance can move. */
+  PRIVATE_BALANCE_MAX_ADD_USDC: number;
   /**
    * Operator mailbox for the SEC EDGAR User-Agent. Unset or invalid disables
    * company-facts fetches. Do not invent an address.
    */
   SEC_CONTACT_EMAIL?: string;
+  /**
+   * Server-only keys for published values on the official US macro calendar.
+   * Release dates need none. BLS works without a key at a lower daily limit;
+   * without BEA_API_KEY or CENSUS_API_KEY, GDP, PCE, and retail sales show
+   * dates without values.
+   */
+  BLS_API_KEY?: string;
+  BEA_API_KEY?: string;
+  CENSUS_API_KEY?: string;
+  GROWTH_COLLECT_ENABLED: boolean;
+  GROWTH_RAW_RETENTION_DAYS: number;
+  GROWTH_IDEMPOTENCY_RETENTION_DAYS: number;
+  GROWTH_SESSION_IDLE_MINUTES: number;
+  GROWTH_ATTRIBUTION_WINDOW_DAYS: number;
+  GROWTH_ATTRIBUTION_MODEL: 'first' | 'last';
+  GROWTH_MIN_COMPARISON_SAMPLE: number;
+  GROWTH_ROLLUP_INTERVAL_MS: number;
+  GROWTH_HASH_KEY?: string;
+  GROWTH_EXCLUDE_HOSTS: string[];
+  /** Record each pageview's country from the request address. The address is not stored. */
+  GROWTH_GEOIP_ENABLED: boolean;
+  /** A local .mmdb or .mmdb.gz country database. When unset, the API downloads DB-IP Lite monthly. */
+  GROWTH_GEOIP_DB_PATH?: string;
+  /** How many reverse-proxy hops may set X-Forwarded-For. Never stored. */
+  TRUST_PROXY_HOPS: number;
 }
 
 const REQUIRED = ['POSTGRES_URL', 'TOKENS_API_KEY', 'ALCHEMY_API_KEY'] as const;
@@ -149,10 +228,27 @@ function readPositiveInt(
   key: string,
   fallback: number,
 ): number {
+  return readBoundedInt(env, key, fallback, 1);
+}
+
+function readNonNegativeInt(
+  env: EnvSource,
+  key: string,
+  fallback: number,
+): number {
+  return readBoundedInt(env, key, fallback, 0);
+}
+
+function readBoundedInt(
+  env: EnvSource,
+  key: string,
+  fallback: number,
+  minimum: number,
+): number {
   const raw = readEnv(env, key);
   const value = Number(raw ?? fallback);
-  if (!Number.isInteger(value) || value <= 0) {
-    throw new Error(`${key} must be a positive integer, got "${raw}"`);
+  if (!Number.isInteger(value) || value < minimum) {
+    throw new Error(`${key} must be an integer >= ${minimum}, got "${raw}"`);
   }
   return value;
 }
@@ -284,6 +380,35 @@ export function validateEnv(env: EnvSource = process.env): AppEnv {
   }
 
   const deployment = deploymentCapabilities(env);
+  const platformFee = platformFeeConfig(env);
+  const feeBps = readEnv(env, 'PLATFORM_FEE_BPS') ?? '0';
+  const platformFeeInvalid =
+    !platformFee &&
+    (readBool(env, 'PLATFORM_FEE_CONFIG_INVALID', false) ||
+      !/^\d+$/.test(feeBps) ||
+      Number(feeBps) !== 0);
+  const reviewedSponsorship = readBool(
+    env,
+    'PRIVY_REVIEWED_GAS_SPONSORSHIP',
+    false,
+  );
+  const mcpSponsorship = readBool(env, 'PRIVY_MCP_GAS_SPONSORSHIP', false);
+  const simulationPayer = readEnv(env, 'PRIVY_GAS_SIMULATION_PAYER');
+  if (reviewedSponsorship || mcpSponsorship) {
+    if (deployment.environment === 'preview' || network !== 'mainnet')
+      throw new Error(
+        'Trade gas sponsorship requires a non-preview mainnet deployment',
+      );
+    requireEnv(env, 'PRIVY_APP_ID');
+    requireEnv(env, 'PRIVY_APP_SECRET');
+    if (
+      !simulationPayer ||
+      !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(simulationPayer)
+    )
+      throw new Error(
+        'Trade gas sponsorship requires PRIVY_GAS_SIMULATION_PAYER',
+      );
+  }
   const delegatedEnabled = readBool(env, 'MCP_DELEGATED_TRADES_ENABLED', false);
   const delegatedUsers = readList(env, 'MCP_DELEGATED_TRADES_ALLOWED_USERS');
   const delegatedPublic =
@@ -335,6 +460,19 @@ export function validateEnv(env: EnvSource = process.env): AppEnv {
     SOLANA_NETWORK: network,
     PRIVY_APP_ID: readEnv(env, 'PRIVY_APP_ID'),
     PRIVY_APP_SECRET: readEnv(env, 'PRIVY_APP_SECRET'),
+    PRIVY_REVIEWED_GAS_SPONSORSHIP: reviewedSponsorship,
+    PRIVY_MCP_GAS_SPONSORSHIP: mcpSponsorship,
+    PRIVY_GAS_SIMULATION_PAYER: simulationPayer,
+    PLATFORM_FEE_BPS: platformFee?.bps ?? 0,
+    PLATFORM_FEE_CONFIG: platformFee,
+    PLATFORM_FEE_USDC_ACCOUNT: readEnv(env, 'PLATFORM_FEE_USDC_ACCOUNT'),
+    PLATFORM_FEE_OWNER: readEnv(env, 'PLATFORM_FEE_OWNER'),
+    PLATFORM_FEE_CONFIG_INVALID: platformFeeInvalid,
+    TITAN_PLATFORM_FEE_ENABLED: readBool(
+      env,
+      'TITAN_PLATFORM_FEE_ENABLED',
+      false,
+    ),
     MCP_DELEGATED_TRADES_ENABLED: delegatedEnabled,
     MCP_DELEGATED_BUYS_ENABLED:
       delegatedEnabled && readBool(env, 'MCP_DELEGATED_BUYS_ENABLED', false),
@@ -417,10 +555,138 @@ export function validateEnv(env: EnvSource = process.env): AppEnv {
     ),
     SENVIOK_API_KEY: readEnv(env, 'SENVIOK_API_KEY'),
     SENVIOK_FROM: readEnv(env, 'SENVIOK_FROM'),
+    MORNING_BRIEF_ENABLED: readEnv(env, 'MORNING_BRIEF_ENABLED'),
+    PRICE_ALERTS_ENABLED: readEnv(env, 'PRICE_ALERTS_ENABLED'),
+    PRICE_ALERTS_PUBLIC: readEnv(env, 'PRICE_ALERTS_PUBLIC'),
+    TOKENS_ALERT_TIMESTAMPS_VERIFIED: readEnv(
+      env,
+      'TOKENS_ALERT_TIMESTAMPS_VERIFIED',
+    ),
+    NOTIFICATION_ALERT_MINTS: readEnv(env, 'NOTIFICATION_ALERT_MINTS'),
+    NOTIFICATION_QUOTE_MAX_TRADE_AGE_SECONDS: readEnv(
+      env,
+      'NOTIFICATION_QUOTE_MAX_TRADE_AGE_SECONDS',
+    ),
+    NOTIFICATION_REDIS_URL: readEnv(env, 'NOTIFICATION_REDIS_URL'),
+    NOTIFICATION_APP_ORIGIN: readEnv(env, 'NOTIFICATION_APP_ORIGIN'),
+    NOTIFICATION_API_ORIGIN: readEnv(env, 'NOTIFICATION_API_ORIGIN'),
+    NOTIFICATION_UNSUBSCRIBE_SECRET: readEnv(
+      env,
+      'NOTIFICATION_UNSUBSCRIBE_SECRET',
+    ),
+    NOTIFICATION_TOKENS_PER_MINUTE: readEnv(
+      env,
+      'NOTIFICATION_TOKENS_PER_MINUTE',
+    ),
+    NOTIFICATION_EMAIL_PER_MINUTE: readEnv(
+      env,
+      'NOTIFICATION_EMAIL_PER_MINUTE',
+    ),
+    NOTIFICATION_PILOT_USERS: readEnv(env, 'NOTIFICATION_PILOT_USERS'),
+    NOTIFICATION_FIXTURE_MODE: readEnv(env, 'NOTIFICATION_FIXTURE_MODE'),
+    NOTIFICATION_FIXTURE_RECIPIENT: readEnv(
+      env,
+      'NOTIFICATION_FIXTURE_RECIPIENT',
+    ),
     VAULT_PROGRAM_ID:
       readEnv(env, 'VAULT_PROGRAM_ID') || DEFAULT_VAULT_PROGRAM_ID,
     VAULT_PROGRAM_LIVE: readBool(env, 'VAULT_PROGRAM_LIVE', false),
+    PRIVATE_BALANCE_ENABLED: readBool(env, 'PRIVATE_BALANCE_ENABLED', false),
+    GLOAM_SOLANA_BASE_URL: gloamBaseUrl(readEnv(env, 'GLOAM_SOLANA_BASE_URL')),
+    GLOAM_PARTNER_API_KEY: gloamPartnerKey(
+      readEnv(env, 'GLOAM_PARTNER_API_KEY'),
+    ),
+    PRIVATE_BALANCE_MAX_ADD_USDC: readPositiveInt(
+      env,
+      'PRIVATE_BALANCE_MAX_ADD_USDC',
+      1000,
+    ),
     SEC_CONTACT_EMAIL: secContactEmail(readEnv(env, 'SEC_CONTACT_EMAIL')),
+    BLS_API_KEY: readEnv(env, 'BLS_API_KEY'),
+    BEA_API_KEY: readEnv(env, 'BEA_API_KEY'),
+    CENSUS_API_KEY: readEnv(env, 'CENSUS_API_KEY'),
+    ...growthEnv(env),
+  };
+}
+
+function gloamPartnerKey(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  if (!/^gloam_(live|test)_[A-Za-z0-9_-]+$/.test(value))
+    throw new Error(
+      'GLOAM_PARTNER_API_KEY must be a Gloam API key (gloam_live_... or gloam_test_...)',
+    );
+  return value;
+}
+
+/** An https origin with no path, so the forwarder's fixed sub-paths cannot be redirected. */
+function gloamBaseUrl(value: string | undefined): string {
+  if (!value) return 'https://www.gloam.trade';
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error('GLOAM_SOLANA_BASE_URL must be a URL');
+  }
+  if (
+    url.protocol !== 'https:' ||
+    url.pathname !== '/' ||
+    url.search ||
+    url.hash
+  )
+    throw new Error(
+      'GLOAM_SOLANA_BASE_URL must be an https origin with no path',
+    );
+  return url.origin;
+}
+
+function growthEnv(env: EnvSource) {
+  const model = (
+    readEnv(env, 'GROWTH_ATTRIBUTION_MODEL') ?? 'first'
+  ).toLowerCase();
+  if (model !== 'first' && model !== 'last') {
+    throw new Error('GROWTH_ATTRIBUTION_MODEL must be first or last');
+  }
+  const attributionModel: 'first' | 'last' =
+    model === 'last' ? 'last' : 'first';
+  const hosts = readList(env, 'GROWTH_EXCLUDE_HOSTS');
+  return {
+    GROWTH_COLLECT_ENABLED: readBool(env, 'GROWTH_COLLECT_ENABLED', true),
+    GROWTH_RAW_RETENTION_DAYS: readPositiveInt(
+      env,
+      'GROWTH_RAW_RETENTION_DAYS',
+      30,
+    ),
+    GROWTH_IDEMPOTENCY_RETENTION_DAYS: readPositiveInt(
+      env,
+      'GROWTH_IDEMPOTENCY_RETENTION_DAYS',
+      90,
+    ),
+    GROWTH_SESSION_IDLE_MINUTES: readPositiveInt(
+      env,
+      'GROWTH_SESSION_IDLE_MINUTES',
+      30,
+    ),
+    GROWTH_ATTRIBUTION_WINDOW_DAYS: readPositiveInt(
+      env,
+      'GROWTH_ATTRIBUTION_WINDOW_DAYS',
+      7,
+    ),
+    GROWTH_ATTRIBUTION_MODEL: attributionModel,
+    GROWTH_MIN_COMPARISON_SAMPLE: readPositiveInt(
+      env,
+      'GROWTH_MIN_COMPARISON_SAMPLE',
+      30,
+    ),
+    GROWTH_ROLLUP_INTERVAL_MS: readPositiveInt(
+      env,
+      'GROWTH_ROLLUP_INTERVAL_MS',
+      900_000,
+    ),
+    GROWTH_HASH_KEY: readEnv(env, 'GROWTH_HASH_KEY'),
+    GROWTH_EXCLUDE_HOSTS: hosts.length > 0 ? hosts : ['localhost', '127.0.0.1'],
+    GROWTH_GEOIP_ENABLED: readBool(env, 'GROWTH_GEOIP_ENABLED', true),
+    GROWTH_GEOIP_DB_PATH: readEnv(env, 'GROWTH_GEOIP_DB_PATH'),
+    TRUST_PROXY_HOPS: readNonNegativeInt(env, 'TRUST_PROXY_HOPS', 1),
   };
 }
 

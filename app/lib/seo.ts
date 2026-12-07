@@ -1,0 +1,415 @@
+import type { Metadata, MetadataRoute } from "next";
+
+// Search and social metadata shared by the marketing pages and the public market pages.
+// This module has no runtime imports so tests can load it on its own.
+
+export const SITE_URL = "https://oren.finance";
+export const SITE_NAME = "Oren";
+export const X_HANDLE = "@orenfinance_";
+export const SOCIAL_PROFILES = ["https://x.com/orenfinance_", "https://t.me/orendotfinance"];
+
+export const HOME_TITLE = "Oren — Trade tokenized stocks on Solana with an AI agent";
+export const DEFAULT_DESCRIPTION =
+  "Trade tokenized stocks like Tesla, NVIDIA and Apple with an AI agent. Review orders in your Solana wallet or let your connected agent trade within limits you set.";
+
+export type SocialImage = { url: string; alt: string; width?: number; height?: number };
+
+/**
+ * app/opengraph-image.png. Metadata merges shallowly, so a page that sets `openGraph`
+ * drops the inherited file image unless it passes one again. pageMetadata does that.
+ */
+export const DEFAULT_OG_IMAGE: SocialImage = {
+  url: "/opengraph-image.png",
+  width: 1672,
+  height: 941,
+  alt: "Oren — a sunlit river valley with terraced hills and distant mountains.",
+};
+
+/** Organization logo and manifest icon, rendered from app/icon.svg. */
+export const LOGO = { url: "/icon-512.png", width: 512, height: 512 };
+
+const INDEX = { index: true, follow: true };
+/** Personal or signed-in surfaces: keep them out of results, but let crawlers follow links out. */
+export const PRIVATE_ROBOTS = { index: false, follow: true };
+const PREVIEW_ROBOTS = { index: false, follow: false };
+
+/**
+ * Preview images are built with NEXT_PUBLIC_DEPLOYMENT_ENV=preview. Production builds
+ * default to "production" in app/Dockerfile, so only an explicit preview build is hidden.
+ */
+export function isIndexable(deploymentEnv = process.env.NEXT_PUBLIC_DEPLOYMENT_ENV) {
+  return deploymentEnv !== "preview";
+}
+
+/** Site-wide robots metadata. Undefined keeps the default (index, follow). */
+export function siteRobots(deploymentEnv?: string): Metadata["robots"] {
+  return isIndexable(deploymentEnv) ? undefined : PREVIEW_ROBOTS;
+}
+
+export function absoluteUrl(path: string) {
+  return new URL(path, SITE_URL).href;
+}
+
+type PageSeo = {
+  /** Gets the " — Oren" suffix from the root layout; use { absolute } to opt out. */
+  title: string | { absolute: string };
+  description: string;
+  /** Canonical path. Leave it out when the real URL is unknown. */
+  path?: string;
+  /** "segment" when the route has its own opengraph-image file. */
+  image?: SocialImage | "segment";
+  /** Social card copy, when it should differ from the page title or description. */
+  socialTitle?: string;
+  socialDescription?: string;
+  article?: { publishedTime: string };
+  robots?: Metadata["robots"];
+};
+
+/**
+ * Metadata for a page that should appear in search results. Social titles and
+ * descriptions fall back to the page title and description when Next renders them.
+ */
+export function pageMetadata({
+  title,
+  description,
+  path,
+  image = DEFAULT_OG_IMAGE,
+  socialTitle,
+  socialDescription,
+  article,
+  robots = INDEX,
+}: PageSeo): Metadata {
+  const shared = {
+    siteName: SITE_NAME,
+    locale: "en_US",
+    ...(path ? { url: path } : {}),
+    ...(socialTitle ? { title: socialTitle } : {}),
+    ...(socialDescription ? { description: socialDescription } : {}),
+    ...(image === "segment" ? {} : { images: [image] }),
+  };
+  const openGraph: Metadata["openGraph"] = article
+    ? { ...shared, type: "article", publishedTime: article.publishedTime }
+    : { ...shared, type: "website" };
+  return {
+    title,
+    description,
+    ...(path ? { alternates: { canonical: path } } : {}),
+    openGraph,
+    twitter: { card: "summary_large_image", site: X_HANDLE },
+    robots: isIndexable() ? robots : PREVIEW_ROBOTS,
+  };
+}
+
+export type SeoStock = { id: string; ticker: string; name: string; category?: string };
+
+/** Title, description and canonical path for a stock page. */
+export function stockSeo(stock: SeoStock) {
+  const name = stock.name.trim();
+  const ticker = stock.ticker.trim();
+  const label = name.toUpperCase() === ticker.toUpperCase() ? ticker : `${name} (${ticker})`;
+  const kind = stock.category === "etf" || /\bETF\b/i.test(name) ? "ETF" : stock.category === "index" ? "index" : "stock";
+  // Some issuers already put "Tokenized" in the name.
+  const named = /tokeni[sz]ed/i.test(name);
+  return {
+    title: named ? `${label} price` : `${label} tokenized ${kind} price`,
+    description: `Live ${label} price, chart, liquidity and AI research. Trade ${named ? "it" : `the tokenized ${kind}`} on Solana with Oren.`,
+    path: `/app/stocks/${encodeURIComponent(stock.id)}`,
+  };
+}
+
+export const NVIDIA_GUIDE_PATH = "/blog/trade-tokenized-stocks-on-solana";
+
+const BLOG_POST_PATHS = [
+  "/blog/buy-sp500-on-weekend",
+  "/blog/tokenized-stock-split",
+  "/blog/sell-if-nvidia-crashes",
+  "/blog/nvidia-390-billion-supply-commitments",
+  "/blog/send-tokenized-stock-solana",
+  "/blog/jupiter-vs-titan-stock-swap",
+];
+
+/** Oren Wrapped's landing pages: the main one, and one for each search people make. */
+export const WRAPPED_PATHS = ["/wrapped", "/wrapped/crypto", "/wrapped/stocks"];
+
+/** Catalog stock with the market numbers that decide whether it belongs in search. */
+export type CatalogStock = SeoStock & { liquidityUsd?: number };
+
+/**
+ * Below this, a stock page has no market to show, so it stays out of the sitemap and
+ * carries noindex. Thin pages for untraded tokens kept Google from indexing the rest.
+ */
+export const MIN_INDEXED_LIQUIDITY_USD = 10_000;
+
+/** Ids the catalog generates for newer listings, like stock-f4ucqqnk. */
+const isGeneratedId = (id: string) => /^stock-[a-z0-9]+$/i.test(id);
+const tickerKey = (stock: SeoStock) => stock.ticker.trim().toUpperCase();
+
+/** Within one ticker, the deeper market wins, then a readable id. */
+function outranks(a: CatalogStock, b: CatalogStock) {
+  const liquidity = (a.liquidityUsd ?? 0) - (b.liquidityUsd ?? 0);
+  if (liquidity !== 0) return liquidity > 0;
+  return isGeneratedId(b.id) && !isGeneratedId(a.id);
+}
+
+/** The catalog entry search engines should see for each ticker, keyed by ticker. */
+function primaryByTicker(catalog: CatalogStock[]) {
+  const primary = new Map<string, CatalogStock>();
+  for (const stock of catalog) {
+    const current = primary.get(tickerKey(stock));
+    if (!current || outranks(stock, current)) primary.set(tickerKey(stock), stock);
+  }
+  return primary;
+}
+
+/** One stock per ticker with a real market, deepest first. These go in the sitemap. */
+export function indexedStocks(catalog: CatalogStock[]): CatalogStock[] {
+  return [...primaryByTicker(catalog).values()]
+    .filter((stock) => (stock.liquidityUsd ?? 0) >= MIN_INDEXED_LIQUIDITY_USD)
+    .sort((a, b) => (b.liquidityUsd ?? 0) - (a.liquidityUsd ?? 0));
+}
+
+/**
+ * Canonical id and robots for one stock page. Another listing of the same ticker points
+ * at the primary one; a primary without a real market is kept out of results.
+ * An empty catalog (API unreachable) leaves the page indexable under its own id.
+ */
+export function stockIndexing(page: CatalogStock, catalog: CatalogStock[]): { canonicalId: string; robots: Metadata["robots"] } {
+  // The detail endpoint can name a different ticker than the catalog list (CORZON vs CORZ),
+  // so the catalog's own entry decides when it has one.
+  const stock = catalog.find((entry) => entry.id === page.id) ?? page;
+  const primary = primaryByTicker(catalog).get(tickerKey(stock));
+  if (!primary) return { canonicalId: stock.id, robots: INDEX };
+  if (primary.id !== stock.id) return { canonicalId: primary.id, robots: INDEX };
+  return { canonicalId: stock.id, robots: (stock.liquidityUsd ?? 0) >= MIN_INDEXED_LIQUIDITY_USD ? INDEX : PRIVATE_ROBOTS };
+}
+
+/**
+ * Indexed stocks to link from a stock page: its neighbours by liquidity, so links spread
+ * across the directory instead of every page pointing at the same few.
+ */
+export function relatedStocks(stockId: string, indexed: CatalogStock[], count = 6): CatalogStock[] {
+  const others = indexed.filter((stock) => stock.id !== stockId);
+  const at = indexed.findIndex((stock) => stock.id === stockId);
+  const start = at < 0 ? 0 : Math.max(0, Math.min(at - Math.floor(count / 2), others.length - count));
+  return others.slice(start, start + count);
+}
+
+export type StockFacts = {
+  name: string;
+  ticker: string;
+  category?: string;
+  priceUsd?: number;
+  change24hPct?: number;
+  source?: string;
+  retrievedAt?: string;
+  /** Issuer names of the tokenized versions, deduplicated by the caller. */
+  issuers: string[];
+};
+
+/** The issuer behind a tokenized version, from the catalog field or the token's name. */
+export function variantIssuer(variant: { name?: string; symbol?: string; issuer?: string }): string | undefined {
+  const issuer = variant.issuer?.trim();
+  if (issuer && issuer !== variant.symbol) return issuer;
+  const name = variant.name ?? "";
+  const suffix = / - ([^-]+)$/.exec(name)?.[1]?.trim();
+  if (suffix) return suffix;
+  if (/\bxStock\b/i.test(name)) return "xStocks";
+  if (/\(Ondo Tokenized\)/i.test(name)) return "Ondo";
+  return undefined;
+}
+
+const usd = (value: number) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: value >= 1 ? 2 : 6 }).format(value);
+
+function listOf(items: string[]) {
+  if (items.length <= 2) return items.join(" and ");
+  return `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+}
+
+/**
+ * Questions answered on every stock page, built only from catalog facts. The same list
+ * renders on the page and in its FAQPage structured data.
+ */
+export function stockFaq(stock: StockFacts): { question: string; answer: string }[] {
+  const label = `${stock.name} (${stock.ticker})`;
+  const shares = stock.category === "etf" || /\bETF\b/i.test(stock.name) ? "ETF shares" : stock.category === "index" ? "index" : "shares";
+  const issuers = stock.issuers.length ? ` Oren lists ${stock.issuers.length === 1 ? "a version" : "versions"} from ${listOf(stock.issuers)}.` : "";
+  const faq = [
+    {
+      question: `What is tokenized ${stock.name}?`,
+      answer: `Tokenized ${stock.name} is a token on Solana designed to track the price of ${label} ${shares}.${issuers} Each issuer sets its own terms for backing and redemption, so check them before you buy.`,
+    },
+    {
+      question: `How do I buy ${stock.ticker} on Solana?`,
+      answer: `Sign in to Oren with a Solana wallet, open ${stock.name} and choose an amount in USDC. Review the route and fees, then sign the swap in your wallet. You can also ask Oren's agent to prepare the order for you to review.`,
+    },
+  ];
+  const at = stock.retrievedAt ? new Date(stock.retrievedAt) : undefined;
+  if (typeof stock.priceUsd === "number" && stock.priceUsd > 0 && at && Number.isFinite(at.getTime())) {
+    const day = at.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+    const change = typeof stock.change24hPct === "number" && Number.isFinite(stock.change24hPct)
+      ? `, ${stock.change24hPct >= 0 ? "up" : "down"} ${Math.abs(stock.change24hPct).toFixed(2)}% over 24 hours`
+      : "";
+    faq.push({
+      question: `What is the ${stock.ticker} price on Solana?`,
+      answer: `On ${day}, tokenized ${stock.name} traded at ${usd(stock.priceUsd)}${change}${stock.source ? `, according to ${stock.source}` : ""}. The price on this page updates live.`,
+    });
+  }
+  return faq;
+}
+
+/** Breadcrumbs and the visible questions for one stock page. */
+export function stockJsonLd({ path, name, faq }: { path: string; name: string; faq: { question: string; answer: string }[] }) {
+  const crumbs = [{ name: SITE_NAME, path: "/" }, { name: "Markets", path: "/app/markets" }, { name, path }];
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: crumbs.map((crumb, index) => ({ "@type": "ListItem", position: index + 1, name: crumb.name, item: absoluteUrl(crumb.path) })),
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: faq.map((item) => ({ "@type": "Question", name: item.question, acceptedAnswer: { "@type": "Answer", text: item.answer } })),
+      },
+    ],
+  };
+}
+
+const STATIC_ROUTES =["/", "/agents", "/autonomous", "/token", "/roadmap", "/brand", "/changelog", "/blog", NVIDIA_GUIDE_PATH, ...BLOG_POST_PATHS, "/app/markets", ...WRAPPED_PATHS];
+
+export function sitemapEntries({
+  changelog,
+  stockIds,
+}: {
+  changelog: { slug: string; date: string }[];
+  stockIds: string[];
+}): MetadataRoute.Sitemap {
+  const latestRelease = changelog.reduce<string | undefined>((latest, entry) => (!latest || entry.date > latest ? entry.date : latest), undefined);
+  return [
+    ...STATIC_ROUTES.map((path) => ({
+      url: absoluteUrl(path),
+      ...(path === "/changelog" && latestRelease ? { lastModified: latestRelease } : {}),
+    })),
+    ...changelog.map((entry) => ({ url: absoluteUrl(`/changelog/${entry.slug}`), lastModified: entry.date })),
+    ...[...new Set(stockIds)].map((id) => ({ url: absoluteUrl(`/app/stocks/${encodeURIComponent(id)}`) })),
+  ];
+}
+
+export function robotsRules(deploymentEnv?: string): MetadataRoute.Robots {
+  if (!isIndexable(deploymentEnv)) return { rules: { userAgent: "*", disallow: "/" } };
+  return {
+    rules: { userAgent: "*", allow: "/", disallow: "/api/" },
+    sitemap: absoluteUrl("/sitemap.xml"),
+  };
+}
+
+const ORGANIZATION_ID = `${SITE_URL}/#organization`;
+
+const ALTERNATE_SITE_NAME = "Oren Finance";
+
+const publisher = {
+  "@type": "Organization",
+  "@id": ORGANIZATION_ID,
+  name: SITE_NAME,
+  alternateName: ALTERNATE_SITE_NAME,
+  url: absoluteUrl("/"),
+  logo: { "@type": "ImageObject", url: absoluteUrl(LOGO.url), width: LOGO.width, height: LOGO.height },
+};
+
+/**
+ * A Wrapped landing page as a free web app, with its place in the site and the questions
+ * answered on it. Only for questions and answers visible on the same page.
+ */
+export function wrappedJsonLd({ path, name, description, image, faq }: { path: string; name: string; description: string; image: string; faq: { question: string; answer: string }[] }) {
+  const url = absoluteUrl(path);
+  const crumbs = [{ name: SITE_NAME, path: "/" }, { name: "Wrapped", path: "/wrapped" }, ...(path === "/wrapped" ? [] : [{ name, path }])];
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "@id": `${url}#app`,
+        url,
+        name,
+        description,
+        image: absoluteUrl(image),
+        applicationCategory: "FinanceApplication",
+        operatingSystem: "Web",
+        browserRequirements: "Requires a Solana wallet",
+        isAccessibleForFree: true,
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        inLanguage: "en",
+        publisher: { "@id": ORGANIZATION_ID },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: crumbs.map((crumb, index) => ({ "@type": "ListItem", position: index + 1, name: crumb.name, item: absoluteUrl(crumb.path) })),
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: faq.map((item) => ({ "@type": "Question", name: item.question, acceptedAnswer: { "@type": "Answer", text: item.answer } })),
+      },
+    ],
+  };
+}
+
+/** Organization and WebSite for the home page. */
+export function siteJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      { ...publisher, sameAs: SOCIAL_PROFILES },
+      {
+        "@type": "WebSite",
+        "@id": `${SITE_URL}/#website`,
+        url: absoluteUrl("/"),
+        name: SITE_NAME,
+        alternateName: ALTERNATE_SITE_NAME,
+        description: DEFAULT_DESCRIPTION,
+        inLanguage: "en",
+        publisher: { "@id": ORGANIZATION_ID },
+      },
+    ],
+  };
+}
+
+/** Only for questions and answers that are visible on the same page. */
+export function faqJsonLd(items: { question: string; answer: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: { "@type": "Answer", text: item.answer },
+    })),
+  };
+}
+
+export function changelogJsonLd(entry: { slug: string; title: string; summary: string; date: string; image?: string }) {
+  return blogPostingJsonLd(`/changelog/${entry.slug}`, entry);
+}
+
+export function blogPostingJsonLd(path: string, entry: { title: string; summary: string; date: string; image?: string }) {
+  const url = absoluteUrl(path);
+  return {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "@id": `${url}#article`,
+    url,
+    mainEntityOfPage: url,
+    headline: entry.title,
+    description: entry.summary,
+    datePublished: `${entry.date}T12:00:00Z`,
+    image: [absoluteUrl(entry.image ?? DEFAULT_OG_IMAGE.url)],
+    inLanguage: "en",
+    author: { "@type": "Organization", name: SITE_NAME, url: absoluteUrl("/") },
+    publisher,
+  };
+}
+
+/** JSON.stringify does not escape "<", so a value containing "</script>" could end the tag. */
+export function serializeJsonLd(data: unknown) {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}

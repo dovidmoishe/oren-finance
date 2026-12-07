@@ -1,0 +1,65 @@
+/* Roadmap level map. Layout lives in JSX; this file holds the veil, motion and reduced-motion rules. */
+
+.roadmap-veil {
+  background:
+    linear-gradient(to bottom, rgb(249 249 247 / .2), rgb(249 249 247 / 0) 16%),
+    linear-gradient(to right, rgb(249 249 247 / .08) 10%, rgb(253 251 247 / .46) 50%, rgb(249 249 247 / .08) 90%);
+}
+
+.roadmap-map [data-pop] {
+  opacity: 0;
+  margin-top: 10px;
+  transition: opacity 500ms ease-out, margin-top 700ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.roadmap-map [data-pop="in"] {
+  opacity: 1;
+  margin-top: 0;
+}
+
+.roadmap-trail-done {
+  opacity: 0;
+  transition: opacity 900ms ease-out 200ms;
+}
+
+.roadmap-map:has([data-pop="in"]) .roadmap-trail-done {
+  opacity: 1;
+}
+
+.roadmap-now::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--brand);
+  animation: roadmap-ping 2800ms cubic-bezier(.22, 1, .36, 1) infinite;
+}
+
+.roadmap-mascot {
+  animation: roadmap-float 3200ms ease-in-out infinite;
+}
+
+.roadmap-card {
+  animation: roadmap-card-in 220ms cubic-bezier(.22, 1, .36, 1);
+}
+
+@keyframes roadmap-ping {
+  0% { opacity: .9; scale: 1; }
+  70%, 100% { opacity: 0; scale: 1.28; }
+}
+
+@keyframes roadmap-float {
+  0%, 100% { margin-top: 0; }
+  50% { margin-top: -4px; }
+}
+
+@keyframes roadmap-card-in {
+  from { opacity: 0; translate: 0 -6px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roadmap-map [data-pop] { opacity: 1; margin-top: 0; transition: none; }
+  .roadmap-trail-done { opacity: 1; transition: none; }
+  .roadmap-now::before, .roadmap-mascot, .roadmap-card { animation: none; }
+}

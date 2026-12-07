@@ -5,6 +5,7 @@ import {
   integer,
   jsonb,
   boolean,
+  date,
   numeric,
   pgEnum,
   pgTable,
@@ -14,6 +15,42 @@ import {
   uuid,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
+import type {
+  WrappedKind,
+  WrappedPrivateStats,
+  WrappedStats,
+} from '../../types/wrapped';
+
+/** Retired manual ATA subsidy audit history. Preserve existing rows; no runtime writes. */
+export const ataRentSponsorships = pgTable(
+  'ata_rent_sponsorships',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: text('user_id').notNull(),
+    wallet: text('wallet').notNull(),
+    mint: text('mint').notNull(),
+    status: text('status')
+      .$type<'reserved' | 'sponsored' | 'failed'>()
+      .notNull()
+      .default('reserved'),
+    /** Conservative rent + network fee reservation, retained even on uncertain failure. */
+    lamports: numeric('lamports', { precision: 20, scale: 0 }).notNull(),
+    signature: text('signature'),
+    failureReason: text('failure_reason'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    sponsoredAt: timestamp('sponsored_at', { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex('ata_rent_wallet_mint_unique').on(table.wallet, table.mint),
+    index('ata_rent_user_idx').on(table.userId),
+    index('ata_rent_created_idx').on(table.createdAt),
+  ],
+);
 
 /** Durable approval state only; chain confirmations remain the financial ledger. */
 export const tradeApprovals = pgTable(
@@ -163,7 +200,7 @@ export const mcpTradeDelegations = pgTable(
     }).notNull(),
     maxSlippageBps: integer('max_slippage_bps').notNull(),
     allowSell: boolean('allow_sell').notNull().default(false),
-    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -204,7 +241,7 @@ export const mcpApiTradeGrants = pgTable('mcp_api_trade_grants', {
   createdAt: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),
-  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }),
   activatedAt: timestamp('activated_at', { withTimezone: true }),
 });
 
@@ -471,6 +508,11 @@ export const stockSignals = pgTable(
 export const cachedStocks = pgTable(
   'cached_stocks',
   {
+    sectorId: text('sector_id'),
+    alertVariants: jsonb('alert_variants')
+      .$type<Array<{ mint: string; symbol: string }>>()
+      .notNull()
+      .default([]),
     assetId: text('asset_id').primaryKey(),
     ticker: text('ticker').notNull(),
     name: text('name').notNull(),
@@ -531,6 +573,9 @@ export const executions = pgTable(
     amount: numeric('amount', { precision: 40, scale: 18 }),
     amountUsd: numeric('amount_usd', { precision: 20, scale: 8 }),
     provider: text('provider'),
+    platformFeeBps: integer('platform_fee_bps'),
+    platformFeeAmountRaw: text('platform_fee_amount_raw'),
+    platformFeeMint: text('platform_fee_mint'),
     featureSource: executionFeatureEnum('feature_source')
       .notNull()
       .default('direct'),
@@ -596,50 +641,6 @@ export const tradeFills = pgTable(
     index('trade_fills_feature_time_idx').on(
       table.featureSource,
       table.blockTime,
-    ),
-  ],
-);
-
-/** User-controlled delivery preference for confirmed Oren-routed trades. */
-export const tradeEmailPreferences = pgTable('trade_email_preferences', {
-  userId: text('user_id').primaryKey(),
-  tradeReceiptsEnabled: boolean('trade_receipts_enabled')
-    .notNull()
-    .default(false),
-  updatedAt: timestamp('updated_at', { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-});
-
-/** Durable, deduplicated outbox for opt-in trade confirmation receipts. */
-export const tradeReceiptJobs = pgTable(
-  'trade_receipt_jobs',
-  {
-    id: uuid('id').defaultRandom().primaryKey(),
-    userId: text('user_id').notNull(),
-    executionId: uuid('execution_id')
-      .notNull()
-      .references(() => executions.id),
-    transactionSignature: text('transaction_signature').notNull(),
-    status: text('status')
-      .$type<'pending' | 'processing' | 'retry' | 'completed' | 'dead'>()
-      .notNull()
-      .default('pending'),
-    attempts: integer('attempts').notNull().default(0),
-    availableAt: timestamp('available_at', { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-    lockedAt: timestamp('locked_at', { withTimezone: true }),
-    completedAt: timestamp('completed_at', { withTimezone: true }),
-    createdAt: timestamp('created_at', { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-  },
-  (table) => [
-    uniqueIndex('trade_receipt_jobs_execution_idx').on(table.executionId),
-    index('trade_receipt_jobs_available_idx').on(
-      table.status,
-      table.availableAt,
     ),
   ],
 );
@@ -878,6 +879,18 @@ export const feedbackTickets = pgTable(
 );
 
 /** Optional short-lived news cache — not a Tokens API mirror. */
+export const userPreferences = pgTable('user_preferences', {
+  userId: text('user_id').primaryKey(),
+  sectors: text('sectors').array().notNull(),
+  morningBrief: boolean('morning_brief').notNull(),
+  breakingNews: boolean('breaking_news').notNull(),
+  briefTime: text('brief_time').notNull(),
+  timeZone: text('time_zone').notNull(),
+  briefDueAt: timestamp('brief_due_at', { withTimezone: true }),
+  briefWallet: text('brief_wallet'),
+  briefWalletSince: timestamp('brief_wallet_since', { withTimezone: true }),
+});
+
 export const cachedNews = pgTable(
   'cached_news',
   {
@@ -900,6 +913,363 @@ export const cachedNews = pgTable(
   ],
 );
 
+/** Revocable read or import permission. This is not trade authority or full admin. */
+export const growthAccessGrants = pgTable(
+  'growth_access_grants',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    permission: text('permission').$type<'marketing.bot.read'>().notNull(),
+    principalKind: text('principal_kind').$type<'marketing_bot'>().notNull(),
+    tokenHash: text('token_hash').notNull(),
+    label: text('label').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  },
+  (table) => [uniqueIndex('growth_access_token_hash_idx').on(table.tokenHash)],
+);
+
+/** Short-lived page requests. Reports do not read this table's identifiers. */
+export const growthPageviews = pgTable(
+  'growth_pageviews',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull(),
+    ingestedAt: timestamp('ingested_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    path: text('path').notNull(),
+    visitorHash: text('visitor_hash').notNull(),
+    sessionHash: text('session_hash').notNull(),
+    visitorStability: text('visitor_stability')
+      .$type<'durable' | 'day'>()
+      .notNull(),
+    utmSource: text('utm_source'),
+    utmMedium: text('utm_medium'),
+    utmCampaign: text('utm_campaign'),
+    utmContent: text('utm_content'),
+    utmTerm: text('utm_term'),
+    referrerHost: text('referrer_host'),
+    /** ISO 3166-1 alpha-2 from the request address, which is not stored. */
+    country: text('country'),
+    source: text('source').$type<'beacon' | 'caddy'>().notNull(),
+    ingestKey: text('ingest_key').notNull().unique(),
+    excluded: boolean('excluded').notNull().default(false),
+    excludeReason: text('exclude_reason'),
+  },
+  (table) => [index('growth_pageviews_occurred_idx').on(table.occurredAt)],
+);
+
+export const growthDailyMetrics = pgTable(
+  'growth_daily_metrics',
+  {
+    day: date('day').notNull(),
+    timezone: text('timezone').$type<'UTC' | 'Africa/Lagos'>().notNull(),
+    grain: text('grain')
+      .$type<'site' | 'path' | 'campaign' | 'country' | 'referrer'>()
+      .notNull(),
+    dimension: text('dimension').notNull().default(''),
+    source: text('source').$type<'beacon' | 'caddy'>().notNull(),
+    pageviews: integer('pageviews').notNull(),
+    sessions: integer('sessions').notNull(),
+    dailyUniques: integer('daily_uniques').notNull(),
+    frozen: boolean('frozen').notNull().default(false),
+    rolledAt: timestamp('rolled_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('growth_daily_metrics_pk').on(
+      table.day,
+      table.timezone,
+      table.grain,
+      table.source,
+      table.dimension,
+    ),
+  ],
+);
+
+export const growthVisitors = pgTable('growth_visitors', {
+  visitorHash: text('visitor_hash').primaryKey(),
+  firstSeenAt: timestamp('first_seen_at', { withTimezone: true }).notNull(),
+  lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull(),
+  stability: text('stability').$type<'durable' | 'day'>().notNull(),
+});
+
+export const growthSessions = pgTable('growth_sessions', {
+  sessionHash: text('session_hash').primaryKey(),
+  visitorHash: text('visitor_hash').notNull(),
+  firstSeenAt: timestamp('first_seen_at', { withTimezone: true }).notNull(),
+  lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull(),
+});
+
+export const growthFunnelEvents = pgTable(
+  'growth_funnel_events',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull(),
+    eventType: text('event_type').notNull(),
+    accountHash: text('account_hash'),
+    sessionHash: text('session_hash'),
+    sourceId: text('source_id').notNull(),
+    lane: text('lane'),
+    toolName: text('tool_name'),
+    slot: text('slot'),
+    utmSource: text('utm_source'),
+    utmMedium: text('utm_medium'),
+    utmCampaign: text('utm_campaign'),
+    utmContent: text('utm_content'),
+    utmTerm: text('utm_term'),
+    isFirst: boolean('is_first').notNull().default(false),
+  },
+  (table) => [
+    uniqueIndex('growth_funnel_events_source_idx').on(
+      table.eventType,
+      table.sourceId,
+    ),
+    index('growth_funnel_events_time_idx').on(table.occurredAt),
+    uniqueIndex('growth_funnel_first_research_idx')
+      .on(table.accountHash)
+      .where(sql`${table.eventType} = 'research_success' AND ${table.isFirst}`),
+    uniqueIndex('growth_funnel_first_mcp_stock_idx')
+      .on(table.accountHash)
+      .where(
+        sql`${table.eventType} = 'mcp_stock_context' AND ${table.isFirst}`,
+      ),
+  ],
+);
+
+export const growthAttributionTouches = pgTable(
+  'growth_attribution_touches',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    subjectKind: text('subject_kind').$type<'visitor' | 'account'>().notNull(),
+    subjectHash: text('subject_hash').notNull(),
+    touch: text('touch').$type<'first' | 'last'>().notNull(),
+    touchedAt: timestamp('touched_at', { withTimezone: true }).notNull(),
+    utmSource: text('utm_source'),
+    utmMedium: text('utm_medium'),
+    utmCampaign: text('utm_campaign'),
+    utmContent: text('utm_content'),
+    utmTerm: text('utm_term'),
+    path: text('path'),
+  },
+  (table) => [
+    uniqueIndex('growth_attribution_subject_idx').on(
+      table.subjectKind,
+      table.subjectHash,
+      table.touch,
+    ),
+  ],
+);
+
+export const growthImportBatches = pgTable('growth_import_batches', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  schemaVersion: text('schema_version').notNull(),
+  sourceSystem: text('source_system').notNull(),
+  provenance: text('provenance').notNull(),
+  verification: text('verification').notNull(),
+  contentHash: text('content_hash').notNull().unique(),
+  timezone: text('timezone').notNull(),
+  importedAt: timestamp('imported_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+export const growthImportObservations = pgTable(
+  'growth_import_observations',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    batchId: uuid('batch_id')
+      .notNull()
+      .references(() => growthImportBatches.id),
+    snapshotId: text('snapshot_id').notNull(),
+    metric: text('metric').notNull(),
+    family: text('family').notNull(),
+    grain: text('grain').notNull(),
+    periodStart: timestamp('period_start', { withTimezone: true }),
+    periodEnd: timestamp('period_end', { withTimezone: true }),
+    day: date('day'),
+    value: numeric('value', { precision: 20, scale: 4 }),
+    coverage: text('coverage').notNull(),
+    usableInTotals: boolean('usable_in_totals').notNull().default(false),
+    usableAsWindow: boolean('usable_as_window').notNull().default(false),
+    dimensions: jsonb('dimensions')
+      .$type<Record<string, string>>()
+      .notNull()
+      .default({}),
+    notes: text('notes').notNull().default(''),
+  },
+  (table) => [
+    uniqueIndex('growth_import_obs_key_idx').on(
+      table.batchId,
+      table.snapshotId,
+      table.metric,
+    ),
+    index('growth_import_obs_metric_idx').on(table.metric, table.day),
+  ],
+);
+
+export const growthCheckpoints = pgTable('growth_checkpoints', {
+  name: text('name').primaryKey(),
+  cursorAt: timestamp('cursor_at', { withTimezone: true }),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  lockedAt: timestamp('locked_at', { withTimezone: true }),
+  lockOwner: text('lock_owner'),
+  identitiesExact: boolean('identities_exact').notNull().default(true),
+});
+
+export const growthCoverage = pgTable('growth_coverage', {
+  source: text('source').$type<'beacon' | 'caddy'>().primaryKey(),
+  startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
+  notes: text('notes'),
+});
+
+/** Separate from Privy users. Passwords are scrypt hashes only. */
+export const adminAccounts = pgTable(
+  'admin_accounts',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    email: text('email').notNull(),
+    passwordHash: text('password_hash').notNull(),
+    isMaster: boolean('is_master').notNull().default(false),
+    status: text('status').$type<'invited' | 'active' | 'revoked'>().notNull(),
+    mustChangePassword: boolean('must_change_password').notNull().default(true),
+    tempPasswordExpiresAt: timestamp('temp_password_expires_at', {
+      withTimezone: true,
+    }),
+    tempPasswordUsedAt: timestamp('temp_password_used_at', {
+      withTimezone: true,
+    }),
+    passwordChangedAt: timestamp('password_changed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    createdBy: uuid('created_by'),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  },
+  (table) => [uniqueIndex('admin_accounts_email_idx').on(table.email)],
+);
+
+export const adminPermissions = pgTable(
+  'admin_permissions',
+  {
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => adminAccounts.id, { onDelete: 'cascade' }),
+    permission: text('permission').notNull(),
+  },
+  (table) => [
+    uniqueIndex('admin_permissions_pk').on(table.accountId, table.permission),
+  ],
+);
+
+export const adminSessions = pgTable('admin_sessions', {
+  idHash: text('id_hash').primaryKey(),
+  accountId: uuid('account_id')
+    .notNull()
+    .references(() => adminAccounts.id, { onDelete: 'cascade' }),
+  csrfHash: text('csrf_hash').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  revokedAt: timestamp('revoked_at', { withTimezone: true }),
+});
+
+export const adminLoginAttempts = pgTable(
+  'admin_login_attempts',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    subjectHash: text('subject_hash').notNull(),
+    succeeded: boolean('succeeded').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index('admin_login_attempts_subject_idx').on(
+      table.subjectHash,
+      table.createdAt,
+    ),
+  ],
+);
+
+export const adminAuditEvents = pgTable('admin_audit_events', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  actorId: uuid('actor_id'),
+  action: text('action').notNull(),
+  targetId: uuid('target_id'),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  metadata: jsonb('metadata')
+    .$type<Record<string, string>>()
+    .notNull()
+    .default({}),
+});
+
+/**
+ * Official market events. Phase 1 holds US macro releases (family 'macro');
+ * company events come later. App memory only: the publishing agencies stay
+ * the record. There is deliberately no consensus column.
+ */
+export const marketEvents = pgTable(
+  'market_events',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    family: text('family')
+      .$type<'macro' | 'company'>()
+      .notNull()
+      .default('macro'),
+    kind: text('kind').notNull(),
+    title: text('title').notNull(),
+    country: text('country').notNull().default('US'),
+    scheduledAt: timestamp('scheduled_at', { withTimezone: true }).notNull(),
+    timePrecision: text('time_precision')
+      .$type<'date' | 'datetime'>()
+      .notNull(),
+    dateStatus: text('date_status')
+      .$type<'scheduled' | 'released' | 'cancelled'>()
+      .notNull()
+      .default('scheduled'),
+    previous: numeric('previous'),
+    actual: numeric('actual'),
+    unit: text('unit'),
+    source: text('source').notNull(),
+    sourceEventId: text('source_event_id').notNull(),
+    sourceUrl: text('source_url').notNull(),
+    fetchedAt: timestamp('fetched_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    raw: jsonb('raw').$type<Record<string, unknown>>().notNull().default({}),
+  },
+  (table) => [
+    uniqueIndex('market_events_source_event_idx').on(
+      table.source,
+      table.sourceEventId,
+    ),
+    index('market_events_scheduled_at_idx').on(table.scheduledAt),
+  ],
+);
+
+/** One row per sync job: a lease so a second API process skips, plus last results. */
+export const marketEventSyncState = pgTable('market_event_sync_state', {
+  job: text('job').primaryKey(),
+  leaseOwner: text('lease_owner'),
+  leaseUntil: timestamp('lease_until', { withTimezone: true }),
+  lastAttemptAt: timestamp('last_attempt_at', { withTimezone: true }),
+  lastSuccessAt: timestamp('last_success_at', { withTimezone: true }),
+  lastErrorCode: text('last_error_code'),
+});
+
 export const agentThreadsRelations = relations(agentThreads, ({ many }) => ({
   messages: many(agentMessages),
 }));
@@ -910,3 +1280,167 @@ export const agentMessagesRelations = relations(agentMessages, ({ one }) => ({
     references: [agentThreads.id],
   }),
 }));
+
+/**
+ * Email waitlist for upcoming features. A sign-up counts only once the email is confirmed;
+ * early access goes out in batches by `createdAt`.
+ */
+export const waitlistSignups = pgTable(
+  'waitlist_signups',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    list: text('list').notNull().default('autonomous'),
+    email: text('email').notNull(),
+    source: text('source').notNull().default('web'),
+    consentVersion: text('consent_version').notNull(),
+    status: text('status').notNull().default('pending'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    confirmationSentAt: timestamp('confirmation_sent_at', {
+      withTimezone: true,
+    }),
+    confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+    unsubscribedAt: timestamp('unsubscribed_at', { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex('waitlist_signups_list_email_idx').on(table.list, table.email),
+    index('waitlist_signups_list_status_created_idx').on(
+      table.list,
+      table.status,
+      table.createdAt,
+    ),
+  ],
+);
+
+/**
+ * Which Gloam private account belongs to which user and wallet. App memory
+ * only: the address is public on chain, and no key or balance is stored.
+ */
+export const privateAccounts = pgTable(
+  'private_accounts',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: text('user_id').notNull(),
+    wallet: text('wallet').notNull(),
+    accountIndex: integer('account_index').notNull().default(0),
+    privateAddress: text('private_address').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex('private_accounts_user_wallet_index_idx').on(
+      table.userId,
+      table.wallet,
+      table.accountIndex,
+    ),
+    uniqueIndex('private_accounts_private_address_idx').on(
+      table.privateAddress,
+    ),
+  ],
+);
+
+/**
+ * Oren Wrapped: one card per wallet per year, built from the wallet's on-chain history.
+ * Postgres keeps only the computed card; Solana stays the record of the trades.
+ */
+export const wrappedCards = pgTable(
+  'wrapped_cards',
+  {
+    id: text('id').primaryKey(),
+    /** Collector number, in the order Wrapped cards were made. */
+    serial: integer('serial').generatedAlwaysAsIdentity().notNull().unique(),
+    privyUserId: text('privy_user_id').notNull(),
+    wallet: text('wallet').notNull(),
+    year: integer('year').notNull(),
+    status: text('status')
+      .$type<'building' | 'ready' | 'empty' | 'failed'>()
+      .notNull()
+      .default('building'),
+    /** Transactions read so far by the running build. */
+    scanned: integer('scanned').notNull().default(0),
+    /** Transactions the build will read, once the history is paged. */
+    total: integer('total'),
+    /** The running build's token: progress and results from any other build are ignored. */
+    buildId: text('build_id'),
+    /** Which view the owner chose to show. */
+    kind: text('kind').$type<WrappedKind>().notNull().default('stocks'),
+    /** The tokenized-stock view; null when the wallet traded no stocks. */
+    stats: jsonb('stats').$type<WrappedStats>(),
+    private: jsonb('private').$type<WrappedPrivateStats>(),
+    /** The crypto view; null when the wallet traded no crypto. */
+    cryptoStats: jsonb('crypto_stats').$type<WrappedStats>(),
+    cryptoPrivate: jsonb('crypto_private').$type<WrappedPrivateStats>(),
+    shareAmounts: boolean('share_amounts').notNull().default(false),
+    /** The owner agreed to this card being featured on the Wrapped page. Off until they do. */
+    allowFeaturing: boolean('allow_featuring').notNull().default(false),
+    name: text('name'),
+    username: text('username'),
+    avatarUrl: text('avatar_url'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex('wrapped_cards_active_wallet_year_idx')
+      .on(table.wallet, table.year)
+      .where(sql`${table.deletedAt} IS NULL`),
+    index('wrapped_cards_privy_user_idx').on(
+      table.privyUserId,
+      table.createdAt,
+    ),
+    index('wrapped_cards_ready_year_idx')
+      .on(table.year)
+      .where(sql`${table.status} = 'ready' AND ${table.deletedAt} IS NULL`),
+  ],
+);
+
+/**
+ * Wrapped cards picked for the Wrapped page, by hand or later by analysis. A pick names
+ * the view to show, a section to group it in, its order, an optional public headline and
+ * an internal note on why. Only cards whose owner allowed featuring are ever shown, and a
+ * pick can be time-boxed. Deleting a card removes its picks.
+ */
+export const wrappedFeatured = pgTable(
+  'wrapped_featured',
+  {
+    id: integer('id').generatedAlwaysAsIdentity().primaryKey(),
+    cardId: text('card_id')
+      .notNull()
+      .references(() => wrappedCards.id, { onDelete: 'cascade' }),
+    kind: text('kind').$type<WrappedKind>().notNull(),
+    year: integer('year').notNull(),
+    section: text('section').notNull().default('featured'),
+    position: integer('position').notNull().default(0),
+    /** Public headline, e.g. "Never sold a share". */
+    title: text('title'),
+    /** Internal: why it was picked, or the analysis that picked it. Never served. */
+    note: text('note'),
+    startsAt: timestamp('starts_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }),
+    /** Who picked it: an admin id, or the name of the analysis job. */
+    createdBy: text('created_by').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex('wrapped_featured_card_kind_section_idx').on(
+      table.cardId,
+      table.kind,
+      table.section,
+    ),
+    index('wrapped_featured_year_section_idx').on(
+      table.year,
+      table.section,
+      table.position,
+    ),
+  ],
+);

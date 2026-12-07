@@ -4,7 +4,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 import * as model from '../content/changelog/model.mjs';
-import { draftsEnabled, findEntry, formatReleaseDate, groupEntries, supportedLink, validateEntries, visibleEntries } from '../content/changelog/model.mjs';
+import { loadSeo } from './support/load-seo.mjs';
+import { draftsEnabled, findEntry, formatReleaseDate, formatReleaseMonth, groupByMonth, groupEntries, neighbours, paginateEntries, parsePageParam, releaseDays, supportedLink, validateEntries, visibleEntries } from '../content/changelog/model.mjs';
 
 const entry = (overrides = {}) => ({slug: 'release', date: '2026-10-31', status: 'published', title: 'Release', summary: 'Something shipped.', ...overrides});
 
@@ -52,7 +53,15 @@ test('uses publication sequence within a day before the slug fallback', () => {
   assert.deepEqual(visibleEntries(entries).map(e => e.slug), ['z-latest', 'a-earlier', 'legacy', 'older-day']);
   const dir = new URL('../content/changelog/', import.meta.url);
   const actual = validateEntries(readdirSync(dir).filter(f => f.endsWith('.json')).map(f => JSON.parse(readFileSync(new URL(f, dir), 'utf8'))));
-  assert.equal(visibleEntries(actual)[0].slug, 'oren-mcp-is-live');
+  assert.deepEqual(visibleEntries(actual).slice(0, 7).map(({ slug, date }) => [slug, date]), [
+    ['private-balance', '2026-12-02'],
+    ['autonomous-trading-waitlist', '2026-11-29'],
+    ['market-calendar', '2026-11-27'],
+    ['gas-sponsorship', '2026-11-25'],
+    ['grok-bot-mcp', '2026-11-25'],
+    ['stock-charts-upgrade', '2026-11-25'],
+    ['solana-wallet-login', '2026-11-22'],
+  ]);
   const published = findEntry(actual, 'transfer-stablecoins-and-stocks');
   assert.equal(published.status, 'published');
   assert.equal(published.date, '2026-11-03');
@@ -79,17 +88,15 @@ test('draft lookup and listing require explicit development preview; production 
   assert.equal(findEntry(entries, 'missing'), undefined);
 });
 
-test('seed entry references the approved video and checksum manifest and explains development status', () => {
+test('token entry preserves its public link and describes planned holder access', () => {
   const dir = new URL('../content/changelog/', import.meta.url);
   const entries = validateEntries(readdirSync(dir).filter(f => f.endsWith('.json')).map(f => JSON.parse(readFileSync(new URL(f, dir), 'utf8'))));
   const token = findEntry(entries, 'introducing-the-oren-token-page');
   assert.equal(token.date, '2026-10-31');
-  assert.equal(token.video.src, '/videos/oren-token-explainer-50-percent.mp4');
-  assert.match(token.video.caption, /in development and are not active yet/);
+  assert.equal(token.video, undefined);
+  assert.match(JSON.stringify(token.sections), /before activation/);
+  assert.doesNotMatch(JSON.stringify(token), /buyback|burn|fee allocation|50%/i);
   assert.equal(token.links[0].href, '/token');
-  const manifest = readFileSync(new URL('../../infra/videos.sha256', import.meta.url), 'utf8');
-  assert.ok(manifest.includes(token.video.src.split('/').at(-1)));
-  assert.ok(manifest.includes(token.video.poster.split('/').at(-1)));
 });
 
 function loadModule(file, require, process) {
@@ -115,9 +122,11 @@ test('real loader and route hide drafts from production params, metadata and pag
     const route = loadModule('../app/changelog/[slug]/page.tsx', id => {
       if (id === '@/content/changelog') return data;
       if (id === '@/content/changelog/model.mjs') return model;
+      if (id === '@/lib/seo') return loadSeo();
+      if (id === '@/components/seo/json-ld') return {JsonLd: () => null};
       if (id === 'next/navigation') return {notFound: () => {throw new Error('404');}};
-      if (id === '@hugeicons/core-free-icons') return {};
-      if (id === '@hugeicons/react') return {HugeiconsIcon: () => null};
+      if (id === 'lucide-react') return new Proxy({}, { get: () => () => null });
+      if (id === '@/components/ui/interface-icon') return {InterfaceIcon: () => null};
       if (id === 'react/jsx-runtime') return {jsx: () => ({}), jsxs: () => ({})};
       if (id === 'next/link' || id.includes('changelog-entry') || id.endsWith('.css')) return {};
       throw new Error(`Unexpected route import ${id}`);
@@ -138,4 +147,30 @@ test('real loader and route hide drafts from production params, metadata and pag
       await route.default(props('secret'));
     }
   }
+});
+
+test('paginates the feed and rejects pages that do not exist', () => {
+  const entries = visibleEntries(validateEntries(Array.from({length: 12}, (_, i) => entry({slug: `r${i}`, date: `2026-11-${String(i + 1).padStart(2, '0')}`}))));
+  const first = paginateEntries(entries, 1, 5);
+  assert.deepEqual([first.page, first.pageCount, first.total, first.entries.length], [1, 3, 12, 5]);
+  assert.equal(first.entries[0].slug, 'r11');
+  assert.deepEqual(paginateEntries(entries, 3, 5).entries.map(e => e.slug), ['r1', 'r0']);
+  for (const page of [0, 4, -1, 1.5, NaN]) assert.equal(paginateEntries(entries, page, 5), undefined);
+  assert.deepEqual(paginateEntries([], 1, 5), {page: 1, pageCount: 1, total: 0, entries: []});
+  assert.equal(parsePageParam('2'), 2);
+  for (const value of ['0', '02', '2.0', '-1', 'two', '']) assert.equal(parsePageParam(value), undefined);
+});
+
+test('reserves the page slug for feed pagination', () => {
+  assert.throws(() => validateEntries([entry({slug: 'page'})]), /Reserved/);
+});
+
+test('groups by month, finds neighbours and lays out release days', () => {
+  const entries = visibleEntries(validateEntries([entry({slug: 'a', date: '2026-11-02'}), entry({slug: 'b', date: '2026-10-31'}), entry({slug: 'c', date: '2026-11-02', sequence: 1})]));
+  assert.deepEqual(groupByMonth(entries).map(g => [g.month, g.entries.length]), [['2026-11', 2], ['2026-10', 1]]);
+  assert.equal(formatReleaseMonth('2026-11'), 'November 2026');
+  assert.deepEqual(Object.values(neighbours(entries, 'a')).map(e => e?.slug), ['c', 'b']);
+  assert.deepEqual(Object.values(neighbours(entries, 'c')).map(e => e?.slug), [undefined, 'a']);
+  assert.deepEqual(releaseDays(entries).map(d => [d.date, d.entries.length]), [['2026-10-31', 1], ['2026-11-01', 0], ['2026-11-02', 2]]);
+  assert.deepEqual(releaseDays([]), []);
 });

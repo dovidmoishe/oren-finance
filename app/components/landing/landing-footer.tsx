@@ -1,61 +1,72 @@
-
-import { NewTwitterIcon, ArrowUpRight01Icon, TelegramIcon, ArrowUp02Icon } from '@hugeicons/core-free-icons';
-import { HugeiconsIcon } from '@hugeicons/react';
 import Link from "next/link";
-import Image from "next/image";
 import { OrenLogo } from "@/components/brand/oren-logo";
-import styles from "./landing-footer.module.css";
+import { CookieSettingsButton } from "@/components/consent/cookie-consent";
 
-const groups = [
+type FooterLink = { label: string; href: string; external?: boolean };
+
+const groups: { title: string; links: FooterLink[] }[] = [
   { title: "Product", links: [
-    { label: "Overview", href: "/#product" },
-    { label: "Stock mix", href: "/#stock-mix" },
-    { label: "How it works", href: "/#how-it-works" },
-  ] },
-  { title: "Terminal", links: [
     { label: "Markets", href: "/app/markets" },
     { label: "Portfolio", href: "/app/portfolio" },
-    { label: "Activity", href: "/app/activity" },
+    { label: "Explore", href: "/app/explore" },
+    { label: "Autonomous (waitlist)", href: "/autonomous" },
+    { label: "Crypto Wrapped", href: "/wrapped/crypto" },
+    { label: "Stocks Wrapped", href: "/wrapped/stocks" },
   ] },
-  { title: "Resources", links: [
-    { label: "Connect your agent", href: "/agents" },
-    { label: "Roadmap", href: "/roadmap" },
-    { label: "Changelog", href: "/changelog" },
-    { label: "Token", href: "/token" },
-    { label: "Integrations", href: "/#features" },
+  { title: "Agents", links: [
+    { label: "Connect an agent", href: "/agents" },
+    { label: "How it works", href: "/#how-it-works" },
     { label: "FAQ", href: "/#faq" },
     { label: "Launch Oren", href: "/app" },
   ] },
+  { title: "Project", links: [
+    { label: "Roadmap", href: "/roadmap" },
+    { label: "Blog", href: "/blog" },
+    { label: "Changelog", href: "/changelog" },
+    { label: "$OREN", href: "/token" },
+    { label: "Brand kit", href: "/brand" },
+    { label: "X", href: "https://x.com/orenfinance_", external: true },
+    { label: "Telegram", href: "https://t.me/orendotfinance", external: true },
+  ] },
 ];
 
+const linkClass = "inline-flex min-h-[32px] items-center text-[14.5px] text-valley-muted transition-colors hover:text-valley-ink focus-visible:rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--focus) at-most-700:min-h-[40px]";
+
+/** Plain footer: brand and one line on the left, three link columns, then a quiet bottom row. */
 export function LandingFooter() {
-  return <footer className={styles.footer} id="footer">
-    <div className={styles.inner}>
-      <div className={styles.top}>
-        <div className={styles.brand}>
-          <Link href="/" className={styles.wordmark} aria-label="Oren home"><span aria-hidden="true"><OrenLogo size={30} /></span><span>OREN</span></Link>
-          <p>AI-powered trading for tokenized stocks on Solana.</p>
-          <div className={styles.socialLinks}>
-            <a className={styles.social} href="https://x.com/orenfinance_" target="_blank" rel="noopener noreferrer" aria-label="Follow Oren on X (opens in a new tab)"><span aria-hidden="true"><HugeiconsIcon icon={NewTwitterIcon} size={16} strokeWidth={1.5} color="currentColor" aria-hidden="true" focusable="false" className="inline-block shrink-0 align-middle" /></span> Follow on X <span aria-hidden="true"><HugeiconsIcon icon={ArrowUpRight01Icon} size={16} strokeWidth={1.5} color="currentColor" aria-hidden="true" focusable="false" className="inline-block shrink-0 align-middle" /></span></a>
-            <a className={styles.social} href="https://t.me/orendotfinance" target="_blank" rel="noopener noreferrer" aria-label="Join Oren on Telegram (opens in a new tab)"><HugeiconsIcon icon={TelegramIcon} size={16} strokeWidth={1.5} color="currentColor" aria-hidden="true" focusable="false" className="inline-block shrink-0 align-middle" /> Telegram <span aria-hidden="true"><HugeiconsIcon icon={ArrowUpRight01Icon} size={16} strokeWidth={1.5} color="currentColor" aria-hidden="true" focusable="false" className="inline-block shrink-0 align-middle" /></span></a>
-          </div>
+  return <footer className="border-t border-valley-line bg-paper-50" id="footer">
+    <div className="mx-auto max-w-[1280px] px-[48px] pb-[36px] pt-[56px] at-most-1023:px-[32px] at-most-700:px-[20px] at-most-700:pt-[44px]">
+      <div className="grid grid-cols-[1fr_1.45fr] gap-[64px] pb-[44px] at-most-1023:grid-cols-[.8fr_1.4fr] at-most-1023:gap-[40px] at-most-700:grid-cols-1 at-most-700:gap-[36px] at-most-700:pb-[32px]">
+        <div>
+          <Link aria-label="Oren home" className="inline-flex items-center gap-[10px] rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--focus)" href="/">
+            <OrenLogo size={28} />
+            <span className="text-[15px] font-semibold tracking-[.16em] text-valley-ink">OREN</span>
+          </Link>
+          <p className="mt-[18px] max-w-[280px] text-pretty text-[14.5px] leading-[1.6] text-valley-muted">Trade tokenized stocks with an AI agent, within limits you set.</p>
         </div>
-        <nav className={styles.navigation} aria-label="Footer navigation">
-          {groups.map(group => <div key={group.title}>
-            <h3>{group.title}</h3>
-            <ul>{group.links.map(link => <li key={link.label}>
-              {link.href.startsWith("#") ? <a href={link.href}>{link.label}</a> : <Link href={link.href}>{link.label}</Link>}
-            </li>)}</ul>
+        <nav aria-label="Footer" className="grid grid-cols-3 gap-[32px] at-most-700:grid-cols-2 at-most-700:gap-y-[28px]">
+          {groups.map((group) => <div key={group.title}>
+            <h3 className="text-[14.5px] font-medium text-valley-ink">{group.title}</h3>
+            <ul className="mt-[12px] grid gap-[2px]">
+              {group.links.map((link) => <li key={link.label}>
+                {link.external
+                  ? <a className={linkClass} href={link.href} rel="noopener noreferrer" target="_blank">{link.label}<span className="sr-only"> (opens in a new tab)</span></a>
+                  : <Link className={linkClass} href={link.href}>{link.label}</Link>}
+              </li>)}
+            </ul>
           </div>)}
         </nav>
       </div>
-      <div className={styles.bottom}>
-        <p>© {new Date().getFullYear()} Oren</p>
-        <div className={styles.meta}>
-          <span className={styles.solana}>Built on <Image src="/integrations/solana.svg" alt="" width={15} height={12} /><span>Solana</span></span>
-          <a href="#top" className={styles.backToTop}>Back to top <HugeiconsIcon icon={ArrowUp02Icon} size={14} strokeWidth={1.5} color="currentColor" aria-hidden="true" focusable="false" className="inline-block shrink-0 align-middle" /></a>
+      <div className="flex flex-wrap items-center justify-between gap-x-[24px] gap-y-[8px] border-t border-valley-line pt-[22px] text-[13.5px] text-paper-500">
+        <div className="flex items-center gap-[20px]">
+          <p>© {new Date().getFullYear()} Oren</p>
+          <CookieSettingsButton className="inline-flex min-h-[32px] items-center transition-colors hover:text-valley-ink focus-visible:rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--focus)">Cookie settings</CookieSettingsButton>
         </div>
+        <p>Built on Solana</p>
       </div>
+    </div>
+    <div aria-hidden="true" className="pointer-events-none mx-auto h-[clamp(64px,15.5vw,214px)] max-w-[1280px] select-none overflow-hidden px-[48px] at-most-1023:px-[32px] at-most-700:px-[20px]">
+      <p className="bg-[linear-gradient(to_bottom,#ddd5ea_0%,#e9e3ee_38%,rgb(249_249_247/0)_78%)] bg-clip-text text-center text-[clamp(84px,21.5vw,296px)] font-semibold leading-[.86] tracking-[.14em] text-transparent [text-indent:.14em]">OREN</p>
     </div>
   </footer>;
 }

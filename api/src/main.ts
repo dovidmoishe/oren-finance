@@ -5,6 +5,8 @@ import { and, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { AppModule } from './app.module';
 import { PrivyWalletAuth } from './auth/privy-wallet-auth';
+import { GrowthRecorder } from './admin/reporting/growth-recorder.service';
+import { decodeAttribution } from './admin/reporting/growth-attribution';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { validateEnv } from './config/env.schema';
 import { DatabaseService } from './database/database.provider';
@@ -18,10 +20,18 @@ import {
   mcpApiTradeAuthorizations,
 } from './database/schema';
 import { MarketService } from './market/market.service';
+import { MarketCalendarService } from './market/calendar/market-calendar.service';
 import { ResearchService } from './research/research.service';
 import { PortfolioService } from './portfolio/portfolio.service';
 import { ExecutionService } from './execution/execution.service';
-import { handleMcpRequest } from './mcp-auth/mcp-resource';
+import { handleMcpRequest, requireMcpAccess } from './mcp-auth/mcp-resource';
+import { handleMcpAgentRequest } from './mcp-auth/mcp-agent';
+import { AgentService } from './agent/agent.service';
+import {
+  isGrantUsdAmount,
+  MAX_GRANT_DAILY_USD,
+  MAX_MCP_TRADE_USD,
+} from './mcp-auth/grant-spend-limits';
 import { mcpConsentScopes } from './mcp-auth/consent-scopes';
 import { requireMcpOfflineConsent } from './mcp-auth/offline-consent';
 import { SignerGateClient } from './mcp-auth/signer-gate.client';
@@ -34,18 +44,30 @@ import {
 import {
   clientMayPrepareTrades,
   clientMayExecuteTrades,
+  clientMayUseAgent,
   mcpClientKind,
   createMcpOAuthRuntime,
   mountPathBasedDiscoveryAtIssuer,
 } from './mcp-auth/oauth-runtime';
 import { createRegistrationRateLimit } from './mcp-auth/registration-rate-limit';
-import { SlidingWindowLimiter, clientIp } from './common/rate-limit';
+import {
+  AgentUsageLimit,
+  SlidingWindowLimiter,
+  clientIp,
+} from './common/rate-limit';
+import { registerSolanaForwardBody } from './private-balance/gloam-forward';
 import { approvalMatchesMcpIntent } from './mcp-auth/intent-approval';
 import { ApiTradeAuthorization } from './mcp-auth/api-trade-authorization';
 import { Connection } from '@solana/web3.js';
 import { TokensService } from './tokens/tokens.service';
 import { ApprovalRpc } from './execution/approval-rpc.service';
 import { ownerProofSchema } from './mcp-auth/grant-owner-proof';
+import {
+  DAY_MS,
+  MAX_GRANT_HOURS,
+  TRADE_CONNECTION_TTL_MS,
+  grantExpired,
+} from './mcp-auth/grant-duration';
 import {
   describeMcpConsentClient,
   nativeMcpConsentGranted,
@@ -54,11 +76,9 @@ import {
 async function bootstrap() {
   const env = validateEnv();
   const app = await NestFactory.create(AppModule);
-  // Caddy is the only hop in front of the API in production and previews, so
-  // trust exactly one proxy: req.ip becomes the client Caddy saw, which the
-  // client cannot forge through X-Forwarded-For.
+  const expressApp = app.getHttpAdapter().getInstance() as Express;
   if (env.DEPLOYMENT_ENV === 'production' || env.DEPLOYMENT_ENV === 'preview')
-    (app.getHttpAdapter().getInstance() as Express).set('trust proxy', 1);
+    expressApp.set('trust proxy', env.TRUST_PROXY_HOPS);
 
   app.setGlobalPrefix('api');
   app.useGlobalPipes(
@@ -69,11 +89,14 @@ async function bootstrap() {
     }),
   );
   app.useGlobalFilters(new HttpExceptionFilter());
+  // Must come before Nest adds its JSON parser in listen().
+  registerSolanaForwardBody(expressApp);
   const oauth = await createMcpOAuthRuntime(app.get(DatabaseService).db);
   if (oauth) {
-    const expressApp = app.getHttpAdapter().getInstance() as Express;
+    const growth = app.get(GrowthRecorder, { strict: false });
     const db = app.get(DatabaseService).db;
     const identity = app.get(PrivyWalletAuth, { strict: false });
+    const approvalRpc = app.get(ApprovalRpc, { strict: false });
     const delegatedAccess = {
       publicAccess: env.MCP_DELEGATED_TRADES_PUBLIC,
       allowedUsers: new Set(env.MCP_DELEGATED_TRADES_ALLOWED_USERS),
@@ -85,9 +108,12 @@ async function bootstrap() {
       ...delegatedAccess,
       buysEnabled: env.MCP_DELEGATED_BUYS_ENABLED,
       sellsEnabled: env.MCP_DELEGATED_SELLS_ENABLED,
+      gasSponsorship: env.PRIVY_MCP_GAS_SPONSORSHIP,
+      simulationPayer: env.PRIVY_GAS_SIMULATION_PAYER,
       signerQuorumId: env.PRIVY_MCP_SIGNER_QUORUM_ID ?? '',
+      signerPolicyId: env.PRIVY_MCP_SIGNER_POLICY_ID,
       tokens: app.get(TokensService, { strict: false }),
-      rpc: app.get(ApprovalRpc, { strict: false }),
+      rpc: approvalRpc,
       connection: new Connection(
         `https://solana-${env.SOLANA_NETWORK}.g.alchemy.com/v2/${env.ALCHEMY_API_KEY}`,
         'confirmed',
@@ -106,15 +132,19 @@ async function bootstrap() {
       db,
       auth: identity,
       market: app.get(MarketService, { strict: false }),
+      marketCalendar: app.get(MarketCalendarService, { strict: false }),
       portfolio: app.get(PortfolioService, { strict: false }),
       research: app.get(ResearchService, { strict: false }),
       execution: app.get(ExecutionService, { strict: false }),
+      tradeRpc: approvalRpc,
       gate: env.MCP_DELEGATED_TRADES_ENABLED ? grantGate : undefined,
+      signerPolicyId: env.PRIVY_MCP_SIGNER_POLICY_ID,
       delegatedSides: {
         buy: env.MCP_DELEGATED_BUYS_ENABLED,
         sell: env.MCP_DELEGATED_SELLS_ENABLED,
       },
       oauth,
+      growth,
     };
     registerMcpJsonBodyParser(expressApp);
     expressApp.get(
@@ -127,6 +157,7 @@ async function bootstrap() {
             'oren.read',
             'oren.trade.prepare',
             ...(env.MCP_DELEGATED_TRADES_ENABLED ? ['oren.trade.execute'] : []),
+            'oren.agent',
           ],
         }),
     );
@@ -156,6 +187,31 @@ async function bootstrap() {
     expressApp.get('/mcp', (_req: Request, res: Response) =>
       res.sendStatus(405),
     );
+    const agentRequests = new SlidingWindowLimiter(30, 60_000);
+    const mcpAgentDeps = {
+      appOrigin: oauth.appOrigin,
+      resourceMetadataUrl: `${oauth.issuer.replace(/\/oauth$/, '')}/.well-known/oauth-protected-resource/mcp`,
+      access: (req: Request) => requireMcpAccess(req, mcpDeps),
+      clientKind: async (clientId: string) =>
+        mcpClientKind(
+          (await oauth.provider.Client.find(clientId))?.redirectUris,
+        ),
+      agent: app.get(AgentService, { strict: false }),
+      // One daily allowance per wallet across the app and the terminal.
+      usage: app.get(AgentUsageLimit, { strict: false }),
+    };
+    expressApp.post('/mcp/agent', (req: Request, res: Response) => {
+      const retryAfter = agentRequests.hit(clientIp(req));
+      if (retryAfter) {
+        res.setHeader('Retry-After', String(retryAfter));
+        return res.sendStatus(429);
+      }
+      void handleMcpAgentRequest(req, res, mcpAgentDeps).catch(() => {
+        if (!res.headersSent) res.sendStatus(500);
+        else if (!res.writableEnded) res.end();
+      });
+    });
+
     expressApp.use(
       '/mcp/delegation',
       (req: Request, res: Response, next: NextFunction) => {
@@ -192,15 +248,23 @@ async function bootstrap() {
             ),
           )
           .limit(1);
-        if (!delegation)
+        if (!delegation) {
+          const limits =
+            mcpDeps.gate &&
+            env.MCP_DELEGATED_BUYS_ENABLED &&
+            delegatedUserAllowed(delegatedAccess, owner.userId)
+              ? await mcpDeps.gate.grantLimits().catch(() => undefined)
+              : undefined;
+          const maxDurationHours = limits?.maxDurationHours ?? 0;
           return res.json({
             enabled: false,
-            canEnroll:
-              env.MCP_DELEGATED_TRADES_ENABLED &&
-              env.MCP_DELEGATED_BUYS_ENABLED &&
-              delegatedUserAllowed(delegatedAccess, owner.userId),
+            canEnroll: limits?.untilRevoked === true || maxDurationHours >= 1,
+            untilRevoked: limits?.untilRevoked === true,
+            maxDurationHours,
+            spendLimits: limits?.spendLimits,
             sellAvailable: env.MCP_DELEGATED_SELLS_ENABLED,
           });
+        }
         const [independent] = await db
           .select()
           .from(mcpApiTradeGrants)
@@ -214,9 +278,10 @@ async function bootstrap() {
           );
         if (
           !independent ||
+          independent.policyId !== delegation.policyId ||
           (env.PRIVY_MCP_SIGNER_POLICY_ID &&
             delegation.policyId !== env.PRIVY_MCP_SIGNER_POLICY_ID) ||
-          independent.expiresAt <= new Date() ||
+          grantExpired(independent.expiresAt) ||
           independent.status === 'revoked' ||
           (delegation.status === 'active' && independent.status !== 'active')
         )
@@ -242,9 +307,10 @@ async function bootstrap() {
               dailyUsd: independent.dailyLimitUsd,
               maxSlippageBps: independent.maxSlippageBps,
               allowSell: independent.allowSell,
-              expiresAt: independent.expiresAt.toISOString(),
+              expiresAt: independent.expiresAt?.toISOString() ?? null,
             },
           });
+        const budgetStart = new Date(Date.now() - DAY_MS);
         const [usage] = await db
           .select({
             total: sql<string>`COALESCE(SUM(${mcpBudgetReservations.amountUsd}), 0)`,
@@ -257,10 +323,7 @@ async function bootstrap() {
                 eq(mcpBudgetReservations.status, 'reserved'),
                 and(
                   eq(mcpBudgetReservations.status, 'consumed'),
-                  gt(
-                    mcpBudgetReservations.createdAt,
-                    new Date(Date.now() - 24 * 60 * 60_000),
-                  ),
+                  gt(mcpBudgetReservations.createdAt, budgetStart),
                 ),
               ),
             ),
@@ -270,12 +333,25 @@ async function bootstrap() {
             total: sql<string>`COALESCE(SUM(${mcpApiTradeAuthorizations.amountUsd}), 0)`,
           })
           .from(mcpApiTradeAuthorizations)
-          .where(eq(mcpApiTradeAuthorizations.delegationId, independent.id));
+          .where(
+            and(
+              eq(mcpApiTradeAuthorizations.delegationId, independent.id),
+              gt(mcpApiTradeAuthorizations.createdAt, budgetStart),
+            ),
+          );
         return res.json({
           enabled: true,
           sellAvailable: env.MCP_DELEGATED_SELLS_ENABLED,
           delegationId: delegation.id,
           wallet: delegation.wallet,
+          activatedAt: delegation.activatedAt?.toISOString() ?? null,
+          executionAvailable: Boolean(
+            mcpDeps.gate &&
+            (mcpDeps.delegatedSides.buy || mcpDeps.delegatedSides.sell) &&
+            delegation.activatedAt &&
+            delegatedUserAllowed(delegatedAccess, owner.userId) &&
+            !grantExpired(delegation.expiresAt),
+          ),
           perTradeUsd: independent.perTradeLimitUsd,
           dailyUsd: independent.dailyLimitUsd,
           usedTodayUsd:
@@ -284,7 +360,7 @@ async function bootstrap() {
               : usage.total,
           maxSlippageBps: independent.maxSlippageBps,
           sides: independent.allowSell ? ['buy', 'sell'] : ['buy'],
-          expiresAt: independent.expiresAt.toISOString(),
+          expiresAt: independent.expiresAt?.toISOString() ?? null,
         });
       } catch {
         return res.sendStatus(401);
@@ -295,10 +371,10 @@ async function bootstrap() {
     const grantSettingsSchema = z
       .object({
         allowSell: z.boolean(),
-        perTradeUsd: z.number().finite().min(0.01).max(25),
-        dailyUsd: z.number().finite().min(0.01).max(50),
+        perTradeUsd: z.number().max(MAX_MCP_TRADE_USD).refine(isGrantUsdAmount),
+        dailyUsd: z.number().max(MAX_GRANT_DAILY_USD).refine(isGrantUsdAmount),
         maxSlippageBps: z.number().int().min(1).max(50),
-        durationHours: z.number().int().min(1).max(24),
+        durationHours: z.number().int().min(1).max(MAX_GRANT_HOURS).nullable(),
       })
       .refine((value) => value.dailyUsd >= value.perTradeUsd);
     expressApp.post(
@@ -624,7 +700,7 @@ async function bootstrap() {
           res.setHeader('Access-Control-Allow-Credentials', 'true');
           res.setHeader(
             'Access-Control-Allow-Headers',
-            'Authorization, Content-Type, X-Oren-Trade-Execute-Consent, X-Oren-Delegation-Id, X-Oren-Native-Client-Consent',
+            'Authorization, Content-Type, X-Oren-Trade-Execute-Consent, X-Oren-Delegation-Id, X-Oren-Native-Client-Consent, X-Oren-Attribution, X-Oren-Consent-Decision',
           );
           res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
           res.setHeader('Vary', 'Origin');
@@ -663,6 +739,34 @@ async function bootstrap() {
     });
     expressApp.post(interaction, async (req: Request, res: Response) => {
       if (req.headers.origin !== oauth.appOrigin) return res.sendStatus(403);
+      const attribution = decodeAttribution(
+        headerValue(req.headers['x-oren-attribution']),
+      );
+      if (req.headers['x-oren-consent-decision'] === 'deny') {
+        try {
+          const details = await oauth.provider.interactionDetails(req, res);
+          if (details.uid !== req.params.uid) return res.sendStatus(403);
+          const redirect = await oauth.provider.interactionResult(
+            req,
+            res,
+            {
+              error: 'access_denied',
+              error_description: 'Connection declined',
+            },
+            { mergeWithLastSubmission: false },
+          );
+          void growth?.recordOauth({
+            eventType: 'oauth_refused',
+            sourceId: `deny:${details.uid}`,
+            attribution,
+          });
+          res.setHeader('Cache-Control', 'no-store');
+          return res.json({ redirect });
+        } catch {
+          return res.sendStatus(400);
+        }
+      }
+      let stage = 'details';
       try {
         const details = await oauth.provider.interactionDetails(req, res);
         if (details.uid !== req.params.uid) return res.sendStatus(403);
@@ -681,7 +785,9 @@ async function bootstrap() {
           (requested.includes('oren.trade.prepare') &&
             !clientMayPrepareTrades(client.redirectUris)) ||
           (requested.includes('oren.trade.execute') &&
-            !clientMayExecuteTrades(client.redirectUris))
+            !clientMayExecuteTrades(client.redirectUris)) ||
+          (requested.includes('oren.agent') &&
+            !clientMayUseAgent(client.redirectUris))
         )
           return res.sendStatus(403);
         const consentClient = describeMcpConsentClient(
@@ -708,7 +814,10 @@ async function bootstrap() {
           )
             return res.sendStatus(403);
           const [delegation] = await db
-            .select({ id: mcpTradeDelegations.id })
+            .select({
+              id: mcpTradeDelegations.id,
+              policyId: mcpTradeDelegations.policyId,
+            })
             .from(mcpTradeDelegations)
             .where(
               and(
@@ -716,12 +825,17 @@ async function bootstrap() {
                 eq(mcpTradeDelegations.walletId, owner.walletId),
                 eq(mcpTradeDelegations.wallet, owner.wallet),
                 eq(mcpTradeDelegations.status, 'active'),
-                gt(mcpTradeDelegations.expiresAt, new Date()),
+                or(
+                  isNull(mcpTradeDelegations.expiresAt),
+                  gt(mcpTradeDelegations.expiresAt, new Date()),
+                ),
               ),
             )
             .limit(1);
           if (
             !delegation ||
+            (env.PRIVY_MCP_SIGNER_POLICY_ID &&
+              delegation.policyId !== env.PRIVY_MCP_SIGNER_POLICY_ID) ||
             req.headers['x-oren-delegation-id'] !== delegation.id
           )
             return res.sendStatus(403);
@@ -731,15 +845,20 @@ async function bootstrap() {
             .where(
               and(
                 eq(mcpApiTradeGrants.id, delegation.id),
+                eq(mcpApiTradeGrants.policyId, delegation.policyId),
                 eq(mcpApiTradeGrants.userId, owner.userId),
                 eq(mcpApiTradeGrants.walletId, owner.walletId),
                 eq(mcpApiTradeGrants.wallet, owner.wallet),
                 eq(mcpApiTradeGrants.status, 'active'),
-                gt(mcpApiTradeGrants.expiresAt, new Date()),
+                or(
+                  isNull(mcpApiTradeGrants.expiresAt),
+                  gt(mcpApiTradeGrants.expiresAt, new Date()),
+                ),
               ),
             );
           if (!independent) return res.sendStatus(403);
         }
+        stage = 'save';
         const grant = new oauth.provider.Grant({
           accountId: owner.userId,
           clientId,
@@ -771,8 +890,29 @@ async function bootstrap() {
           { mergeWithLastSubmission: false },
         );
         res.setHeader('Cache-Control', 'no-store');
+        void growth?.recordOauth({
+          eventType: 'oauth_completed',
+          accountId: owner.userId,
+          sourceId: grantId,
+          attribution,
+        });
         return res.json({ redirect });
-      } catch {
+      } catch (error) {
+        if (stage === 'save') {
+          void growth?.recordOauth({
+            eventType: 'oauth_failed',
+            sourceId: `fail:${String(req.params.uid)}`,
+            attribution,
+          });
+        } else if (
+          error instanceof Error &&
+          /expir|session not found/i.test(`${error.name} ${error.message}`)
+        ) {
+          void growth?.recordOauth({
+            eventType: 'oauth_expired',
+            sourceId: `expired-prompt:${String(req.params.uid)}`,
+          });
+        }
         return res.sendStatus(400);
       }
     });
@@ -827,6 +967,9 @@ async function bootstrap() {
               ).catch(() => undefined);
               return {
                 ...row,
+                tradeConsentExpiresAt: new Date(
+                  row.createdAt.getTime() + TRADE_CONNECTION_TTL_MS,
+                ).toISOString(),
                 clientKind: mcpClientKind(client?.redirectUris) ?? null,
                 nativeClient:
                   client?.redirectUris?.some(
@@ -863,6 +1006,11 @@ async function bootstrap() {
             )
             .returning({ grantId: mcpConnections.grantId });
           if (!row) return res.sendStatus(404);
+          void growth?.recordOauth({
+            eventType: 'oauth_revoked',
+            accountId: userId,
+            sourceId: `revoked:${row.grantId}`,
+          });
           await Promise.all([
             oauth.provider.AccessToken.revokeByGrantId(row.grantId),
             oauth.provider.RefreshToken.revokeByGrantId(row.grantId),
@@ -909,3 +1057,7 @@ async function bootstrap() {
 }
 
 void bootstrap();
+
+function headerValue(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}

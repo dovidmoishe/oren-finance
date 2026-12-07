@@ -149,3 +149,144 @@ describe('TitanService', () => {
     );
   });
 });
+
+describe('Titan reviewed platform fees', () => {
+  const fee = { bps: 50, account: 'fee-account' };
+  // Titan never echoes integrator fees; the route pays our fee account.
+  function response(sell: boolean, options: { paysFee?: boolean } = {}) {
+    const raw = titanResponse();
+    if (sell) {
+      raw.inputMint = STOCK;
+      raw.outputMint = USDC;
+      raw.metadata = {
+        ...raw.metadata,
+        inputMintDecimals: 8,
+        outputMintDecimals: 6,
+      };
+      raw.amount = '10000000000';
+    }
+    for (const route of Object.values(raw.quotes)) {
+      route.platformFee = null;
+      if (options.paysFee !== false)
+        route.instructions[0].a.push({ p: fee.account, s: false, w: true });
+      if (sell) {
+        route.inAmount = '10000000000';
+        route.outAmount = '99500000';
+      }
+    }
+    return raw;
+  }
+  it.each([false, true])(
+    'passes USDC-side fee params and retains them on requote (sell=%s)',
+    async (sell) => {
+      const f = setup();
+      f.client.quoteSwap.mockResolvedValue(response(sell));
+      const request = sell
+        ? {
+            ...ctx,
+            side: 'sell' as const,
+            inputMint: STOCK,
+            outputMint: USDC,
+            inputDecimals: 8,
+            outputDecimals: 6,
+          }
+        : ctx;
+      const quote = await f.service.getQuoteWithContext({
+        ...request,
+        platformFee: fee,
+      });
+      expect(quote.platformFee).toEqual({
+        bps: 50,
+        amountRaw: '500000',
+        mint: USDC,
+      });
+      expect(f.client.quoteSwap).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          feeBps: 50,
+          feeAccount: fee.account,
+          feeFromInputMint: !sell,
+        }),
+        'background',
+      );
+      const fresh = await f.service.requote(quote, WALLET);
+      expect(fresh.platformFee).toEqual(quote.platformFee);
+      expect(fresh.platformFeeAccount).toBe(fee.account);
+      expect(f.client.quoteSwap).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          feeBps: 50,
+          feeAccount: fee.account,
+          feeFromInputMint: !sell,
+        }),
+        'priority',
+      );
+      const payload = quote.routePayload as TitanRoutePayload;
+      await f.service.prepareSwap(quote, WALLET);
+      expect(f.builder.build).toHaveBeenCalledWith(payload, WALLET);
+      expect(payload.route.instructions).toEqual(
+        response(sell).quotes['Titan-DART'].instructions,
+      );
+      if (sell) expect(quote.outputAmount).toBe(99.5);
+    },
+  );
+  it('fails closed when the route never writes to the fee account', async () => {
+    const f = setup();
+    f.client.quoteSwap.mockResolvedValue(response(false, { paysFee: false }));
+    await expect(
+      f.service.getQuoteWithContext({ ...ctx, platformFee: fee }),
+    ).rejects.toThrow('does not pay the requested platform fee');
+  });
+  it('rejects a read-only or signer fee account meta', async () => {
+    for (const meta of [
+      { s: false, w: false },
+      { s: true, w: true },
+    ]) {
+      const f = setup();
+      const raw = response(false, { paysFee: false });
+      for (const route of Object.values(raw.quotes))
+        route.instructions[0].a.push({ p: fee.account, ...meta });
+      f.client.quoteSwap.mockResolvedValue(raw);
+      await expect(
+        f.service.getQuoteWithContext({ ...ctx, platformFee: fee }),
+      ).rejects.toThrow('does not pay the requested platform fee');
+    }
+  });
+  it('accepts an echo of our own fee but rejects any other routing fee', async () => {
+    const echoed = response(false);
+    for (const route of Object.values(echoed.quotes))
+      route.platformFee = { amount: 500000, fee_bps: 50 };
+    const ok = setup();
+    ok.client.quoteSwap.mockResolvedValue(echoed);
+    await expect(
+      ok.service.getQuoteWithContext({ ...ctx, platformFee: fee }),
+    ).resolves.toMatchObject({ platformFee: { bps: 50, amountRaw: '500000' } });
+
+    const other = response(false);
+    for (const route of Object.values(other.quotes))
+      route.platformFee = { amount: 100, fee_bps: 2 };
+    const bad = setup();
+    bad.client.quoteSwap.mockResolvedValue(other);
+    await expect(
+      bad.service.getQuoteWithContext({ ...ctx, platformFee: fee }),
+    ).rejects.toThrow('Unexpected platform fee');
+    const free = setup();
+    free.client.quoteSwap.mockResolvedValue(other);
+    await expect(free.service.getQuoteWithContext(ctx)).rejects.toThrow(
+      'Unexpected platform fee',
+    );
+  });
+  it('keeps delegated/default Titan calls and quotes fee-free', async () => {
+    const f = setup();
+    const q = await f.service.getQuoteWithContext(ctx);
+    expect(q.platformFee).toBeUndefined();
+    expect(
+      (
+        f.client.quoteSwap.mock.calls as unknown as [Record<string, unknown>][]
+      )[0][0],
+    ).not.toHaveProperty('feeAccount');
+    expect(
+      (
+        f.client.quoteSwap.mock.calls as unknown as [Record<string, unknown>][]
+      )[0][0],
+    ).not.toHaveProperty('feeBps');
+  });
+});

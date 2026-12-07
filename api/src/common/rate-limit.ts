@@ -83,6 +83,11 @@ const getMatching = (pattern: RegExp) => (method: string, path: string) =>
 export function defaultRateRules(): RateRule[] {
   return [
     {
+      name: 'news-feed',
+      matches: getMatching(/^\/api\/news\/(trending|for-you)$/),
+      limiter: new SlidingWindowLimiter(15, MINUTE),
+    },
+    {
       name: 'agent',
       matches: post(['/api/agent/message', '/api/agent/message/stream']),
       limiter: new SlidingWindowLimiter(20, MINUTE),
@@ -97,9 +102,28 @@ export function defaultRateRules(): RateRule[] {
           '/api/social/copy-portfolio/prepare',
         ])(method, path) ||
         getMatching(
-          /^\/api\/(stocks\/[^/]+\/(news|analysis|chart)|signals\/[^/]+|research\/.+|markets\/(trending|opportunities))$/,
+          /^\/api\/(portfolio\/[^/]+|stocks\/[^/]+\/(news|analysis|chart)|signals\/[^/]+|research\/.+|markets\/(trending|opportunities))$/,
         )(method, path),
       limiter: new SlidingWindowLimiter(PROVIDER_REQUESTS_PER_MINUTE, MINUTE),
+    },
+    {
+      // Each sign-up can send an email, so keep it well below the default.
+      name: 'waitlist',
+      matches: post(['/api/waitlist', '/api/waitlist/confirm']),
+      limiter: new SlidingWindowLimiter(5, 10 * MINUTE),
+    },
+    {
+      // Forwarded to Gloam's endpoints on their Helius key. One balance sync
+      // is about ten calls, so this leaves room for normal use only.
+      name: 'private-balance',
+      matches: (_method, path) => path.startsWith('/api/solana/'),
+      limiter: new SlidingWindowLimiter(240, MINUTE),
+    },
+    {
+      // Each Wrapped build reads up to thousands of transactions from the RPC.
+      name: 'wrapped',
+      matches: post(['/api/wrapped']),
+      limiter: new SlidingWindowLimiter(10, 10 * MINUTE),
     },
     {
       name: 'default',
@@ -130,7 +154,9 @@ export class RateLimitGuard implements CanActivate {
       socket?: { remoteAddress?: string };
     }>();
     if (request.method === 'OPTIONS') return true;
-    const path = request.path.replace(/\/+$/, '');
+    // Express matches routes case-insensitively, so bucket on the lowercased
+    // path or /API/WaitList would reach the handler without hitting a bucket.
+    const path = request.path.toLowerCase().replace(/\/+$/, '');
     if (path.startsWith('/api/health')) return true;
     const ip = clientIp(request);
     // A request counts against every bucket it falls in, specific first.

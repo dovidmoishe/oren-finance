@@ -111,8 +111,8 @@ function ui() {
 }
 
 const icons = {
-  '@hugeicons/core-free-icons': {},
-  '@hugeicons/react': { HugeiconsIcon: () => null },
+  'lucide-react': new Proxy({}, { get: () => () => null }),
+  '@/components/ui/interface-icon': { InterfaceIcon: () => null },
 };
 
 function quote(provider) {
@@ -143,6 +143,7 @@ test('receipt shows the prepared route, not the raw provider id', () => {
   const prepared = quote('titan:Titan-DART');
   const { QuoteReviewModal } = load('../components/trading/quote-review-modal.tsx', {
     ...icons,
+    '@/components/brand/oren-logo': { OrenLogo: () => null },
     '@/services/environment': { financialExecutionEnabled: true },
     '@/services/route-label': routeLabel,
     '@/components/ui': ui(),
@@ -190,6 +191,7 @@ test('receipt stays quiet when no route was recorded', () => {
   const blank = quote('');
   const { QuoteReviewModal } = load('../components/trading/quote-review-modal.tsx', {
     ...icons,
+    '@/components/brand/oren-logo': { OrenLogo: () => null },
     '@/services/environment': { financialExecutionEnabled: true },
     '@/services/route-label': routeLabel,
     '@/components/ui': ui(),

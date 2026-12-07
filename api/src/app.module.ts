@@ -11,17 +11,24 @@ import { ConfigModule } from './config/config.module';
 import { DatabaseModule } from './database/database.module';
 import { ExecutionModule } from './execution/execution.module';
 import { FeedbackModule } from './feedback/feedback.module';
+import { AdminModule } from './admin/admin.module';
 import { HealthModule } from './health/health.module';
 import { IntelligenceModule } from './intelligence/intelligence.module';
 import { MarketModule } from './market/market.module';
 import { NewsModule } from './news/news.module';
-import { NotificationsModule } from './notifications/notifications.module';
 import { PortfolioModule } from './portfolio/portfolio.module';
+import { GloamPartnerModule } from './private-balance/gloam-partner';
+import { PrivateBalanceModule } from './private-balance/private-balance.module';
+import { NotificationsModule } from './notifications/notifications.module';
+import { PreferencesModule } from './preferences/preferences.module';
 import { ResearchModule } from './research/research.module';
 import { SenviokModule } from './senviok/senviok.module';
 import { SocialModule } from './social/social.module';
 import { TokensModule } from './tokens/tokens.module';
 import { VaultModule } from './vault/vault.module';
+import { WaitlistModule } from './waitlist/waitlist.module';
+import { CommunityModule } from './community/community.module';
+import { WrappedModule } from './wrapped/wrapped.module';
 
 @Module({
   providers: [
@@ -39,16 +46,23 @@ import { VaultModule } from './vault/vault.module';
     HealthModule,
     PortfolioModule,
     ResearchModule,
+    PreferencesModule,
+    NotificationsModule,
     IntelligenceModule,
     MarketModule,
     NewsModule,
-    NotificationsModule,
     ExecutionModule,
     SocialModule,
     AgentModule,
     SenviokModule,
     VaultModule,
+    GloamPartnerModule,
+    PrivateBalanceModule,
     FeedbackModule,
+    AdminModule,
+    WaitlistModule,
+    CommunityModule,
+    WrappedModule,
   ],
 })
 export class AppModule {}

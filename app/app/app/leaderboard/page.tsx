@@ -1,10 +1,10 @@
+import type { Metadata } from "next";
 import { Leaderboard } from "@/components/social";
-import { AppShell } from "@/components/shell";
+
+export const metadata: Metadata = { title: "Leaderboard" };
 
 export default function LeaderboardPage() {
   return (
-    <AppShell>
-      <Leaderboard />
-    </AppShell>
+    <Leaderboard />
   );
 }

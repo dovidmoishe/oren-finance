@@ -109,10 +109,143 @@
     },
     {
       "version": "7",
-      "when": 1794340797000,
+      "when": 1794441600000,
       "breakpoints": true,
-      "tag": "0015_trade_email_receipts",
+      "tag": "0015_mcp_grant_expiry",
       "idx": 15
+    },
+    {
+      "version": "7",
+      "when": 1794528000000,
+      "breakpoints": true,
+      "tag": "0016_mcp_custom_spend_limits",
+      "idx": 16
+    },
+    {
+      "version": "7",
+      "when": 1794528000001,
+      "breakpoints": true,
+      "tag": "0017_user_preferences",
+      "idx": 17
+    },
+    {
+      "version": "7",
+      "when": 1794528000002,
+      "breakpoints": true,
+      "tag": "0018_cached_stock_sectors",
+      "idx": 18
+    },
+    {
+      "version": "7",
+      "when": 1794528000003,
+      "breakpoints": true,
+      "tag": "0019_notifications",
+      "idx": 19
+    },
+    {
+      "version": "7",
+      "when": 1794528000004,
+      "breakpoints": true,
+      "tag": "0020_price_alert_failed",
+      "idx": 20
+    },
+    {
+      "version": "7",
+      "when": 1794528000005,
+      "breakpoints": true,
+      "tag": "0021_runtime_table_grants",
+      "idx": 21
+    },
+    {
+      "version": "7",
+      "when": 1794528000006,
+      "breakpoints": true,
+      "tag": "0022_notification_job_send_errors",
+      "idx": 22
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795219200000,
+      "tag": "0023_ata_rent_sponsorships",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795305600000,
+      "tag": "0024_platform_fees",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1795478400000,
+      "tag": "0025_growth_reporting",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1795478400001,
+      "tag": "0026_admin_auth",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1795478400002,
+      "tag": "0027_growth_countries_referrers",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1795651200000,
+      "tag": "0028_market_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1795737600000,
+      "tag": "0029_release_reminders",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1795824000000,
+      "tag": "0030_market_release_identity",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1795910400000,
+      "tag": "0031_waitlist",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1795996800000,
+      "tag": "0032_private_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796083200000,
+      "tag": "0033_wrapped",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796342400000,
+      "tag": "0034_wrapped_featured",
+      "breakpoints": true
     }
   ]
 }

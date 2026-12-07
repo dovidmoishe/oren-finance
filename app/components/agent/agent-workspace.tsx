@@ -2,25 +2,26 @@
 
 import type { RefObject } from 'react';
 import type {
-  AgentArtifact,
+  // AgentArtifact,
   AgentDisplayMessage,
   AgentPageContext,
   BasketResponse,
   LimitOrderProposal,
   QuoteResponse,
 } from '@/types';
-import { cn } from '@/components/ui';
-import { AgentArtifacts } from './agent-artifacts';
+// import { cn } from '@/components/ui';
+// import { AgentArtifacts } from './agent-artifacts';
 import { AgentComposer, AgentConversationThread } from './agent-conversation';
-import { contextLabelKey } from './agent-utils';
-import { useT } from "@/i18n/i18n";
+// import { contextLabelKey } from './agent-utils';
+// import { useT } from "@/i18n/i18n";
 
+/* Artifacts paused: keep the working-set rail and empty context card for later.
 export function AgentContextCard({
   context,
   ticker,
   className,
 }: {
-  context: AgentPageContext;
+  context?: AgentPageContext;
   ticker?: string;
   className?: string;
 }) {
@@ -35,7 +36,7 @@ export function AgentContextCard({
       <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{t("agent.pageContext")}</p>
       <p className="mt-2 font-display text-xl font-semibold">{t(...contextLabelKey(context, ticker))}</p>
       <p className="mt-2 text-sm leading-6 text-muted">
-        {t("agent.pageContextBody")}
+        {t(context ? "agent.pageContextBody" : "agent.generalContextBody")}
       </p>
     </section>
   );
@@ -51,7 +52,7 @@ export function AgentArtifactRail({
   onNavigate,
 }: {
   artifacts: AgentArtifact[];
-  context: AgentPageContext;
+  context?: AgentPageContext;
   ticker?: string;
   onReviewQuote: (quote: QuoteResponse) => void;
   onReviewBasket: (basket: BasketResponse) => void;
@@ -87,15 +88,17 @@ export function AgentArtifactRail({
   );
 }
 
+*/
+
 export function AgentWorkspace({
   connected,
   isLoadingHistory,
   messages,
   prompts,
   error,
-  context,
-  ticker,
-  railArtifacts,
+  // context,
+  // ticker,
+  // railArtifacts,
   composer,
   composerRef,
   scrollRef,
@@ -117,9 +120,9 @@ export function AgentWorkspace({
   messages: AgentDisplayMessage[];
   prompts: string[];
   error?: string;
-  context: AgentPageContext;
+  context?: AgentPageContext;
   ticker?: string;
-  railArtifacts: AgentArtifact[];
+  // railArtifacts: AgentArtifact[];
   composer: string;
   composerRef: RefObject<HTMLTextAreaElement | null>;
   scrollRef: RefObject<HTMLDivElement | null>;
@@ -137,10 +140,10 @@ export function AgentWorkspace({
   onNavigate?: () => void;
 }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:flex-row">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {/* Artifacts paused: artifactDensity="chips" */}
         <AgentConversationThread
-          artifactDensity="chips"
           connected={connected}
           error={error}
           isLoadingHistory={isLoadingHistory}
@@ -166,6 +169,7 @@ export function AgentWorkspace({
           onSubmit={onSubmit}
         />
       </div>
+      {/* Artifacts paused: chat uses the full workspace width.
       <AgentArtifactRail
         artifacts={railArtifacts}
         context={context}
@@ -175,10 +179,12 @@ export function AgentWorkspace({
         onReviewQuote={onReviewQuote}
         ticker={ticker}
       />
+      */}
     </div>
   );
 }
 
+/* Artifacts paused: resume working-set selection alongside the rail.
 export function latestAssistantArtifacts(messages: AgentDisplayMessage[]): AgentArtifact[] {
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     const message = messages[index];
@@ -188,3 +194,4 @@ export function latestAssistantArtifacts(messages: AgentDisplayMessage[]): Agent
   }
   return [];
 }
+*/

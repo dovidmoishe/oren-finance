@@ -8,3 +8,11 @@ coverage
 tests
 README.md
 public/videos
+# Not read by the build; keeps edits here from invalidating COPY . ./
+Dockerfile
+.dockerignore
+.gitignore
+eslint.config.mjs
+AGENTS.md
+CLAUDE.md
+*.tsbuildinfo
