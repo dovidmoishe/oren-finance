@@ -25,6 +25,10 @@ import type {
   WrappedStats,
 } from '../../types/wrapped';
 
+/** Payout states of a weekly reward award. Transitions live in rewards/payout-states.ts. */
+export type RewardPayoutStatus =
+  'unclaimed' | 'claimed' | 'signed' | 'unconfirmed' | 'failed' | 'paid';
+
 /** Retired manual ATA subsidy audit history. Preserve existing rows; no runtime writes. */
 export const ataRentSponsorships = pgTable(
   'ata_rent_sponsorships',
@@ -1553,9 +1557,13 @@ export const rewardAwards = pgTable(
     mint: text('mint').notNull(),
     ticker: text('ticker').notNull(),
     deadline: timestamp('deadline', { withTimezone: true }).notNull(),
+    /** See `payoutStates` in api/src/rewards/payout-states.ts. */
+    status: text('status')
+      .$type<RewardPayoutStatus>()
+      .notNull()
+      .default('unclaimed'),
     claimedAt: timestamp('claimed_at', { withTimezone: true }),
     paidAt: timestamp('paid_at', { withTimezone: true }),
-    failedOnChain: boolean('failed_on_chain').notNull().default(false),
     lastChecked: timestamp('last_checked', { withTimezone: true }),
     issue: text('issue'),
     alertedIssue: text('alerted_issue'),
@@ -1581,6 +1589,10 @@ export const rewardAwards = pgTable(
     check(
       'reward_awards_check',
       sql`${t.paidAt} is null or (${t.signature} is not null and ${t.claimedAt} is not null)`,
+    ),
+    check(
+      'reward_awards_status_valid',
+      sql`${t.status} in ('unclaimed', 'claimed', 'signed', 'unconfirmed', 'failed', 'paid')`,
     ),
     index('reward_awards_owner_idx').on(t.userId, t.week.desc()),
   ],

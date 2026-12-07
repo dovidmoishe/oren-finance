@@ -1,5 +1,3 @@
-import { AuthModule } from '../auth/auth.module';
-import { RewardsController } from '../rewards/rewards.controller';
 import { Module } from '@nestjs/common';
 import { AlchemyModule } from '../alchemy/alchemy.module';
 import { NotificationConfigModule } from '../notifications/notification-config.module';
@@ -11,8 +9,8 @@ import { VolumeWorker } from './volume.worker';
 import { DuneSyncService } from './dune-sync.service';
 
 @Module({
-  imports: [AuthModule, AlchemyModule, NotificationConfigModule, PortfolioModule],
-  controllers: [RewardsController, VolumeController, StockVolumeController],
+  imports: [AlchemyModule, NotificationConfigModule, PortfolioModule],
+  controllers: [VolumeController, StockVolumeController],
   providers: [VolumeRepository, VolumeService, VolumeWorker, DuneSyncService],
   exports: [VolumeService, VolumeRepository],
 })

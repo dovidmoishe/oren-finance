@@ -27,6 +27,7 @@ import { PrivateBalanceModule } from './private-balance/private-balance.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PreferencesModule } from './preferences/preferences.module';
 import { ResearchModule } from './research/research.module';
+import { RewardsModule } from './rewards/rewards.module';
 import { SenviokModule } from './senviok/senviok.module';
 import { SocialModule } from './social/social.module';
 import { TokensModule } from './tokens/tokens.module';
@@ -69,6 +70,7 @@ import { WrappedModule } from './wrapped/wrapped.module';
     GloamPartnerModule,
     PrivateBalanceModule,
     FeedbackModule,
+    RewardsModule,
     AdminModule,
     WaitlistModule,
     CommunityModule,

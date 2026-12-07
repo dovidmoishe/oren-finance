@@ -19,6 +19,7 @@ import {
   type PrivyEnv,
 } from './env/privy.env';
 import { providerFields, type ProvidersEnv } from './env/providers.env';
+import { rewardsFields, type RewardsEnv } from './env/rewards.env';
 import {
   resolveCorsOrigin,
   serverFields,
@@ -53,7 +54,8 @@ export interface AppEnv
     McpEnv,
     ProvidersEnv,
     NotificationsEnv,
-    GrowthEnv {}
+    GrowthEnv,
+    RewardsEnv {}
 
 /**
  * Raw environment fields. Cross-field rules and derived values are applied in
@@ -70,6 +72,7 @@ const appEnvFields = z.object({
   ...providerFields,
   ...notificationFields,
   ...growthFields,
+  ...rewardsFields,
 });
 
 type AppEnvFields = z.output<typeof appEnvFields>;
