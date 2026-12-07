@@ -16,14 +16,15 @@ IDL_GEN = cargo run --quiet --locked --manifest-path tools/idl/Cargo.toml --
 
 .PHONY: build test lint idl idl-check ci
 
-# The tests load target/deploy/program.so, so they always build it first.
+# The tests load target/deploy/program.so, so test and lint (clippy checks the
+# tests too) always build it first.
 build:
 	cargo build-sbf --arch $(SBF_ARCH) --tools-version $(PLATFORM_TOOLS) -- --locked
 
 test: build
 	cargo test --locked
 
-lint:
+lint: build
 	cargo fmt --all --check
 	cargo fmt --manifest-path tools/idl/Cargo.toml --check
 	cargo clippy --locked --all-targets -- -D warnings
