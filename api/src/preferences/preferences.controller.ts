@@ -23,6 +23,7 @@ const fields = {
   breakingNews: userPreferences.breakingNews,
   briefTime: userPreferences.briefTime,
   timeZone: userPreferences.timeZone,
+  tradeReceipts: userPreferences.tradeReceipts,
 };
 
 @Controller('me/preferences')
@@ -54,12 +55,14 @@ export class PreferencesController {
     @Body() body: unknown,
     @Headers('authorization') authorization?: string,
   ) {
-    const { userId, emailVerified } =
+    const { userId, emailVerified, solanaWallets } =
       await this.auth.requireAccountIdentity(authorization);
     const preferences = parsePreferences(body);
     if (
       !emailVerified &&
-      (preferences.morningBrief || preferences.breakingNews)
+      (preferences.morningBrief ||
+        preferences.breakingNews ||
+        preferences.tradeReceipts)
     ) {
       throw new BadRequestException('A verified email is required for updates');
     }
@@ -68,11 +71,17 @@ export class PreferencesController {
       : null;
     const [saved] = await this.db
       .insert(userPreferences)
-      .values({ userId, ...preferences, briefDueAt: due })
+      .values({
+        userId,
+        ...preferences,
+        briefDueAt: due,
+        receiptWallets: solanaWallets,
+      })
       .onConflictDoUpdate({
         target: userPreferences.userId,
         set: {
           ...preferences,
+          receiptWallets: solanaWallets,
           briefDueAt: sql`case when ${userPreferences.morningBrief} is distinct from excluded.morning_brief
             or ${userPreferences.briefTime} is distinct from excluded.brief_time
             or ${userPreferences.timeZone} is distinct from excluded.time_zone

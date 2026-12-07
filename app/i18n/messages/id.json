@@ -83,6 +83,8 @@
     "morningBriefDetail": "Tinjauan harian atas portofolio dan berita yang relevan bagi Anda.",
     "breakingNews": "Berita penting",
     "breakingNewsDetail": "Berita besar tentang saham yang Anda miliki atau ikuti.",
+    "tradeReceipts": "Tanda terima transaksi",
+    "tradeReceiptsDetail": "Email setiap kali salah satu transaksi Anda selesai di Solana.",
     "deliveryLater": "Email akan mulai dikirim saat tiap fitur diluncurkan.",
     "verifiedEmail": "Email terverifikasi diperlukan untuk menerima pembaruan.",
     "briefTime": "Waktu pengiriman ringkasan",

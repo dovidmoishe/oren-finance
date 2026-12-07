@@ -69,6 +69,7 @@ function PreferencesForm({ getAccessToken }: {
         ...draft,
         morningBrief: eligible && draft.morningBrief,
         breakingNews: eligible && draft.breakingNews,
+        tradeReceipts: eligible && Boolean(draft.tradeReceipts),
         timeZone: draft.timeZone.trim(),
       });
       if (controller.signal.aborted) return;

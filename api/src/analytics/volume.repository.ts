@@ -14,6 +14,9 @@ import {
 import { DRIZZLE } from '../config/constants';
 import type { Database } from '../database/database.provider';
 import { executionJobs, executions, tradeFills } from '../database/schema';
+import { insertJob } from '../notifications/jobs';
+import type { ReceiptEmailFacts } from '../notifications/receipt-email';
+import { notificationSettings } from '../notifications/settings';
 import type {
   FeatureVolume,
   StockVolume,
@@ -188,6 +191,42 @@ export class VolumeRepository {
         .update(executions)
         .set({ status: 'confirmed' })
         .where(eq(executions.id, fill.executionId));
+      // Queued with the verified fill, so a receipt never goes out for a
+      // trade that did not confirm. Delivery checks the opt-in again.
+      if (notificationSettings().receipts) {
+        const owners = await tx.execute<{
+          user_id: string;
+          time_zone: string;
+        }>(sql`select user_id, time_zone from user_preferences
+          where trade_receipts and ${fill.walletAddress} = any(receipt_wallets)`);
+        for (const owner of owners) {
+          const facts: ReceiptEmailFacts = {
+            executionId: fill.executionId,
+            wallet: fill.walletAddress,
+            ticker: fill.ticker,
+            side: fill.side,
+            stockAmount: String(fill.stockAmount),
+            usdNotional: String(fill.usdNotional),
+            executionPriceUsd: String(fill.executionPriceUsd),
+            tokenMint: fill.tokenMint,
+            transactionSignature: fill.transactionSignature,
+            blockTime: fill.blockTime.toISOString(),
+            timeZone: owner.time_zone,
+            network:
+              process.env.SOLANA_NETWORK?.trim().toLowerCase() === 'devnet'
+                ? 'devnet'
+                : 'mainnet',
+          };
+          await tx.execute(
+            insertJob(
+              owner.user_id,
+              'receipt-email',
+              `receipt-${owner.user_id}-${fill.transactionSignature}-${fill.fillIndex}`,
+              facts,
+            ),
+          );
+        }
+      }
       await tx
         .update(executionJobs)
         .set({ status: 'completed', completedAt: new Date(), lockedAt: null })

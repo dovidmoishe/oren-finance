@@ -125,7 +125,7 @@ export function EmailChoices({ value, onChange, eligible }: {
   const t = useT();
   return (
     <div className="space-y-3">
-      {(["morningBrief", "breakingNews"] as const).map((kind) => (
+      {(["morningBrief", "breakingNews", "tradeReceipts"] as const).map((kind) => (
         <label key={kind} className="flex items-start justify-between gap-4 rounded-xl border border-border p-3">
           <span>
             <span className="block text-sm font-semibold">{t(`preferences.${kind}`)}</span>
@@ -135,7 +135,7 @@ export function EmailChoices({ value, onChange, eligible }: {
             type="checkbox"
             role="switch"
             aria-label={t(`preferences.${kind}`)}
-            checked={eligible && value[kind]}
+            checked={eligible && Boolean(value[kind])}
             disabled={!eligible}
             onChange={(event) => onChange({ ...value, [kind]: event.target.checked })}
             className="mt-1 size-5 shrink-0 accent-foreground"

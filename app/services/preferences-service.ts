@@ -43,6 +43,8 @@ export interface Preferences {
   sectors: InterestId[];
   morningBrief: boolean;
   breakingNews: boolean;
+  /** Older API responses leave it out. */
+  tradeReceipts?: boolean;
   briefTime: string;
   timeZone: string;
 }
@@ -58,6 +60,7 @@ export function defaultPreferences(): Preferences {
     sectors: [],
     morningBrief: false,
     breakingNews: false,
+    tradeReceipts: false,
     briefTime: "08:00",
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
   };

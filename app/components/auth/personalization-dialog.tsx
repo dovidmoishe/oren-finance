@@ -113,7 +113,7 @@ export function PersonalizationDialog({ getAccessToken, onFinish }: {
               <Button type="button" variant="secondary" onClick={finish}>{t("preferences.continueWithoutSaving")}</Button>
             ) : (
               <Button type="button" variant="secondary" disabled={saving} onClick={() =>
-                void save({ ...draft, morningBrief: false, breakingNews: false })
+                void save({ ...draft, morningBrief: false, breakingNews: false, tradeReceipts: false })
               }>{t("preferences.skipEmails")}</Button>
             )}
             <Button type="button" variant="primary" disabled={saving} onClick={() => void save(draft)}>

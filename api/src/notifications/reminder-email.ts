@@ -3,6 +3,7 @@ import {
   isOfficialAgencyId,
   officialAttribution,
 } from '../market/calendar/market-calendar.copy';
+import { actions, emailShell, fine, footerLink, rows } from './email-layout';
 
 /** Minutes before the release that the reminder email goes out. */
 export const REMINDER_LEAD_MINUTES = 15;
@@ -81,17 +82,38 @@ export function reminderEmail(
   const notices = isOfficialAgencyId(facts.agencyId)
     ? officialAttribution([facts.agencyId]).notices
     : [];
-  return {
-    subject: `Oren reminder · ${release.name} at ${time}`,
-    text: [
-      lead,
-      `${what}. From the ${facts.agency.replace(/^the /i, '')} on ${plain(day.format(at))}.`,
-      `See the day in Oren: ${calendar}`,
-      schedule ? `Agency schedule: ${schedule}` : '',
-      ...notices,
-      `Stop release reminder emails: ${stop}`,
-    ]
-      .filter(Boolean)
-      .join('\n\n'),
-  };
+  const subject = `Oren reminder · ${release.name} at ${time}`;
+  const text = [
+    lead,
+    `${what}. From the ${facts.agency.replace(/^the /i, '')} on ${plain(day.format(at))}.`,
+    `See the day in Oren: ${calendar}`,
+    schedule ? `Agency schedule: ${schedule}` : '',
+    ...notices,
+    `Stop release reminder emails: ${stop}`,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+  const html = emailShell({
+    origin: app,
+    subject,
+    preheader: lead,
+    scene: 'garden',
+    statement: `${release.name} ${verb} ${usually}${participle} at ${time}.`,
+    payoff: `That’s in ${REMINDER_LEAD_MINUTES} minutes.`,
+    content: [
+      rows([
+        { label: 'Release', value: what },
+        { label: 'From', value: facts.agency.replace(/^the /i, '') },
+        { label: 'When', value: `${plain(day.format(at))} · ${time}` },
+      ]),
+      actions(
+        { label: 'See the day in Oren', href: calendar },
+        schedule ? { label: 'Agency schedule', href: schedule } : undefined,
+      ),
+      ...notices.map(fine),
+    ].join(''),
+    reason: 'You get this because you set a reminder for this release.',
+    links: [footerLink('Stop release reminder emails', stop)],
+  });
+  return { subject, text, html };
 }

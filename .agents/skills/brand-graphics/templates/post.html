@@ -11,7 +11,7 @@
     Oren social post, 1600x900. See ../SKILL.md for how to fill and render it.
     1. Set data-template on .frame: "scene" (painting behind, for launches and big news)
        or "plain" (warm mist, for everyday updates).
-    2. Replace the badge, headline, second line and body text. Nothing else.
+    2. Replace the headline, second line and body text. Nothing else.
     3. For a scene, point --scene at a painting from app/public or a new scene made with the recipe in ../brand.md.
     4. Open this file in a browser at 1600x900 and screenshot the .frame element.
   */
@@ -35,9 +35,7 @@
   .frame[data-template="plain"] .glow { display: block; }
   .lockup { position: absolute; left: 6.5cqw; top: 5.4cqw; display: flex; align-items: center; gap: .9cqw; font-size: 1.55cqw; font-weight: 600; letter-spacing: .18em; }
   .lockup svg { width: 2.8cqw; height: 2.8cqw; overflow: visible; }
-  .badge { position: absolute; left: 6.5cqw; top: 13cqw; display: inline-flex; align-items: center; gap: .8cqw; font-size: 1.7cqw; font-weight: 500; color: var(--brand-text); background: var(--brand-soft); border: 1px solid var(--brand-line); border-radius: 999px; padding: .8cqw 1.6cqw .8cqw 1.2cqw; }
-  .badge svg { width: 1.9cqw; height: 1.9cqw; }
-  .copy { position: absolute; left: 6.5cqw; top: 20.5cqw; width: 50cqw; }
+  .copy { position: absolute; left: 6.5cqw; top: 15cqw; width: 50cqw; }
   .headline { margin: 0; font-size: 5.6cqw; line-height: 1.03; letter-spacing: -.05em; font-weight: 500; }
   .headline span { display: block; color: var(--muted); }
   .body { margin: 2.2cqw 0 0; font-size: 1.75cqw; line-height: 1.45; color: var(--text-2); max-width: 36cqw; }
@@ -88,7 +86,6 @@
 <main class="frame" data-template="scene">
   <span class="glow"></span>
   <div class="lockup"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#oren"/></svg>OREN</div>
-  <span class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>Price alerts</span>
   <div class="copy">
     <p class="headline">Your stock moved.<span>You'll know.</span></p>
     <p class="body">Price alerts are open to everyone. Turn them on in Preferences at oren.finance.</p>

@@ -13,7 +13,8 @@ import {
   nextBrief,
 } from './schedule';
 
-export type Kind = 'brief' | 'brief-email' | 'alert-email' | 'reminder-email';
+export type Kind =
+  'brief' | 'brief-email' | 'alert-email' | 'reminder-email' | 'receipt-email';
 export type Job = {
   id: string;
   user_id: string;
@@ -224,7 +225,10 @@ export class NotificationJobs {
             and r.state = 'sent' and e.date_status = 'scheduled'
             and date_trunc('milliseconds', e.scheduled_at) = ${(job.payload.scheduledAt as string) ?? null}::timestamptz
             and e.scheduled_at > now())`
-          : sql`exists (select 1 from price_alerts where id = ${job.payload.alertId as string}
+          : job.kind === 'receipt-email'
+            ? sql`exists (select 1 from user_preferences where user_id = ${job.user_id}
+          and trade_receipts and ${(job.payload.wallet as string) ?? null} = any(receipt_wallets))`
+            : sql`exists (select 1 from price_alerts where id = ${job.payload.alertId as string}
           and user_id = ${job.user_id} and state = 'triggered')`;
     const rows = await this.db.execute(sql`
       update notification_jobs set state = 'sending', lease_until = now() + interval '5 minutes', updated_at = now()
@@ -300,7 +304,7 @@ export function insertJob(
   return sql`insert into notification_jobs (user_id, kind, logical_key, payload)
     values (${userId}, ${kind}, ${logicalKey}, ${JSON.stringify(payload)}::jsonb)
     on conflict (logical_key) ${
-      kind === 'alert-email'
+      kind === 'alert-email' || kind === 'receipt-email'
         ? sql`do nothing`
         : sql`
       do update set payload = excluded.payload, state = 'pending', attempts = 0,

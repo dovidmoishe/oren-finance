@@ -1,5 +1,13 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import {
+  actions,
+  emailShell,
+  escapeHtml,
+  fine,
+  footerLink,
+  paragraph,
+} from '../notifications/email-layout';
 import { notificationSettings } from '../notifications/settings';
 import { SenviokEmailService } from '../senviok/senviok.service';
 import { WaitlistRepository } from './waitlist.repository';
@@ -53,16 +61,6 @@ export function waitlistTokenId(
     : null;
 }
 
-function escapeHtml(value: string) {
-  return value.replace(
-    /[&<>"']/g,
-    (character) =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
-        character
-      ]!,
-  );
-}
-
 /**
  * The confirmation email, as text and HTML. Some providers and clients show an
  * empty body for text-only messages, so both are always sent, like the Morning Brief.
@@ -84,27 +82,22 @@ export function waitlistEmail(confirm: string, stop: string) {
     `Leave the waitlist: ${stop}`,
   ].join('\n\n');
 
-  const logo = new URL('/oren-email-mark.png', confirm).href;
-  // Layout tables and inline styles keep the layout intact in email clients.
-  const html = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(subject)}</title></head>
-<body style="margin:0;padding:0;background:#f9f9f7;color:#120f0b;font-family:Arial,sans-serif">
-<div style="display:none;max-height:0;overflow:hidden;mso-hide:all">${escapeHtml(intro)}</div>
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f9f9f7"><tr><td align="center" style="padding:28px 12px">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border:1px solid #e5dfd6;border-radius:20px">
-<tr><td style="padding:30px 28px 8px">
-<table role="presentation" cellspacing="0" cellpadding="0"><tr><td style="padding-right:9px"><img src="${escapeHtml(logo)}" alt="" width="30" height="30" style="display:block;border:0"></td><td style="font-size:15px;font-weight:700;letter-spacing:2.4px;color:#120f0b">OREN</td></tr></table>
-</td></tr>
-<tr><td style="padding:18px 28px 30px">
-<h1 style="margin:0;font-size:28px;line-height:1.15;font-weight:600;letter-spacing:-0.8px;color:#120f0b">Confirm your spot.</h1>
-<p style="margin:12px 0 0;font-size:15px;line-height:1.6;color:#474139">${escapeHtml(intro)}</p>
-<a href="${escapeHtml(confirm)}" style="display:inline-block;margin-top:22px;background:#120f0b;color:#ffffff;border-radius:999px;padding:13px 22px;font-size:15px;font-weight:700;text-decoration:none">Confirm my spot</a>
-<p style="margin:22px 0 0;font-size:14px;line-height:1.6;color:#6f685e">${escapeHtml(about)}</p>
-<p style="margin:14px 0 0;font-size:13px;line-height:1.6;color:#6f685e">${escapeHtml(ignore)}</p>
-<p style="margin:14px 0 0;font-size:12px;line-height:1.5;color:#8a8378;overflow-wrap:anywhere">Button not working? Open this link: <a href="${escapeHtml(confirm)}" style="color:#5d4b89">${escapeHtml(confirm)}</a></p>
-</td></tr>
-<tr><td style="padding:16px 28px;border-top:1px solid #efe9df;font-size:12px;line-height:1.6;color:#8a8378"><a href="${escapeHtml(stop)}" style="color:#8a8378">Leave the waitlist</a></td></tr>
-</table></td></tr></table></body></html>`;
+  const html = emailShell({
+    origin: confirm,
+    subject,
+    preheader: intro,
+    scene: 'garden',
+    statement: 'Confirm your spot.',
+    payoff: 'Then you’re in line.',
+    content: [
+      paragraph(escapeHtml(intro)),
+      actions({ label: 'Confirm my spot', href: confirm }),
+      paragraph(escapeHtml(about), 14),
+      fine(`Button not working? Open this link: ${confirm}`),
+    ].join(''),
+    reason: ignore,
+    links: [footerLink('Leave the waitlist', stop)],
+  });
 
   return { subject, text, html };
 }
