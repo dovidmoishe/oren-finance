@@ -147,6 +147,14 @@ export function PageTables({
     report.splitFrom === null
       ? "Landing pages and source filters have no data in these dates yet. They are recorded from this update onward, and back as far as raw visits are kept."
       : `Landing pages and source filters count from ${dayLabel(report.splitFrom)}.`;
+  // Route rows start with the same rollup as the source data, so splitFrom also
+  // marks the first day a route counts a visit to two of its pages once.
+  const routeNote =
+    report.group !== "route"
+      ? ""
+      : report.splitFrom === null
+        ? " A route adds up its pages' visits on these dates, so one visit to two of its pages counts twice."
+        : ` Routes count each visit once from ${dayLabel(report.splitFrom)}. Before that, one visit to two of a route's pages counts twice.`;
   return (
     <div
       className={`grid items-stretch gap-5 mobile:gap-4 min-[1101px]:grid-cols-2 [&>*]:min-w-0 transition-opacity ${dimmed ? "opacity-60" : ""}`}
@@ -169,7 +177,7 @@ export function PageTables({
         note={
           filtered
             ? splitNote
-            : "Visitors are daily unique visitors added up, so one person on two days or two pages counts twice."
+            : `Visitors are daily unique visitors added up, so one person on two days counts twice.${routeNote}`
         }
       />
       <PageTable

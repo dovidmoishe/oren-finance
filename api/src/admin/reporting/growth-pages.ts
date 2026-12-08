@@ -1,5 +1,11 @@
 import { isIP } from 'node:net';
 import { dailySources } from './growth-breakdowns';
+import {
+  matchesFilter,
+  MAX_PATH,
+  pagePath,
+  routeOf,
+} from './growth-page-paths';
 
 /** Where a visit came from, from the site that started it. */
 export const CHANNELS = ['search', 'social', 'ai', 'other', 'direct'] as const;
@@ -7,11 +13,16 @@ export type Channel = (typeof CHANNELS)[number];
 export type ChannelFilter = Channel | 'all';
 export type PageGrouping = 'path' | 'route';
 
-/** Rollup grains read by the page report. Dimensions join the referrer and the path with a space. */
+/**
+ * Rollup grains read by the page report. Referrer grains join the referrer and
+ * the path or route with a space. Route grains count each visit once across
+ * every page that a dynamic route such as "/app/stocks/*" combines.
+ */
 export const PAGE_REFERRER_GRAIN = 'page_referrer';
 export const LANDING_GRAIN = 'landing';
+export const ROUTE_GRAIN = 'route';
+export const ROUTE_REFERRER_GRAIN = 'route_referrer';
 
-const MAX_PATH = 200;
 const DIRECT = '(direct)';
 
 // Host suffixes, matched on a dot boundary. AI comes before search so
@@ -95,82 +106,6 @@ export function referrerChannel(key: string, ownHosts: Set<string>): Channel {
   return 'other';
 }
 
-/**
- * Dynamic routes in the web app, most specific first. Routes marked private
- * carry a per-person id (a trade, a Wrapped card, a trader profile), so the
- * report always shows them as the pattern, never the id.
- */
-export const ROUTE_PATTERNS: {
-  prefix: string;
-  pattern: string;
-  private: boolean;
-}[] = [
-  { prefix: '/app/stocks/', pattern: '/app/stocks/*', private: false },
-  {
-    prefix: '/app/trades/review/',
-    pattern: '/app/trades/review/*',
-    private: true,
-  },
-  { prefix: '/app/leaderboard/', pattern: '/app/leaderboard/*', private: true },
-  { prefix: '/leaderboard/', pattern: '/leaderboard/*', private: true },
-  { prefix: '/wrapped/', pattern: '/wrapped/*', private: true },
-  { prefix: '/changelog/page/', pattern: '/changelog/page/*', private: false },
-  { prefix: '/changelog/', pattern: '/changelog/*', private: false },
-];
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-// Wallet and transaction ids are long base58 strings; hashes are long hex.
-const LONG_ID = /^(?:[1-9A-HJ-NP-Za-km-z]{32,90}|[0-9a-f]{32,})$/;
-
-function looksLikeId(segment: string): boolean {
-  let decoded = segment;
-  try {
-    decoded = decodeURIComponent(segment);
-  } catch {
-    // A malformed escape is checked as written.
-  }
-  return (
-    decoded.includes('@') ||
-    UUID.test(decoded) ||
-    LONG_ID.test(decoded) ||
-    /^\d{6,}$/.test(decoded)
-  );
-}
-
-/**
- * The path a report may show. Drops any query string or fragment and a
- * trailing slash, caps the length, shows private routes as their pattern, and
- * replaces id-like segments (emails, uuids, wallet addresses, long numbers)
- * outside stock pages with ":id". Stock pages keep their asset id, which is public.
- */
-export function pagePath(raw: string): string {
-  let path = raw.split(/[?#]/, 1)[0] ?? '';
-  if (!path.startsWith('/')) path = `/${path}`;
-  path = path.slice(0, MAX_PATH);
-  if (path.length > 1) path = path.replace(/\/+$/, '') || '/';
-  const route = ROUTE_PATTERNS.find((item) => path.startsWith(item.prefix));
-  if (route?.private) return route.pattern;
-  if (route?.prefix === '/app/stocks/') return path;
-  return path
-    .split('/')
-    .map((segment) => (segment && looksLikeId(segment) ? ':id' : segment))
-    .join('/');
-}
-
-/** The route a path belongs to: "/app/stocks/aapl" becomes "/app/stocks/*". Other paths stay as they are. */
-export function routeOf(path: string): string {
-  return (
-    ROUTE_PATTERNS.find((item) => path.startsWith(item.prefix))?.pattern ?? path
-  );
-}
-
-/** A filter such as "/app/stocks/*" (that route) or "/agents" (that page). */
-export function matchesFilter(path: string, filter: string | null): boolean {
-  if (!filter) return true;
-  if (filter.endsWith('/*')) return path.startsWith(filter.slice(0, -1));
-  return path === filter;
-}
-
 export interface PageMetricRow {
   day: string;
   source: string;
@@ -186,13 +121,16 @@ export interface PageRow {
   pageviews: number;
   /** Visits that included the page. */
   visits: number;
-  /** Daily unique visitors, added up across days and grouped pages. */
+  /** Daily unique visitors, added up across days. */
   visitors: number;
 }
 
 export interface PageList {
   rows: PageRow[];
-  /** Totals across every matching page, including those past the row limit. */
+  /**
+   * Totals across every matching page, including those past the row limit.
+   * Each row's counts are added up, so a visit to two listed pages counts in both.
+   */
   total: Omit<PageRow, 'key'>;
   /** Pages past the row limit. */
   otherPages: number;
@@ -263,10 +201,61 @@ function add(totals: Map<string, PageRow>, key: string, row: PageMetricRow) {
 }
 
 /**
+ * Decides the row a page adds to. Grouped by route, a page whose route has a
+ * route row that day adds to nothing: the route row already counts its visits
+ * once. Route rows cover whole routes, so a filter for one page reads its page rows.
+ */
+function pageKeyer(
+  metrics: PageMetricRow[],
+  sources: Map<string, string>,
+  options: PageBreakdownOptions,
+) {
+  const useRouteRows =
+    options.group === 'route' &&
+    (!options.match || options.match.endsWith('/*'));
+  const routeRows = new Set<string>();
+  for (const row of metrics) {
+    if (
+      sources.get(row.day) === row.source &&
+      (row.grain === ROUTE_GRAIN || row.grain === ROUTE_REFERRER_GRAIN)
+    )
+      routeRows.add(`${row.day} ${row.grain} ${row.dimension}`);
+  }
+  /** routeGrain is null for landing pages, which add up exactly. */
+  const keyOf = (
+    rawPath: string,
+    day: string,
+    routeGrain: string | null,
+    referrer?: string,
+  ) => {
+    const path = pagePath(rawPath);
+    if (!matchesFilter(path, options.match)) return null;
+    if (options.group === 'path') return path;
+    const route = routeOf(path);
+    const dimension = referrer === undefined ? route : `${referrer} ${route}`;
+    if (
+      useRouteRows &&
+      routeGrain &&
+      route !== path &&
+      routeRows.has(`${day} ${routeGrain} ${dimension}`)
+    )
+      return null;
+    return route;
+  };
+  return { useRouteRows, keyOf };
+}
+
+/**
  * Top pages and landing pages for a range, from the daily rollup. Each day
  * uses one collector, as in the traffic report. "All sources" pages read the
  * path rollup, which has the longest history; a source filter and landing
  * pages read the per-referrer rollups, which start later.
+ *
+ * Grouped by route, a combined route such as "/app/stocks/*" reads the route
+ * rollups, which count a visit to two of its pages once. Days rolled up
+ * before those rollups existed have no route rows, so their pages are added
+ * up instead. Landing pages and source counts add up exactly, because a visit
+ * has one landing page and one referrer.
  */
 export function pageBreakdown(
   metrics: PageMetricRow[],
@@ -277,37 +266,45 @@ export function pageBreakdown(
   const landings = new Map<string, PageRow>();
   const channels = new Map<Channel, number>(CHANNELS.map((item) => [item, 0]));
   let splitFrom: string | null = null;
-  const keyOf = (rawPath: string) => {
-    const path = pagePath(rawPath);
-    if (!matchesFilter(path, options.match)) return null;
-    return options.group === 'route' ? routeOf(path) : path;
-  };
+  const { useRouteRows, keyOf } = pageKeyer(metrics, sources, options);
+  const all = options.channel === 'all';
+  const inChannel = (referrer: string) =>
+    all || referrerChannel(referrer, options.ownHosts) === options.channel;
   for (const row of metrics) {
     if (sources.get(row.day) !== row.source) continue;
     if (row.grain === 'referrer') {
       const channel = referrerChannel(row.dimension, options.ownHosts);
       channels.set(channel, (channels.get(channel) ?? 0) + row.sessions);
-      continue;
-    }
-    if (row.grain === 'path') {
-      if (options.channel !== 'all') continue;
-      const key = keyOf(row.dimension);
+    } else if (row.grain === 'path') {
+      const key = all && keyOf(row.dimension, row.day, ROUTE_GRAIN);
       if (key) add(pages, key, row);
-      continue;
+    } else if (row.grain === ROUTE_GRAIN) {
+      if (useRouteRows && all && matchesFilter(row.dimension, options.match))
+        add(pages, row.dimension, row);
+    } else if (row.grain === ROUTE_REFERRER_GRAIN) {
+      const { referrer, path } = splitDimension(row.dimension);
+      if (
+        useRouteRows &&
+        !all &&
+        inChannel(referrer) &&
+        matchesFilter(path, options.match)
+      )
+        add(pages, path, row);
+    } else if (
+      row.grain === PAGE_REFERRER_GRAIN ||
+      row.grain === LANDING_GRAIN
+    ) {
+      if (!splitFrom || row.day < splitFrom) splitFrom = row.day;
+      const { referrer, path } = splitDimension(row.dimension);
+      if (!inChannel(referrer)) continue;
+      if (row.grain === LANDING_GRAIN) {
+        const key = keyOf(path, row.day, null);
+        if (key) add(landings, key, row);
+      } else if (!all) {
+        const key = keyOf(path, row.day, ROUTE_REFERRER_GRAIN, referrer);
+        if (key) add(pages, key, row);
+      }
     }
-    if (row.grain !== PAGE_REFERRER_GRAIN && row.grain !== LANDING_GRAIN)
-      continue;
-    if (!splitFrom || row.day < splitFrom) splitFrom = row.day;
-    const { referrer, path } = splitDimension(row.dimension);
-    if (
-      options.channel !== 'all' &&
-      referrerChannel(referrer, options.ownHosts) !== options.channel
-    )
-      continue;
-    if (row.grain === PAGE_REFERRER_GRAIN && options.channel === 'all')
-      continue;
-    const key = keyOf(path);
-    if (key) add(row.grain === LANDING_GRAIN ? landings : pages, key, row);
   }
   return {
     pages: list(

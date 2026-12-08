@@ -13,6 +13,7 @@ import { GrowthRecorder } from './reporting/growth-recorder.service';
 import { GrowthReportService } from './reporting/growth-report.service';
 import { GrowthAccessService } from './reporting/growth-access.service';
 import { newMachineToken, tokenHash } from './reporting/growth-privacy';
+import { pageBreakdown } from './reporting/growth-pages';
 import { countTrades } from './reporting/growth-trades';
 import { GrowthRepository } from './reporting/growth.repository';
 
@@ -453,6 +454,61 @@ databaseSuite('admin sessions and growth events in Postgres', () => {
       'page_referrer (direct) /stocks/aapl 1 1',
       'page_referrer google.com /stocks/aapl 1 1',
       'page_referrer google.com /stocks/tsla 1 1',
+    ]);
+  });
+
+  it('counts one visit to two stock pages once when grouped by route', async () => {
+    const repo = new GrowthRepository(db);
+    // Route rows count every stock page that day, so this test owns its day.
+    const day = '2024-05-20';
+    await client`delete from growth_pageviews
+      where (occurred_at at time zone 'UTC')::date = ${day}::date`;
+    await client`delete from growth_daily_metrics where day = ${day}::date`;
+    const view = (session: string, time: string, path: string) =>
+      repo.insertPageview({
+        occurredAt: new Date(`${day}T${time}Z`),
+        path,
+        visitorHash: `visitor-${session}`,
+        sessionHash: `route-${session}`,
+        visitorStability: 'durable',
+        source: 'beacon',
+        ingestKey: randomUUID(),
+        referrerHost: session === 'a' ? 'www.google.com' : null,
+        country: null,
+        excluded: false,
+        excludeReason: null,
+      });
+    // Google starts one visit on AAPL; the visitor then opens TSLA.
+    await view('a', '10:00:00', '/app/stocks/aapl');
+    await view('a', '10:02:00', '/app/stocks/tsla?tab=news');
+    // A second visit opens two Wrapped cards, which the report shows as one page.
+    await view('b', '11:00:00', '/wrapped/first-card');
+    await view('b', '11:01:00', '/wrapped/second-card');
+    await repo.rollupPageviews(
+      new Date(`${day}T23:00:00Z`),
+      new Date('2024-01-01T00:00:00Z'),
+      new Date('2024-01-01T00:00:00Z'),
+    );
+    const metrics = await repo.dailyMetrics(day, day, 'UTC');
+    const report = (group: 'path' | 'route', channel: 'all' | 'search') =>
+      pageBreakdown(metrics, {
+        channel,
+        group,
+        match: null,
+        limit: 10,
+        ownHosts: new Set(),
+      }).pages.rows.map((row) =>
+        [row.key, row.pageviews, row.visits, row.visitors].join(' '),
+      );
+    expect(report('route', 'all')).toEqual([
+      '/app/stocks/* 2 1 1',
+      '/wrapped/* 2 1 1',
+    ]);
+    expect(report('route', 'search')).toEqual(['/app/stocks/* 2 1 1']);
+    expect(report('path', 'all')).toEqual([
+      '/wrapped/* 2 1 1',
+      '/app/stocks/aapl 1 1 1',
+      '/app/stocks/tsla 1 1 1',
     ]);
   });
 });

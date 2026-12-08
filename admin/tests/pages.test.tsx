@@ -104,6 +104,27 @@ describe("page report", () => {
     expect(html).toContain("Visitors are daily unique visitors added up");
   });
 
+  it("says from when routes count a visit to two of their pages once", () => {
+    const route: PageReport = {
+      ...parsePageReport(wire),
+      channel: "all",
+      group: "route",
+    };
+    expect(renderToStaticMarkup(<PageTables report={route} />)).toContain(
+      "Routes count each visit once from Wed, 25 Nov 2026. Before that, one visit to two of a route&#x27;s pages counts twice.",
+    );
+    expect(
+      renderToStaticMarkup(
+        <PageTables report={{ ...route, splitFrom: null }} />,
+      ),
+    ).toContain("so one visit to two of its pages counts twice.");
+    expect(
+      renderToStaticMarkup(
+        <PageTables report={{ ...route, group: "path" }} />,
+      ),
+    ).not.toContain("Routes count each visit once");
+  });
+
   it("offers every source with its visits and the known routes", () => {
     const html = renderToStaticMarkup(
       <PageFilterBar

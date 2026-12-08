@@ -2,12 +2,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import { APP_ENV } from '../../config/constants';
 import type { AppEnv } from '../../config/env.schema';
 import { originHosts } from './growth-breakdowns';
-import {
-  CHANNELS,
-  pageBreakdown,
-  ROUTE_PATTERNS,
-  type PageQuery,
-} from './growth-pages';
+import { ROUTE_PATTERNS } from './growth-page-paths';
+import { CHANNELS, pageBreakdown, type PageQuery } from './growth-pages';
 import { assertPublicReport } from './growth-privacy';
 import { assertTimezone } from './growth-time';
 import { GrowthRepository } from './growth.repository';

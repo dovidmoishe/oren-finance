@@ -1021,6 +1021,8 @@ export const growthDailyMetrics = pgTable(
         | 'referrer'
         | 'page_referrer'
         | 'landing'
+        | 'route'
+        | 'route_referrer'
       >()
       .notNull(),
     dimension: text('dimension').notNull().default(''),

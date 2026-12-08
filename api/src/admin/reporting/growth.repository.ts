@@ -22,6 +22,7 @@ import {
 import type { PageviewDraft } from './growth-collect';
 import type { GrowthImportDocument, GrowthObservation } from './growth-import';
 import type { UtmTouch } from './growth-attribution';
+import { pageKeys } from './growth-page-paths';
 
 @Injectable()
 export class GrowthRepository {
@@ -452,6 +453,19 @@ export class GrowthRepository {
     // Both calendars must observe the same raw rows before retention removes them.
     await this.db.transaction(
       async (tx) => {
+        // Pages roll up under the path the report shows and the route that
+        // combines them, so a visit to two pages that end up as one row counts
+        // once. The keys come from the report's own pagePath and routeOf.
+        const paths = await tx
+          .selectDistinct({ path: growthPageviews.path })
+          .from(growthPageviews)
+          .where(
+            and(
+              eq(growthPageviews.excluded, false),
+              lte(growthPageviews.occurredAt, now),
+            ),
+          );
+        const keys = JSON.stringify(pageKeys(paths.map((row) => row.path)));
         for (const zone of ['UTC', 'Africa/Lagos']) {
           // Replace each day this pass recomputes instead of only upserting it. A group
           // can leave a day: an import fills in a country, or a late earlier pageview
@@ -475,18 +489,23 @@ export class GrowthRepository {
           // first pageview that day. Older rows repeat it on every page and may keep
           // "www." or a port, so hosts are normalised here as well as at collection.
           // The visit's landing page is the path of that same first pageview.
-          // page_referrer and landing dimensions are "<referrer> <path>"; a referrer
-          // key never contains a space.
+          // page_referrer, route_referrer and landing dimensions are
+          // "<referrer> <path or route>"; a referrer key never contains a space.
+          // Route rows exist only for routes that combine several pages.
           await tx.execute(sql`
-          WITH views AS (
-            SELECT (occurred_at AT TIME ZONE ${zone})::date AS day, source, path,
-              coalesce(nullif(utm_campaign, ''), '(none)') AS campaign,
-              coalesce(country, '(unknown)') AS country,
-              nullif(regexp_replace(regexp_replace(lower(coalesce(referrer_host, '')),
+          WITH keys AS (
+            SELECT * FROM jsonb_to_recordset(${keys}::jsonb) AS k(raw text, page text, route text)
+          ), views AS (
+            SELECT (p.occurred_at AT TIME ZONE ${zone})::date AS day, p.source,
+              coalesce(k.page, p.path) AS path, k.route,
+              coalesce(nullif(p.utm_campaign, ''), '(none)') AS campaign,
+              coalesce(p.country, '(unknown)') AS country,
+              nullif(regexp_replace(regexp_replace(lower(coalesce(p.referrer_host, '')),
                 ':[0-9]+$', ''), '^www\\.', ''), '') AS referrer_host,
-              occurred_at, ingest_key, session_hash, visitor_hash
-            FROM growth_pageviews
-            WHERE NOT excluded AND occurred_at <= ${now.toISOString()}::timestamptz
+              p.occurred_at, p.ingest_key, p.session_hash, p.visitor_hash
+            FROM growth_pageviews p
+            LEFT JOIN keys k ON k.raw = p.path
+            WHERE NOT p.excluded AND p.occurred_at <= ${now.toISOString()}::timestamptz
           ), visits AS (
             SELECT *,
               coalesce(first_value(referrer_host) OVER visit, '(direct)') AS referrer,
@@ -498,13 +517,17 @@ export class GrowthRepository {
           )
           INSERT INTO growth_daily_metrics
             (day, timezone, grain, dimension, source, pageviews, sessions, daily_uniques, frozen)
-          SELECT v.day, ${zone}, CASE WHEN grouping(referrer, path) = 0 THEN 'page_referrer'
+          SELECT v.day, ${zone}, CASE WHEN grouping(referrer, route) = 0 THEN 'route_referrer'
+              WHEN grouping(route) = 0 THEN 'route'
+              WHEN grouping(referrer, path) = 0 THEN 'page_referrer'
               WHEN grouping(referrer, landing) = 0 THEN 'landing'
               WHEN grouping(path) = 0 THEN 'path'
               WHEN grouping(campaign) = 0 THEN 'campaign'
               WHEN grouping(country) = 0 THEN 'country'
               WHEN grouping(referrer) = 0 THEN 'referrer' ELSE 'site' END,
-            CASE WHEN grouping(referrer, path) = 0 THEN referrer || ' ' || path
+            CASE WHEN grouping(referrer, route) = 0 THEN referrer || ' ' || route
+              WHEN grouping(route) = 0 THEN route
+              WHEN grouping(referrer, path) = 0 THEN referrer || ' ' || path
               WHEN grouping(referrer, landing) = 0 THEN referrer || ' ' || landing
               ELSE coalesce(path, campaign, country, referrer, '') END,
             v.source, count(*),
@@ -517,7 +540,8 @@ export class GrowthRepository {
           )
           GROUP BY v.day, v.source,
             GROUPING SETS ((), (path), (campaign), (country), (referrer),
-              (referrer, path), (referrer, landing))
+              (referrer, path), (referrer, landing), (route), (referrer, route))
+          HAVING grouping(route) = 1 OR route IS NOT NULL
           ON CONFLICT (day, timezone, grain, source, dimension) DO UPDATE SET
             pageviews = excluded.pageviews, sessions = excluded.sessions,
             daily_uniques = excluded.daily_uniques, frozen = excluded.frozen, rolled_at = now()

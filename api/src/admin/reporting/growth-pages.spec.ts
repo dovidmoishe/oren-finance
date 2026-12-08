@@ -1,11 +1,14 @@
 import type { AppEnv } from '../../config/env.schema';
 import {
   matchesFilter,
-  pageBreakdown,
+  pageKeys,
   pagePath,
+  routeOf,
+} from './growth-page-paths';
+import {
+  pageBreakdown,
   parsePageQuery,
   referrerChannel,
-  routeOf,
   splitDimension,
   type PageBreakdownOptions,
   type PageMetricRow,
@@ -272,6 +275,107 @@ describe('page breakdown', () => {
     expect(result.splitFrom).toBeNull();
     expect(result.pages.rows).toEqual([]);
     expect(pageBreakdown(early, options()).pages.rows).toHaveLength(1);
+  });
+
+  describe('one visit that opens two stock pages', () => {
+    // Google starts one visit on AAPL and the visitor then opens TSLA. Each
+    // page counts the visit once; the route rows count it once in all.
+    const day = '2026-12-01';
+    const visit = [
+      row(day, 'beacon', 'site', '', 1, 2, 1),
+      row(day, 'beacon', 'referrer', 'google.com', 1, 2, 1),
+      row(day, 'beacon', 'path', '/app/stocks/aapl', 1, 1, 1),
+      row(day, 'beacon', 'path', '/app/stocks/tsla', 1, 1, 1),
+      row(day, 'beacon', 'route', '/app/stocks/*', 1, 2, 1),
+      row(day, 'beacon', 'page_referrer', 'google.com /app/stocks/aapl', 1),
+      row(day, 'beacon', 'page_referrer', 'google.com /app/stocks/tsla', 1),
+      row(day, 'beacon', 'route_referrer', 'google.com /app/stocks/*', 1, 2),
+      row(day, 'beacon', 'landing', 'google.com /app/stocks/aapl', 1, 2, 1),
+    ];
+    const stocks = { key: '/app/stocks/*', pageviews: 2, visits: 1 };
+
+    it('counts it as one visit when grouped by route', () => {
+      for (const match of [null, '/app/stocks/*']) {
+        const all = pageBreakdown(visit, options({ group: 'route', match }));
+        expect(all.pages.rows).toEqual([{ ...stocks, visitors: 1 }]);
+        const search = pageBreakdown(
+          visit,
+          options({ channel: 'search', group: 'route', match }),
+        );
+        expect(search.pages.rows).toEqual([{ ...stocks, visitors: 1 }]);
+        expect(search.channels[0]).toEqual({ channel: 'search', visits: 1 });
+        expect(search.landings.rows).toEqual([
+          { ...stocks, visitors: 1, pageviews: 2 },
+        ]);
+      }
+    });
+
+    it('still lists each page once by path, and one page under a route filter', () => {
+      expect(
+        pageBreakdown(visit, options()).pages.rows.map((item) => [
+          item.key,
+          item.visits,
+        ]),
+      ).toEqual([
+        ['/app/stocks/aapl', 1],
+        ['/app/stocks/tsla', 1],
+      ]);
+      const one = pageBreakdown(
+        visit,
+        options({ group: 'route', match: '/app/stocks/aapl' }),
+      );
+      expect(one.pages.rows).toEqual([
+        { key: '/app/stocks/*', pageviews: 1, visits: 1, visitors: 1 },
+      ]);
+    });
+
+    it('adds up the pages on days rolled up before route rows existed', () => {
+      const old = [
+        row('2026-11-01', 'beacon', 'site', '', 1, 2, 1),
+        row('2026-11-01', 'beacon', 'path', '/app/stocks/aapl', 1),
+        row('2026-11-01', 'beacon', 'path', '/app/stocks/tsla', 1),
+      ];
+      const result = pageBreakdown(
+        [...old, ...visit],
+        options({ group: 'route' }),
+      );
+      expect(result.pages.rows).toEqual([
+        { key: '/app/stocks/*', pageviews: 4, visits: 3, visitors: 3 },
+      ]);
+    });
+  });
+});
+
+describe('page keys', () => {
+  it('rolls pages up under the path the report shows and the route that combines them', () => {
+    expect(
+      pageKeys([
+        '/app/stocks/aapl',
+        '/changelog/page/2',
+        '/wrapped/abc',
+        '/x/11111111-1111-4111-8111-111111111111',
+        '/agents/',
+      ]),
+    ).toEqual([
+      {
+        raw: '/app/stocks/aapl',
+        page: '/app/stocks/aapl',
+        route: '/app/stocks/*',
+      },
+      {
+        raw: '/changelog/page/2',
+        page: '/changelog/page/2',
+        route: '/changelog/page/*',
+      },
+      // Private routes and ids are already merged into one page.
+      { raw: '/wrapped/abc', page: '/wrapped/*', route: null },
+      {
+        raw: '/x/11111111-1111-4111-8111-111111111111',
+        page: '/x/:id',
+        route: null,
+      },
+      { raw: '/agents/', page: '/agents', route: null },
+    ]);
   });
 });
 
