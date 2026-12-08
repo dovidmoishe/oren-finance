@@ -151,6 +151,12 @@ const nextConfig: NextConfig = {
       "./node_modules/@fontsource/inter/files/inter-latin*-{400,500,600,700}-normal.woff",
       "./node_modules/@fontsource/onest/files/onest-latin-{400,500}-normal.woff",
     ],
+    // Stock cards read Onest by a computed path (latin and latin-ext, 500 and 600).
+    // Wrapped's includes stop at latin 400 and 500, so this route lists its own files.
+    "/app/stocks/*/opengraph-image/*": [
+      "./node_modules/@fontsource/onest/files/onest-latin*-{500,600}-normal.woff",
+      "./app/opengraph-image.png",
+    ],
     "/wrapped/og": ["./node_modules/@fontsource/onest/files/onest-latin-{400,500}-normal.woff"],
     "/wrapped/*/scene/*": ["./node_modules/@fontsource/inter/files/inter-latin*-{400,500,600,700}-normal.woff"],
     "/wrapped/*/video": ["./node_modules/@fontsource/inter/files/inter-latin*-{400,500,600,700}-normal.woff"],
