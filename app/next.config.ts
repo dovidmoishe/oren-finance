@@ -106,6 +106,11 @@ const nextConfig: NextConfig = {
     return config;
   },
   ...(deploymentId ? { deploymentId } : {}),
+  experimental: {
+    // Reuse a visited dynamic page (a stock, a tab) for 30 seconds on back-and-forth
+    // navigation instead of asking the server again. Live numbers refresh client side.
+    staleTimes: { dynamic: 30 },
+  },
   ...(skipBuildTypecheck ? { typescript: { ignoreBuildErrors: true } } : {}),
   async rewrites() {
     return devApiProxyUrl
