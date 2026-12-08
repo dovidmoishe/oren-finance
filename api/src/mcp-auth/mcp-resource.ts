@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import { randomUUID } from 'node:crypto';
 import { McpServer } from '@modelcontextprotocol/server';
 import { NodeStreamableHTTPServerTransport } from '@modelcontextprotocol/node';
+import { TRADE_CONNECTION_TTL_MS } from './grant-duration';
 import { MCP_TOOLS } from './tools';
 import type {
   McpConnection,
@@ -21,7 +22,6 @@ const MCP_SCOPES = [
   'oren.trade.execute',
   'oren.agent',
 ];
-const CONNECTION_TTL_MS = 7 * 24 * 60 * 60_000;
 
 /** Opaque OAuth access tokens are checked against current grant and wallet state. */
 export async function requireMcpAccess(
@@ -46,7 +46,7 @@ export async function requireMcpAccess(
     userId: token.accountId,
   });
   if (!connection) return undefined;
-  if (connection.createdAt.getTime() <= Date.now() - CONNECTION_TTL_MS) {
+  if (connection.createdAt.getTime() <= Date.now() - TRADE_CONNECTION_TTL_MS) {
     void deps.growth?.recordOauth({
       eventType: 'oauth_expired',
       accountId: connection.userId,
