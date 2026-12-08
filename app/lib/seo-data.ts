@@ -32,14 +32,16 @@ export function serverApiBase() {
 
 function toSeoStock(value: unknown): CatalogStock | undefined {
   if (!value || typeof value !== "object") return undefined;
-  const { id, ticker, name, category, liquidity } = value as Record<string, unknown>;
+  const { id, ticker, name, category, liquidity, price, priceUsd } = value as Record<string, unknown>;
   if (typeof id !== "string" || typeof ticker !== "string" || typeof name !== "string" || !id || !ticker || !name) return undefined;
+  const quoted = typeof priceUsd === "number" ? priceUsd : price;
   return {
     id,
     ticker,
     name,
     ...(typeof category === "string" ? { category } : {}),
     ...(typeof liquidity === "number" && Number.isFinite(liquidity) ? { liquidityUsd: liquidity } : {}),
+    ...(typeof quoted === "number" && Number.isFinite(quoted) && quoted > 0 ? { priceUsd: quoted } : {}),
   };
 }
 
@@ -124,6 +126,7 @@ export async function getSeoStockIds(): Promise<string[]> {
       ticker: detail.ticker,
       name: detail.name,
       ...(detail.category ? { category: detail.category } : {}),
+      ...(typeof detail.detail.priceUsd === "number" && detail.detail.priceUsd > 0 ? { priceUsd: detail.detail.priceUsd } : {}),
       liquidityUsd: detail.detail.liquidityUsd,
     } satisfies CatalogStock;
   });

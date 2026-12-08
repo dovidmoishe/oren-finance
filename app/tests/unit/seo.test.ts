@@ -207,6 +207,26 @@ it("the sitemap lists a stock only when that page canonicalizes to itself", () =
   expect(seo.canonicalStockIds(catalog, resolve)).toEqual(["nvidia", "roundhill-memory-etf", "cloudflare"]);
 });
 
+it("indexes a quoted stock under the liquidity floor and still skips empty, pre- and duplicate urls", () => {
+  const catalog = [
+    { id: "toyota", ticker: "TM", name: "Toyota", liquidityUsd: 93, priceUsd: 211 },
+    { id: "toyota-old", ticker: "TM", name: "Toyota", liquidityUsd: 1, priceUsd: 200 },
+    { id: "galaxy-digital", ticker: "GLXY", name: "Galaxy Digital", liquidityUsd: 0.27, priceUsd: 9.9 },
+    { id: "booking", ticker: "BKNG", name: "Booking" },
+    { id: "pre-prelwgkk", ticker: "KALSHI", name: "Kalshi", liquidityUsd: 800_000, priceUsd: 12 },
+  ];
+  const index = { index: true, follow: true };
+  const hidden = { index: false, follow: true };
+  expect(plain(seo.indexedStocks(catalog)).map((stock) => stock.id)).toEqual(["toyota", "galaxy-digital"]);
+  expect(plain(seo.stockIndexing(catalog[0], catalog))).toEqual({ canonicalId: "toyota", robots: index });
+  expect(plain(seo.stockIndexing(catalog[1], catalog))).toEqual({ canonicalId: "toyota", robots: index });
+  expect(plain(seo.stockIndexing(catalog[3], catalog))).toEqual({ canonicalId: "booking", robots: hidden });
+  expect(plain(seo.stockIndexing(catalog[4], catalog))).toEqual({ canonicalId: "pre-prelwgkk", robots: hidden });
+  expect(seo.canonicalStockIds(catalog, () => undefined)).toEqual(["toyota", "galaxy-digital"]);
+  expect(seo.stockSeo(catalog[0]).title).toBe("Toyota (TM) tokenized stock on Solana");
+  expect(seo.stockSeo(catalog[0]).description).toMatch(/Review a trade for the tokenized stock/);
+});
+
 it("stock pages link to their liquidity neighbours", () => {
   const indexed = Array.from({ length: 10 }, (_, index) => ({ id: `s${index}`, ticker: `T${index}`, name: `S${index}` }));
   const ids = (id: string) => plain(seo.relatedStocks(id, indexed, 4)).map((stock) => stock.id);

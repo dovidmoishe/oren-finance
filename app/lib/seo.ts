@@ -127,13 +127,19 @@ const BLOG_POST_PATHS = [
 export const WRAPPED_PATHS = ["/wrapped", "/wrapped/crypto", "/wrapped/stocks"];
 
 /** Catalog stock with the market numbers that decide whether it belongs in search. */
-export type CatalogStock = SeoStock & { liquidityUsd?: number };
+export type CatalogStock = SeoStock & { liquidityUsd?: number; priceUsd?: number };
 
 /**
- * Below this, a stock page has no market to show, so it stays out of the sitemap and
- * carries noindex. Thin pages for untraded tokens kept Google from indexing the rest.
+ * A pool this deep is a market on its own. Thinner pools used to be noindex too,
+ * which also hid quoted pages Google was already showing. A positive price is
+ * enough: the page can show the quote. No price and no deep pool stays out.
  */
 export const MIN_INDEXED_LIQUIDITY_USD = 10_000;
+
+/** Quoted, or deep enough to stand as a market. pre-* listings are filtered separately. */
+export function stockHasMarket(stock: CatalogStock) {
+  return (stock.liquidityUsd ?? 0) >= MIN_INDEXED_LIQUIDITY_USD || (stock.priceUsd ?? 0) > 0;
+}
 
 /** Ids the catalog generates for newer listings, like stock-f4ucqqnk. */
 const isGeneratedId = (id: string) => /^stock-[a-z0-9]+$/i.test(id);
@@ -160,7 +166,7 @@ function primaryByTicker(catalog: CatalogStock[]) {
 export function indexedStocks(catalog: CatalogStock[]): CatalogStock[] {
   return [...primaryByTicker(catalog).values()]
     .filter((stock) => !isPreListing(stock.id))
-    .filter((stock) => (stock.liquidityUsd ?? 0) >= MIN_INDEXED_LIQUIDITY_USD)
+    .filter((stock) => stockHasMarket(stock))
     .sort((a, b) => (b.liquidityUsd ?? 0) - (a.liquidityUsd ?? 0));
 }
 
@@ -178,7 +184,7 @@ export function stockIndexing(page: CatalogStock, catalog: CatalogStock[]): { ca
   const primary = primaryByTicker(catalog).get(tickerKey(stock));
   if (!primary) return { canonicalId: stock.id, robots: INDEX };
   if (primary.id !== stock.id) return { canonicalId: primary.id, robots: INDEX };
-  return { canonicalId: stock.id, robots: (stock.liquidityUsd ?? 0) >= MIN_INDEXED_LIQUIDITY_USD ? INDEX : PRIVATE_ROBOTS };
+  return { canonicalId: stock.id, robots: stockHasMarket(stock) ? INDEX : PRIVATE_ROBOTS };
 }
 
 function blocksIndex(robots: Metadata["robots"]) {

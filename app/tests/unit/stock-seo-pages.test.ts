@@ -15,6 +15,8 @@ const catalog = {
     { id: "solana-NETqruv6", ticker: "SOLANA-NETQRUV6", name: "solana-NETqruv6", category: "equity", liquidity: 199_000 },
     { id: "pre-prelwgkk", ticker: "KALSHI", name: "Kalshi", category: "equity", liquidity: 800_000 },
     { id: "stock-cfdp5ssu", ticker: "DELL", name: "Dell Technologies", category: "equity", liquidity: 53_000 },
+    { id: "toyota", ticker: "TM", name: "Toyota", category: "equity", liquidity: 93, price: 211.45 },
+    { id: "booking", ticker: "BKNG", name: "Booking", category: "equity" },
   ],
   pagination: { totalPages: 1 },
 };
@@ -26,6 +28,8 @@ const details: Record<string, unknown> = {
   cloudflare: { id: "cloudflare", ticker: "NETON", name: "Cloudflare (Ondo Tokenized)", category: "equity", liquidity: 199_000, variants: [] },
   "pre-prelwgkk": { id: "pre-prelwgkk", ticker: "KALSHI", name: "Kalshi", category: "equity", liquidity: 800_000, variants: [] },
   "stock-cfdp5ssu": { id: "stock-cfdp5ssu", ticker: "DELL", name: "Dell Technologies (Backpack Securities)", category: "equity", liquidity: 53_000, variants: [] },
+  toyota: { id: "toyota", ticker: "TM", name: "Toyota", category: "equity", liquidity: 93, price: 211.45, variants: [] },
+  booking: { id: "booking", ticker: "BKNG", name: "Booking", category: "equity", variants: [] },
 };
 
 function installApi() {
@@ -73,7 +77,16 @@ it("stock metadata drops live wording and the provider, and canonicalizes the mi
   expect(pre.description).not.toMatch(/tokenized stock/);
   expect(pre.robots).toMatchObject({ index: false });
 
-  expect(await getSeoStockIds()).toEqual(["nvidia", "roundhill-memory-etf", "cloudflare", "stock-cfdp5ssu"]);
+  const toyota = await meta("toyota");
+  expect(toyota.title).toBe("Toyota (TM) tokenized stock on Solana");
+  expect(toyota.alternates?.canonical).toBe("/app/stocks/toyota");
+  expect(toyota.robots).toMatchObject({ index: true });
+
+  const booking = await meta("booking");
+  expect(booking.robots).toMatchObject({ index: false });
+  expect(booking.alternates?.canonical).toBe("/app/stocks/booking");
+
+  expect(await getSeoStockIds()).toEqual(["nvidia", "roundhill-memory-etf", "cloudflare", "stock-cfdp5ssu", "toyota"]);
   expect(await getSeoStockIds()).not.toContain("solana-NETqruv6");
   expect(await getSeoStockIds()).not.toContain("pre-prelwgkk");
 });
