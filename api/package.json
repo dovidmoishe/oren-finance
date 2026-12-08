@@ -33,7 +33,9 @@
     "db:check": "node lib/db/check-migrations.mjs",
     "db:migrate": "node lib/db/migrate.mjs",
     "db:sync-stocks": "node lib/db/sync-stocks.mjs",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "rewards": "tsx src/rewards/main.ts",
+    "start:rewards": "node dist/src/rewards/main worker"
   },
   "dependencies": {
     "@heliuslabs/spr": "0.9.0-alpha",

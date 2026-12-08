@@ -1571,5 +1571,20 @@
     "back": "返回仪表板",
     "note": "Oren 提出建议，你的钱包负责批准。页面错误无法告诉我们交易是否已提交。",
     "imageAlt": "日出时的小径在一处静谧的停歇点稍作停留，然后继续通往群山"
+  },
+  "weekly": {
+    "paused": "发放已暂停 · 奖励已预留",
+    "title": "每周股票奖励",
+    "progress": "交易额 {volume} · {trades} 笔交易",
+    "rules": "交易额最高的 10 个合资格账户各获 5 美元。请在 {date} 前完成至少两笔交易，合计至少 50 美元。",
+    "award": "价值 5 美元的 {stock}",
+    "deadline": "请在 {date} 前领取",
+    "claim": "领取奖励",
+    "claiming": "领取中…",
+    "paid": "已到账 · {amount} {stock}",
+    "expired": "领取已过期",
+    "pending": "等待到账",
+    "receipt": "查看凭证",
+    "error": "无法更新奖励。"
   }
 }

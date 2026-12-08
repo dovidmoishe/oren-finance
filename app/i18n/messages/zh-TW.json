@@ -1571,5 +1571,20 @@
     "back": "返回儀表板",
     "note": "Oren 提出建議，你的錢包負責核准。頁面錯誤無法告訴我們交易是否已送出。",
     "imageAlt": "日出時的小徑在一處靜謐的停歇點稍作停留，然後繼續通往群山"
+  },
+  "weekly": {
+    "paused": "發放已暫停 · 獎勵已保留",
+    "title": "每週股票獎勵",
+    "progress": "交易額 {volume} · {trades} 筆交易",
+    "rules": "交易額最高的 10 個符合資格的帳戶各獲 5 美元。請於 {date} 前完成至少兩筆交易，合計至少 50 美元。",
+    "award": "價值 5 美元的 {stock}",
+    "deadline": "請於 {date} 前領取",
+    "claim": "領取獎勵",
+    "claiming": "領取中…",
+    "paid": "已入帳 · {amount} {stock}",
+    "expired": "領取期限已過",
+    "pending": "等待入帳",
+    "receipt": "檢視收據",
+    "error": "無法更新獎勵。"
   }
 }

@@ -100,6 +100,20 @@ describe('ExecutionController', () => {
     expect(ownsWallet(other)).toBe(false);
   });
 
+  it('records the session account on prepared and confirmed trades', async () => {
+    await controller.prepare(owner, { quoteId: 'q', wallet });
+    expect(execution.prepare).toHaveBeenCalledWith(
+      { quoteId: 'q', wallet },
+      'direct',
+      owner.userId,
+    );
+    await controller.confirm(owner, { quoteId: 'q', wallet, signature: 's' });
+    expect(execution.confirm).toHaveBeenCalledWith(
+      { quoteId: 'q', wallet, signature: 's' },
+      owner.userId,
+    );
+  });
+
   describe('signature-reporting routes require the wallet owner', () => {
     it.each([
       ['prepare', () => controller.prepare(stranger, { quoteId: 'q', wallet })],

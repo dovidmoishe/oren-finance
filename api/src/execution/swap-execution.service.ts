@@ -74,9 +74,14 @@ export class SwapExecutionService {
   async prepare(
     input: PostExecutionPrepareRequest,
     featureSource: ExecutionFeature = 'direct',
+    rewardUserId?: string,
   ): Promise<PreparedTransaction> {
     assertFinancialExecutionEnabled();
-    const result = await this.prepareWithQuote(input, featureSource);
+    const result = await this.prepareWithQuote(
+      input,
+      featureSource,
+      rewardUserId,
+    );
     return result.prepared;
   }
 
@@ -88,6 +93,7 @@ export class SwapExecutionService {
   async prepareWithQuote(
     input: PostExecutionPrepareRequest,
     featureSource: ExecutionFeature = 'direct',
+    rewardUserId?: string,
   ): Promise<PreparedSwap> {
     assertFinancialExecutionEnabled();
     const wallet = assertWallet(input.wallet);
@@ -114,9 +120,10 @@ export class SwapExecutionService {
     if (quote !== entry.quote) this.cache.replace(quote);
 
     // Persist the quote id and exact bytes so confirm works on any instance.
-    const row = await this.repository.insert(
-      executionInsert(quote, wallet, featureSource, prepared),
-    );
+    const row = await this.repository.insert({
+      ...executionInsert(quote, wallet, featureSource, prepared),
+      rewardUserId,
+    });
 
     this.cache.attachExecution(quote.id, row.id, wallet, prepared.transaction);
     return {
@@ -126,12 +133,15 @@ export class SwapExecutionService {
     };
   }
 
-  async confirm(input: {
-    executionId?: string;
-    quoteId: string;
-    wallet: string;
-    signature: string;
-  }): Promise<PostExecutionConfirmResponse> {
+  async confirm(
+    input: {
+      executionId?: string;
+      quoteId: string;
+      wallet: string;
+      signature: string;
+    },
+    confirmedUserId?: string,
+  ): Promise<PostExecutionConfirmResponse> {
     assertFinancialExecutionEnabled();
     const wallet = assertWallet(input.wallet);
     if (!input.quoteId?.trim()) {
@@ -163,6 +173,7 @@ export class SwapExecutionService {
       executionId: pending.executionId,
       walletAddress: wallet,
       transactionSignature: signature,
+      confirmedUserId,
     });
     if (!submitted) {
       throw new ExecutionNotFoundError(

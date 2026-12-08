@@ -52,6 +52,7 @@ export const queryKeys = {
     all: ["account"] as const,
     priceAlerts: (userId: string, assetId: string) => ["account", userId, "price-alerts", assetId] as const,
     preferences: (userId: string) => ["account", userId, "preferences"] as const,
+    weeklyRewards: (userId: string) => ["account", userId, "weekly-rewards"] as const,
   },
   social: {
     leaderboard: (timeframe: SocialTimeframe) => ["social", "leaderboard", timeframe] as const,
