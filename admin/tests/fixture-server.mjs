@@ -150,6 +150,47 @@ const server = http.createServer(async (request, response) => {
       geolocation: { provider: "DB-IP", attributionUrl: "https://db-ip.com", database: "2026-11" },
     });
   }
+  if (path === "reports/pages") {
+    const channel = url.searchParams.get("channel") || "all";
+    const group = url.searchParams.get("group") || "path";
+    const match = url.searchParams.get("match") || null;
+    const scale = channel === "all" ? 1 : channel === "search" ? 0.3 : 0.15;
+    const routeOf = (key) => (key.startsWith("/app/stocks/") ? "/app/stocks/*" : key);
+    const list = (entries) => {
+      const totals = new Map();
+      for (const [key, pageviews] of entries) {
+        if (match && !(match.endsWith("/*") ? key.startsWith(match.slice(0, -1)) : key === match)) continue;
+        const name = group === "route" ? routeOf(key) : key;
+        const entry = totals.get(name) ?? { key: name, pageviews: 0, visits: 0, visitors: 0 };
+        const views = Math.round(pageviews * scale);
+        entry.pageviews += views;
+        entry.visits += Math.round(views * 0.7);
+        entry.visitors += Math.round(views * 0.65);
+        totals.set(name, entry);
+      }
+      const rows = [...totals.values()].filter((row) => row.pageviews > 0).sort((a, b) => b.pageviews - a.pageviews);
+      const sum = (field) => rows.reduce((total, row) => total + row[field], 0);
+      return { rows, total: { pageviews: sum("pageviews"), visits: sum("visits"), visitors: sum("visitors") }, otherPages: 0 };
+    };
+    const pages = [
+      ["/", 1840], ["/agents", 920], ["/app/stocks/aapl", 610], ["/app/stocks/tsla", 488],
+      ["/app/stocks/nvda", 402], ["/app/markets", 377], ["/changelog/wrapped", 140],
+      ["/app/stocks/googl", 133], ["/app/stocks/msft", 97], ["/app/leaderboard/*", 61],
+      ["/app/stocks/amzn", 58], ["/wrapped/*", 44],
+    ];
+    return send({
+      timezone: traffic.timezone, channel, group, match,
+      channelOptions: ["search", "social", "ai", "other", "direct"],
+      routes: ["/app/stocks/*", "/app/trades/review/*", "/app/leaderboard/*", "/leaderboard/*", "/wrapped/*", "/changelog/page/*", "/changelog/*"],
+      pages: list(pages),
+      landings: list(pages.map(([key, views]) => [key, Math.round(views * 0.4)])),
+      channels: [
+        { channel: "search", visits: 257 }, { channel: "social", visits: 535 },
+        { channel: "ai", visits: 12 }, { channel: "other", visits: 92 }, { channel: "direct", visits: 532 },
+      ],
+      splitFrom: "2026-11-25",
+    });
+  }
   if (path === "reports/daily") {
     response.writeHead(200, { "Content-Type": "text/csv" });
     return response.end(

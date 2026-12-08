@@ -389,4 +389,70 @@ databaseSuite('admin sessions and growth events in Postgres', () => {
       'referrer news.ycombinator.com beacon 1',
     ]);
   });
+
+  it('rolls up pages by referrer and the landing page of each visit', async () => {
+    const repo = new GrowthRepository(db);
+    // A unique prefix keeps reruns against the same database apart.
+    const base = `/pages-${randomUUID()}`;
+    const at = (time: string) => new Date(`2024-03-15T${time}Z`);
+    const view = (
+      session: string,
+      time: string,
+      path: string,
+      referrerHost: string | null,
+    ) =>
+      repo.insertPageview({
+        occurredAt: at(time),
+        path: `${base}${path}`,
+        visitorHash: `visitor-${session}`,
+        sessionHash: `${base}-${session}`,
+        visitorStability: 'durable',
+        source: 'beacon',
+        ingestKey: randomUUID(),
+        referrerHost,
+        country: null,
+        excluded: false,
+        excludeReason: null,
+      });
+    // Google lands on a stock page, then the visitor opens a second one.
+    await view('a', '10:00:00', '/stocks/aapl', 'www.google.com');
+    await view('a', '10:02:00', '/stocks/tsla', null);
+    // A direct visit starts on the home page and reaches the same stock.
+    await view('b', '11:00:00', '/home', null);
+    await view('b', '11:01:00', '/stocks/aapl', null);
+    await repo.rollupPageviews(
+      new Date('2024-03-17T00:00:00Z'),
+      new Date('2024-01-01T00:00:00Z'),
+      new Date('2024-01-01T00:00:00Z'),
+    );
+    const rows = await client<
+      {
+        grain: string;
+        dimension: string;
+        pageviews: number;
+        sessions: number;
+      }[]
+    >`select grain, dimension, pageviews, sessions from growth_daily_metrics
+      where day = '2024-03-15' and timezone = 'UTC'
+        and grain in ('page_referrer', 'landing') and position(${base} in dimension) > 0`;
+    expect(
+      rows
+        .map((row) =>
+          [
+            row.grain,
+            row.dimension.replace(base, ''),
+            row.pageviews,
+            row.sessions,
+          ].join(' '),
+        )
+        .sort(),
+    ).toEqual([
+      'landing (direct) /home 2 1',
+      'landing google.com /stocks/aapl 2 1',
+      'page_referrer (direct) /home 1 1',
+      'page_referrer (direct) /stocks/aapl 1 1',
+      'page_referrer google.com /stocks/aapl 1 1',
+      'page_referrer google.com /stocks/tsla 1 1',
+    ]);
+  });
 });

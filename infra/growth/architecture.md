@@ -9,6 +9,7 @@ The standalone admin dashboard and marketing bot use the reporting API to read t
 - Historical import is an offline operator command. There is no import HTTP route.
 - Durable pageviews in Postgres, daily rollups inside the existing API process, and configurable raw-data retention.
 - Country for each pageview from the request address, using the free DB-IP Lite database the API downloads each month. Only the two-letter code is stored. Visits by country and by referring site roll up daily and are reported at `GET /api/admin/reports/breakdowns`.
+- Top pages and landing pages at `GET /api/admin/reports/pages`, behind the same report guard. Filters: `channel` (`all`, `search`, `social`, `ai`, `other`, `direct`), `group` (`path` or `route`, which folds dynamic routes such as `/app/stocks/*`), and `match` (one page or one route). The rollup keeps two more daily grains for this: `page_referrer` (pages by the site that started the visit) and `landing` (the first page of each visit). Migration `0037_growth_page_grains` allows them. "All sources" top pages read the older `path` grain; landing pages and source filters start from the first rollup after deploy, reaching back as far as raw pageviews are kept. Reports show only counts per path. Query strings and fragments are dropped, paths are capped at 200 characters, routes that carry a person's id (trade reviews, Wrapped cards, trader profiles) show as their pattern, and id-like segments elsewhere show as `:id`.
 - Funnel events for setup, OAuth outcomes, in-app `getStockResearch`, and successful MCP `get_stock` as `mcp_stock_context`.
 - Successful MCP get_stock_research calls count toward research activation. The funnel reports stock detail calls separately.
 - Trade counts read from the existing intent, approval, and execution tables. Signing and transaction behavior are unchanged.
@@ -45,6 +46,9 @@ Sessions are HttpOnly cookies scoped to `/api/admin`, with a CSRF header require
 | Visit | A session on one civil day. Country and referrer breakdowns count visits, not people. |
 | Country | ISO 3166-1 code from the visitor's address at collection time, using DB-IP Lite. The address is not stored. Visits before country capture, and private or unknown addresses, have none. |
 | Referrer | The other site, without `www.`, on a visit's first pageview that day. Same-site links and visits without a referrer are direct. Only the host is kept, never the referring page. |
+| Landing page | The path of a visit's first pageview that day. |
+| Channel | The kind of site that started a visit: search (Google, Bing, DuckDuckGo, Yahoo and similar), social, AI assistants, other sites, or direct. Classified when the report runs, so the list can change without a new rollup. |
+| Page visitors | Daily uniques for a page, added up across days and across pages grouped into one route. Not distinct people. |
 | Daily uniques | Distinct durable visitor ids that day. |
 | Lifetime uniques | Distinct durable visitor ids. Visitor ids are kept, not purged. Never the sum of daily uniques. |
 | People | Unavailable. Oren has accounts, not a person id. |

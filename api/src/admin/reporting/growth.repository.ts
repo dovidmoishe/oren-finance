@@ -474,6 +474,9 @@ export class GrowthRepository {
           // A visit belongs to the site that started it: the referrer on the session's
           // first pageview that day. Older rows repeat it on every page and may keep
           // "www." or a port, so hosts are normalised here as well as at collection.
+          // The visit's landing page is the path of that same first pageview.
+          // page_referrer and landing dimensions are "<referrer> <path>"; a referrer
+          // key never contains a space.
           await tx.execute(sql`
           WITH views AS (
             SELECT (occurred_at AT TIME ZONE ${zone})::date AS day, source, path,
@@ -485,18 +488,26 @@ export class GrowthRepository {
             FROM growth_pageviews
             WHERE NOT excluded AND occurred_at <= ${now.toISOString()}::timestamptz
           ), visits AS (
-            SELECT *, coalesce(first_value(referrer_host) OVER (
-                PARTITION BY day, source, session_hash ORDER BY occurred_at, ingest_key
-              ), '(direct)') AS referrer
+            SELECT *,
+              coalesce(first_value(referrer_host) OVER visit, '(direct)') AS referrer,
+              first_value(path) OVER visit AS landing
             FROM views
+            WINDOW visit AS (
+              PARTITION BY day, source, session_hash ORDER BY occurred_at, ingest_key
+            )
           )
           INSERT INTO growth_daily_metrics
             (day, timezone, grain, dimension, source, pageviews, sessions, daily_uniques, frozen)
-          SELECT v.day, ${zone}, CASE WHEN grouping(path) = 0 THEN 'path'
+          SELECT v.day, ${zone}, CASE WHEN grouping(referrer, path) = 0 THEN 'page_referrer'
+              WHEN grouping(referrer, landing) = 0 THEN 'landing'
+              WHEN grouping(path) = 0 THEN 'path'
               WHEN grouping(campaign) = 0 THEN 'campaign'
               WHEN grouping(country) = 0 THEN 'country'
               WHEN grouping(referrer) = 0 THEN 'referrer' ELSE 'site' END,
-            coalesce(path, campaign, country, referrer, ''), v.source, count(*),
+            CASE WHEN grouping(referrer, path) = 0 THEN referrer || ' ' || path
+              WHEN grouping(referrer, landing) = 0 THEN referrer || ' ' || landing
+              ELSE coalesce(path, campaign, country, referrer, '') END,
+            v.source, count(*),
             count(DISTINCT session_hash), count(DISTINCT visitor_hash),
             ((v.day + 1)::timestamp AT TIME ZONE ${zone}) <= ${cutoff.toISOString()}::timestamptz
           FROM visits v
@@ -505,7 +516,8 @@ export class GrowthRepository {
               AND m.grain = 'site' AND m.dimension = '' AND m.source = v.source AND m.frozen
           )
           GROUP BY v.day, v.source,
-            GROUPING SETS ((), (path), (campaign), (country), (referrer))
+            GROUPING SETS ((), (path), (campaign), (country), (referrer),
+              (referrer, path), (referrer, landing))
           ON CONFLICT (day, timezone, grain, source, dimension) DO UPDATE SET
             pageviews = excluded.pageviews, sessions = excluded.sessions,
             daily_uniques = excluded.daily_uniques, frozen = excluded.frozen, rolled_at = now()
