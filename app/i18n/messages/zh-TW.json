@@ -71,7 +71,7 @@
     "triggered": "已觸發",
     "failed": "郵件寄送失敗——提醒未送達",
     "active": "進行中",
-    "detail": "當 Tokens.xyz 觀測到價格穿越目標時，我們會寄送郵件。如果價格已越過目標，將等待下一次穿越。",
+    "detail": "當價格穿越目標時，我們會寄送郵件。如果價格已越過目標，將等待下一次穿越。",
     "error": "無法更新提醒。請檢查目標價和現有提醒後重試。",
     "targetUsd": "${target} USD"
   },
@@ -754,7 +754,7 @@
     "longerTrendRead": "根據 20/50 期移動平均線，較長期技術趨勢為{trend}。",
     "longerTrendLabel": "較長期趨勢",
     "periodNote": "動量比較日線收盤價；七根日線可能跨越超過一個自然週。",
-    "sourceRetrieved": "市場資料：{source} · 取得時間：{time}。",
+    "sourceRetrieved": "市場資料取得於 {time}。",
     "tabOutlook": "展望",
     "tabResearch": "研究",
     "tabAlerts": "提醒",

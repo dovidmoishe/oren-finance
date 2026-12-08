@@ -14,7 +14,7 @@ import { TokenArt } from "./token-art";
 import { TokenAddress } from "./token-address";
 
 export const metadata: Metadata = pageMetadata({
-  title: { absolute: "$OREN — Holder access & token utility" },
+  title: { absolute: "$OREN | Holder access and token utility" },
   description: "Explore $OREN on Solana, its official token address, and the holder access and membership benefits we are building.",
   path: "/token",
 });
@@ -41,7 +41,7 @@ export default function TokenPage() {
       <section aria-labelledby="token-heading" className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-[56px] gap-y-[32px] pb-[72px] pt-[30px] at-most-900:grid-cols-1 at-most-767:pb-[48px] at-most-767:pt-[22px]">
         <div>
           <h1 className="text-balance text-[clamp(2.5rem,4.6vw,4.25rem)] font-medium leading-[.98] tracking-[-.06em]" id="token-heading">A product that grows.<span className="block text-paper-600">A token with a role.</span></h1>
-          <p className="mt-[20px] max-w-[440px] text-pretty text-[15px] leading-[1.65] tracking-[-.015em] text-paper-600 at-most-767:text-[14px]">$OREN is the Solana token for Oren Finance, the trading platform for tokenized stocks. We are building membership access and holder benefits around the product. <a className="text-brand-text underline underline-offset-4 hover:text-valley-ink" href="https://www.coingecko.com/en/coins/oren">View $OREN on CoinGecko</a>.</p>
+          <p className="mt-[20px] max-w-[440px] text-pretty text-[15px] leading-[1.65] tracking-[-.015em] text-paper-600 at-most-767:text-[14px]">$OREN is the Solana token for Oren, an AI terminal for tokenized stocks. We are building membership access and holder benefits around the product. <a className="text-brand-text underline underline-offset-4 hover:text-valley-ink" href="https://www.coingecko.com/en/coins/oren">View $OREN on CoinGecko</a>.</p>
           <TokenAddress />
         </div>
 

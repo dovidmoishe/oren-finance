@@ -6,8 +6,8 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
-    // Satori renders this file's image elements to pixels for the Wrapped routes.
-    files: ["lib/wrapped-art.tsx"],
+    // Satori renders these image elements to pixels. next/image cannot draw them.
+    files: ["lib/wrapped-art.tsx", "lib/stock-og.tsx"],
     rules: { "@next/next/no-img-element": "off" },
     linterOptions: { reportUnusedDisableDirectives: "error" },
   },

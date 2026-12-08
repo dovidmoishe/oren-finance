@@ -14,7 +14,6 @@ import { useLandingReveal } from "./use-landing-reveal";
 
 const integrations = [
   { name: "Solana", src: "/integrations/solana.svg", href: "https://solana.com" },
-  { name: "tokens.xyz", src: "/integrations/tokens.svg", href: "https://tokens.xyz" },
   { name: "Titan", src: "/integrations/titan.svg", href: "https://titan.exchange", wordmark: true },
   { name: "Jupiter", src: "/integrations/jupiter.svg", href: "https://jup.ag" },
   { name: "OpenAI", href: "https://openai.com" },

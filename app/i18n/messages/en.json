@@ -71,7 +71,7 @@
     "triggered": "Triggered",
     "failed": "Email failed – alert not delivered",
     "active": "Active",
-    "detail": "We’ll email you once Tokens.xyz observes the price cross your target. The price must not already be beyond it.",
+    "detail": "We’ll email you once the price crosses your target. The price must not already be beyond it.",
     "error": "Couldn’t update the price alert. Check the target and your active alerts, then try again.",
     "targetUsd": "${target} USD"
   },
@@ -754,7 +754,7 @@
     "longerTrendRead": "The longer-term technical trend is {trend}, based on the 20/50-period moving averages.",
     "longerTrendLabel": "Longer-term trend",
     "periodNote": "Momentum compares daily candle closes; seven bars can span more than a calendar week.",
-    "sourceRetrieved": "Market data: {source} · Retrieved {time}.",
+    "sourceRetrieved": "Market data retrieved {time}.",
     "tabOutlook": "Outlook",
     "tabResearch": "Research",
     "tabAlerts": "Alerts",
