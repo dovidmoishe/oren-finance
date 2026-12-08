@@ -44,7 +44,7 @@ describe("agents page social preview", () => {
   it("keeps the production canonical url and a large summary card", async () => {
     vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_ENV", "production");
     const { metadata } = await import("@/app/agents/page");
-    // The root layout's title template adds " — Oren"; Next fills og:title and the
+    // The root layout's title template adds " | Oren"; Next fills og:title and the
     // Twitter title and description from the page's title and description.
     expect(metadata.title).toBe("Connect your agent");
     expect(metadata.description).toMatch(/Research stocks, understand your portfolio, and trade/);

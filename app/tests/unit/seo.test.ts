@@ -67,21 +67,45 @@ it("the default social image constants match the committed image", async () => {
   }
 });
 
-it("stock pages name the company, ticker and tokenized asset", () => {
+it("stock pages name the company and ticker without a provider, a live claim, or a stacked parenthesis", () => {
+  const rendered = (title: string) => `${title} | Oren`;
   const tesla = seo.stockSeo({ id: "tesla", ticker: "TSLA", name: "Tesla", category: "equity" });
   expect(plain(tesla)).toEqual({
-    title: "Tesla (TSLA) tokenized stock price",
-    description: "Live Tesla (TSLA) price, chart, liquidity and AI research. Trade the tokenized stock on Solana with Oren.",
+    title: "Tesla (TSLA) tokenized stock on Solana",
+    description: "Tesla (TSLA) price, 24 hour change, liquidity and research on Oren. Review a trade for the tokenized stock in your Solana wallet.",
     path: "/app/stocks/tesla",
   });
+  expect(rendered(tesla.title).length).toBeLessThanOrEqual(60);
 
-  expect(seo.stockSeo({ id: "roundhill-memory-etf", ticker: "DRAM", name: "Roundhill Memory ETF", category: "etf" }).title).toBe("Roundhill Memory ETF (DRAM) tokenized ETF price");
-  expect(seo.stockSeo({ id: "x", ticker: "SPX", name: "S&P 500", category: "index" }).title).toBe("S&P 500 (SPX) tokenized index price");
-  expect(seo.stockSeo({ id: "tsla", ticker: "TSLA", name: "TSLA" }).title).toBe("TSLA tokenized stock price");
+  expect(seo.stockSeo({ id: "roundhill-memory-etf", ticker: "DRAM", name: "Roundhill Memory ETF", category: "etf" }).title).toBe("Roundhill Memory ETF (DRAM) tokenized ETF on Solana");
+  expect(seo.stockSeo({ id: "x", ticker: "SPX", name: "S&P 500", category: "index" }).title).toBe("S&P 500 (SPX) tokenized index on Solana");
+  expect(seo.stockSeo({ id: "tsla", ticker: "TSLA", name: "TSLA" }).title).toBe("TSLA tokenized stock on Solana");
 
-  const ondo = seo.stockSeo({ id: "stock-isrsjecp", ticker: "SOXLON", name: "Direxion Daily Semi Bull 3X ETF (Ondo Tokenized)", category: "equity" });
-  expect(ondo.title).toBe("Direxion Daily Semi Bull 3X ETF (Ondo Tokenized) (SOXLON) price");
-  expect(ondo.description).toMatch(/Trade it on Solana with Oren\.$/);
+  const dell = seo.stockSeo({ id: "stock-cfdp5ssu", ticker: "DELL", name: "Dell Technologies (Backpack Securities)", category: "equity" });
+  expect(dell.title).toBe("Dell Technologies (DELL) tokenized stock on Solana");
+  expect(dell.description).toMatch(/Review a trade for the tokenized stock in your Solana wallet\.$/);
+
+  const cloudflare = seo.stockSeo({ id: "cloudflare", ticker: "NETON", name: "Cloudflare (Ondo Tokenized)", category: "equity" });
+  expect(cloudflare.title).toBe("Cloudflare (NETON) tokenized stock on Solana");
+  expect(cloudflare.title).not.toMatch(/\([^)]+\)\s+\(/);
+
+  const vaneck = seo.stockSeo({ id: "vaneck-rare-earth-and-strategic-metals-etf", ticker: "REM", name: "VanEck Rare Earth and Strategic Metals ETF", category: "equity" });
+  expect(rendered(vaneck.title).length).toBeLessThanOrEqual(60);
+  expect(vaneck.title).toBe("VanEck Rare Earth and Strategic Metals ETF (REM)");
+
+  const long = seo.stockSeo({ id: "ftgc", ticker: "FTGC", name: "First Trust Global Tactical Commodity Strategy Fund", category: "etf" });
+  expect(rendered(long.title).length).toBeLessThanOrEqual(60);
+  expect(long.title).toBe("FTGC tokenized ETF on Solana");
+
+  const pre = seo.stockSeo({ id: "pre-prelwgkk", ticker: "KALSHI", name: "Kalshi", category: "equity" });
+  expect(pre.title).toBe("Kalshi on Solana");
+  expect(pre.description).toBe("Kalshi price, 24 hour change, liquidity and research on Oren. Review a trade in your Solana wallet.");
+  expect(pre.description).not.toMatch(/tokenized stock/);
+
+  for (const stock of [tesla, dell, cloudflare, vaneck, long, pre]) {
+    expect(stock.title).not.toMatch(/—|live/i);
+    expect(stock.description).not.toMatch(/—|live/i);
+  }
 
   expect(seo.stockSeo({ id: "a b/c", ticker: "AB", name: "AB Corp" }).path).toBe("/app/stocks/a%20b%2Fc");
 });
@@ -161,6 +185,46 @@ it("only one listing per ticker with a real market is indexed, deepest first", (
   expect(plain(seo.stockIndexing({ id: "stock-f4ucqqnk", ticker: "CORZON", name: "Core Scientific (Ondo Tokenized)", liquidityUsd: 0 }, catalog))).toEqual({ canonicalId: "core-scientific", robots: index });
   // Without a catalog the page stays indexable under its own id.
   expect(plain(seo.stockIndexing(catalog[5], []))).toEqual({ canonicalId: "toyota", robots: index });
+  // pre-* listings stay out of the index even when they have a deep market.
+  const kalshi = { id: "pre-prelwgkk", ticker: "KALSHI", name: "Kalshi", liquidityUsd: 800_000 };
+  expect(plain(seo.stockIndexing(kalshi, [kalshi]))).toEqual({ canonicalId: "pre-prelwgkk", robots: hidden });
+  expect(plain(seo.stockIndexing(kalshi, []))).toEqual({ canonicalId: "pre-prelwgkk", robots: hidden });
+  expect(plain(seo.indexedStocks([...catalog, kalshi])).map((stock) => stock.id)).toEqual(["nvidia", "stock-cfdp5ssu"]);
+});
+
+it("the sitemap lists a stock only when that page canonicalizes to itself", () => {
+  const catalog = [
+    { id: "nvidia", ticker: "NVDA", name: "NVIDIA", liquidityUsd: 6_000_000 },
+    { id: "roundhill-memory-etf", ticker: "DRAM", name: "Roundhill Memory ETF", category: "etf", liquidityUsd: 240_000 },
+    { id: "solana-NETqruv6", ticker: "SOLANA-NETQRUV6", name: "solana-NETqruv6", liquidityUsd: 199_000 },
+    { id: "pre-prelwgkk", ticker: "KALSHI", name: "Kalshi", liquidityUsd: 800_000 },
+    { id: "toyota", ticker: "TM", name: "Toyota", liquidityUsd: 79 },
+  ];
+  const resolve = (stock: seo.CatalogStock): seo.CatalogStock | undefined =>
+    stock.id === "solana-NETqruv6"
+      ? { id: "cloudflare", ticker: "NETON", name: "Cloudflare (Ondo Tokenized)", category: "equity", liquidityUsd: 199_000 }
+      : undefined;
+  expect(seo.canonicalStockIds(catalog, resolve)).toEqual(["nvidia", "roundhill-memory-etf", "cloudflare"]);
+});
+
+it("indexes a quoted stock under the liquidity floor and still skips empty, pre- and duplicate urls", () => {
+  const catalog = [
+    { id: "toyota", ticker: "TM", name: "Toyota", liquidityUsd: 93, priceUsd: 211 },
+    { id: "toyota-old", ticker: "TM", name: "Toyota", liquidityUsd: 1, priceUsd: 200 },
+    { id: "galaxy-digital", ticker: "GLXY", name: "Galaxy Digital", liquidityUsd: 0.27, priceUsd: 9.9 },
+    { id: "booking", ticker: "BKNG", name: "Booking" },
+    { id: "pre-prelwgkk", ticker: "KALSHI", name: "Kalshi", liquidityUsd: 800_000, priceUsd: 12 },
+  ];
+  const index = { index: true, follow: true };
+  const hidden = { index: false, follow: true };
+  expect(plain(seo.indexedStocks(catalog)).map((stock) => stock.id)).toEqual(["toyota", "galaxy-digital"]);
+  expect(plain(seo.stockIndexing(catalog[0], catalog))).toEqual({ canonicalId: "toyota", robots: index });
+  expect(plain(seo.stockIndexing(catalog[1], catalog))).toEqual({ canonicalId: "toyota", robots: index });
+  expect(plain(seo.stockIndexing(catalog[3], catalog))).toEqual({ canonicalId: "booking", robots: hidden });
+  expect(plain(seo.stockIndexing(catalog[4], catalog))).toEqual({ canonicalId: "pre-prelwgkk", robots: hidden });
+  expect(seo.canonicalStockIds(catalog, () => undefined)).toEqual(["toyota", "galaxy-digital"]);
+  expect(seo.stockSeo(catalog[0]).title).toBe("Toyota (TM) tokenized stock on Solana");
+  expect(seo.stockSeo(catalog[0]).description).toMatch(/Review a trade for the tokenized stock/);
 });
 
 it("stock pages link to their liquidity neighbours", () => {
@@ -181,11 +245,22 @@ it("stock questions come from catalog facts and match the structured data", () =
 
   const faq = plain(seo.stockFaq({
     name: "NVIDIA", ticker: "NVDA", category: "equity", priceUsd: 131.2588, change24hPct: -2.745,
-    source: "Tokens.xyz", retrievedAt: "2026-12-07T13:49:28.709Z", issuers: ["Backpack Securities"],
+    retrievedAt: "2026-12-07T13:49:28.709Z", issuers: ["Backpack Securities"],
   }));
   expect(faq.map((item) => item.question)).toEqual(["What is tokenized NVIDIA?", "How do I buy NVDA on Solana?", "What is the NVDA price on Solana?"]);
   expect(faq[0].answer).toMatch(/track the price of NVIDIA \(NVDA\) shares\. Oren lists a version from Backpack Securities\./);
-  expect(faq[2].answer).toBe("On December 7, 2026, tokenized NVIDIA traded at $131.26, down 2.75% over 24 hours, according to Tokens.xyz. The price on this page updates live.");
+  expect(faq[2].answer).toBe("On December 7, 2026, tokenized NVIDIA traded at $131.26, down 2.75% over 24 hours. Prices on this page refresh regularly and can differ from the price you get at signing.");
+  expect(JSON.stringify(faq)).not.toMatch(/Tokens|live/i);
+
+  const issuer = plain(seo.stockFaq({ name: "Cloudflare (Ondo Tokenized)", ticker: "NETON", issuers: ["Ondo"] }));
+  expect(issuer[0].question).toBe("What is tokenized Cloudflare?");
+  expect(issuer[0].answer).toMatch(/Cloudflare \(NETON\) shares/);
+
+  const pre = plain(seo.stockFaq({ id: "pre-pre8arem", name: "Polymarket", ticker: "POLYMARKET", priceUsd: 2, retrievedAt: "2026-12-07T13:49:28.709Z", issuers: [] }));
+  expect(pre[0].question).toBe("What is Polymarket on Solana?");
+  expect(pre[0].answer).not.toMatch(/tokenized stock|share/);
+  expect(pre[2].answer).toMatch(/was priced at \$2\.00/);
+  expect(pre[2].answer).toMatch(/Prices on this page refresh regularly/);
   expect(seo.stockFaq({ name: "X", ticker: "X", issuers: [] }).length).toBe(2);
   expect(plain(seo.stockFaq({ name: "SPDR S&P 500 ETF", ticker: "SPY", issuers: ["A", "B", "C"] }))[0].answer).toMatch(/ETF shares\. Oren lists versions from A, B and C\./);
 

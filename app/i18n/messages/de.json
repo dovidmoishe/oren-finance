@@ -71,7 +71,7 @@
     "triggered": "Ausgelöst",
     "failed": "E-Mail fehlgeschlagen – Alarm nicht zugestellt",
     "active": "Aktiv",
-    "detail": "Sie erhalten eine E-Mail, sobald Tokens.xyz eine Überschreitung erkennt. Ist der Zielpreis bereits überschritten, wartet der Alarm auf eine erneute Überschreitung.",
+    "detail": "Sie erhalten eine E-Mail, sobald der Preis das Ziel überschreitet. Ist der Zielpreis bereits überschritten, wartet der Alarm auf eine erneute Überschreitung.",
     "error": "Der Preisalarm konnte nicht aktualisiert werden. Prüfen Sie den Zielpreis und Ihre aktiven Alarme.",
     "targetUsd": "${target} USD"
   },
@@ -754,7 +754,7 @@
     "longerTrendRead": "Der längerfristige technische Trend ist {trend}, basierend auf den gleitenden Durchschnitten über 20/50 Perioden.",
     "longerTrendLabel": "Längerfristiger Trend",
     "periodNote": "Das Momentum vergleicht Tagesschlusskurse; sieben Tageskerzen können mehr als eine Kalenderwoche umfassen.",
-    "sourceRetrieved": "Marktdaten: {source} · Abgerufen {time}.",
+    "sourceRetrieved": "Marktdaten abgerufen {time}.",
     "tabOutlook": "Ausblick",
     "tabResearch": "Recherche",
     "tabAlerts": "Alarme",

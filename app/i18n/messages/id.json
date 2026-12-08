@@ -71,7 +71,7 @@
     "triggered": "Terpicu",
     "failed": "Email gagal – peringatan tidak terkirim",
     "active": "Aktif",
-    "detail": "Kami akan mengirim email saat Tokens.xyz melihat harga melintasi target. Jika harga sudah melewati target, peringatan menunggu pelintasan baru.",
+    "detail": "Kami akan mengirim email saat harga melintasi target. Jika harga sudah melewati target, peringatan menunggu pelintasan baru.",
     "error": "Peringatan gagal diperbarui. Periksa target dan peringatan aktif, lalu coba lagi.",
     "targetUsd": "${target} USD"
   },
@@ -754,7 +754,7 @@
     "longerTrendRead": "Tren teknikal jangka panjang adalah {trend}, berdasarkan rata-rata bergerak 20/50 periode.",
     "longerTrendLabel": "Tren jangka panjang",
     "periodNote": "Momentum membandingkan penutupan candle harian; tujuh candle dapat mencakup lebih dari satu minggu kalender.",
-    "sourceRetrieved": "Data pasar: {source} · Diambil {time}.",
+    "sourceRetrieved": "Data pasar diambil {time}.",
     "tabOutlook": "Prospek",
     "tabResearch": "Riset",
     "tabAlerts": "Peringatan",

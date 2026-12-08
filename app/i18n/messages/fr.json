@@ -71,7 +71,7 @@
     "triggered": "Déclenchée",
     "failed": "Échec de l’e-mail – alerte non remise",
     "active": "Active",
-    "detail": "Vous recevrez un e-mail dès que Tokens.xyz observe un franchissement. Si le seuil est déjà dépassé, l’alerte attend le prochain franchissement.",
+    "detail": "Vous recevrez un e-mail dès que le prix franchit le seuil. Si le seuil est déjà dépassé, l’alerte attend le prochain franchissement.",
     "error": "Impossible de modifier l’alerte. Vérifiez le prix cible et vos alertes actives.",
     "targetUsd": "${target} USD"
   },
@@ -754,7 +754,7 @@
     "longerTrendRead": "La tendance technique à plus long terme est {trend}, selon les moyennes mobiles sur 20/50 périodes.",
     "longerTrendLabel": "Tendance à plus long terme",
     "periodNote": "Le momentum compare les clôtures des bougies journalières ; sept bougies peuvent couvrir plus d’une semaine calendaire.",
-    "sourceRetrieved": "Données de marché : {source} · Récupérées {time}.",
+    "sourceRetrieved": "Données de marché récupérées {time}.",
     "tabOutlook": "Perspectives",
     "tabResearch": "Recherche",
     "tabAlerts": "Alertes",

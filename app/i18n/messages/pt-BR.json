@@ -71,7 +71,7 @@
     "triggered": "Disparado",
     "failed": "Falha no e-mail – alerta não entregue",
     "active": "Ativo",
-    "detail": "Enviaremos um e-mail quando a Tokens.xyz observar o cruzamento. Se o preço já passou do alvo, o alerta aguarda um novo cruzamento.",
+    "detail": "Enviaremos um e-mail quando o preço cruzar o alvo. Se o preço já passou do alvo, o alerta aguarda um novo cruzamento.",
     "error": "Não foi possível atualizar o alerta. Verifique o alvo e seus alertas ativos e tente novamente.",
     "targetUsd": "${target} USD"
   },
@@ -754,7 +754,7 @@
     "longerTrendRead": "A tendência técnica de prazo mais longo é {trend}, com base nas médias móveis de 20/50 períodos.",
     "longerTrendLabel": "Tendência de prazo mais longo",
     "periodNote": "O momentum compara fechamentos de candles diários; sete candles podem abranger mais de uma semana.",
-    "sourceRetrieved": "Dados de mercado: {source} · Obtidos {time}.",
+    "sourceRetrieved": "Dados de mercado obtidos {time}.",
     "tabOutlook": "Perspectiva",
     "tabResearch": "Pesquisa",
     "tabAlerts": "Alertas",

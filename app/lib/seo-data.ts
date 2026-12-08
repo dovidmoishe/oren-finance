@@ -2,7 +2,7 @@ import "server-only";
 import type { StockDetail } from "@/types";
 import { mapStockDetail } from "@/services/market-service";
 import { cache } from "react";
-import { indexedStocks, type CatalogStock, type SeoStock } from "./seo";
+import { canonicalStockIds, indexedStocks, type CatalogStock, type SeoStock } from "./seo";
 
 const STOCK_REVALIDATE_SECONDS = 60 * 60;
 const SITEMAP_REVALIDATE_SECONDS = 6 * 60 * 60;
@@ -32,14 +32,16 @@ export function serverApiBase() {
 
 function toSeoStock(value: unknown): CatalogStock | undefined {
   if (!value || typeof value !== "object") return undefined;
-  const { id, ticker, name, category, liquidity } = value as Record<string, unknown>;
+  const { id, ticker, name, category, liquidity, price, priceUsd } = value as Record<string, unknown>;
   if (typeof id !== "string" || typeof ticker !== "string" || typeof name !== "string" || !id || !ticker || !name) return undefined;
+  const quoted = typeof priceUsd === "number" ? priceUsd : price;
   return {
     id,
     ticker,
     name,
     ...(typeof category === "string" ? { category } : {}),
     ...(typeof liquidity === "number" && Number.isFinite(liquidity) ? { liquidityUsd: liquidity } : {}),
+    ...(typeof quoted === "number" && Number.isFinite(quoted) && quoted > 0 ? { priceUsd: quoted } : {}),
   };
 }
 
@@ -89,9 +91,47 @@ export const getSeoCatalog = cache(async (): Promise<CatalogStock[]> => {
   }
 });
 
-/** Ids of the stocks that belong in search: one per ticker, with a real market. */
+const RESOLVE_CONCURRENCY = 6;
+
+async function mapPool<T, R>(items: readonly T[], limit: number, run: (item: T, index: number) => Promise<R>): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let next = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const index = next;
+      next += 1;
+      const item = items[index];
+      if (item === undefined) continue;
+      results[index] = await run(item, index);
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}
+
+/**
+ * Ids the sitemap should list. Each indexed catalog row is read the way the stock
+ * page reads it (the detail endpoint). Only an id that page would canonicalize to
+ * itself is kept, so a mint address whose page points at another slug is replaced
+ * by that slug.
+ */
 export async function getSeoStockIds(): Promise<string[]> {
-  return indexedStocks(await getSeoCatalog()).map((stock) => stock.id);
+  const catalog = await getSeoCatalog();
+  const indexed = indexedStocks(catalog);
+  const resolved = await mapPool(indexed, RESOLVE_CONCURRENCY, async (stock) => {
+    const detail = await getSeoStock(stock.id);
+    if (!detail) return undefined;
+    return {
+      id: detail.id,
+      ticker: detail.ticker,
+      name: detail.name,
+      ...(detail.category ? { category: detail.category } : {}),
+      ...(typeof detail.detail.priceUsd === "number" && detail.detail.priceUsd > 0 ? { priceUsd: detail.detail.priceUsd } : {}),
+      liquidityUsd: detail.detail.liquidityUsd,
+    } satisfies CatalogStock;
+  });
+  const byId = new Map(indexed.map((stock, index) => [stock.id, resolved[index]]));
+  return canonicalStockIds(catalog, (stock) => byId.get(stock.id));
 }
 
 export async function getDirectoryPage(page: number) {

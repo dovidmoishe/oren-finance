@@ -12,6 +12,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { MarketChart, type MarketChartMode, type MarketChartRange } from "@/components/charts";
 import { ValueChart } from "@/components/charts/value-chart";
 import { StockLogo } from "@/components/stock/stock-logo";
+import { stockDisplayName } from "@/lib/seo-stock";
 import { StockPriceAlerts } from "@/components/stock/price-alerts";
 import { StockMarketOutlook } from "@/components/stock/stock-market-outlook";
 import { StockDetailSkeleton } from "@/components/stock/stock-detail-skeleton";
@@ -127,7 +128,7 @@ export function StockDetail({ assetId, initialStock, initialTitle, about }: { as
         <div className="flex min-w-0 items-center gap-4">
           <StockLogo className="size-14 rounded-full" logoUrl={stock.logoUrl} name={stock.name} size={56} ticker={stock.ticker} />
           <div className="min-w-0">
-            <h1 className="truncate font-display text-[1.75rem] leading-tight font-medium tracking-[-0.03em]">{stock.name}</h1>
+            <h1 className="truncate font-display text-[1.75rem] leading-tight font-medium tracking-[-0.03em]">{stockDisplayName(stock.name)}</h1>
             <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-muted">
               <span className="font-mono">{stock.ticker}</span>
               {stock.sector ? <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand-text ring-1 ring-brand-line">{stock.sector}</span> : null}
@@ -246,10 +247,9 @@ export function StockDetail({ assetId, initialStock, initialTitle, about }: { as
             {about ? (
               <div className={cn(dashboardCard, "space-y-3 p-5 @lg:p-6")} hidden={section !== "about"}>
                 {about}
-                {stock.marketData ? <p className="border-t border-border pt-3 text-xs leading-5 text-muted">{t("stock.sourceRetrieved", { source: stock.marketData.source, time: formatRelativeTime(stock.marketData.retrievedAt, locale, { justNow: t("common.justNow"), unknown: t("common.unknown") }) })}</p> : null}
               </div>
             ) : null}
-            {!about && stock.marketData ? <p className="text-xs leading-5 text-muted">{t("stock.sourceRetrieved", { source: stock.marketData.source, time: formatRelativeTime(stock.marketData.retrievedAt, locale, { justNow: t("common.justNow"), unknown: t("common.unknown") }) })}</p> : null}
+            {!about && stock.marketData ? <p className="text-xs leading-5 text-muted">{t("stock.sourceRetrieved", { time: formatRelativeTime(stock.marketData.retrievedAt, locale, { justNow: t("common.justNow"), unknown: t("common.unknown") }) })}</p> : null}
           </section>
         </div>
       </div>
