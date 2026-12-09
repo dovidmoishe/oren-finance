@@ -7,7 +7,9 @@ import {
   gt,
   isNotNull,
   isNull,
+  lt,
   lte,
+  ne,
   or,
   sql,
   type AnyColumn,
@@ -19,7 +21,16 @@ import type {
 } from '../../types/wrapped';
 import { DRIZZLE } from '../config/constants';
 import type { Database } from '../database/database.provider';
-import { wrappedCards, wrappedFeatured } from '../database/schema';
+import {
+  wrappedAddressLookups,
+  wrappedCards,
+  wrappedFeatured,
+} from '../database/schema';
+import {
+  ADDRESS_LOOKUP_WINDOW_MS,
+  claimAddressLookup,
+  WRAPPED_LOOKUP_OWNER,
+} from './wrapped.address-limit';
 
 export type WrappedRow = typeof wrappedCards.$inferSelect;
 export type NewWrappedRow = typeof wrappedCards.$inferInsert;
@@ -314,6 +325,8 @@ export class WrappedRepository {
           eq(wrappedCards.year, input.year),
           isNull(wrappedCards.deletedAt),
           isNotNull(column),
+          // Pasted-address cards are not Oren traders and must not move anyone's rank.
+          ne(wrappedCards.privyUserId, WRAPPED_LOOKUP_OWNER),
         ),
       );
     return {
@@ -322,6 +335,54 @@ export class WrappedRepository {
       topAbove: Number(row?.topAbove ?? 0),
       topFans: Number(row?.topFans ?? 0),
     };
+  }
+
+  /**
+   * Records one pasted address for this client hash. Repeating an address already
+   * inside the day does not take a slot. Expired rows are deleted here, so a hash
+   * is not kept once its day has passed.
+   */
+  async claimAddressLookup(
+    ipHash: string,
+    wallet: string,
+    now = Date.now(),
+  ): Promise<{ allowed: boolean }> {
+    const cutoff = new Date(now - ADDRESS_LOOKUP_WINDOW_MS);
+    return this.db.transaction(async (tx) => {
+      await tx
+        .delete(wrappedAddressLookups)
+        .where(lt(wrappedAddressLookups.seenAt, cutoff));
+      // One lookup per client hash at a time, so two new addresses can't both pass.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${ipHash}))`);
+      const rows = await tx
+        .select({
+          wallet: wrappedAddressLookups.wallet,
+          seenAt: wrappedAddressLookups.seenAt,
+        })
+        .from(wrappedAddressLookups)
+        .where(eq(wrappedAddressLookups.ipHash, ipHash));
+      const decision = claimAddressLookup(
+        rows.map((row) => ({
+          wallet: row.wallet,
+          seenAt: row.seenAt.getTime(),
+        })),
+        wallet,
+        now,
+      );
+      await tx
+        .delete(wrappedAddressLookups)
+        .where(eq(wrappedAddressLookups.ipHash, ipHash));
+      if (decision.entries.length) {
+        await tx.insert(wrappedAddressLookups).values(
+          decision.entries.map((entry) => ({
+            ipHash,
+            wallet: entry.wallet,
+            seenAt: new Date(entry.seenAt),
+          })),
+        );
+      }
+      return { allowed: decision.allowed };
+    });
   }
 
   /** Soft-deletes the card if it belongs to this Oren account. */

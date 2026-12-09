@@ -36,7 +36,7 @@ const PRIVATE: Question = {
 
 const READS: Question = {
   question: "What does Oren read?",
-  answer: "The public transaction history of the wallet you connect, from January 1. Nothing is signed or sent, and Wrapped is free.",
+  answer: "The public transaction history of the wallet you connect or paste, from January 1. Nothing is signed or sent, and Wrapped is free.",
 };
 
 const STOCK_GALLERY = [
@@ -119,7 +119,7 @@ export const WRAPPED_LANDINGS: Record<WrappedLandingVariant, WrappedLanding> = {
     questions: [
       {
         question: "Which wallets work?",
-        answer: "Any Solana wallet you can connect to Oren. Wrapped reads Solana only for now.",
+        answer: "Any Solana address. Paste one, or connect a wallet. Wrapped reads Solana only for now.",
       },
       {
         question: "Are memecoins counted?",

@@ -9,12 +9,15 @@ import {
   Patch,
   Post,
   Query,
+  Req,
 } from '@nestjs/common';
 import { IsBoolean, IsIn, IsOptional, IsString } from 'class-validator';
+import type { Request } from 'express';
 import type { WrappedKind } from '../../types/wrapped';
 import type { AuthSession } from '../auth/auth-session';
 import { CurrentSession } from '../auth/current-session.decorator';
 import { Public } from '../auth/public.decorator';
+import { clientIp } from '../common/rate-limit';
 import { WalletAddressPipe } from '../common/pipes/wallet-address.pipe';
 import { WrappedService } from './wrapped.service';
 
@@ -27,6 +30,20 @@ class CreateWrappedDto {
   @IsOptional()
   @IsString()
   timeZone?: string;
+}
+
+class LookupWrappedDto {
+  /** Checked as a base58 public key by the service. Not required to be the caller's. */
+  @IsString({ message: 'Enter a Solana address.' })
+  wallet!: string;
+
+  @IsOptional()
+  @IsString()
+  timeZone?: string;
+
+  @IsOptional()
+  @IsIn(['stocks', 'crypto'], { message: 'kind must be stocks or crypto' })
+  kind?: WrappedKind;
 }
 
 class UpdateWrappedDto {
@@ -77,6 +94,32 @@ export class WrappedController {
     @Query('kind') kind?: string,
   ) {
     return this.wrapped.privateView(session, id, kind);
+  }
+
+  /**
+   * Public: Wrapped for a pasted Solana address, with no wallet connection.
+   * On-chain stats only. Declared before `:id` on purpose.
+   * The client address comes from Express `request.ip` (trusted proxy hops), not a raw header.
+   */
+  @Public()
+  @Post('address')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  lookup(@Req() request: Request, @Body() body: LookupWrappedDto) {
+    return this.wrapped.lookup(clientIp(request), body);
+  }
+
+  /** Same lookup, for progress polling. Repeating an address does not take another slot. */
+  @Public()
+  @Get('address')
+  @Header('Cache-Control', 'no-store')
+  lookupStatus(
+    @Req() request: Request,
+    @Query('wallet') wallet?: string,
+    @Query('timeZone') timeZone?: string,
+    @Query('kind') kind?: string,
+  ) {
+    return this.wrapped.lookup(clientIp(request), { wallet, timeZone, kind });
   }
 
   // Public: the cards featured on the Wrapped page. Declared before `:id` on purpose.

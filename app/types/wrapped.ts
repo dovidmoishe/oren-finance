@@ -224,3 +224,8 @@ export interface WrappedFeaturedResponse {
   year: number;
   features: WrappedFeature[];
 }
+
+export type {
+  WrappedAddressCard,
+  WrappedAddressResponse,
+} from "../../api/types/wrapped";

@@ -9,6 +9,7 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -1499,6 +1500,23 @@ export const wrappedFeatured = pgTable(
       table.section,
       table.position,
     ),
+  ],
+);
+
+/**
+ * Distinct wallets a client address has opened Wrapped for. The address is stored
+ * as a hash, and rows older than a day are deleted on the next lookup.
+ */
+export const wrappedAddressLookups = pgTable(
+  'wrapped_address_lookups',
+  {
+    ipHash: text('ip_hash').notNull(),
+    wallet: text('wallet').notNull(),
+    seenAt: timestamp('seen_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.ipHash, table.wallet] }),
+    index('wrapped_address_lookups_seen_idx').on(table.seenAt),
   ],
 );
 

@@ -1,13 +1,18 @@
 import { randomBytes } from 'node:crypto';
 import {
   BadRequestException,
+  HttpException,
+  HttpStatus,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import type {
   Wrapped,
+  WrappedAddressResponse,
   WrappedChoices,
   WrappedFeature,
   WrappedFeaturedResponse,
@@ -20,6 +25,8 @@ import type {
   WrappedStats,
   WrappedStatusResponse,
 } from '../../types/wrapped';
+import { APP_ENV } from '../config/constants';
+import type { AppEnv } from '../config/env.schema';
 import {
   PrivyWalletAuth,
   type AuthCredentials,
@@ -46,6 +53,11 @@ import {
   yearStart,
   type StockTrade,
 } from './wrapped.stats';
+import {
+  ADDRESS_LOOKUP_LIMIT_MESSAGE,
+  hashLookupIp,
+  WRAPPED_LOOKUP_OWNER,
+} from './wrapped.address-limit';
 import { WSOL_MINT } from './wrapped.trades';
 
 /** A build with no progress for this long died with its process and may be restarted. */
@@ -90,6 +102,7 @@ export class WrappedService {
     private readonly portfolio: PortfolioService,
     private readonly prices: WrappedPrices,
     private readonly personaWriter: WrappedPersonaWriter,
+    @Optional() @Inject(APP_ENV) private readonly env?: AppEnv,
   ) {}
 
   /** Starts a build for one of the user's wallets, or returns the card it already has. */
@@ -144,6 +157,89 @@ export class WrappedService {
     // Another request or replica started it first.
     if (!row || this.inFlight.has(row.id))
       return this.status(await this.cards.findActiveByWallet(wallet, year));
+
+    const started = row;
+    const build = this.build(started, timeZone).finally(() =>
+      this.inFlight.delete(started.id),
+    );
+    this.inFlight.set(started.id, build);
+    return { status: 'building', scanned: 0, total: null };
+  }
+
+  /**
+   * Public Wrapped for a pasted address. On-chain stats only: no dollar amounts, no
+   * linked X profile, and no Oren account id. Does not sign in and does not change
+   * an existing owner's card.
+   */
+  async lookup(ip: string, body: unknown): Promise<WrappedAddressResponse> {
+    const input = (body ?? {}) as {
+      wallet?: unknown;
+      timeZone?: unknown;
+      kind?: unknown;
+    };
+    if (typeof input.wallet !== 'string')
+      throw new BadRequestException('Enter a Solana address.');
+    if (
+      input.kind !== undefined &&
+      input.kind !== 'stocks' &&
+      input.kind !== 'crypto'
+    )
+      throw new BadRequestException('kind must be stocks or crypto');
+    const wallet = walletPipe.transform(input.wallet);
+    const kind = input.kind;
+    const timeZone = safeTimeZone(input.timeZone);
+    const claim = await this.cards.claimAddressLookup(
+      hashLookupIp(ip, this.env?.GROWTH_HASH_KEY || undefined),
+      wallet,
+    );
+    if (!claim.allowed)
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.TOO_MANY_REQUESTS,
+          message: ADDRESS_LOOKUP_LIMIT_MESSAGE,
+          error: 'ADDRESS_LOOKUP_LIMIT',
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+
+    const year = currentYear(timeZone);
+    const existing = await this.cards.findActiveByWallet(wallet, year);
+    if (
+      existing &&
+      (this.inFlight.has(existing.id) || !canRestartLookup(existing))
+    )
+      return this.addressStatus(existing, kind);
+    if (this.inFlight.size + this.reserved >= MAX_ACTIVE_BUILDS)
+      throw new ServiceUnavailableException(
+        'Wrapped is busy. Try again shortly.',
+      );
+
+    this.reserved += 1;
+    let row: WrappedRow | undefined;
+    try {
+      const identity = { name: null, username: null, avatarUrl: null };
+      row = existing
+        ? await this.cards.restart(
+            existing.id,
+            existing.updatedAt,
+            WRAPPED_LOOKUP_OWNER,
+            identity,
+          )
+        : await this.cards.insertBuilding({
+            id: randomBytes(9).toString('base64url'),
+            privyUserId: WRAPPED_LOOKUP_OWNER,
+            wallet,
+            year,
+            ...identity,
+          });
+    } finally {
+      this.reserved -= 1;
+    }
+    if (!row || this.inFlight.has(row.id))
+      return this.addressStatus(
+        await this.cards.findActiveByWallet(wallet, year),
+        kind,
+      );
 
     const started = row;
     const build = this.build(started, timeZone).finally(() =>
@@ -267,6 +363,42 @@ export class WrappedService {
     return this.status(row);
   }
 
+  /** Public-safe status. Dollar figures, X identity and the account id stay off it. */
+  private async addressStatus(
+    row: WrappedRow | undefined,
+    kind?: WrappedKind,
+  ): Promise<WrappedAddressResponse> {
+    if (!row) return { status: 'failed' };
+    if (row.status === 'building') {
+      return isStale(row)
+        ? { status: 'failed' }
+        : { status: 'building', scanned: row.scanned, total: row.total };
+    }
+    if (row.status === 'empty') return { status: 'empty', year: row.year };
+    if (row.status !== 'ready') return { status: 'failed' };
+    const view = kind ? views(row)[kind] : chosenView(row);
+    if (!view) {
+      throw new BadRequestException(
+        kind === 'crypto'
+          ? 'This wallet has no crypto trades this year.'
+          : 'This wallet has no stock trades this year.',
+      );
+    }
+    const ranks = await this.ranks(row, view);
+    const shareId = lookupShareId(row);
+    return {
+      status: 'ready',
+      choices: choices(row),
+      wrapped: {
+        walletShort: `${row.wallet.slice(0, 4)}…${row.wallet.slice(-4)}`,
+        stats: view.stats,
+        ...(ranks ? { ranks } : {}),
+        createdAt: row.createdAt.toISOString(),
+        ...(shareId ? { shareId, number: row.serial } : {}),
+      },
+    };
+  }
+
   /** The owner's status, with ranks on a ready card. */
   private async status(
     row: WrappedRow | undefined,
@@ -283,8 +415,10 @@ export class WrappedService {
    * Where the card's chosen view sits among everyone's. Fails soft: without the counts
    * the card simply has no ranks.
    */
-  private async ranks(row: WrappedRow): Promise<WrappedRanks | undefined> {
-    const view = chosenView(row);
+  private async ranks(
+    row: WrappedRow,
+    view = chosenView(row),
+  ): Promise<WrappedRanks | undefined> {
     if (!view) return undefined;
     const key = `${row.id}:${view.stats.kind}`;
     const cached = this.rankCache.get(key);
@@ -381,7 +515,12 @@ export class WrappedService {
         ? computeStats(scan.trades, {
             ...common,
             kind: 'stocks',
-            holdings: await step(() => this.holdings(row.wallet)),
+            holdings: await step(() =>
+              this.holdings(
+                row.wallet,
+                row.privyUserId === WRAPPED_LOOKUP_OWNER,
+              ),
+            ),
             ...(await step(() =>
               this.pricing('stocks', scan.trades, solUsdAt),
             )),
@@ -473,9 +612,16 @@ export class WrappedService {
     return { ...(solUsdAt ? { solUsdAt } : {}), currentPrice };
   }
 
-  private async holdings(wallet: string): Promise<WrappedHolding[]> {
+  private async holdings(
+    wallet: string,
+    chainBalancesOnly: boolean,
+  ): Promise<WrappedHolding[]> {
     try {
-      return topHoldings((await this.portfolio.getPortfolio(wallet)).positions);
+      const portfolio = await this.portfolio.getPortfolio(
+        wallet,
+        chainBalancesOnly ? { chainBalancesOnly: true } : undefined,
+      );
+      return topHoldings(portfolio.positions);
     } catch (error) {
       this.logger.warn(`Wrapped holdings unavailable: ${message(error)}`);
       return [];
@@ -561,6 +707,26 @@ function isStale(row: WrappedRow, now = Date.now()): boolean {
   return (
     row.status === 'building' && now - row.updatedAt.getTime() > BUILD_STALE_MS
   );
+}
+
+/** A pasted-address card may be rebuilt. An owner's card may not. */
+export function canRestartLookup(row: WrappedRow, now = Date.now()): boolean {
+  return (
+    row.privyUserId === WRAPPED_LOOKUP_OWNER &&
+    canStart(row, WRAPPED_LOOKUP_OWNER, now)
+  );
+}
+
+/**
+ * Share link for a lookup card that carries nothing but public stats. An owner's
+ * card id stays hidden: that link can include their X name and any amounts they shared.
+ */
+export function lookupShareId(row: WrappedRow): string | undefined {
+  if (row.status !== 'ready' || row.privyUserId !== WRAPPED_LOOKUP_OWNER)
+    return undefined;
+  if (row.shareAmounts || row.name || row.username || row.avatarUrl)
+    return undefined;
+  return row.id;
 }
 
 /** Whether a POST may (re)start a build on this card. */
