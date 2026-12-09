@@ -1,11 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { TestAssetSource } from '../../types/strategies';
-import { USDC_MINT } from '../config/constants';
 import {
   COINGECKO_ETF_COINS,
   CoinGeckoClient,
   type SessionClose,
 } from '../coingecko/coingecko.client';
+import { coinForStock } from '../coingecko/stock-coins';
 import { TokensService } from '../tokens/tokens.service';
 import { TokensStrategyMarket } from './market';
 import { INDEX_REF } from './runner';
@@ -18,11 +18,6 @@ export class TestDataError extends Error {
     this.name = 'TestDataError';
   }
 }
-
-/** How many of a stock's tokens are tried against CoinGecko's contract lookup. */
-const MAX_MINTS = 4;
-/** CoinGecko ids of xStocks, such as `nvidia-xstock`. */
-const XSTOCK = /-xstock$/;
 
 export interface TestData {
   series: Record<string, SessionClose[]>;
@@ -101,33 +96,13 @@ export class StrategyTestData {
     return { refs, sources };
   }
 
-  /**
-   * The CoinGecko coin for a stock. Its tokens are looked up by mint, the
-   * traded one first and then the others by liquidity. An xStock is preferred
-   * when CoinGecko lists one: like the ETF list, it tracks one share per
-   * token and has the longest daily history. Otherwise the first coin found.
-   */
-  private async coinForStock(
-    assetId: string,
-    traded: string,
-  ): Promise<{ id: string; mint: string } | null> {
-    // Every tokenized variant: the asset view lists only some of them.
-    const variants = await this.tokens.getVariants(assetId);
-    const others = variants
-      .filter(
-        (v) =>
-          v.tradable && v.mint && v.mint !== USDC_MINT && v.mint !== traded,
-      )
-      .sort((a, b) => (b.liquidity ?? 0) - (a.liquidity ?? 0))
-      .map((v) => v.mint);
-    let first: { id: string; mint: string } | null = null;
-    for (const mint of [traded, ...others].slice(0, MAX_MINTS)) {
-      const id = await this.coingecko.coinIdByContract('solana', mint);
-      if (!id) continue;
-      if (XSTOCK.test(id)) return { id, mint };
-      first ??= { id, mint };
-    }
-    return first;
+  /** The CoinGecko coin for a stock, from every tokenized variant (the asset view lists only some). */
+  private async coinForStock(assetId: string, traded: string) {
+    return coinForStock(
+      this.coingecko,
+      await this.tokens.getVariants(assetId),
+      traded,
+    );
   }
 
   /** Closes for every asset and the index, with the warm-up before `firstSession`. */

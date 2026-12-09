@@ -88,6 +88,7 @@ export type {
   MarketMover,
   MarketsOverview,
   OhlcvBar,
+  StockCoinGeckoQuote,
 } from './market';
 
 export type { EquityRisk, MarketNewsItem, NewsContext, NewsFeed } from './news';
@@ -189,6 +190,7 @@ export type {
   GetStockAnalysisResponse,
   GetStockChartQuery,
   GetStockChartResponse,
+  GetStockCoinGeckoResponse,
   GetStockChartsQuery,
   GetStockChartsResponse,
   GetStockNewsResponse,

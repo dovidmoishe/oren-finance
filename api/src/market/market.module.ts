@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
+import { CoinGeckoModule } from '../coingecko/coingecko.module';
 import { PreferencesModule } from '../preferences/preferences.module';
 import { IntelligenceModule } from '../intelligence/intelligence.module';
 import { TokensModule } from '../tokens/tokens.module';
@@ -7,6 +8,8 @@ import { MarketService } from './market.service';
 import { LandingMarketService } from './landing-market.service';
 import { MarketsController } from './markets.controller';
 import { StocksController } from './stocks.controller';
+import { StockCoinGeckoController } from './stock-coingecko.controller';
+import { StockCoinGeckoService } from './stock-coingecko.service';
 import {
   MarketCalendarController,
   MarketHoursController,
@@ -19,15 +22,23 @@ import { MarketEventsWorker } from './calendar/market-events.worker';
 import { UsEquityCalendarService } from './calendar/us-equity-calendar.service';
 
 @Module({
-  imports: [TokensModule, IntelligenceModule, AuthModule, PreferencesModule],
+  imports: [
+    TokensModule,
+    IntelligenceModule,
+    AuthModule,
+    PreferencesModule,
+    CoinGeckoModule,
+  ],
   controllers: [
     StocksController,
+    StockCoinGeckoController,
     MarketsController,
     MarketHoursController,
     MarketCalendarController,
   ],
   providers: [
     MarketService,
+    StockCoinGeckoService,
     LandingMarketService,
     UsEquityCalendarService,
     MarketEventsRepository,

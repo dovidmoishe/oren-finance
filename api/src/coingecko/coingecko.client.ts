@@ -25,6 +25,21 @@ export const COINGECKO_ETF_COINS: Readonly<Record<string, string>> = {
 
 export class CoinGeckoUnavailableError extends Error {}
 
+/** One coin's live USD market data from `/simple/price`. */
+export interface CoinMarketQuote {
+  priceUsd: number;
+  change24hPct?: number;
+  volume24hUsd?: number;
+  marketCapUsd?: number;
+  updatedAt?: Date;
+}
+
+function finite(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? value
+    : undefined;
+}
+
 export interface SessionClose {
   /** 00:00 UTC of the New York trading day the close belongs to. */
   session: number;
@@ -122,6 +137,39 @@ export class CoinGeckoClient {
     const id = body && typeof body.id === 'string' && body.id ? body.id : null;
     this.contractIds.set(key, { id, until: Date.now() + MISS_TTL });
     return id;
+  }
+
+  /**
+   * Live USD market data for coins (`/simple/price`). Coins CoinGecko does not
+   * return are left out; malformed numbers become undefined, never zero.
+   */
+  async marketQuotes(ids: string[]): Promise<Record<string, CoinMarketQuote>> {
+    if (!ids.length) return {};
+    const body = await this.get<Record<string, unknown>>('/simple/price', {
+      ids: ids.join(','),
+      vs_currencies: 'usd',
+      include_market_cap: 'true',
+      include_24hr_vol: 'true',
+      include_24hr_change: 'true',
+      include_last_updated_at: 'true',
+    });
+    const quotes: Record<string, CoinMarketQuote> = {};
+    for (const id of ids) {
+      const row = body?.[id];
+      if (!row || typeof row !== 'object') continue;
+      const value = row as Record<string, unknown>;
+      const price = finite(value.usd);
+      if (price === undefined || price <= 0) continue;
+      const updated = finite(value.last_updated_at);
+      quotes[id] = {
+        priceUsd: price,
+        change24hPct: finite(value.usd_24h_change),
+        volume24hUsd: finite(value.usd_24h_vol),
+        marketCapUsd: finite(value.usd_market_cap),
+        updatedAt: updated === undefined ? undefined : new Date(updated * 1000),
+      };
+    }
+    return quotes;
   }
 
   /** A GET against the API; null on 404 when `missingIsNull`. */
