@@ -1160,7 +1160,20 @@
     "reviewPaused": "Prüfung pausiert",
     "basketComplete": "Korbprüfung abgeschlossen",
     "preparing": "Wird vorbereitet…",
-    "reviewFirst": "Erste Aktie prüfen"
+    "reviewFirst": "Erste Aktie prüfen",
+    "modelPicker": {
+      "label": "Modell",
+      "change": "Chat-Modell: {model}",
+      "weight": "Verbraucht {weight}× Kontingent",
+      "remaining": "Heute noch {remaining} von {limit}",
+      "saveError": "Deine Modellwahl konnte nicht gespeichert werden.",
+      "models": {
+        "fast": "Schnell",
+        "gpt55": "GPT-5.5",
+        "claudeSonnet": "Claude Sonnet",
+        "claudeOpus": "Claude Opus"
+      }
+    }
   },
   "calendar": {
     "title": "Kalender",
@@ -1483,7 +1496,63 @@
     "chipLimitOrders": "{count, plural, one {# Limit-Order} other {# Limit-Orders}}",
     "chipBasket": "Korb {value}",
     "chipCopy": "{name} kopieren",
-    "vaultPositions": "Tresor-Positionen"
+    "vaultPositions": "Tresor-Positionen",
+    "strategyDraft": {
+      "label": "Strategie-Entwurf · Papier",
+      "chip": "Strategie-Entwurf",
+      "drafting": "Oren schreibt und testet diese Strategie",
+      "step": {
+        "queued": "Wartet auf den Start",
+        "writing": "Schreibt den ersten Entwurf",
+        "testing": "Entwurf {draft} · läuft durch die Prüfungen",
+        "fixing": "Entwurf {draft} · behebt, was fehlschlug",
+        "saving": "Entwurf {draft} · speichert die Strategie",
+        "done": "Wird abgeschlossen"
+      },
+      "timing": "Meist 1 bis 3 Minuten. Nur auf Papier: Es wird nichts gekauft oder verkauft.",
+      "yourIdea": "Deine Idee",
+      "limitsTitle": "Limits, mit denen ein Papier-Lauf startet",
+      "stopsAt": "Dieser Lauf stoppt bei {pct} % unter seinem Höchststand.",
+      "positionOrder": "Bis zu {pct} % in einem Wert · größter Kauf {usd}",
+      "noChanges": "Sie tut, worum du gebeten hast.",
+      "params": "Einstellungen, die du ändern kannst",
+      "paramAllowed": "erlaubt: {allowed}",
+      "backtest": "Backtest neben dem Halten der Werte",
+      "period": "Zeitraum",
+      "rules": "Diese Regeln",
+      "holding": "Halten",
+      "perYear": "{pct} pro Jahr",
+      "worstDrop": "größter Rückgang {pct}",
+      "noData": "keine Daten",
+      "writtenBy": "Geschrieben von {model}. Alle Prüfungen bestanden.",
+      "start": "Auf Papier starten",
+      "change": "Etwas ändern",
+      "discard": "Verwerfen",
+      "discarded": "Verworfen. Die Strategie bleibt ungestartet in deiner Liste.",
+      "declined": "Diese Idee kann Oren nicht umsetzen",
+      "failed": "Entwurf abgebrochen",
+      "declinedInstead": "Strategien sehen nur tägliche Schlusskurse ihrer Werte und von QQQ. Versuche eine Idee auf Basis von Kursen, etwa einen Trend, einen gleitenden Durchschnitt oder den stärksten Wert.",
+      "failedInstead": "Versuche es erneut oder vereinfache die Idee: weniger Werte oder nur eine Bedingung.",
+      "tryAnother": "Anders versuchen",
+      "changePrompt": "Ich möchte etwas an der Strategie „{name}“ (Version {versionId}) ändern.",
+      "reshapePrompt": "Hilf mir, daraus eine Idee zu machen, die Oren testen kann: {thesis}",
+      "signIn": "Melde dich an, um diesen Strategie-Entwurf zu sehen.",
+      "loadFailed": "Dieser Entwurf konnte nicht geladen werden.",
+      "discardFailed": "Der Entwurf konnte nicht verworfen werden."
+    },
+    "runProposal": {
+      "label": "Vorgeschlagene Laufänderung",
+      "chip": "Laufänderung für {name}",
+      "settings": "Einstellungen",
+      "limits": "Limits",
+      "change": "{from} → {to}",
+      "pending": "Nichts ändert sich, bis du es übernimmst.",
+      "apply": "Änderung übernehmen",
+      "applying": "Wird übernommen…",
+      "applied": "Für den Lauf übernommen.",
+      "applyFailed": "Die Änderung konnte nicht übernommen werden.",
+      "openRun": "Lauf öffnen"
+    }
   },
   "tradeReview": {
     "titleBuy": "Kaufanfrage des Agenten prüfen",
@@ -1678,6 +1747,8 @@
     "intro": "Eine Strategie ist ein Regelwerk, dem der Agent folgt. Jede hat Orens Prüfungen auf Daten seit 2000 bestanden. Starte sie mit Papiergeld und eigenen Limits, und zu jedem Trade gibt es die Regel dahinter.",
     "signInTitle": "Melde dich an, um Strategien zu nutzen",
     "signInDescription": "Strategien laufen zuerst mit Papiergeld, innerhalb der Limits, die du setzt.",
+    "unavailableTitle": "Strategien sind noch nicht freigegeben",
+    "unavailableDescription": "Sie werden zuerst mit wenigen Konten getestet.",
     "loadFailed": "Laden fehlgeschlagen",
     "status": {
       "running": "Läuft",
@@ -1736,7 +1807,14 @@
       "available": "Strategien, die du ausführen kannst",
       "costsPill": "{pct} % Kosten pro Jahr",
       "changesPill": "{count, plural, one {# Änderung an der Idee} other {# Änderungen an der Idee}}",
-      "notCheckedYet": "Noch nicht geprüft"
+      "notCheckedYet": "Noch nicht geprüft",
+      "mine": "Meine Strategien",
+      "mineEmpty": "Strategien, die der Agent für dich schreibt, erscheinen hier mit ihren Tests und Läufen.",
+      "latestTest": "Letzter Test {date}: {end}, Halten {hold}",
+      "testRunning": "Test läuft…",
+      "testFailed": "Der letzte Test wurde nicht abgeschlossen",
+      "noTests": "Noch nicht getestet",
+      "runs": "{count, plural, one {# Papierlauf} other {# Papierläufe}}"
     },
     "detail": {
       "rulesCard": "Regelkarte",
@@ -1753,7 +1831,16 @@
       "notRunnable": "Diese Version hat die Prüfungen nicht bestanden und kann daher nicht laufen.",
       "starting": "Wird gestartet…",
       "start": "Mit {amount} Papiergeld starten",
-      "paperNote": "Papierläufe nutzen echte Kurse und berühren nie deine Wallet. Sie entscheiden einmal pro Handelstag."
+      "paperNote": "Papierläufe nutzen echte Kurse und berühren nie deine Wallet. Sie entscheiden einmal pro Handelstag.",
+      "testTitle": "Auf den letzten 2 Wochen testen",
+      "testIntro": "Spielt die Einstellungen oben auf den letzten 10 Handelstagen mit vergangenen Kursen von CoinGecko und Papiergeld durch. Der Agent macht jeden Zug nach diesen Regeln und schreibt am Ende eine Zusammenfassung. Ein Test auf vergangenen Daten ist keine Vorhersage.",
+      "testFunds": "Startkapital (Papiergeld)",
+      "testFundsError": "Das Startkapital muss zwischen {min} und {max} liegen",
+      "testStart": "Auf den letzten 2 Wochen testen",
+      "testStarting": "Wird gestartet…",
+      "testFailed": "Der Test konnte nicht gestartet werden",
+      "testsPerDay": "Bis zu 10 Tests pro Tag. Deine Wallet wird nicht berührt.",
+      "recentTests": "Letzte Tests"
     },
     "run": {
       "refresh": "Aktualisieren",
@@ -1801,6 +1888,49 @@
       "skip": "Ausgelassen",
       "summary": "Tag",
       "ended": "Beendet"
+    },
+    "versionStatus": {
+      "draft": "Entwurf",
+      "gated": "Geprüft",
+      "paper": "Auf Papier",
+      "approved": "Freigegeben",
+      "live": "Live",
+      "retired": "Eingestellt"
+    },
+    "test": {
+      "title": "Test auf vergangenen Daten",
+      "running": "Test auf den letzten 2 Wochen läuft…",
+      "runningNote": "Kurse werden geladen und jeder Handelstag wird durchgespielt. Das dauert meist nur wenige Sekunden.",
+      "failed": "Der Test wurde nicht abgeschlossen",
+      "summary": "Zusammenfassung",
+      "summaryBy": "Von {model} nur aus den aufgezeichneten Zügen und Zahlen geschrieben",
+      "summaryTemplate": "Aus den aufgezeichneten Zügen und Zahlen erstellt",
+      "notPrediction": "Ein Test auf zwei Wochen vergangener Daten. Er ist keine Vorhersage.",
+      "window": "{from} bis {to} · {sessions} Handelstage · {funds} Papiergeld",
+      "chart": "Wert neben Kaufen und Halten",
+      "rulesLine": "Die Regeln: {value}",
+      "holdLine": "{assets} halten: {value}",
+      "trades": "{fills, plural, =0 {Keine Trades} one {# Trade} other {# Trades}} · {skips, plural, =0 {keiner übersprungen} other {# übersprungen}} · {cost} Handelskosten",
+      "costModel": "Ausführung zum Tagesschluss mit {pct} % Hin- und Rückweg und {fee} pro Ausführung, innerhalb der Limits, mit denen ein Papierlauf startet.",
+      "timeline": "Tag für Tag",
+      "prices": "Kurse: {sources}",
+      "sourceCoingecko": "CoinGecko",
+      "sourceTokens": "{asset} aus dem Tokens-Aktienfeed (nicht auf CoinGecko)",
+      "notes": "Hinweise",
+      "startOnPaper": "Mit diesen Einstellungen auf Papier starten",
+      "testAgain": "Erneut testen",
+      "status": {
+        "running": "Läuft",
+        "done": "Fertig",
+        "failed": "Nicht abgeschlossen"
+      },
+      "play": {
+        "buy": "Gekauft",
+        "sell": "Verkauft",
+        "skip": "Übersprungen",
+        "hold": "Gehalten",
+        "error": "Fehler"
+      }
     }
   }
 }

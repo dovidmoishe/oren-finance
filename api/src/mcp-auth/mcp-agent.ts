@@ -20,12 +20,21 @@ export interface McpAgentDeps {
   clientKind(clientId: string): Promise<McpClientKind | undefined>;
   agent: {
     streamMessage(
-      body: { walletAddress: string; threadId?: string; message: string },
+      body: {
+        walletAddress: string;
+        threadId?: string;
+        message: string;
+        model?: string;
+      },
       signal: AbortSignal,
       access: VerifiedAgentCaller,
     ): AsyncIterable<AgentStreamEvent>;
   };
   usage: AgentUsageLimit;
+  /** The user's saved chat model, whose weight each message spends. Without it a message costs 1. */
+  models?: {
+    resolve(userId: string): Promise<{ id: string; weight: number }>;
+  };
 }
 
 function readBody(
@@ -86,8 +95,10 @@ export async function handleMcpAgentRequest(
   const body = readBody(req.body);
   if (typeof body === 'string') return res.status(400).json({ message: body });
 
+  let model: { id: string; weight: number } | undefined;
   try {
-    deps.usage.assertAllowed(connection.wallet, res);
+    model = await deps.models?.resolve(connection.userId);
+    deps.usage.assertAllowed(connection.wallet, res, model?.weight ?? 1);
   } catch (error) {
     if (error instanceof HttpException)
       return res.status(error.getStatus()).json(error.getResponse());
@@ -115,6 +126,7 @@ export async function handleMcpAgentRequest(
         walletAddress: connection.wallet,
         message: body.message,
         threadId: body.threadId,
+        ...(model ? { model: model.id } : {}),
       },
       abort.signal,
       { userId: connection.userId, surface: 'terminal' },

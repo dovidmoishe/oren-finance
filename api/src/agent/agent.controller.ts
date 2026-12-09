@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Get,
+  Optional,
   Param,
   Post,
   Query,
@@ -28,6 +29,7 @@ import { AgentService, type VerifiedAgentCaller } from './agent.service';
 import type { AuthSession } from '../auth/auth-session';
 import { CurrentSession } from '../auth/current-session.decorator';
 import { AgentUsageLimit } from '../common/rate-limit';
+import { AgentModelService } from './models/agent-models.service';
 
 /** Keeps each turn's model input bounded; the app composer enforces the same cap. */
 export const AGENT_MESSAGE_MAX_LENGTH = 4_000;
@@ -72,6 +74,13 @@ class AgentMessageDto implements PostAgentMessageRequest {
   @ValidateNested()
   @Type(() => AgentPageContextDto)
   context?: AgentPageContextDto;
+
+  /** Chat model catalog id; checked against the enabled catalog, never sent on as a model name. */
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(40)
+  model?: string;
 }
 
 class AgentHistoryQueryDto {
@@ -85,6 +94,7 @@ export class AgentController {
   constructor(
     private readonly agent: AgentService,
     private readonly usage: AgentUsageLimit = new AgentUsageLimit(),
+    @Optional() private readonly models?: AgentModelService,
   ) {}
 
   @Post('message')
@@ -93,8 +103,27 @@ export class AgentController {
     @Body() body: AgentMessageDto,
   ): Promise<PostAgentMessageResponse> {
     session.requireWallet(body.walletAddress);
-    this.usage.assertAllowed(body.walletAddress);
-    return this.agent.message(body, appCaller(session));
+    return this.admit(session, body).then((admitted) =>
+      this.agent.message(admitted, appCaller(session)),
+    );
+  }
+
+  /**
+   * Resolves the chat model (an unknown or disabled id is a 400) and spends
+   * its weight from the wallet's daily allowance, before any reply starts.
+   */
+  private async admit(
+    session: AuthSession,
+    body: AgentMessageDto,
+    response?: Response,
+  ): Promise<AgentMessageDto> {
+    if (!this.models) {
+      this.usage.assertAllowed(body.walletAddress, response);
+      return body;
+    }
+    const entry = await this.models.resolve(session.userId, body.model);
+    this.usage.assertAllowed(body.walletAddress, response, entry.weight);
+    return { ...body, model: entry.id };
   }
 
   @Post('message/stream')
@@ -105,7 +134,7 @@ export class AgentController {
     @Res() response: Response,
   ): Promise<void> {
     session.requireWallet(body.walletAddress);
-    this.usage.assertAllowed(body.walletAddress, response);
+    const admitted = await this.admit(session, body, response);
     response.status(200);
     response.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     response.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -126,7 +155,7 @@ export class AgentController {
 
     try {
       for await (const event of this.agent.streamMessage(
-        body,
+        admitted,
         abortController.signal,
         appCaller(session),
       )) {

@@ -1,0 +1,345 @@
+import { BadRequestException } from '@nestjs/common';
+import type { StrategyDraftView } from '../../../../types/strategy-drafts';
+import { resolveParams } from '../../../strategies/contract';
+import { defaultLimits } from '../../../strategies/limits';
+import { agentToolRegistryForTest } from '../agent-tool.registry.testing';
+
+const OWNER = 'did:privy:owner';
+const RUN = '11111111-1111-4111-8111-111111111111';
+const VERSION = '22222222-2222-4222-8222-222222222222';
+const caller = { userId: OWNER, walletAddress: 'wallet' };
+
+const view = (over: Partial<StrategyDraftView> = {}): StrategyDraftView => ({
+  id: '33333333-3333-4333-8333-333333333333',
+  status: 'drafting',
+  thesis: 'Hold QQQ above its 200-day average',
+  assets: ['QQQ'],
+  cadence: 'daily',
+  revisesVersionId: null,
+  reason: null,
+  progress: null,
+  versionId: null,
+  authorModel: 'gpt-5.5',
+  discarded: false,
+  createdAt: '2026-12-09T00:00:00.000Z',
+  updatedAt: '2026-12-09T00:00:00.000Z',
+  result: null,
+  ...over,
+});
+
+function setup(
+  env: Record<string, unknown> = {
+    STRATEGY_PAPER_ENABLED: true,
+    STRATEGY_USERS: [],
+  },
+) {
+  const drafts = {
+    create: jest.fn(() => Promise.resolve(view())),
+    revise: jest.fn(() => Promise.resolve(view({ revisesVersionId: VERSION }))),
+    list: jest.fn(() => Promise.resolve([view()])),
+  };
+  const schema = {
+    average_days: {
+      type: 'integer' as const,
+      label: 'Average length',
+      min: 50,
+      max: 250,
+      default: 200,
+    },
+  };
+  const versions = {
+    listStrategies: jest.fn(() => Promise.resolve([])),
+    card: jest.fn(() => Promise.resolve({ name: 'Market switch' })),
+    getVersion: jest.fn(() =>
+      Promise.resolve({ id: VERSION, paramsSchema: schema }),
+    ),
+    resolveParams: jest.fn(
+      (
+        v: { paramsSchema: typeof schema },
+        given: Record<string, number>,
+        assets: string[],
+      ) => {
+        try {
+          return resolveParams(v.paramsSchema, given, assets);
+        } catch (e) {
+          throw new BadRequestException(String(e));
+        }
+      },
+    ),
+  };
+  const run = {
+    id: RUN,
+    versionId: VERSION,
+    mode: 'paper',
+    status: 'running',
+    holdReasons: [],
+    assets: ['QQQ'],
+    params: { average_days: 200 },
+    limits: defaultLimits(['QQQ']),
+    lastDecisionAt: null,
+    nextAt: null,
+  };
+  const runs = {
+    listRuns: jest.fn(() => Promise.resolve([])),
+    getRun: jest.fn((_id: string, owner: string) =>
+      owner === OWNER
+        ? Promise.resolve(run)
+        : Promise.reject(new Error('not yours')),
+    ),
+    events: jest.fn(() =>
+      Promise.resolve([
+        {
+          at: new Date(0),
+          type: 'decision',
+          explanation: 'Held QQQ: it closed above its 200-day average.',
+        },
+      ]),
+    ),
+  };
+  const registry = agentToolRegistryForTest({
+    strategies: { env, drafts, versions, runs },
+  });
+  return { registry, drafts, versions, runs };
+}
+
+const STRATEGY_TOOLS = new Set([
+  'draftStrategy',
+  'reviseStrategy',
+  'listMyStrategies',
+  'getStrategyRun',
+  'proposeRunChange',
+]);
+const names = (r: ReturnType<typeof setup>['registry'], c = caller) =>
+  r
+    .getSchemas(c)
+    .map((s) => s.name)
+    .filter((n) => STRATEGY_TOOLS.has(n));
+
+describe('strategy chat tools', () => {
+  it('are offered only to signed-in callers while strategies are on', () => {
+    expect(names(setup().registry)).toEqual([
+      'draftStrategy',
+      'reviseStrategy',
+      'listMyStrategies',
+      'getStrategyRun',
+      'proposeRunChange',
+    ]);
+    expect(
+      names(setup().registry, { walletAddress: 'wallet' } as never),
+    ).toEqual([]);
+    expect(
+      names(
+        setup({ STRATEGY_PAPER_ENABLED: false, STRATEGY_USERS: [] }).registry,
+      ),
+    ).toEqual([]);
+  });
+
+  it('offers the tools only to listed users while strategies are off for everyone', () => {
+    const { registry } = setup({
+      STRATEGY_PAPER_ENABLED: false,
+      STRATEGY_USERS: ['did:privy:owner'],
+    });
+    expect(names(registry, { userId: 'did:privy:owner' } as never)).toContain(
+      'draftStrategy',
+    );
+    expect(names(registry, { userId: 'did:privy:other' } as never)).toEqual([]);
+  });
+
+  it('refuses dispatch for a caller without a session', async () => {
+    const { registry, drafts } = setup();
+    await expect(
+      registry.dispatch(
+        'draftStrategy',
+        { thesis: 'x' },
+        { walletAddress: 'w' },
+      ),
+    ).rejects.toThrow('Unknown agent tool');
+    expect(drafts.create).not.toHaveBeenCalled();
+  });
+
+  it('drafts for the session owner and returns a draft card at once', async () => {
+    const { registry, drafts } = setup();
+    const result = await registry.dispatch(
+      'draftStrategy',
+      {
+        thesis: 'Hold QQQ above its 200-day average',
+        assets: ['qqq'],
+        cadence: 'daily',
+        userId: 'did:privy:attacker',
+      },
+      { ...caller, threadId: 'thread-1', chatModel: 'claude-opus' },
+    );
+    expect(drafts.create).toHaveBeenCalledWith({
+      ownerId: OWNER,
+      threadId: 'thread-1',
+      thesis: 'Hold QQQ above its 200-day average',
+      assets: ['qqq'],
+      cadence: 'daily',
+      model: 'claude-opus',
+    });
+    expect(result.artifact).toMatchObject({
+      type: 'strategy_draft',
+      data: { draftId: view().id, status: 'drafting' },
+    });
+    expect(JSON.stringify(result.modelOutput)).toMatch(
+      /Never say or imply the strategy will make money/,
+    );
+    // Reopening the thread rebuilds the card from the stored output.
+    expect(registry.artifactFromOutput('draftStrategy', result.output)).toEqual(
+      result.artifact,
+    );
+    expect(
+      registry.artifactFromOutput('draftStrategy', 'plain text'),
+    ).toBeUndefined();
+  });
+
+  it('revises only a well-formed version id, for the owner', async () => {
+    const { registry, drafts } = setup();
+    await expect(
+      registry.dispatch(
+        'reviseStrategy',
+        { versionId: 'v1', change: 'weekly' },
+        caller,
+      ),
+    ).rejects.toThrow('versionId');
+    const result = await registry.dispatch(
+      'reviseStrategy',
+      { versionId: VERSION, change: 'check weekly instead of monthly' },
+      caller,
+    );
+    expect(drafts.revise).toHaveBeenCalledWith(
+      expect.objectContaining({ ownerId: OWNER, versionId: VERSION }),
+    );
+    expect(result.artifact?.type).toBe('strategy_draft');
+  });
+
+  it('reads a run with its recorded explanations', async () => {
+    const { registry, runs } = setup();
+    const result = await registry.dispatch(
+      'getStrategyRun',
+      { runId: RUN },
+      caller,
+    );
+    expect(runs.getRun).toHaveBeenCalledWith(RUN, OWNER);
+    expect(result.output).toMatchObject({
+      name: 'Market switch',
+      events: [
+        { explanation: 'Held QQQ: it closed above its 200-day average.' },
+      ],
+    });
+    expect(result.artifact).toBeUndefined();
+  });
+
+  it('marks only the read-only tools safe for the terminal', () => {
+    const { registry } = setup();
+    expect(
+      [
+        'draftStrategy',
+        'reviseStrategy',
+        'listMyStrategies',
+        'getStrategyRun',
+        'proposeRunChange',
+      ].filter((n) => registry.terminalSafe(n)),
+    ).toEqual(['listMyStrategies', 'getStrategyRun']);
+  });
+
+  describe('proposeRunChange', () => {
+    it('proposes params within bounds and changes nothing', async () => {
+      const { registry, runs } = setup();
+      const result = await registry.dispatch(
+        'proposeRunChange',
+        {
+          runId: RUN,
+          params: [{ name: 'average_days', value: 150 }],
+          limits: null,
+          reason: 'Reacts sooner.',
+        },
+        caller,
+      );
+      expect(result.artifact).toEqual({
+        type: 'strategy_run_proposal',
+        data: {
+          runId: RUN,
+          name: 'Market switch',
+          params: [
+            {
+              name: 'average_days',
+              label: 'Average length',
+              from: 200,
+              to: 150,
+            },
+          ],
+          nextParams: { average_days: 150 },
+          limits: null,
+          nextLimits: null,
+          reason: 'Reacts sooner.',
+        },
+      });
+      expect(Object.keys(runs)).not.toContain('setParams');
+    });
+
+    it('refuses params outside the bounds', async () => {
+      const { registry } = setup();
+      await expect(
+        registry.dispatch(
+          'proposeRunChange',
+          {
+            runId: RUN,
+            params: [{ name: 'average_days', value: 5 }],
+            limits: null,
+            reason: 'x',
+          },
+          caller,
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('proposes limits as full documents the existing route accepts', async () => {
+      const { registry } = setup();
+      const result = await registry.dispatch(
+        'proposeRunChange',
+        {
+          runId: RUN,
+          params: null,
+          limits: { maxDrawdownPct: 15 },
+          reason: 'Stop earlier.',
+        },
+        caller,
+      );
+      const data = result.output as {
+        nextLimits: { maxDrawdownPct: number };
+        limits: { from: string[]; to: string[] };
+      };
+      expect(data.nextLimits.maxDrawdownPct).toBe(15);
+      expect(data.limits.to.join('\n')).toContain('15%');
+      await expect(
+        registry.dispatch(
+          'proposeRunChange',
+          {
+            runId: RUN,
+            params: null,
+            limits: { maxDrawdownPct: 95 },
+            reason: 'x',
+          },
+          caller,
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('refuses a proposal that changes nothing', async () => {
+      const { registry } = setup();
+      await expect(
+        registry.dispatch(
+          'proposeRunChange',
+          {
+            runId: RUN,
+            params: [{ name: 'average_days', value: 200 }],
+            limits: null,
+            reason: 'x',
+          },
+          caller,
+        ),
+      ).rejects.toThrow('Nothing would change');
+    });
+  });
+});

@@ -4,6 +4,7 @@ import { formatCompactCurrency, formatCurrency, formatPercent } from "@/componen
 import { indexedStocks, stockFaq, stockJsonLd, stockSeo, variantIssuer, type CatalogStock, type SeoStock } from "@/lib/seo";
 import { relatedStocks } from "@/lib/seo-related";
 import { stockAboutParagraphs } from "@/lib/seo-stock-facts";
+import { publicStockSlug } from "@/lib/seo-slug";
 import { isPreListing, stockDisplayName, stockLabel } from "@/lib/seo-stock";
 import type { StockDetail } from "@/types";
 
@@ -81,7 +82,6 @@ export function StockAbout({ stock }: { stock: SeoStock & { detail: StockDetail 
         <p className="mt-1 text-sm leading-6 text-muted">{item.answer}</p>
       </div>)}
     </>}
-
   </>;
 }
 
@@ -97,7 +97,7 @@ export function StockRelated({ stock, catalog }: { stock: SeoStock & { detail: S
   return (
     <StockRelatedNav
       pre={pre}
-      links={related.map((other) => ({ id: other.id, href: stockSeo(other).path, label: stockLabel(other.name, other.ticker) }))}
+      links={related.map((other) => ({ id: other.id, href: stockSeo({ ...other, id: publicStockSlug(other, catalog) }).path, label: stockLabel(other.name, other.ticker) }))}
     />
   );
 }

@@ -85,7 +85,30 @@ export type AgentArtifact =
   | { type: "copy_portfolio_proposal"; data: CopyPortfolioProposal }
   | { type: "trading_calendar"; data: TradingCalendarResponse }
   | { type: "trading_calendar_day"; data: TradingCalendarDayResponse }
-  | { type: "vaults"; data: AgentVaultSummary };
+  | { type: "vaults"; data: AgentVaultSummary }
+  | { type: "strategy_draft"; data: StrategyDraftArtifact }
+  | { type: "strategy_run_proposal"; data: StrategyRunProposal };
+
+/** A strategy draft in chat; the card polls the draft for the rest. Mirrors `api/types/strategy-drafts.ts`. */
+export interface StrategyDraftArtifact {
+  draftId: string;
+  status: "drafting" | "gated" | "declined" | "failed";
+  thesis: string;
+  assets: string[];
+  authorModel: string;
+  revisesVersionId: string | null;
+}
+
+/** A params or limits change for a paper run that only the user can apply. */
+export interface StrategyRunProposal {
+  runId: string;
+  name: string;
+  params: { name: string; label: string; from: number | string | null; to: number | string }[];
+  nextParams: Record<string, number | string> | null;
+  limits: { from: string[]; to: string[] } | null;
+  nextLimits: import("@/lib/strategies").RunLimits | null;
+  reason: string;
+}
 
 export interface AgentDisplayMessage {
   id: string;
@@ -109,6 +132,24 @@ export interface AgentRequest {
   threadId?: string;
   message: string;
   context?: AgentPageContext;
+  /** Chat model catalog id from GET /agent/models. Unset uses the saved choice. */
+  model?: string;
+}
+
+/** One chat model the server offers. `weight` is the allowance each message spends. */
+export interface AgentModelOption {
+  id: string;
+  label: string;
+  provider: "openai" | "anthropic";
+  weight: number;
+  canAuthor: boolean;
+}
+
+export interface AgentModelsResponse {
+  models: AgentModelOption[];
+  selected: string;
+  defaultModel: string;
+  allowance: { limit: number; used: number; remaining: number; resetsAt: string | null } | null;
 }
 
 export interface AgentResponse {

@@ -1160,7 +1160,20 @@
     "reviewPaused": "Review paused",
     "basketComplete": "Basket review complete",
     "preparing": "Preparing…",
-    "reviewFirst": "Review first stock"
+    "reviewFirst": "Review first stock",
+    "modelPicker": {
+      "label": "Model",
+      "change": "Chat model: {model}",
+      "weight": "Uses {weight}× allowance",
+      "remaining": "{remaining} of {limit} left today",
+      "saveError": "Couldn't save your model choice.",
+      "models": {
+        "fast": "Fast",
+        "gpt55": "GPT-5.5",
+        "claudeSonnet": "Claude Sonnet",
+        "claudeOpus": "Claude Opus"
+      }
+    }
   },
   "calendar": {
     "title": "Calendar",
@@ -1483,7 +1496,63 @@
     "chipLimitOrders": "{count, plural, one {# limit order} other {# limit orders}}",
     "chipBasket": "Basket {value}",
     "chipCopy": "Copy {name}",
-    "vaultPositions": "Vault positions"
+    "vaultPositions": "Vault positions",
+    "strategyDraft": {
+      "label": "Strategy draft · paper",
+      "chip": "Strategy draft",
+      "drafting": "Oren is writing and testing this strategy",
+      "step": {
+        "queued": "Waiting to start",
+        "writing": "Writing the first draft",
+        "testing": "Draft {draft} · running the gates",
+        "fixing": "Draft {draft} · fixing what failed",
+        "saving": "Draft {draft} · saving the strategy",
+        "done": "Finishing up"
+      },
+      "timing": "Usually 1 to 3 minutes. Paper only: nothing is bought or sold.",
+      "yourIdea": "Your idea",
+      "limitsTitle": "Limits a paper run starts with",
+      "stopsAt": "This run stops at {pct}% down from its peak.",
+      "positionOrder": "Up to {pct}% in one asset · largest buy {usd}",
+      "noChanges": "It does what you asked.",
+      "params": "Settings you can change",
+      "paramAllowed": "allowed: {allowed}",
+      "backtest": "Backtest next to holding the assets",
+      "period": "Period",
+      "rules": "These rules",
+      "holding": "Holding",
+      "perYear": "{pct} a year",
+      "worstDrop": "worst drop {pct}",
+      "noData": "no data",
+      "writtenBy": "Written by {model}. Passed every gate.",
+      "start": "Start on paper",
+      "change": "Change something",
+      "discard": "Discard",
+      "discarded": "Discarded. The strategy stays in your list, unstarted.",
+      "declined": "Oren can't write this one",
+      "failed": "Drafting stopped",
+      "declinedInstead": "Strategies only read daily closing prices of their assets and QQQ. Try an idea built on prices, such as a trend, a moving average or which asset is strongest.",
+      "failedInstead": "Try again, or make the idea simpler: fewer assets, or one condition to check.",
+      "tryAnother": "Try another way",
+      "changePrompt": "I'd like to change something in the strategy “{name}” (version {versionId}).",
+      "reshapePrompt": "Help me turn this into an idea Oren can test: {thesis}",
+      "signIn": "Sign in to see this strategy draft.",
+      "loadFailed": "This draft could not be loaded.",
+      "discardFailed": "Could not discard the draft."
+    },
+    "runProposal": {
+      "label": "Proposed run change",
+      "chip": "Run change for {name}",
+      "settings": "Settings",
+      "limits": "Limits",
+      "change": "{from} → {to}",
+      "pending": "Nothing changes until you apply it.",
+      "apply": "Apply change",
+      "applying": "Applying…",
+      "applied": "Applied to the run.",
+      "applyFailed": "Could not apply the change.",
+      "openRun": "Open run"
+    }
   },
   "tradeReview": {
     "titleBuy": "Review agent buy request",
@@ -1678,6 +1747,8 @@
     "intro": "A strategy is a set of rules the agent follows. Every one passed Oren's checks on history since 2000. Start it on paper money with your own limits, and every trade comes with the rule behind it.",
     "signInTitle": "Sign in to use strategies",
     "signInDescription": "Strategies run on paper money first, inside limits you set.",
+    "unavailableTitle": "Strategies aren't open yet",
+    "unavailableDescription": "They're being tried with a few accounts first.",
     "loadFailed": "Could not load",
     "status": {
       "running": "Running",
@@ -1736,7 +1807,14 @@
       "available": "Strategies you can run",
       "costsPill": "{pct}% a year in costs",
       "changesPill": "{count, plural, one {# change from the idea} other {# changes from the idea}}",
-      "notCheckedYet": "Not checked yet"
+      "notCheckedYet": "Not checked yet",
+      "mine": "My strategies",
+      "mineEmpty": "Strategies the agent writes for you appear here, with their tests and runs.",
+      "latestTest": "Last test {date}: {end}, holding {hold}",
+      "testRunning": "Test running…",
+      "testFailed": "The last test did not finish",
+      "noTests": "Not tested yet",
+      "runs": "{count, plural, one {# paper run} other {# paper runs}}"
     },
     "detail": {
       "rulesCard": "Rules card",
@@ -1753,7 +1831,16 @@
       "notRunnable": "This version has not passed the checks, so it cannot run.",
       "starting": "Starting…",
       "start": "Start on {amount} of paper money",
-      "paperNote": "Paper runs use real quotes and never touch your wallet. They decide once each trading day."
+      "paperNote": "Paper runs use real quotes and never touch your wallet. They decide once each trading day.",
+      "testTitle": "Test on the last 2 weeks",
+      "testIntro": "Replays the settings above on the last 10 market days of past prices from CoinGecko, with paper money. The agent makes every play by these rules and writes a summary at the end. A test on past data is not a prediction.",
+      "testFunds": "Starting paper money",
+      "testFundsError": "Starting paper money must be between {min} and {max}",
+      "testStart": "Test on the last 2 weeks",
+      "testStarting": "Starting…",
+      "testFailed": "Could not start the test",
+      "testsPerDay": "Up to 10 tests a day. Nothing touches your wallet.",
+      "recentTests": "Recent tests"
     },
     "run": {
       "refresh": "Refresh",
@@ -1801,6 +1888,49 @@
       "skip": "Skipped",
       "summary": "Day",
       "ended": "Ended"
+    },
+    "versionStatus": {
+      "draft": "Draft",
+      "gated": "Checked",
+      "paper": "On paper",
+      "approved": "Approved",
+      "live": "Live",
+      "retired": "Retired"
+    },
+    "test": {
+      "title": "Test on past data",
+      "running": "Testing on the last 2 weeks…",
+      "runningNote": "Fetching prices and replaying each market day. This usually takes a few seconds.",
+      "failed": "The test did not finish",
+      "summary": "Summary",
+      "summaryBy": "Written by {model} from the recorded plays and numbers only",
+      "summaryTemplate": "Built from the recorded plays and numbers",
+      "notPrediction": "A test on two weeks of past data. It is not a prediction.",
+      "window": "{from} to {to} · {sessions} market days · {funds} of paper money",
+      "chart": "Value next to buying and holding",
+      "rulesLine": "The rules: {value}",
+      "holdLine": "Holding {assets}: {value}",
+      "trades": "{fills, plural, =0 {No trades} one {# trade} other {# trades}} · {skips, plural, =0 {none skipped} other {# skipped}} · {cost} in trading costs",
+      "costModel": "Fills at each day's close with a {pct}% round trip and {fee} a fill, inside the limits a paper run starts with.",
+      "timeline": "Day by day",
+      "prices": "Prices: {sources}",
+      "sourceCoingecko": "CoinGecko",
+      "sourceTokens": "{asset} from the Tokens stock feed (not on CoinGecko)",
+      "notes": "Notes",
+      "startOnPaper": "Start on paper with these settings",
+      "testAgain": "Test again",
+      "status": {
+        "running": "Running",
+        "done": "Done",
+        "failed": "Did not finish"
+      },
+      "play": {
+        "buy": "Bought",
+        "sell": "Sold",
+        "skip": "Skipped",
+        "hold": "Held",
+        "error": "Error"
+      }
     }
   }
 }

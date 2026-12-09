@@ -1160,7 +1160,20 @@
     "reviewPaused": "Tạm dừng xem xét",
     "basketComplete": "Đã xem xét xong rổ",
     "preparing": "Đang chuẩn bị…",
-    "reviewFirst": "Xem xét cổ phiếu đầu tiên"
+    "reviewFirst": "Xem xét cổ phiếu đầu tiên",
+    "modelPicker": {
+      "label": "Mô hình",
+      "change": "Mô hình trò chuyện: {model}",
+      "weight": "Dùng {weight}× hạn mức",
+      "remaining": "Còn {remaining}/{limit} hôm nay",
+      "saveError": "Không lưu được lựa chọn mô hình.",
+      "models": {
+        "fast": "Nhanh",
+        "gpt55": "GPT-5.5",
+        "claudeSonnet": "Claude Sonnet",
+        "claudeOpus": "Claude Opus"
+      }
+    }
   },
   "calendar": {
     "title": "Lịch",
@@ -1483,7 +1496,63 @@
     "chipLimitOrders": "{count, plural, other {# lệnh giới hạn}}",
     "chipBasket": "Giỏ {value}",
     "chipCopy": "Sao chép {name}",
-    "vaultPositions": "Vị thế trong kho khóa"
+    "vaultPositions": "Vị thế trong kho khóa",
+    "strategyDraft": {
+      "label": "Bản nháp chiến lược · giả lập",
+      "chip": "Bản nháp chiến lược",
+      "drafting": "Oren đang viết và kiểm tra chiến lược này",
+      "step": {
+        "queued": "Đang chờ bắt đầu",
+        "writing": "Đang viết bản nháp đầu tiên",
+        "testing": "Bản nháp {draft} · đang chạy kiểm tra",
+        "fixing": "Bản nháp {draft} · đang sửa phần lỗi",
+        "saving": "Bản nháp {draft} · đang lưu chiến lược",
+        "done": "Đang hoàn tất"
+      },
+      "timing": "Thường mất 1 đến 3 phút. Chỉ giả lập: không mua hay bán gì.",
+      "yourIdea": "Ý tưởng của bạn",
+      "limitsTitle": "Giới hạn khi bắt đầu chạy giả lập",
+      "stopsAt": "Lần chạy này dừng khi giảm {pct}% so với đỉnh.",
+      "positionOrder": "Tối đa {pct}% vào một tài sản · lệnh mua lớn nhất {usd}",
+      "noChanges": "Chiến lược làm đúng như bạn yêu cầu.",
+      "params": "Thiết lập bạn có thể đổi",
+      "paramAllowed": "cho phép: {allowed}",
+      "backtest": "Backtest so với nắm giữ tài sản",
+      "period": "Giai đoạn",
+      "rules": "Các quy tắc này",
+      "holding": "Nắm giữ",
+      "perYear": "{pct} mỗi năm",
+      "worstDrop": "mức giảm sâu nhất {pct}",
+      "noData": "không có dữ liệu",
+      "writtenBy": "Do {model} viết. Đã qua mọi kiểm tra.",
+      "start": "Bắt đầu giả lập",
+      "change": "Thay đổi điều gì đó",
+      "discard": "Bỏ",
+      "discarded": "Đã bỏ. Chiến lược vẫn nằm trong danh sách của bạn, chưa chạy.",
+      "declined": "Oren không thể viết chiến lược này",
+      "failed": "Đã dừng soạn",
+      "declinedInstead": "Chiến lược chỉ đọc giá đóng cửa hằng ngày của tài sản và QQQ. Hãy thử ý tưởng dựa trên giá, như xu hướng, đường trung bình hoặc tài sản mạnh nhất.",
+      "failedInstead": "Hãy thử lại hoặc đơn giản hóa ý tưởng: ít tài sản hơn hoặc chỉ một điều kiện.",
+      "tryAnother": "Thử cách khác",
+      "changePrompt": "Tôi muốn thay đổi điều gì đó trong chiến lược “{name}” (phiên bản {versionId}).",
+      "reshapePrompt": "Giúp tôi biến điều này thành ý tưởng Oren có thể kiểm tra: {thesis}",
+      "signIn": "Đăng nhập để xem bản nháp chiến lược này.",
+      "loadFailed": "Không thể tải bản nháp này.",
+      "discardFailed": "Không thể bỏ bản nháp."
+    },
+    "runProposal": {
+      "label": "Đề xuất thay đổi lần chạy",
+      "chip": "Thay đổi cho {name}",
+      "settings": "Thiết lập",
+      "limits": "Giới hạn",
+      "change": "{from} → {to}",
+      "pending": "Không có gì thay đổi cho đến khi bạn áp dụng.",
+      "apply": "Áp dụng thay đổi",
+      "applying": "Đang áp dụng…",
+      "applied": "Đã áp dụng cho lần chạy.",
+      "applyFailed": "Không thể áp dụng thay đổi.",
+      "openRun": "Mở lần chạy"
+    }
   },
   "tradeReview": {
     "titleBuy": "Xem xét yêu cầu mua của tác nhân",
@@ -1678,6 +1747,8 @@
     "intro": "Chiến lược là một bộ quy tắc mà tác nhân tuân theo. Mỗi chiến lược đã vượt qua các bài kiểm tra của Oren trên dữ liệu từ năm 2000. Hãy chạy nó bằng tiền giả lập với giới hạn của riêng bạn, và mỗi giao dịch đều đi kèm quy tắc đứng sau.",
     "signInTitle": "Đăng nhập để dùng chiến lược",
     "signInDescription": "Chiến lược chạy bằng tiền giả lập trước, trong giới hạn bạn đặt.",
+    "unavailableTitle": "Chiến lược chưa được mở",
+    "unavailableDescription": "Chiến lược đang được thử với một vài tài khoản trước.",
     "loadFailed": "Không tải được",
     "status": {
       "running": "Đang chạy",
@@ -1736,7 +1807,14 @@
       "available": "Chiến lược bạn có thể chạy",
       "costsPill": "{pct}% chi phí mỗi năm",
       "changesPill": "{count, plural, other {# thay đổi so với ý tưởng}}",
-      "notCheckedYet": "Chưa kiểm tra"
+      "notCheckedYet": "Chưa kiểm tra",
+      "mine": "Chiến lược của tôi",
+      "mineEmpty": "Các chiến lược agent viết cho bạn sẽ hiện ở đây, cùng các lần thử và lượt chạy.",
+      "latestTest": "Lần thử gần nhất {date}: {end}, nắm giữ {hold}",
+      "testRunning": "Đang thử…",
+      "testFailed": "Lần thử gần nhất chưa hoàn tất",
+      "noTests": "Chưa thử",
+      "runs": "{count, plural, other {# lượt chạy giấy}}"
     },
     "detail": {
       "rulesCard": "Thẻ quy tắc",
@@ -1753,7 +1831,16 @@
       "notRunnable": "Phiên bản này chưa qua các bài kiểm tra nên không thể chạy.",
       "starting": "Đang bắt đầu…",
       "start": "Bắt đầu với {amount} tiền giả lập",
-      "paperNote": "Lần chạy giả lập dùng báo giá thật và không bao giờ chạm vào ví của bạn. Chúng quyết định mỗi ngày giao dịch một lần."
+      "paperNote": "Lần chạy giả lập dùng báo giá thật và không bao giờ chạm vào ví của bạn. Chúng quyết định mỗi ngày giao dịch một lần.",
+      "testTitle": "Thử trên 2 tuần gần nhất",
+      "testIntro": "Chạy lại các thiết lập ở trên trên 10 ngày giao dịch gần nhất với giá quá khứ từ CoinGecko, bằng tiền giấy. Agent thực hiện mọi lượt theo các quy tắc này và viết tóm tắt ở cuối. Thử trên dữ liệu quá khứ không phải là dự đoán.",
+      "testFunds": "Tiền giấy ban đầu",
+      "testFundsError": "Tiền giấy ban đầu phải từ {min} đến {max}",
+      "testStart": "Thử trên 2 tuần gần nhất",
+      "testStarting": "Đang bắt đầu…",
+      "testFailed": "Không thể bắt đầu lần thử",
+      "testsPerDay": "Tối đa 10 lần thử mỗi ngày. Ví của bạn không bị động đến.",
+      "recentTests": "Các lần thử gần đây"
     },
     "run": {
       "refresh": "Làm mới",
@@ -1801,6 +1888,49 @@
       "skip": "Bỏ qua",
       "summary": "Ngày",
       "ended": "Kết thúc"
+    },
+    "versionStatus": {
+      "draft": "Bản nháp",
+      "gated": "Đã kiểm tra",
+      "paper": "Trên giấy",
+      "approved": "Đã duyệt",
+      "live": "Thực",
+      "retired": "Đã ngừng"
+    },
+    "test": {
+      "title": "Thử trên dữ liệu quá khứ",
+      "running": "Đang thử trên 2 tuần gần nhất…",
+      "runningNote": "Đang lấy giá và chạy lại từng ngày giao dịch. Thường chỉ mất vài giây.",
+      "failed": "Lần thử chưa hoàn tất",
+      "summary": "Tóm tắt",
+      "summaryBy": "Do {model} viết chỉ từ các lượt và con số đã ghi",
+      "summaryTemplate": "Tạo từ các lượt và con số đã ghi",
+      "notPrediction": "Thử trên hai tuần dữ liệu quá khứ. Đây không phải là dự đoán.",
+      "window": "{from} đến {to} · {sessions} ngày giao dịch · {funds} tiền giấy",
+      "chart": "Giá trị bên cạnh mua và giữ",
+      "rulesLine": "Quy tắc: {value}",
+      "holdLine": "Giữ {assets}: {value}",
+      "trades": "{fills, plural, =0 {Không có giao dịch} other {# giao dịch}} · {skips, plural, =0 {không bỏ qua} other {# bỏ qua}} · {cost} phí giao dịch",
+      "costModel": "Khớp lệnh ở giá đóng cửa mỗi ngày với chi phí khứ hồi {pct}% và {fee} mỗi lệnh, trong giới hạn ban đầu của một lượt chạy giấy.",
+      "timeline": "Từng ngày",
+      "prices": "Giá: {sources}",
+      "sourceCoingecko": "CoinGecko",
+      "sourceTokens": "{asset} từ nguồn cổ phiếu Tokens (không có trên CoinGecko)",
+      "notes": "Ghi chú",
+      "startOnPaper": "Bắt đầu trên giấy với các thiết lập này",
+      "testAgain": "Thử lại",
+      "status": {
+        "running": "Đang chạy",
+        "done": "Xong",
+        "failed": "Chưa hoàn tất"
+      },
+      "play": {
+        "buy": "Đã mua",
+        "sell": "Đã bán",
+        "skip": "Bỏ qua",
+        "hold": "Giữ",
+        "error": "Lỗi"
+      }
     }
   }
 }

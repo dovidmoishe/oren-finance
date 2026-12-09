@@ -8,7 +8,8 @@ import {
   RefreshCw as RefreshCwIcon,
   Wallet as WalletIcon,
 } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { MarketChart, type MarketChartMode, type MarketChartRange } from "@/components/charts";
 import { ValueChart } from "@/components/charts/value-chart";
 import { StockLogo } from "@/components/stock/stock-logo";
@@ -30,6 +31,7 @@ import {
 } from "@/components/ui";
 import { StatTile, dashboardCard, rise } from "@/components/ui/dashboard-card";
 import { PillSwitch } from "@/components/ui/pill-switch";
+import { queryKeys } from "@/lib/query/keys";
 import { useRollingNumber } from "@/hooks/use-rolling-number";
 import { usePortfolioQuery } from "@/hooks/queries/portfolio";
 import { useRefreshStock, useStockAnalysis, useStockChart, useStockDetail, useStockNews } from "@/hooks/queries/stock";
@@ -63,14 +65,21 @@ function LivePrice({ value }: { value: number }) {
  * and the outlook, research, alerts and token details behind one section switch.
  * `about` is server-rendered token detail, kept in the page so search engines can read it.
  */
-export function StockDetail({ assetId, initialStock, initialTitle, about, related }: { assetId: string; initialStock?: StockDetailData; initialTitle?: string; about?: ReactNode; related?: ReactNode }) {
+export function StockDetail({ assetId, viewId = assetId, initialStock, initialTitle, about, related }: { assetId: string; viewId?: string; initialStock?: StockDetailData; initialTitle?: string; about?: ReactNode; related?: ReactNode }) {
   const [range, setRange] = useState<MarketChartRange>("7D");
   const [interval, setInterval] = useState<ChartInterval>("1H");
   const [mode, setMode] = useState<MarketChartMode>("candles");
   const [view, setView] = useState<ChartView>("simple");
   const [section, setSection] = useState<Section>("outlook");
   const { locale, t } = useI18n();
+  const client = useQueryClient();
   const detail = useStockDetail(assetId, initialStock);
+  // The address bar can be a public slug while quotes use the catalog id. The agent
+  // panel reads the stock from the path, so the same record is stored under both.
+  useEffect(() => {
+    if (viewId === assetId || !detail.data) return;
+    client.setQueryData(queryKeys.stock.detail(viewId), detail.data);
+  }, [assetId, client, detail.data, viewId]);
   const chartQuery = useStockChart(assetId, rangeMap[range], interval);
   const analysisQuery = useStockAnalysis(assetId);
   const newsQuery = useStockNews(assetId);
