@@ -63,7 +63,7 @@ it("the default social image constants match the committed image", async () => {
   expect(meta.height).toBe(image.height);
   expect(readFileSync(new URL("../../app/opengraph-image.alt.txt", import.meta.url), "utf8")).toBe(image.alt);
 
-  for (const [file, size] of [["../../app/apple-icon.png", 180], ["../../public/icon-192.png", 192], ["../../public/icon-512.png", 512]] as const) {
+  for (const [file, size] of [["../../app/apple-icon.png", 180], ["../../public/icon-192.png", 192], ["../../public/icon-512.png", 512], ["../../public/icon-maskable-192.png", 192], ["../../public/icon-maskable-512.png", 512]] as const) {
     const icon = await sharp(readFileSync(new URL(file, import.meta.url))).metadata();
     expect(icon.width, file).toBe(size);
     expect(icon.height, file).toBe(size);
