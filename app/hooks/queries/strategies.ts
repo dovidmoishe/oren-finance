@@ -12,6 +12,9 @@ import {
   setRunLimits,
   setRunParams,
   startRun,
+  getTest,
+  listTests,
+  startTest,
 } from "@/services/strategies-api";
 
 type TokenProvider = () => Promise<string | null>;
@@ -85,6 +88,42 @@ export function useChangeStrategyRun(userId: string | undefined, runId: string, 
       if (!userId) return;
       void client.invalidateQueries({ queryKey: queryKeys.account.strategyRun(userId, runId) });
       void client.invalidateQueries({ queryKey: queryKeys.account.strategyRuns(userId) });
+    },
+  });
+}
+
+/** The user's latest tests, for the strategies home and the version page. */
+export function useStrategyTestsQuery(userId: string | undefined, getAccessToken: TokenProvider) {
+  return useQuery({
+    queryKey: userId ? queryKeys.account.strategyTests(userId) : SIGNED_OUT,
+    queryFn: ({ signal }) => listTests(getAccessToken, signal),
+    enabled: Boolean(userId),
+  });
+}
+
+/** How often a running test is polled. */
+const TEST_POLL_MS = 2_000;
+
+/** One test; polled while it runs, then left alone. */
+export function useStrategyTestQuery(userId: string | undefined, testId: string, getAccessToken: TokenProvider) {
+  return useQuery({
+    queryKey: userId ? queryKeys.account.strategyTest(userId, testId) : SIGNED_OUT,
+    queryFn: ({ signal }) => getTest(getAccessToken, testId, signal),
+    enabled: Boolean(userId),
+    refetchInterval: (query) => (query.state.data?.status === "running" ? TEST_POLL_MS : false),
+  });
+}
+
+export type StartTestInput = Parameters<typeof startTest>[2];
+
+/** Starts a two-week test once (never retried) and refreshes the test list. */
+export function useStartStrategyTest(userId: string | undefined, versionId: string, getAccessToken: TokenProvider) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: StartTestInput) => startTest(getAccessToken, versionId, input),
+    retry: false,
+    onSuccess: () => {
+      if (userId) void client.invalidateQueries({ queryKey: queryKeys.account.strategyTests(userId) });
     },
   });
 }

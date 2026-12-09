@@ -98,6 +98,7 @@ export interface VersionView {
 
 export interface RunSummary {
   id: string;
+  versionId: string;
   name: string;
   version: number;
   mode: "paper" | "live";
@@ -190,3 +191,151 @@ export const EVENT_LABEL: Record<RunEventType, MessageKey> = {
   summary: "strategies.event.summary",
   ended: "strategies.event.ended",
 };
+
+/** Two-week tests on paper money. Mirrors the test types in `api/types/strategies.ts`. */
+export type StrategyTestStatus = "running" | "done" | "failed";
+
+export interface TestAssetSource {
+  asset: string;
+  source: "coingecko" | "tokens";
+  coingeckoId: string | null;
+  mint: string | null;
+  sessionsBefore: number;
+}
+
+export type TestPlayKind = "buy" | "sell" | "skip" | "hold" | "error";
+
+export interface TestPlay {
+  kind: TestPlayKind;
+  asset: string | null;
+  usd: number | null;
+  shares: number | null;
+  price: number | null;
+  costUsd: number | null;
+  reason: string | null;
+  explanation: string;
+}
+
+export interface TestDay {
+  session: string;
+  at: string;
+  closes: Record<string, number>;
+  targets: Record<string, number>;
+  checks: Check[];
+  plays: TestPlay[];
+  equityUsd: number;
+  cashUsd: number;
+  buyAndHoldUsd: number;
+}
+
+export interface StrategyTestResult {
+  window: { from: string; to: string; sessions: number };
+  startingUsd: number;
+  assets: string[];
+  params: Record<string, ParamValue>;
+  limits: RunLimits;
+  roundTripBps: Record<string, number>;
+  feeUsd: number;
+  sources: TestAssetSource[];
+  indexSource: TestAssetSource;
+  days: TestDay[];
+  endUsd: number;
+  buyAndHoldEndUsd: number;
+  costUsd: number;
+  fills: number;
+  skips: number;
+  warnings: string[];
+}
+
+export interface StrategyTestView {
+  id: string;
+  versionId: string;
+  status: StrategyTestStatus;
+  assets: string[];
+  params: Record<string, ParamValue>;
+  startingUsd: number;
+  windowStart: string | null;
+  windowEnd: string | null;
+  sources: TestAssetSource[];
+  result: StrategyTestResult | null;
+  endUsd: number | null;
+  buyAndHoldEndUsd: number | null;
+  summary: string | null;
+  summaryModel: string | null;
+  error: string | null;
+  createdAt: string;
+  finishedAt: string | null;
+}
+
+/** Paper money a test may start with, in USD. */
+export const TEST_FUNDS = { min: 100, max: 100_000, default: 10_000 } as const;
+
+const TEST_STATUSES: readonly StrategyTestStatus[] = ["running", "done", "failed"];
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/**
+ * Checks a test from the API before the pages read it: the fields they
+ * branch on and the arrays they map over. Throws on anything else.
+ */
+export function parseStrategyTest(raw: unknown): StrategyTestView {
+  const fail = (why: string): never => {
+    throw new Error(`Unexpected strategy test: ${why}`);
+  };
+  if (!isRecord(raw)) return fail("not an object");
+  if (typeof raw.id !== "string" || typeof raw.versionId !== "string") fail("missing ids");
+  if (!TEST_STATUSES.includes(raw.status as StrategyTestStatus)) fail("unknown status");
+  if (!Array.isArray(raw.assets) || !raw.assets.every((a) => typeof a === "string")) fail("assets");
+  if (typeof raw.startingUsd !== "number") fail("startingUsd");
+  if (!Array.isArray(raw.sources)) fail("sources");
+  const result = raw.result;
+  if (result !== null) {
+    if (!isRecord(result) || !Array.isArray(result.days) || !Array.isArray(result.warnings)) fail("result");
+    const r = result as Record<string, unknown>;
+    for (const day of r.days as unknown[])
+      if (!isRecord(day) || typeof day.session !== "string" || typeof day.equityUsd !== "number" || typeof day.buyAndHoldUsd !== "number" || !Array.isArray(day.plays)) fail("day");
+  }
+  // Every field the pages read was checked above; the rest are display strings and numbers.
+  return raw as unknown as StrategyTestView;
+}
+
+export const TEST_STATUS_LABEL: Record<StrategyTestStatus, MessageKey> = {
+  running: "strategies.test.status.running",
+  done: "strategies.test.status.done",
+  failed: "strategies.test.status.failed",
+};
+
+export const VERSION_STATUS_LABEL: Record<VersionStatus, MessageKey> = {
+  draft: "strategies.versionStatus.draft",
+  gated: "strategies.versionStatus.gated",
+  paper: "strategies.versionStatus.paper",
+  approved: "strategies.versionStatus.approved",
+  live: "strategies.versionStatus.live",
+  retired: "strategies.versionStatus.retired",
+};
+
+export const PLAY_LABEL: Record<TestPlayKind, MessageKey> = {
+  buy: "strategies.test.play.buy",
+  sell: "strategies.test.play.sell",
+  skip: "strategies.test.play.skip",
+  hold: "strategies.test.play.hold",
+  error: "strategies.test.play.error",
+};
+
+/** Params carried from a test to the run-start page, as a query value. */
+export function encodeTestParams(params: Record<string, ParamValue>) {
+  return JSON.stringify(params);
+}
+
+/** Params from the query, kept only when every value is a number or string. */
+export function decodeTestParams(value: string | undefined): Record<string, ParamValue> | null {
+  if (!value) return null;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (!isRecord(parsed)) return null;
+    const entries = Object.entries(parsed);
+    if (entries.length > 12 || !entries.every(([, v]) => typeof v === "number" || typeof v === "string")) return null;
+    return Object.fromEntries(entries) as Record<string, ParamValue>;
+  } catch {
+    return null;
+  }
+}

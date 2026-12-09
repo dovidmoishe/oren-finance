@@ -1,10 +1,11 @@
-import type {
-  ParamValue,
-  RunLimits,
-  RunSummary,
-  RunView,
-  StrategiesResponse,
-  VersionView,
+import {
+  parseStrategyTest,
+  type ParamValue,
+  type RunLimits,
+  type RunSummary,
+  type RunView,
+  type StrategiesResponse,
+  type VersionView,
 } from "../lib/strategies";
 import { parseDraftView, type StrategyDraftView } from "../lib/strategy-drafts";
 import { apiRequest } from "./api-client";
@@ -57,3 +58,22 @@ export const getDraft = (t: AccessToken, id: string, signal?: AbortSignal) =>
 
 export const discardDraft = (t: AccessToken, id: string): Promise<StrategyDraftView> =>
   authenticated<unknown>(t, `/strategy-drafts/${encodeURIComponent(id)}/discard`, { method: "POST" }).then(parseDraftView);
+
+/** Starts a two-week test of a version on paper money. It runs in the background; poll `getTest`. */
+export const startTest = (
+  t: AccessToken,
+  versionId: string,
+  body: { startingUsd: number; params: Record<string, ParamValue>; assets?: string[] },
+) =>
+  authenticated<unknown>(t, `/strategies/versions/${encodeURIComponent(versionId)}/tests`, { method: "POST", body }).then(parseStrategyTest);
+
+export const getTest = (t: AccessToken, id: string, signal?: AbortSignal) =>
+  authenticated<unknown>(t, `/strategy-tests/${encodeURIComponent(id)}`, { signal }).then(parseStrategyTest);
+
+/** The user's latest tests, newest first, without their full results. */
+export const listTests = (t: AccessToken, signal?: AbortSignal, versionId?: string) =>
+  authenticated<unknown>(t, `/strategy-tests${versionId ? `?versionId=${encodeURIComponent(versionId)}` : ""}`, { signal }).then((raw) => {
+    const tests = (raw as { tests?: unknown } | null)?.tests;
+    if (!Array.isArray(tests)) throw new Error("Unexpected strategy tests");
+    return tests.map(parseStrategyTest);
+  });
