@@ -113,7 +113,15 @@ export type AgentArtifact =
   | { type: 'trading_calendar'; data: TradingCalendarResponse }
   | { type: 'trading_calendar_day'; data: TradingCalendarDayResponse }
   | { type: 'opportunities'; data: StockOpportunity[] }
-  | { type: 'vaults'; data: VaultSummary };
+  | { type: 'vaults'; data: VaultSummary }
+  | {
+      type: 'strategy_draft';
+      data: import('./strategy-drafts').StrategyDraftArtifact;
+    }
+  | {
+      type: 'strategy_run_proposal';
+      data: import('./strategy-drafts').StrategyRunProposal;
+    };
 
 export type AgentToolStatus = 'running' | 'completed' | 'failed';
 

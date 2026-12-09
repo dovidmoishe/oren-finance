@@ -13,6 +13,10 @@ import { PortfolioService } from '../../portfolio/portfolio.service';
 import { ResearchService } from '../../research/research.service';
 import { SocialService } from '../../social/social.service';
 import { VaultService } from '../../vault/vault.service';
+import { APP_ENV } from '../../config/constants';
+import { StrategyDraftService } from '../../strategies/strategy-drafts.service';
+import { StrategyRunStore } from '../../strategies/strategy-runs.store';
+import { StrategyVersionStore } from '../../strategies/strategy-versions.store';
 import { CompanyBriefService } from '../company-brief.service';
 import { agentToolProviders } from './agent-tool.providers';
 import { AgentToolRegistry } from './agent-tool.registry';
@@ -21,6 +25,7 @@ import { agentToolRegistryForTest } from './agent-tool.registry.testing';
 describe('agent tool providers', () => {
   it('wires every tool under the token in the order the test registry uses', async () => {
     const drip = { enabledFor: () => true };
+    const env = { STRATEGY_PAPER_ENABLED: true };
     const services = [
       BitgetService,
       ExecutionService,
@@ -35,11 +40,15 @@ describe('agent tool providers', () => {
       SocialService,
       VaultService,
       CompanyBriefService,
+      StrategyDraftService,
+      StrategyRunStore,
+      StrategyVersionStore,
     ].map((provide) => ({ provide, useValue: {} }));
     const moduleRef = await Test.createTestingModule({
       providers: [
         ...services,
         { provide: DripService, useValue: drip },
+        { provide: APP_ENV, useValue: env },
         PaidProviderToolBudget,
         ...agentToolProviders,
         AgentToolRegistry,
@@ -54,8 +63,9 @@ describe('agent tool providers', () => {
       companyBrief: {},
       marketCalendar: {},
       marketDayRecap: {},
+      strategies: { env },
     }).getSchemas(caller);
     expect(fromNest).toEqual(fromTest);
-    expect(fromNest).toHaveLength(28);
+    expect(fromNest).toHaveLength(33);
   });
 });
