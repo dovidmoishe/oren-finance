@@ -67,6 +67,33 @@ describe('gate thread', () => {
     }
   });
 
+  it('splits the param sweep across helper threads without changing the report', async () => {
+    const alone = startGateThread({
+      historyDir: dir,
+      assets: ['QQQ'],
+      helpers: 0,
+    });
+    const helped = startGateThread({
+      historyDir: dir,
+      assets: ['QQQ'],
+      helpers: 2,
+    });
+    try {
+      const [a, b] = await Promise.all([
+        alone.run(SOURCE, 1),
+        helped.run(SOURCE, 1),
+      ]);
+      expect(a.sweep.length).toBeGreaterThan(3);
+      expect(b.sweep).toEqual(a.sweep);
+      expect(b.gates).toEqual(a.gates);
+      // A second run on the same helpers starts from a fresh share.
+      const again = await helped.run(SOURCE, 2);
+      expect(again.sweep).toEqual(a.sweep);
+    } finally {
+      await Promise.all([alone.close(), helped.close()]);
+    }
+  });
+
   it('fails runs when the history is missing', async () => {
     const thread = startGateThread({ historyDir: dir, assets: ['NOPE'] });
     try {

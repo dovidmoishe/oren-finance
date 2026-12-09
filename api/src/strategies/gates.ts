@@ -64,30 +64,133 @@ export const DEFAULT_PERIODS = [
   { label: '2017–now', from: '2017-01-01', to: '2100-01-01' },
 ];
 
-/** Stops a gate run between evaluations once its total budget is spent. */
-function withDeadline(
+/** A sweep setting: a label for the report and the params it overrides. */
+export interface SweepSetting {
+  label: string;
+  params: Params;
+}
+
+/**
+ * Sweep settings shared between the gate thread and its helpers. Each thread
+ * claims the next setting with an atomic counter, so none waits on another.
+ * `claimed` and `cancelled` live in one SharedArrayBuffer of two Int32 slots.
+ */
+export interface SweepShare {
+  settings: SweepSetting[];
+  window: { from: number; to: number };
+  deadlineAt: number;
+  shared: SharedArrayBuffer;
+}
+
+export function newSweepShare(
+  settings: SweepSetting[],
+  window: { from: number; to: number },
+  deadlineAt: number,
+): SweepShare {
+  return {
+    settings,
+    window,
+    deadlineAt,
+    shared: new SharedArrayBuffer(2 * Int32Array.BYTES_PER_ELEMENT),
+  };
+}
+
+/** The next unclaimed setting's index, or null once all are claimed or the run is cancelled. */
+export function claimSetting(share: SweepShare): number | null {
+  const slots = new Int32Array(share.shared);
+  if (Atomics.load(slots, 1)) return null;
+  const i = Atomics.add(slots, 0, 1);
+  return i < share.settings.length ? i : null;
+}
+
+export function cancelSweep(share: SweepShare) {
+  Atomics.store(new Int32Array(share.shared), 1, 1);
+}
+
+/** Runs settings in other threads while this one backtests the defaults. */
+export interface SweepHelpers {
+  /** Starts helping; resolves with the rows the helpers finished, by setting index. */
+  help(source: string, share: SweepShare): Promise<Map<number, SweepRow>>;
+}
+
+const OUT_OF_TIME =
+  'the gates ran out of time; every setting replays years of daily decisions, so fewer params mean fewer settings to test';
+
+/** Stops a gate run between evaluations once its total budget is spent or the sweep is cancelled. */
+export function withDeadline(
   strategy: LoadedStrategy,
   deadlineAt: number,
+  share?: SweepShare,
 ): LoadedStrategy {
+  const slots = share ? new Int32Array(share.shared) : null;
   return {
     ...strategy,
     evaluate: (ctx, params, state) => {
+      if (slots && Atomics.load(slots, 1))
+        throw new StrategyError('over_budget', 'the sweep was cancelled');
       if (Date.now() > deadlineAt)
-        throw new StrategyError(
-          'over_budget',
-          'the gates ran out of time; make each evaluation cheaper',
-        );
+        throw new StrategyError('over_budget', OUT_OF_TIME);
       return strategy.evaluate(ctx, params, state);
     },
   };
 }
 
-export function runGates(
+/** Backtests one sweep setting; a failing setting becomes a row with its error. */
+export function sweepRow(
+  strategy: LoadedStrategy,
+  setting: SweepSetting,
+  data: StrategyData,
+  window: { from: number; to: number },
+): SweepRow {
+  try {
+    return rowOf(
+      setting.label,
+      backtestStrategy(strategy, setting.params, data, window),
+      window,
+    );
+  } catch (e) {
+    return {
+      params: setting.params,
+      label: setting.label,
+      error: message(e),
+      fills: 0,
+      fillsPerYear: 0,
+      costPctPerYear: 0,
+      turnoverPerYear: 0,
+      stats: null,
+    };
+  }
+}
+
+function rowOf(
+  label: string,
+  run: StrategyBacktest,
+  window: { from: number; to: number },
+): SweepRow {
+  const years = span(run.equity) / YEAR;
+  return {
+    params: run.params,
+    label,
+    error: null,
+    fills: run.fills,
+    fillsPerYear: years > 0 ? run.fills / years : 0,
+    ...costRates(run),
+    stats: windowStats(run.equity, window, run.changes),
+  };
+}
+
+/**
+ * Runs every gate. With `helpers`, the param sweep starts in other threads
+ * while this one backtests and replays the defaults, then this thread takes
+ * whatever settings are left. Results do not depend on which thread ran them.
+ */
+export async function runGates(
   sandbox: StrategySandbox,
   source: string,
   data: StrategyData,
   options: GateOptions,
-): GateReport {
+  helpers?: SweepHelpers,
+): Promise<GateReport> {
   const assets = data.assets.map((a) => a.asset);
   const maxCostPctPerYear = options.maxCostPctPerYear ?? 3;
   const window = { from: options.from, to: options.to };
@@ -125,19 +228,16 @@ export function runGates(
   };
 
   // 1. Loads.
-  let strategy: LoadedStrategy;
+  let loaded: LoadedStrategy;
   try {
     if (Buffer.byteLength(source) > MAX_SOURCE_BYTES)
       throw new StrategyError(
         'invalid_source',
         `source is over ${MAX_SOURCE_BYTES / 1024} KB`,
       );
-    strategy = withDeadline(
-      sandbox.load(source),
-      Date.now() + (options.maxMs ?? MAX_GATES_MS),
-    );
-    report.hash = strategy.hash;
-    report.defaults = resolveParams(strategy.schema, {}, assets);
+    loaded = sandbox.load(source);
+    report.hash = loaded.hash;
+    report.defaults = resolveParams(loaded.schema, {}, assets);
   } catch (e) {
     gate('loads', false, `It does not load: ${message(e)}.`);
     return skipAfter('loading');
@@ -145,14 +245,41 @@ export function runGates(
   gate(
     'loads',
     true,
-    `It compiles, declares ${Object.keys(strategy.schema).length} params with valid bounds, and its defaults are allowed.`,
+    `It compiles, declares ${Object.keys(loaded.schema).length} params with valid bounds, and its defaults are allowed.`,
   );
+
+  const deadlineAt = Date.now() + (options.maxMs ?? MAX_GATES_MS);
+  const strategy = withDeadline(loaded, deadlineAt);
+
+  // The sweep starts first so helper threads work while this one runs the defaults.
+  // A setting that resolves to the defaults over the same window reuses that run.
+  const sweepWindow = options.sweep ?? window;
+  const defaultsKey = JSON.stringify(report.defaults);
+  const settings = sweepSettings(loaded.schema, assets);
+  const reusesMain = (s: SweepSetting) =>
+    sweepWindow.from === window.from &&
+    sweepWindow.to === window.to &&
+    JSON.stringify(resolveParams(loaded.schema, s.params, assets)) ===
+      defaultsKey;
+  const share = newSweepShare(
+    settings.filter((s) => !reusesMain(s)),
+    sweepWindow,
+    deadlineAt,
+  );
+  const helped =
+    helpers?.help(source, share) ??
+    Promise.resolve(new Map<number, SweepRow>());
+  const stopHelpers = async () => {
+    cancelSweep(share);
+    await helped.catch(() => undefined);
+  };
 
   // The defaults run feeds the replay and backtest gates.
   let main: StrategyBacktest;
   try {
     main = backtestStrategy(strategy, {}, data, window, true);
   } catch (e) {
+    await stopHelpers();
     gate(
       'replay',
       false,
@@ -177,42 +304,39 @@ export function runGates(
   );
   main.record = undefined;
 
-  // 3. Param sweep.
-  const sweepWindow = options.sweep ?? window;
-  for (const s of sweepSettings(strategy.schema, assets)) {
-    const sameAsMain =
-      JSON.stringify(resolveParams(strategy.schema, s.params, assets)) ===
-        JSON.stringify(main.params) &&
-      sweepWindow.from === window.from &&
-      sweepWindow.to === window.to;
-    let row: SweepRow;
-    try {
-      const run = sameAsMain
-        ? main
-        : backtestStrategy(strategy, s.params, data, sweepWindow);
-      const years = span(run.equity) / YEAR;
-      row = {
-        params: run.params,
-        label: s.label,
-        error: null,
-        fills: run.fills,
-        fillsPerYear: years > 0 ? run.fills / years : 0,
-        ...costRates(run),
-        stats: windowStats(run.equity, sweepWindow, run.changes),
-      };
-    } catch (e) {
-      row = {
-        params: s.params,
-        label: s.label,
-        error: message(e),
-        fills: 0,
-        fillsPerYear: 0,
-        costPctPerYear: 0,
-        turnoverPerYear: 0,
-        stats: null,
-      };
+  // 3. Param sweep: this thread takes what the helpers have not claimed.
+  const mine = new Map<number, SweepRow>();
+  const local = withDeadline(loaded, deadlineAt, share);
+  for (let i = claimSetting(share); i !== null; i = claimSetting(share))
+    mine.set(i, sweepRow(local, share.settings[i], data, sweepWindow));
+  let theirs: Map<number, SweepRow>;
+  try {
+    theirs = await helped;
+  } catch (e) {
+    // A helper thread died: its settings have no result, so the sweep cannot pass.
+    theirs = new Map();
+    report.warnings.push(`A sweep thread failed: ${message(e)}.`);
+  }
+  let shared = 0;
+  for (const s of settings) {
+    if (reusesMain(s)) {
+      report.sweep.push(rowOf(s.label, main, sweepWindow));
+      continue;
     }
-    report.sweep.push(row);
+    const i = shared++;
+    report.sweep.push(
+      mine.get(i) ??
+        theirs.get(i) ?? {
+          params: s.params,
+          label: s.label,
+          error: 'its sweep thread stopped before it finished',
+          fills: 0,
+          fillsPerYear: 0,
+          costPctPerYear: 0,
+          turnoverPerYear: 0,
+          stats: null,
+        },
+    );
   }
   const broken = report.sweep.filter((r) => r.error);
   const churny = report.sweep.filter(
@@ -329,10 +453,8 @@ function costRates(run: {
 export function sweepSettings(
   schema: ParamSchema,
   assets: string[],
-): { label: string; params: Params }[] {
-  const out: { label: string; params: Params }[] = [
-    { label: 'the defaults', params: {} },
-  ];
+): SweepSetting[] {
+  const out: SweepSetting[] = [{ label: 'the defaults', params: {} }];
   const low: Params = {};
   const high: Params = {};
   for (const [name, spec] of Object.entries(schema)) {

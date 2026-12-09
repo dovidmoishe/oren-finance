@@ -9,7 +9,14 @@ import type { ChatModel, ToolCall } from '../agent-loop/types';
 import { runStrategyAgent } from './author-agent';
 import { MARKET_SWITCH } from './builtin';
 import type { StrategyData } from './engine';
-import { runGates, sweepSettings, type GateOptions } from './gates';
+import {
+  claimSetting,
+  newSweepShare,
+  runGates,
+  sweepSettings,
+  type GateOptions,
+  type SweepHelpers,
+} from './gates';
 import { addHold, explainHolds, liftHold, runStatus } from './holds';
 import { explainDecision, formatReport } from './report';
 import { StrategySandbox } from './sandbox';
@@ -76,8 +83,8 @@ describe('strategy gates', () => {
   });
   afterAll(() => sandbox.dispose());
 
-  it('passes the built-in market switch through every gate and reports it next to buy-and-hold', () => {
-    const r = runGates(sandbox, MARKET_SWITCH, d, {
+  it('passes the built-in market switch through every gate and reports it next to buy-and-hold', async () => {
+    const r = await runGates(sandbox, MARKET_SWITCH, d, {
       ...window,
       variantsTried: 1,
     });
@@ -112,8 +119,8 @@ describe('strategy gates', () => {
     expect(formatReport(r)).toMatch(/^PASSED/);
   });
 
-  it('stops at the first gate when the source does not load', () => {
-    const r = runGates(sandbox, 'function evaluate() {}', d, {
+  it('stops at the first gate when the source does not load', async () => {
+    const r = await runGates(sandbox, 'function evaluate() {}', d, {
       ...window,
       variantsTried: 2,
     });
@@ -124,8 +131,8 @@ describe('strategy gates', () => {
     ).toBe(true);
   });
 
-  it('stops the whole gate run once its total time budget is spent', () => {
-    const r = runGates(sandbox, MARKET_SWITCH, d, {
+  it('stops the whole gate run once its total time budget is spent', async () => {
+    const r = await runGates(sandbox, MARKET_SWITCH, d, {
       ...window,
       variantsTried: 1,
       maxMs: -1,
@@ -135,7 +142,60 @@ describe('strategy gates', () => {
     expect(formatReport(r)).toMatch(/ran out of time/);
   });
 
-  it('fails the sweep when an allowed setting throws or churns', () => {
+  it('takes the sweep settings helpers leave and marks the ones a dead helper dropped', async () => {
+    const claimed: number[] = [];
+    const helpers: SweepHelpers = {
+      help: (_source, share) => {
+        // This helper claims the first setting before the gate thread starts, then dies.
+        const i = claimSetting(share);
+        if (i !== null) claimed.push(i);
+        return Promise.reject(new Error('helper died'));
+      },
+    };
+    const r = await runGates(
+      sandbox,
+      MARKET_SWITCH,
+      d,
+      {
+        ...window,
+        variantsTried: 1,
+        sweep: { from: window.from + 1, to: window.to },
+      },
+      helpers,
+    );
+    expect(claimed).toEqual([0]);
+    expect(r.sweep[0].error).toMatch(/stopped before it finished/);
+    expect(r.sweep.slice(1).every((s) => s.error === null)).toBe(true);
+    expect(r.gates.find((g) => g.id === 'sweep')?.pass).toBe(false);
+    expect(r.warnings.join(' ')).toMatch(/helper died/);
+  });
+
+  it('stops helpers when the default setting fails', async () => {
+    let cancelled = false;
+    const helpers: SweepHelpers = {
+      help: (_source, share) =>
+        new Promise((resolve) => {
+          const slots = new Int32Array(share.shared);
+          const poll = () =>
+            Atomics.load(slots, 1)
+              ? ((cancelled = true), resolve(new Map()))
+              : setTimeout(poll, 1);
+          poll();
+        }),
+    };
+    const r = await runGates(
+      sandbox,
+      'const params = {}; function evaluate() { throw new Error("boom"); }',
+      d,
+      { ...window, variantsTried: 1 },
+      helpers,
+    );
+    expect(r.passed).toBe(false);
+    expect(cancelled).toBe(true);
+    expect(claimSetting({ ...newSweepShare([], window, 0) })).toBeNull();
+  });
+
+  it('fails the sweep when an allowed setting throws or churns', async () => {
     const edge = strategy(
       '{ n: { type: "integer", label: "Days", min: 10, max: 60, default: 20 } }',
       `if (p.n > 50) throw new Error("boom");
@@ -143,7 +203,7 @@ describe('strategy gates', () => {
        return { targets: avg !== null && last >= avg ? { QQQ: 1 } : {},
          checks: [{ id: "above", label: "QQQ above its average", value: last ?? null, threshold: avg, pass: avg !== null && last >= avg }], state: null };`,
     );
-    const r = runGates(sandbox, edge, d, { ...window, variantsTried: 1 });
+    const r = await runGates(sandbox, edge, d, { ...window, variantsTried: 1 });
     const sweep = r.gates.find((g) => g.id === 'sweep')!;
     expect(sweep.pass).toBe(false);
     expect(sweep.summary).toMatch(/n at its maximum: .*boom/);
@@ -154,7 +214,10 @@ describe('strategy gates', () => {
       `const on = Math.floor(ctx.at / 86400000) % 2 === 0;
        return { targets: on ? { QQQ: 1 } : {}, checks: [{ id: "even_day", label: "Even session", value: null, threshold: null, pass: on }], state: null };`,
     );
-    const c = runGates(sandbox, churn, d, { ...window, variantsTried: 6 });
+    const c = await runGates(sandbox, churn, d, {
+      ...window,
+      variantsTried: 6,
+    });
     expect(c.gates.find((g) => g.id === 'sweep')!.summary).toMatch(
       /spend more on trading than the budget.*over the 3% budget/,
     );
@@ -163,7 +226,7 @@ describe('strategy gates', () => {
     expect(c.turnoverPerYear!).toBeGreaterThan(100);
     expect(c.warnings.join(' ')).toMatch(/Trading costs take about/);
     // The same trading passes when the user's budget allows it: no count caps it.
-    const allowed = runGates(sandbox, churn, d, {
+    const allowed = await runGates(sandbox, churn, d, {
       ...window,
       variantsTried: 1,
       maxCostPctPerYear: 100,
