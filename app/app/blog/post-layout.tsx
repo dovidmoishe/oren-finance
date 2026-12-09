@@ -1,15 +1,12 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { JsonLd } from "@/components/seo/json-ld";
+import { formatDate } from "@/components/ui/utils";
 import { SITE_NAME, blogPostingJsonLd, breadcrumbJsonLd, faqJsonLd, pageMetadata } from "@/lib/seo";
 import { postDate, type Post } from "./posts";
 
 export function publishedOn(post: Post) {
   return "date" in post ? post.date : postDate;
-}
-
-export function formatPostDate(iso: string) {
-  return new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));
 }
 
 export function postMetadata(post: Post) {
@@ -58,7 +55,7 @@ export function PostLayout({ post, sections, faq, children }: {
       {faq && faq.length > 0 ? <JsonLd data={faqJsonLd(faq)} /> : null}
       <Link href="/blog" className="inline-flex items-center gap-2 text-sm underline-offset-4 hover:underline"><ArrowLeft size={15} aria-hidden /> Oren Blog</Link>
       <header className="my-6 border-y border-valley-line py-7 md:py-10">
-        <p className="text-sm text-valley-muted"><time dateTime={published}>{formatPostDate(published)}</time></p>
+        <p className="text-sm text-valley-muted"><time dateTime={published}>{formatDate(published, "en-US", "UTC", "Not updated", { month: "long" })}</time></p>
         <h1 className="my-5 max-w-[24ch] text-balance font-medium text-[clamp(2rem,3.8vw,3.5rem)] leading-[1.08] tracking-[-.04em]">{post.title}</h1>
         <p className="max-w-xl text-lg leading-relaxed text-valley-muted">{post.summary}</p>
         <p className="mt-5 text-sm font-medium">By the Oren team</p>
