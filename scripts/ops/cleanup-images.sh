@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Removes old Oren release and preview images so the VPS disk does not fill.
-#   bash /opt/oren/infra/production/cleanup-images.sh
+#   bash /opt/oren/scripts/ops/cleanup-images.sh
 # Runs after every production deploy and daily from oren-image-cleanup.timer.
 #
 # For each ghcr.io/<owner>/oren-{app,api,admin,docs} repository it keeps:

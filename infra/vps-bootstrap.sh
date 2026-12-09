@@ -38,5 +38,5 @@ ufw allow 80/tcp
 ufw allow 443/tcp
 ufw --force enable
 # Old release and preview images once filled the disk; remove them daily.
-bash "$(dirname -- "${BASH_SOURCE[0]}")/production/install-image-cleanup.sh"
+bash "$(dirname -- "${BASH_SOURCE[0]}")/../scripts/ops/install-image-cleanup.sh"
 echo "VPS ready. Log out and back in as ${DEPLOY_USER} before using Docker."

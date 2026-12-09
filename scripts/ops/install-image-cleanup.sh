@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Installs and starts the daily image cleanup timer. Safe to run again.
-#   sudo bash infra/production/install-image-cleanup.sh
+#   sudo bash scripts/ops/install-image-cleanup.sh
 # Called by infra/vps-bootstrap.sh; run it once by hand on a host bootstrapped
 # before the timer existed (from /opt/oren after a deploy, or a checkout).
+# The systemd units live in infra/production/ beside the other host config.
 set -euo pipefail
 
 if [[ "${EUID}" -ne 0 ]]; then
@@ -10,7 +11,8 @@ if [[ "${EUID}" -ne 0 ]]; then
   exit 1
 fi
 
-SOURCE=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
+SOURCE=$ROOT/infra/production
 UNITS=${OREN_SYSTEMD_DIR:-/etc/systemd/system}
 
 for unit in oren-image-cleanup.service oren-image-cleanup.timer; do

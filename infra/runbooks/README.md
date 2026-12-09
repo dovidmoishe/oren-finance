@@ -22,7 +22,7 @@ Every script that edits an env file first writes a timestamped copy to
 | Signer gate flags (`SIGNER_GATE_*_ENABLED`) | `/opt/oren/.env.signer-gate` | enable-owner-buy, kill-owner-buy |
 | Restricted Postgres roles | database | provision-signer-gate-roles |
 | Deploy/kill serialization | `/opt/oren/.compose.lock` (flock) | deploy-production, kill-owner-buy |
-| Daily image cleanup timer | `/etc/systemd/system/oren-image-cleanup.{service,timer}` | `install-image-cleanup.sh` (bootstrap, or once by hand) |
+| Daily image cleanup timer | `/etc/systemd/system/oren-image-cleanup.{service,timer}` | `scripts/ops/install-image-cleanup.sh` (bootstrap, or once by hand) |
 | Database signing halt (`signing_controls`) | database | kill-owner-buy (halt), enable-owner-buy (resume), by hand |
 
 Secrets never go in the repo, so the flags inside those env files stay host
@@ -154,7 +154,7 @@ people able to approve, or give the kill its own environment without a wait.
 - Read-only: prints sanitized grant and gate state for the proof wallet. No
   env files or services change.
 
-## Image cleanup: `infra/production/cleanup-images.sh`
+## Image cleanup: `scripts/ops/cleanup-images.sh`
 
 **Why:** every release and PR preview pulls new `oren-app`, `oren-api`,
 `oren-admin` and `oren-docs` images. Nothing removed them, and in December 2026
@@ -182,9 +182,9 @@ about 175 GB of old tags filled the disk to 97%.
 
 ```bash
 # Install the timer on a host bootstrapped before it existed (once, as root):
-sudo bash /opt/oren/infra/production/install-image-cleanup.sh
+sudo bash /opt/oren/scripts/ops/install-image-cleanup.sh
 # What would go, without removing anything:
-DRY_RUN=1 bash /opt/oren/infra/production/cleanup-images.sh
+DRY_RUN=1 bash /opt/oren/scripts/ops/cleanup-images.sh
 # Last runs and the next one:
 journalctl -u oren-image-cleanup.service -n 50
 systemctl list-timers oren-image-cleanup.timer

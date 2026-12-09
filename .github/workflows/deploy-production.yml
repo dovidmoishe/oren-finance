@@ -198,9 +198,11 @@ jobs:
             "install -d -m 750 /opt/oren/preview/sites && (docker network inspect preview-edge >/dev/null 2>&1 || docker network create preview-edge)"
       # One tar stream instead of scp, which paid a round trip per file (about
       # 40s for infra/). Extraction overwrites and adds files like scp -r did.
+      # scripts/ops carries cleanup-images.sh, which the timer and the
+      # "Remove old images" step run from /opt/oren/scripts/ops.
       - name: Copy release configuration
         run: |
-          tar -cf - deploy.yml Caddyfile infra |
+          tar -cf - deploy.yml Caddyfile infra scripts/ops |
             ssh -p "${VPS_PORT:-22}" -o StrictHostKeyChecking=yes "$VPS_USER@$VPS_HOST" \
               "tar -xf - --no-same-owner -C /opt/oren"
       - name: Verify separately uploaded public videos
@@ -266,7 +268,7 @@ jobs:
         timeout-minutes: 20
         run: |
           ssh -p "${VPS_PORT:-22}" -o StrictHostKeyChecking=yes "$VPS_USER@$VPS_HOST" \
-            "bash /opt/oren/infra/production/cleanup-images.sh"
+            "bash /opt/oren/scripts/ops/cleanup-images.sh"
 
   release:
     name: Record verified production deployment

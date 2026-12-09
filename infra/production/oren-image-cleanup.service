@@ -1,15 +1,15 @@
 # Removes old Oren images, stale build cache and old journal entries.
-# Installed by infra/production/install-image-cleanup.sh; started by
+# Installed by scripts/ops/install-image-cleanup.sh; started by
 # oren-image-cleanup.timer. The script arrives with each production deploy.
 [Unit]
 Description=Remove old Oren Docker images
 After=docker.service
 Wants=docker.service
-ConditionPathExists=/opt/oren/infra/production/cleanup-images.sh
+ConditionPathExists=/opt/oren/scripts/ops/cleanup-images.sh
 
 [Service]
 Type=oneshot
-ExecStart=/bin/bash /opt/oren/infra/production/cleanup-images.sh
+ExecStart=/bin/bash /opt/oren/scripts/ops/cleanup-images.sh
 Nice=10
 IOSchedulingClass=idle
 TimeoutStartSec=1h

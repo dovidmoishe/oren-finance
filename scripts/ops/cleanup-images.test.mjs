@@ -202,6 +202,30 @@ test('invalid KEEP_TAGS falls back to 5', () => {
 });
 
 const workflow = fs.readFileSync(new URL('../../.github/workflows/deploy-production.yml', import.meta.url), 'utf8');
+const shippedPath = '/opt/oren/scripts/ops/cleanup-images.sh';
+
+// Paths the "Copy release configuration" step tars and extracts into /opt/oren.
+function shippedToVps() {
+  const start = workflow.indexOf('- name: Copy release configuration');
+  assert.ok(start > 0, 'copy step exists');
+  const step = workflow.slice(start, workflow.indexOf('\n      - name:', start + 1));
+  const tar = step.match(/tar -cf - ([^|]+)\|/);
+  assert.ok(tar, 'copy step streams a tar');
+  assert.match(step, /tar -xf - [^"]*-C \/opt\/oren"/);
+  return tar[1].trim().split(/\s+/);
+}
+
+test('the deploy copies the cleanup scripts to /opt/oren/scripts/ops', () => {
+  const shipped = shippedToVps();
+  const repoRelative = path.relative(new URL('../..', import.meta.url).pathname, script);
+  assert.equal(repoRelative, 'scripts/ops/cleanup-images.sh');
+  for (const file of [repoRelative, 'scripts/ops/install-image-cleanup.sh']) {
+    assert.ok(shipped.some((entry) => file === entry || file.startsWith(`${entry}/`)),
+      `${file} is not in the tar (${shipped.join(' ')})`);
+  }
+  // The timer units the installer reads ship too.
+  assert.ok(shipped.includes('infra'));
+});
 
 test('production deploy runs cleanup last, after the release is recorded, without blocking', () => {
   const record = workflow.indexOf('- name: Record running production image digests');
@@ -211,19 +235,48 @@ test('production deploy runs cleanup last, after the release is recorded, withou
   const step = workflow.slice(cleanup, release);
   assert.match(step, /continue-on-error: true/);
   assert.match(step, /StrictHostKeyChecking=yes/);
-  assert.match(step, /bash \/opt\/oren\/infra\/production\/cleanup-images\.sh/);
-  // The script reaches the VPS through the infra/ tar copy.
-  assert.match(workflow, /tar -cf - deploy\.yml Caddyfile infra \|/);
+  assert.ok(step.includes(`"bash ${shippedPath}"`), step);
 });
 
 test('the daily timer runs the shipped script and bootstrap installs it', () => {
-  const service = fs.readFileSync(new URL('./oren-image-cleanup.service', import.meta.url), 'utf8');
-  const timer = fs.readFileSync(new URL('./oren-image-cleanup.timer', import.meta.url), 'utf8');
-  const bootstrap = fs.readFileSync(new URL('../vps-bootstrap.sh', import.meta.url), 'utf8');
-  assert.match(service, /^ExecStart=\/bin\/bash \/opt\/oren\/infra\/production\/cleanup-images\.sh$/m);
+  const units = new URL('../../infra/production/', import.meta.url);
+  const service = fs.readFileSync(new URL('oren-image-cleanup.service', units), 'utf8');
+  const timer = fs.readFileSync(new URL('oren-image-cleanup.timer', units), 'utf8');
+  const bootstrap = fs.readFileSync(new URL('../../infra/vps-bootstrap.sh', import.meta.url), 'utf8');
+  const installer = fs.readFileSync(new URL('./install-image-cleanup.sh', import.meta.url), 'utf8');
+  assert.match(service, new RegExp(`^ExecStart=/bin/bash ${shippedPath}$`, 'm'));
+  assert.match(service, new RegExp(`^ConditionPathExists=${shippedPath}$`, 'm'));
   assert.match(service, /^Type=oneshot$/m);
   assert.match(timer, /^OnCalendar=daily$/m);
   assert.match(timer, /^Persistent=true$/m);
   assert.match(timer, /^RandomizedDelaySec=/m);
-  assert.match(bootstrap, /production\/install-image-cleanup\.sh/);
+  assert.ok(bootstrap.includes('/../scripts/ops/install-image-cleanup.sh"'));
+  assert.match(installer, /SOURCE=\$ROOT\/infra\/production/);
+});
+
+test('the installer finds the units in infra/production from scripts/ops', () => {
+  // Same layout as /opt/oren after a deploy, minus the root check.
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'oren-install-'));
+  const ops = path.join(root, 'scripts', 'ops');
+  const production = path.join(root, 'infra', 'production');
+  const units = path.join(root, 'systemd');
+  const bin = path.join(root, 'bin');
+  for (const dir of [ops, production, units, bin]) fs.mkdirSync(dir, { recursive: true });
+  for (const unit of ['oren-image-cleanup.service', 'oren-image-cleanup.timer']) {
+    fs.copyFileSync(new URL(`../../infra/production/${unit}`, import.meta.url), path.join(production, unit));
+  }
+  const installer = fs.readFileSync(new URL('./install-image-cleanup.sh', import.meta.url), 'utf8');
+  const withoutRootCheck = installer.replace(/if \[\[ "\$\{EUID\}" -ne 0 \]\]; then[\s\S]*?\nfi\n/, '');
+  assert.notEqual(withoutRootCheck, installer, 'root check removed');
+  fs.writeFileSync(path.join(ops, 'install-image-cleanup.sh'), withoutRootCheck);
+  fs.writeFileSync(path.join(bin, 'systemctl'), '#!/usr/bin/env bash\necho "systemctl $*" >> "$MOCK_LOG"\n', { mode: 0o755 });
+  const log = path.join(root, 'calls.log');
+
+  const result = spawnSync('bash', [path.join(ops, 'install-image-cleanup.sh')], {
+    encoding: 'utf8',
+    env: { PATH: `${bin}:${process.env.PATH}`, OREN_SYSTEMD_DIR: units, MOCK_LOG: log },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(fs.readdirSync(units).sort(), ['oren-image-cleanup.service', 'oren-image-cleanup.timer']);
+  assert.match(fs.readFileSync(log, 'utf8'), /systemctl enable --now oren-image-cleanup\.timer/);
 });
