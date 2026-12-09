@@ -159,6 +159,8 @@ export class AgentModelService implements ChatModelSource {
         baseURL: OPENAI_BASE_URL,
         apiKey: this.env.OPENAI_API_KEY!,
         maxTokensField: 'max_completion_tokens',
+        // OpenAI reports tokens, not dollars: price them so the message cap holds.
+        prices: entry.prices,
       });
     if (model) this.built.set(entry.id, model);
     return model;

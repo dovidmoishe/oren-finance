@@ -1,3 +1,4 @@
+import type { Prices } from '../../agent-loop/openai-compatible';
 /**
  * The chat models a user may pick. At most four, set by server config
  * (`AGENT_MODELS`), so a model can be switched off without a deploy of code.
@@ -31,6 +32,8 @@ export interface AgentModelEntry {
   weight: number;
   /** Strong enough to write strategy code. */
   canAuthor: boolean;
+  /** List prices, so each round's cost is known on every gateway. */
+  prices: Prices;
   enabled: boolean;
 }
 
@@ -48,6 +51,8 @@ const DEFINITIONS: Record<AgentModelId, Definition> = {
     provider: 'openai',
     weight: 1,
     canAuthor: false,
+    // gpt-5-mini; OPENAI_MODEL can point `fast` elsewhere, so keep them in step.
+    prices: { inputPerMTok: 0.15, outputPerMTok: 0.6 },
   },
   'gpt-5.5': {
     id: 'gpt-5.5',
@@ -56,6 +61,7 @@ const DEFINITIONS: Record<AgentModelId, Definition> = {
     gatewayModel: 'gpt-5.5',
     weight: 6,
     canAuthor: true,
+    prices: { inputPerMTok: 5, outputPerMTok: 15 },
   },
   'claude-sonnet': {
     id: 'claude-sonnet',
@@ -64,6 +70,7 @@ const DEFINITIONS: Record<AgentModelId, Definition> = {
     gatewayModel: 'claude-sonnet-5-5',
     weight: 3,
     canAuthor: false,
+    prices: { inputPerMTok: 2, outputPerMTok: 10 },
   },
   'claude-opus': {
     id: 'claude-opus',
@@ -72,6 +79,7 @@ const DEFINITIONS: Record<AgentModelId, Definition> = {
     gatewayModel: 'claude-opus-5-5',
     weight: 6,
     canAuthor: true,
+    prices: { inputPerMTok: 4, outputPerMTok: 20 },
   },
 };
 
@@ -149,4 +157,12 @@ export function resolveAuthorModel(catalogId?: string | null): string {
   return definition?.canAuthor && definition.gatewayModel
     ? definition.gatewayModel
     : DEFINITIONS['gpt-5.5'].gatewayModel!;
+}
+
+const MAX_OUTPUT_TOKENS = 16_000;
+
+/** The most output tokens a budget buys at a model's list price, kept within sane bounds. */
+export function outputTokensWithin(usd: number, prices: Prices): number {
+  const tokens = Math.floor((usd / prices.outputPerMTok) * 1_000_000);
+  return Math.max(256, Math.min(MAX_OUTPUT_TOKENS, tokens));
 }

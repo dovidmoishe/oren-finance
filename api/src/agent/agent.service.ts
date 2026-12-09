@@ -38,6 +38,7 @@ import {
   stripUnsolicitedTradeOffer,
 } from './agent-reply';
 import { AgentRepository } from './agent.repository';
+import { outputTokensWithin } from './models/catalog';
 import { ChatRun } from './models/chat-run';
 import {
   AgentModelService,
@@ -257,6 +258,9 @@ export class AgentService {
           tools: toolSpecs,
           toolChoice: 'auto',
           maxCostUsd: maxUsd - spent,
+          // A hard output bound from the budget left, for gateways that do
+          // not enforce maxCostUsd themselves.
+          maxOutputTokens: outputTokensWithin(maxUsd - spent, entry.prices),
           traceId: turnId,
           ...(caller.userId ? { endUserId: caller.userId } : {}),
           signal,
@@ -690,6 +694,7 @@ function toDisplayMessage(
 }
 
 /** `registryArtifact` rebuilds cards for registry tools (such as strategy drafts) before the built-in mapping. */
+
 function toDisplayHistory(
   messages: AgentMessage[],
   registryArtifact?: (

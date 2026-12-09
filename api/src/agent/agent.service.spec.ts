@@ -63,6 +63,7 @@ const fast: AgentModelEntry = {
   gatewayModel: 'gpt-5-mini',
   weight: 1,
   canAuthor: false,
+  prices: { inputPerMTok: 0.15, outputPerMTok: 0.6 },
   enabled: true,
 };
 

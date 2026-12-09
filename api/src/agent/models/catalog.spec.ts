@@ -1,4 +1,5 @@
 import {
+  outputTokensWithin,
   buildCatalog,
   resolveAuthorModel,
   type CatalogConfig,
@@ -125,5 +126,24 @@ describe('resolveAuthorModel', () => {
   it('never passes a raw model name through', () => {
     expect(resolveAuthorModel('claude-opus-5-5')).toBe('gpt-5.5');
     expect(resolveAuthorModel('o3-pro')).toBe('gpt-5.5');
+  });
+
+  it('prices every model, so the per-message cap holds on any gateway', () => {
+    const { entries } = buildCatalog({
+      models: ['fast', 'gpt-5.5', 'claude-sonnet', 'claude-opus'],
+      gateway: 'cencori',
+      fastModel: 'gpt-5-mini',
+      hasOpenAIKey: true,
+      hasCencoriKey: true,
+    });
+    for (const e of entries) {
+      expect(e.prices.inputPerMTok).toBeGreaterThan(0);
+      expect(e.prices.outputPerMTok).toBeGreaterThan(0);
+    }
+    // $1 left on gpt-5.5 buys about 66k output tokens, capped at 16k; a cent buys 666.
+    const gpt = { inputPerMTok: 5, outputPerMTok: 15 };
+    expect(outputTokensWithin(1, gpt)).toBe(16_000);
+    expect(outputTokensWithin(0.01, gpt)).toBe(666);
+    expect(outputTokensWithin(0, gpt)).toBe(256);
   });
 });
