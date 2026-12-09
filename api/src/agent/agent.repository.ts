@@ -46,6 +46,7 @@ export class AgentRepository {
     content: string;
     toolName?: string;
     toolPayload?: unknown;
+    model?: string;
   }): Promise<AgentMessage> {
     const [row] = await this.db
       .insert(agentMessages)
@@ -55,6 +56,7 @@ export class AgentRepository {
         content: input.content,
         toolName: input.toolName,
         toolPayload: input.toolPayload,
+        model: input.model,
       })
       .returning();
     await this.touchThread(input.threadId);
@@ -89,6 +91,7 @@ export function rowToMessage(row: AgentMessageRow): AgentMessage {
     content: row.content,
     toolName: row.toolName ?? undefined,
     toolPayload: row.toolPayload ?? undefined,
+    model: row.model ?? undefined,
     createdAt: row.createdAt,
   };
 }

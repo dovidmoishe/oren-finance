@@ -39,6 +39,8 @@ export interface AgentMessage {
   content: string;
   toolName?: string;
   toolPayload?: unknown;
+  /** Catalog id of the model that wrote an assistant message. */
+  model?: string;
   createdAt: Date;
 }
 
@@ -140,6 +142,8 @@ export interface AgentDisplayMessage {
   activities?: AgentToolActivity[];
   artifacts?: AgentArtifact[];
   interrupted?: boolean;
+  /** Catalog id of the model that wrote an assistant reply; absent on older replies. */
+  model?: string;
 }
 
 export interface AgentThreadMessagesResponse {

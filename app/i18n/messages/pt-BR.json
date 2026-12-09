@@ -1158,6 +1158,7 @@
     "preparing": "Preparando…",
     "reviewFirst": "Revisar primeira ação",
     "modelPicker": {
+      "writtenBy": "Escrito por {model}",
       "label": "Modelo",
       "change": "Modelo do chat: {model}",
       "weight": "Usa {weight}× da cota",
@@ -1496,16 +1497,11 @@
     "strategyDraft": {
       "label": "Rascunho de estratégia · simulado",
       "chip": "Rascunho de estratégia",
-      "drafting": "A Oren está escrevendo e testando esta estratégia",
+      "drafting": "Escrevendo sua estratégia",
       "step": {
-        "queued": "Aguardando início",
-        "writing": "Escrevendo o primeiro rascunho",
-        "testing": "Rascunho {draft} · passando pelas verificações",
-        "fixing": "Rascunho {draft} · corrigindo o que falhou",
-        "saving": "Rascunho {draft} · salvando a estratégia",
-        "done": "Finalizando"
+        "queued": "Aguardando início"
       },
-      "timing": "Normalmente 1 a 3 minutos. Apenas simulado: nada é comprado ou vendido.",
+      "timing": "Geralmente de 1 a 5 minutos, mais com mais ativos. Você pode continuar conversando; este cartão se atualiza sozinho. Só no papel: nada é comprado ou vendido.",
       "yourIdea": "Sua ideia",
       "limitsTitle": "Limites com que uma execução simulada começa",
       "stopsAt": "Esta execução para ao cair {pct}% do pico.",
@@ -1534,7 +1530,22 @@
       "reshapePrompt": "Me ajude a transformar isto em uma ideia que a Oren possa testar: {thesis}",
       "signIn": "Entre para ver este rascunho de estratégia.",
       "loadFailed": "Não foi possível carregar este rascunho.",
-      "discardFailed": "Não foi possível descartar o rascunho."
+      "discardFailed": "Não foi possível descartar o rascunho.",
+      "elapsed": "{time} decorridos",
+      "stage": {
+        "write": "Escrever as regras em código",
+        "test": "Testar com preços desde 2000",
+        "save": "Salvar para sua revisão"
+      },
+      "detail": {
+        "testing": "Rascunho {draft} · backtest, replay e cada configuração permitida",
+        "fixing": "O rascunho {draft} falhou em uma verificação · reescrevendo"
+      },
+      "stageState": {
+        "done": "(concluído)",
+        "active": "(em andamento)",
+        "waiting": "(não iniciado)"
+      }
     },
     "runProposal": {
       "label": "Mudança proposta na execução",

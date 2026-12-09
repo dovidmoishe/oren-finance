@@ -10,8 +10,10 @@ import {
 
 import { Button, cn } from '@/components/ui';
 import { useAnchoredPopover } from '@/hooks/use-anchored-popover';
-import { useT, type MessageKey } from "@/i18n/i18n";
+import { useT } from "@/i18n/i18n";
 import type { AgentModelOption } from '@/types';
+import { useAgentModelLabel } from './agent-model-info';
+import { ModelMark } from './model-mark';
 
 export function resizeAgentComposer(textarea: HTMLTextAreaElement) {
   textarea.style.height = 'auto';
@@ -30,21 +32,11 @@ export interface AgentModelPickerProps {
   saveFailed?: boolean;
 }
 
-const modelLabelKeys: Record<string, MessageKey> = {
-  fast: "agent.modelPicker.models.fast",
-  "gpt-5.5": "agent.modelPicker.models.gpt55",
-  "claude-sonnet": "agent.modelPicker.models.claudeSonnet",
-  "claude-opus": "agent.modelPicker.models.claudeOpus",
-};
-
 export function AgentModelPicker({ models, selected, onSelect, onOpen, allowance, saveFailed }: AgentModelPickerProps) {
   const t = useT();
   const id = useId();
   const { trigger, menu, onBeforeToggle, onToggle } = useAnchoredPopover();
-  const label = (model: AgentModelOption) => {
-    const key = modelLabelKeys[model.id];
-    return key ? t(key) : model.label;
-  };
+  const label = useAgentModelLabel();
   const current = models.find((model) => model.id === selected) ?? models[0];
   if (models.length < 2 || !current) return null;
 
@@ -64,6 +56,7 @@ export function AgentModelPicker({ models, selected, onSelect, onOpen, allowance
         title={t("agent.modelPicker.label")}
         type="button"
       >
+        <ModelMark className="size-3" provider={current.provider} />
         {label(current)}
         <ChevronDownIcon aria-hidden="true" size={12} strokeWidth={1.5} />
       </button>
@@ -102,6 +95,7 @@ export function AgentModelPicker({ models, selected, onSelect, onOpen, allowance
                 }}
                 type="button"
               >
+                <ModelMark className="size-4" provider={model.provider} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium">{label(model)}</span>
                   <span className="block text-[11px] leading-4 text-muted tabular-nums">
