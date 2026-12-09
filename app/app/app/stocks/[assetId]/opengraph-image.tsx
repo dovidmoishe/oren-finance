@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getSeoStock } from "@/lib/seo-data";
+import { getSeoStockPage } from "@/lib/seo-data";
 import { renderStockCard, STOCK_OG_SIZE } from "@/lib/stock-og";
 import { stockDisplayName, stockLabel } from "@/lib/seo-stock";
 
@@ -16,14 +16,14 @@ type StockImageProps = { params: Promise<{ assetId: string }> };
  */
 export async function generateImageMetadata({ params }: StockImageProps) {
   const { assetId } = await params;
-  const stock = await getSeoStock(assetId);
+  const { stock } = await getSeoStockPage(assetId);
   const label = stock ? stockLabel(stock.name, stock.ticker) : "Tokenized stock";
   return [{ id: "card", alt: `${label}. Research on Oren`, size: STOCK_OG_SIZE, contentType }];
 }
 
 export default async function Image({ params }: StockImageProps) {
   const { assetId } = await params;
-  const stock = await getSeoStock(assetId);
+  const { stock } = await getSeoStockPage(assetId);
   if (stock === null) notFound();
   return renderStockCard({
     name: stock ? stockDisplayName(stock.name) : "Tokenized stock",
