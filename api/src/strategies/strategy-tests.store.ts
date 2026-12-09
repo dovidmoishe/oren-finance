@@ -1,5 +1,5 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, count, desc, eq, gte, lt } from 'drizzle-orm';
+import { and, count, desc, eq, gte, lt, sql } from 'drizzle-orm';
 import type {
   Params,
   StrategyTestResult,
@@ -13,6 +13,20 @@ import type { Database } from '../database/database.provider';
 import { strategyTests } from '../database/schema';
 
 /** running -> done | failed; the CHECK constraint in migration 0045 holds the same values. */
+/** The owner already has a test running. */
+export class TestInProgressError extends Error {
+  constructor() {
+    super('A test is already running. Wait for it to finish.');
+  }
+}
+
+/** The owner started the most tests a day allows. */
+export class TestDailyLimitError extends Error {
+  constructor(readonly perDay: number) {
+    super(`You can start ${perDay} tests a day. Try again tomorrow.`);
+  }
+}
+
 export const testStates = defineStateMachine<StrategyTestStatus>(
   'strategy_test',
   { running: ['done', 'failed'], done: [], failed: [] },
@@ -25,17 +39,49 @@ export type TestRow = typeof strategyTests.$inferSelect;
 export class StrategyTestStore {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
 
-  async create(input: {
-    ownerId: string;
-    versionId: string;
-    assets: string[];
-    params: Params;
-    startingUsd: number;
-    windowStart: string;
-    windowEnd: string;
-  }): Promise<TestRow> {
-    const [row] = await this.db.insert(strategyTests).values(input).returning();
-    return row;
+  /**
+   * Claims a test slot and inserts the row in one transaction, locked per
+   * owner, so concurrent starts cannot pass the daily cap or run two at once.
+   */
+  async create(
+    input: {
+      ownerId: string;
+      versionId: string;
+      assets: string[];
+      params: Params;
+      startingUsd: number;
+      windowStart: string;
+      windowEnd: string;
+    },
+    limit: { since: Date; perDay: number },
+  ): Promise<TestRow> {
+    return this.db.transaction(async (tx) => {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtext(${'strategy_tests:' + input.ownerId}))`,
+      );
+      const [{ running }] = await tx
+        .select({ running: count() })
+        .from(strategyTests)
+        .where(
+          and(
+            eq(strategyTests.ownerId, input.ownerId),
+            eq(strategyTests.status, 'running'),
+          ),
+        );
+      if (running > 0) throw new TestInProgressError();
+      const [{ n }] = await tx
+        .select({ n: count() })
+        .from(strategyTests)
+        .where(
+          and(
+            eq(strategyTests.ownerId, input.ownerId),
+            gte(strategyTests.createdAt, limit.since),
+          ),
+        );
+      if (n >= limit.perDay) throw new TestDailyLimitError(limit.perDay);
+      const [row] = await tx.insert(strategyTests).values(input).returning();
+      return row;
+    });
   }
 
   /** Tests the owner started since `since`, for the daily limit. */

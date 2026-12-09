@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   HttpException,
   HttpStatus,
   Inject,
@@ -28,6 +29,8 @@ import {
 } from './strategy-test-summary';
 import {
   StrategyTestStore,
+  TestDailyLimitError,
+  TestInProgressError,
   testView,
   type TestRow,
 } from './strategy-tests.store';
@@ -108,15 +111,28 @@ export class StrategyTestService {
       assets,
     );
     const sessions = completedSessions(+now);
-    const row = await this.store.create({
-      ownerId,
-      versionId,
-      assets,
-      params,
-      startingUsd: input.startingUsd ?? DEFAULT_STARTING_USD,
-      windowStart: iso(sessions[0]),
-      windowEnd: iso(sessions[sessions.length - 1]),
-    });
+    // The early count is a cheap refusal; this claim is the one that holds
+    // under concurrent starts.
+    const row = await this.store
+      .create(
+        {
+          ownerId,
+          versionId,
+          assets,
+          params,
+          startingUsd: input.startingUsd ?? DEFAULT_STARTING_USD,
+          windowStart: iso(sessions[0]),
+          windowEnd: iso(sessions[sessions.length - 1]),
+        },
+        { since: new Date(+now - DAY), perDay: TESTS_PER_DAY },
+      )
+      .catch((e: unknown) => {
+        if (e instanceof TestDailyLimitError)
+          throw new HttpException(e.message, HttpStatus.TOO_MANY_REQUESTS);
+        if (e instanceof TestInProgressError)
+          throw new ConflictException(e.message);
+        throw e;
+      });
     const done = this.execute(row, {
       source: version.source,
       name: view.card.name,

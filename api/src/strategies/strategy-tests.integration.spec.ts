@@ -207,6 +207,36 @@ class FixtureData {
       ).done;
     });
 
+    it('claims test slots atomically, so a burst cannot pass the caps', async () => {
+      const burst = (owner: string) =>
+        Promise.allSettled(
+          Array.from({ length: 6 }, () => service.start(owner, versionId, {})),
+        );
+      // A test already running: every start in the burst is refused.
+      await client`
+      insert into strategy_tests (owner_id, version_id, assets, params, starting_usd)
+      values ('erin', ${versionId}, '["QQQ"]', '{}', 10000)`;
+      const busy = await burst('erin');
+      expect(busy.every((r) => r.status === 'rejected')).toBe(true);
+      expect(
+        busy.map((r) => (r.status === 'rejected' ? String(r.reason) : '')),
+      ).toEqual(Array(6).fill(expect.stringMatching(/already running/)));
+      // One slot left today: exactly one start in the burst gets it.
+      await client`
+      insert into strategy_tests (owner_id, version_id, assets, params, starting_usd, status, finished_at)
+      select 'frank', ${versionId}, '["QQQ"]', '{}', 10000, 'failed', now()
+      from generate_series(1, ${TESTS_PER_DAY - 1})`;
+      const last = await burst('frank');
+      const started = last.flatMap((r) =>
+        r.status === 'fulfilled' ? [r.value] : [],
+      );
+      expect(started).toHaveLength(1);
+      await started[0].done;
+      const [{ n }] = await client<{ n: number }[]>`
+      select count(*)::int as n from strategy_tests where owner_id = 'frank'`;
+      expect(n).toBe(TESTS_PER_DAY);
+    });
+
     it('marks a test whose worker died as failed when it is read', async () => {
       const [row] = await client<{ id: string }[]>`
       insert into strategy_tests (owner_id, version_id, assets, params, starting_usd, created_at)
