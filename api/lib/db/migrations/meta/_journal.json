@@ -267,6 +267,55 @@
       "when": 1796772081000,
       "tag": "0037_growth_page_grains",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796772081001,
+      "tag": "0038_paper_trading",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796772081002,
+      "tag": "0039_paper_market_benchmark",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796772081003,
+      "tag": "0040_paper_ai_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796772081004,
+      "tag": "0041_paper_hourly_reviews",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796772081005,
+      "tag": "0042_paper_switch_readings",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796772081006,
+      "tag": "0043_strategy_templates",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796772081007,
+      "tag": "0044_agent_runs",
+      "breakpoints": true
     }
   ]
 }

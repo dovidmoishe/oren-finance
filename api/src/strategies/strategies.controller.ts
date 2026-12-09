@@ -1,0 +1,204 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  Inject,
+  NotFoundException,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+} from '@nestjs/common';
+import { CurrentUserId } from '../auth/current-session.decorator';
+import { SessionOnly } from '../auth/public.decorator';
+import { APP_ENV } from '../config/constants';
+import type { AppEnv } from '../config/env.schema';
+import {
+  describeLimits,
+  defaultLimits,
+  LIMIT_LABELS,
+  MAX_COST_BUDGET_PCT,
+} from './limits';
+import { TokensStrategyMarket } from './market';
+import { strategiesEnabled } from './enabled';
+import {
+  SetStrategyLimitsDto,
+  SetStrategyParamsDto,
+  StartStrategyRunDto,
+} from './strategies.dto';
+import { StrategyRunStore } from './strategy-runs.store';
+import { StrategyStepStore } from './strategy-steps.store';
+import { StrategyVersionStore } from './strategy-versions.store';
+
+/**
+ * Strategies and their paper runs for the signed-in user. Behind
+ * STRATEGY_PAPER_ENABLED, like the worker that steps the runs.
+ */
+@Controller('me')
+@SessionOnly()
+export class StrategiesController {
+  constructor(
+    private readonly store: StrategyRunStore,
+    private readonly steps: StrategyStepStore,
+    private readonly versions: StrategyVersionStore,
+    private readonly market: TokensStrategyMarket,
+    @Inject(APP_ENV) private readonly env: AppEnv,
+  ) {}
+
+  private enabled() {
+    if (!strategiesEnabled(this.env)) throw new NotFoundException();
+  }
+
+  @Get('strategies')
+  @Header('Cache-Control', 'private, no-store')
+  async strategies(@CurrentUserId() owner: string) {
+    this.enabled();
+    return {
+      strategies: await this.versions.listStrategies(owner),
+      limitLabels: LIMIT_LABELS,
+      maxCostBudgetPct: MAX_COST_BUDGET_PCT,
+    };
+  }
+
+  @Get('strategies/versions/:id')
+  @Header('Cache-Control', 'private, no-store')
+  async version(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUserId() owner: string,
+  ) {
+    this.enabled();
+    const view = await this.versions.versionView(id, owner);
+    return {
+      ...view,
+      defaultLimits: defaultLimits(
+        view.defaultAssets.length ? view.defaultAssets : ['QQQ'],
+      ),
+    };
+  }
+
+  @Get('strategy-runs')
+  @Header('Cache-Control', 'private, no-store')
+  async runs(@CurrentUserId() owner: string) {
+    this.enabled();
+    return { runs: await this.store.listRuns(owner) };
+  }
+
+  @Post('strategy-runs')
+  @Header('Cache-Control', 'private, no-store')
+  async start(
+    @Body() body: StartStrategyRunDto,
+    @CurrentUserId() owner: string,
+  ) {
+    this.enabled();
+    const assets = [...new Set(body.assets.map((a) => a.toUpperCase()))];
+    // Refuse foreign versions and full slots before spending provider calls.
+    await this.store.assertCanStart(owner, body.versionId, 'paper');
+    const refs = await this.market.resolve(assets);
+    const run = await this.store.startRun({
+      ownerId: owner,
+      versionId: body.versionId,
+      mode: 'paper',
+      assets,
+      params: body.params,
+      limits: body.limits,
+      refs,
+    });
+    return { id: run.id };
+  }
+
+  @Get('strategy-runs/:id')
+  @Header('Cache-Control', 'private, no-store')
+  async run(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUserId() owner: string,
+  ) {
+    this.enabled();
+    const run = await this.store.getRun(id, owner);
+    const [events, decision, card, version] = await Promise.all([
+      this.store.events(id, owner, 200),
+      this.steps.lastDecision(id),
+      this.versions.card(run.versionId, owner),
+      this.versions.getVersion(run.versionId),
+    ]);
+    return {
+      id: run.id,
+      status: run.status,
+      holdReasons: run.holdReasons,
+      assets: run.assets,
+      params: run.params,
+      paramsSchema: version.paramsSchema,
+      limits: run.limits,
+      limitLines: describeLimits(run.limits),
+      book: run.book,
+      nextAt: run.nextAt,
+      lastDecisionAt: run.lastDecisionAt,
+      endedAt: run.endedAt,
+      createdAt: run.createdAt,
+      card,
+      decision: decision && {
+        at: decision.at,
+        targets: decision.targets,
+        checks: decision.checks,
+      },
+      events: events.map((e) => ({
+        id: e.id,
+        at: e.at,
+        type: e.type,
+        explanation: e.explanation,
+      })),
+    };
+  }
+
+  @Put('strategy-runs/:id/params')
+  async params(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: SetStrategyParamsDto,
+    @CurrentUserId() owner: string,
+  ) {
+    this.enabled();
+    await this.store.setParams(id, owner, body.params);
+    return { ok: true };
+  }
+
+  @Put('strategy-runs/:id/limits')
+  async limits(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: SetStrategyLimitsDto,
+    @CurrentUserId() owner: string,
+  ) {
+    this.enabled();
+    await this.store.setLimits(id, owner, body.limits);
+    return { ok: true };
+  }
+
+  @Post('strategy-runs/:id/pause')
+  async pause(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUserId() owner: string,
+  ) {
+    this.enabled();
+    await this.store.hold(id, 'user', 'paused by you', owner);
+    return { ok: true };
+  }
+
+  @Post('strategy-runs/:id/resume')
+  async resume(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUserId() owner: string,
+  ) {
+    this.enabled();
+    await this.store.lift(id, 'user', 'user', owner);
+    return { ok: true };
+  }
+
+  @Post('strategy-runs/:id/end')
+  async end(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUserId() owner: string,
+  ) {
+    this.enabled();
+    await this.store.endRun(id, owner);
+    return { ok: true };
+  }
+}

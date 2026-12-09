@@ -56,6 +56,6 @@ describe('agent tool providers', () => {
       marketDayRecap: {},
     }).getSchemas(caller);
     expect(fromNest).toEqual(fromTest);
-    expect(fromNest).toHaveLength(27);
+    expect(fromNest).toHaveLength(28);
   });
 });

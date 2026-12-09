@@ -1,0 +1,374 @@
+{
+  "runner": "gates-v2",
+  "hash": "30cec3d0172fb444c9221f9b85fa1a8ee033b901fc2c4cb017089a7e28bf1478",
+  "assets": ["QQQ"],
+  "index": "QQQ",
+  "window": {
+    "from": "2000-01-01",
+    "to": "2026-11-27"
+  },
+  "variantsTried": 1,
+  "maxCostPctPerYear": 3,
+  "roundTripBps": {
+    "QQQ": 75
+  },
+  "costPctPerYear": 0.5154852082426534,
+  "turnoverPerYear": 1.3388906014063164,
+  "passed": true,
+  "gates": [
+    {
+      "id": "loads",
+      "pass": true,
+      "summary": "It compiles, declares 4 params with valid bounds, and its defaults are allowed."
+    },
+    {
+      "id": "replay",
+      "pass": true,
+      "summary": "All 6732 decisions replayed exactly from their recorded context and state."
+    },
+    {
+      "id": "sweep",
+      "pass": true,
+      "summary": "All 8 settings at the edges and middle of each param's range ran with valid decisions, spending at most 2.35% of the money a year on trading (budget 3%)."
+    },
+    {
+      "id": "backtest",
+      "pass": true,
+      "summary": "Backtested 6732 daily decisions from 2000-01-01 with 43 fills, next to buy-and-hold of the same assets."
+    }
+  ],
+  "warnings": [],
+  "defaults": {
+    "asset": "QQQ",
+    "average_days": 200,
+    "check": "monthly",
+    "min_breadth_pct": 0
+  },
+  "replay": {
+    "decisions": 6732,
+    "mismatches": 0
+  },
+  "sweep": [
+    {
+      "params": {
+        "asset": "QQQ",
+        "average_days": 200,
+        "check": "monthly",
+        "min_breadth_pct": 0
+      },
+      "label": "the defaults",
+      "error": null,
+      "fills": 43,
+      "fillsPerYear": 1.5985496183206107,
+      "costPctPerYear": 0.5154852082426534,
+      "turnoverPerYear": 1.3388906014063164,
+      "stats": {
+        "returnPct": 571.8962064812806,
+        "cagrPct": 7.3400255801843395,
+        "maxDrawdownPct": 43.68021138824797,
+        "investedPct": 75.55424179722141,
+        "changesPerYear": 1.5988750890766568
+      }
+    },
+    {
+      "params": {
+        "asset": "QQQ",
+        "average_days": 20,
+        "check": "monthly",
+        "min_breadth_pct": 0
+      },
+      "label": "average_days at its minimum",
+      "error": null,
+      "fills": 164,
+      "fillsPerYear": 6.096793893129771,
+      "costPctPerYear": 2.353421271354073,
+      "turnoverPerYear": 6.111197176034404,
+      "stats": {
+        "returnPct": -13.163253722850266,
+        "cagrPct": -0.5234293217999952,
+        "maxDrawdownPct": 64.64716452839836,
+        "investedPct": 60.050251256281406,
+        "changesPerYear": 6.098035223455156
+      }
+    },
+    {
+      "params": {
+        "asset": "QQQ",
+        "average_days": 140,
+        "check": "monthly",
+        "min_breadth_pct": 0
+      },
+      "label": "average_days in the middle",
+      "error": null,
+      "fills": 56,
+      "fillsPerYear": 2.081832061068702,
+      "costPctPerYear": 0.7010940247914882,
+      "turnoverPerYear": 1.8209292284557916,
+      "stats": {
+        "returnPct": 494.16510226936447,
+        "cagrPct": 6.8504360393832675,
+        "maxDrawdownPct": 58.87201596570869,
+        "investedPct": 74.66745492166716,
+        "changesPerYear": 2.082255929960297
+      }
+    },
+    {
+      "params": {
+        "asset": "QQQ",
+        "average_days": 250,
+        "check": "monthly",
+        "min_breadth_pct": 0
+      },
+      "label": "average_days at its maximum",
+      "error": null,
+      "fills": 37,
+      "fillsPerYear": 1.3754961832061068,
+      "costPctPerYear": 0.46078117800689705,
+      "turnoverPerYear": 1.19681764459587,
+      "stats": {
+        "returnPct": 656.4411496499999,
+        "cagrPct": 7.814114598837185,
+        "maxDrawdownPct": 29.821792808586768,
+        "investedPct": 74.3275199527047,
+        "changesPerYear": 1.3757762394380535
+      }
+    },
+    {
+      "params": {
+        "asset": "QQQ",
+        "average_days": 200,
+        "check": "daily",
+        "min_breadth_pct": 0
+      },
+      "label": "check = daily",
+      "error": null,
+      "fills": 196,
+      "fillsPerYear": 7.286412213740458,
+      "costPctPerYear": 2.254718929063072,
+      "turnoverPerYear": 5.855472756179915,
+      "stats": {
+        "returnPct": 234.23686099465536,
+        "cagrPct": 4.588994281580039,
+        "maxDrawdownPct": 57.64011921015842,
+        "investedPct": 73.89890629618682,
+        "changesPerYear": 7.287895754861041
+      }
+    },
+    {
+      "params": {
+        "asset": "QQQ",
+        "average_days": 200,
+        "check": "monthly",
+        "min_breadth_pct": 50
+      },
+      "label": "min_breadth_pct in the middle",
+      "error": null,
+      "fills": 138,
+      "fillsPerYear": 5.130229007633588,
+      "costPctPerYear": 2.0084317677490517,
+      "turnoverPerYear": 5.216097806960519,
+      "stats": {
+        "returnPct": 69.83722239420626,
+        "cagrPct": 1.9890027100356367,
+        "maxDrawdownPct": 41.91415535443751,
+        "investedPct": 52.37954478273721,
+        "changesPerYear": 5.131273541687875
+      }
+    },
+    {
+      "params": {
+        "asset": "QQQ",
+        "average_days": 200,
+        "check": "monthly",
+        "min_breadth_pct": 100
+      },
+      "label": "min_breadth_pct at its maximum",
+      "error": null,
+      "fills": 138,
+      "fillsPerYear": 5.130229007633588,
+      "costPctPerYear": 2.0084317677490517,
+      "turnoverPerYear": 5.216097806960519,
+      "stats": {
+        "returnPct": 69.83722239420626,
+        "cagrPct": 1.9890027100356367,
+        "maxDrawdownPct": 41.91415535443751,
+        "investedPct": 52.37954478273721,
+        "changesPerYear": 5.131273541687875
+      }
+    },
+    {
+      "params": {
+        "asset": "QQQ",
+        "average_days": 250,
+        "check": "monthly",
+        "min_breadth_pct": 100
+      },
+      "label": "every number at its maximum",
+      "error": null,
+      "fills": 134,
+      "fillsPerYear": 4.9815267175572515,
+      "costPctPerYear": 1.9758757331135877,
+      "turnoverPerYear": 5.1314687046072285,
+      "stats": {
+        "returnPct": 51.822454350000015,
+        "cagrPct": 1.5646654860517861,
+        "maxDrawdownPct": 32.35311584637378,
+        "investedPct": 50.857227313035764,
+        "changesPerYear": 4.98254097526214
+      }
+    }
+  ],
+  "periods": [
+    {
+      "label": "Full",
+      "from": "2000-01-01",
+      "to": "2026-11-27",
+      "strategy": {
+        "returnPct": 571.8962064812806,
+        "cagrPct": 7.3400255801843395,
+        "maxDrawdownPct": 43.68021138824797,
+        "investedPct": 75.55424179722141,
+        "changesPerYear": 1.5988750890766568
+      },
+      "buyAndHold": {
+        "returnPct": 693.808480505896,
+        "cagrPct": 8.007585495712854,
+        "maxDrawdownPct": 82.97120283127961,
+        "investedPct": 100
+      }
+    },
+    {
+      "label": "2000–2007",
+      "from": "2000-01-01",
+      "to": "2008-01-01",
+      "strategy": {
+        "returnPct": 17.518057694955537,
+        "cagrPct": 2.040383430862258,
+        "maxDrawdownPct": 43.68021138824797,
+        "investedPct": 59.40298507462686,
+        "changesPerYear": 1.8769270298047276
+      },
+      "buyAndHold": {
+        "returnPct": -44.88358022886383,
+        "cagrPct": -7.183136691006931,
+        "maxDrawdownPct": 82.97120283127961,
+        "investedPct": 100
+      }
+    },
+    {
+      "label": "2008–2016",
+      "from": "2008-01-01",
+      "to": "2017-01-01",
+      "strategy": {
+        "returnPct": 87.58951135419,
+        "cagrPct": 7.245060343151044,
+        "maxDrawdownPct": 28.100322179563996,
+        "investedPct": 79.62064402293781,
+        "changesPerYear": 1.7789954337899545
+      },
+      "buyAndHold": {
+        "returnPct": 155.78797502653612,
+        "cagrPct": 11.007176109786233,
+        "maxDrawdownPct": 49.39831004144107,
+        "investedPct": 100
+      }
+    },
+    {
+      "label": "2017–now",
+      "from": "2017-01-01",
+      "to": "2026-11-27",
+      "strategy": {
+        "returnPct": 206.6897301457899,
+        "cagrPct": 11.995872921723617,
+        "maxDrawdownPct": 28.676971944410223,
+        "investedPct": 84.89353153877059,
+        "changesPerYear": 1.2131192914475504
+      },
+      "buyAndHold": {
+        "returnPct": 466.5845380584298,
+        "cagrPct": 19.16535107351267,
+        "maxDrawdownPct": 35.122535785866305,
+        "investedPct": 100
+      }
+    }
+  ],
+  "stressYears": [
+    {
+      "label": "2008",
+      "from": "2008-01-01",
+      "to": "2009-01-01",
+      "strategy": {
+        "returnPct": -16.14079482889801,
+        "cagrPct": -16.191472549915353,
+        "maxDrawdownPct": 17.841152664912098,
+        "investedPct": 24.90118577075099,
+        "changesPerYear": 3.0103021978021975
+      },
+      "buyAndHold": {
+        "returnPct": -40.83867828431336,
+        "cagrPct": -40.94522339782808,
+        "maxDrawdownPct": 49.39831004144107,
+        "investedPct": 100
+      }
+    },
+    {
+      "label": "2020",
+      "from": "2020-01-01",
+      "to": "2021-01-01",
+      "strategy": {
+        "returnPct": 24.324678588267655,
+        "cagrPct": 24.417669242148587,
+        "maxDrawdownPct": 28.559380175491032,
+        "investedPct": 91.699604743083,
+        "changesPerYear": 2.006868131868132
+      },
+      "buyAndHold": {
+        "returnPct": 46.17804470807834,
+        "cagrPct": 46.36875021888252,
+        "maxDrawdownPct": 28.55939800591919,
+        "investedPct": 100
+      }
+    },
+    {
+      "label": "2022",
+      "from": "2022-01-01",
+      "to": "2023-01-01",
+      "strategy": {
+        "returnPct": -14.588730175330976,
+        "cagrPct": -14.747147930239668,
+        "maxDrawdownPct": 17.989447822517015,
+        "investedPct": 15.53784860557769,
+        "changesPerYear": 1.0117728531855956
+      },
+      "buyAndHold": {
+        "returnPct": -33.22145754077231,
+        "cagrPct": -33.53815211684395,
+        "maxDrawdownPct": 34.83183324304883,
+        "investedPct": 100
+      }
+    }
+  ],
+  "fills": 43,
+  "latest": {
+    "at": "2026-11-25T19:00:00.000Z",
+    "targets": {
+      "QQQ": 1
+    },
+    "checks": [
+      {
+        "id": "index_above_average",
+        "label": "QQQ above its 200-day average",
+        "value": 681.09,
+        "threshold": 678.3924006099903,
+        "pass": true
+      },
+      {
+        "id": "monthly_reading",
+        "label": "Switch read on 2026-11-02 and kept for the month",
+        "value": null,
+        "threshold": null,
+        "pass": true
+      }
+    ]
+  }
+}
