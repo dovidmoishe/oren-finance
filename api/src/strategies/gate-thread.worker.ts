@@ -7,16 +7,16 @@
  */
 import { availableParallelism } from 'node:os';
 import { parentPort, Worker, workerData } from 'node:worker_threads';
-import type { GateReport, SweepRow } from '../../types/strategies';
+import type { GateReport } from '../../types/strategies';
 import type { StrategyData } from './engine';
+import { runGates } from './gates';
+import { type HelpReply, type HelpRequest, helperPool } from './sweep-helpers';
 import {
   claimSetting,
-  runGates,
   type SweepHelpers,
-  type SweepShare,
   sweepRow,
   withDeadline,
-} from './gates';
+} from './sweep';
 import { loadStrategyData } from './history-cache';
 import { StrategySandbox } from './sandbox';
 
@@ -35,16 +35,6 @@ export interface GateThreadRequest {
 }
 export type GateThreadReply =
   { id: number; report: GateReport } | { id: number; error: string };
-
-interface HelpRequest {
-  id: number;
-  source: string;
-  share: SweepShare;
-}
-type HelpReply =
-  | { id: number; index: number; row: SweepRow }
-  | { id: number; done: true }
-  | { id: number; error: string };
 
 const DAY = 24 * 3600 * 1000;
 const MAX_HELPERS = 3;
@@ -93,36 +83,7 @@ async function startHelpers(
   const workers = started.flatMap((s) =>
     s.status === 'fulfilled' ? [s.value] : [],
   );
-  if (!workers.length) return undefined;
-  let nextId = 1;
-  return {
-    help(source, share) {
-      const id = nextId++;
-      return Promise.all(
-        workers.map(
-          (w) =>
-            new Promise<Map<number, SweepRow>>((resolve, reject) => {
-              const rows = new Map<number, SweepRow>();
-              const onMessage = (msg: HelpReply) => {
-                if (msg.id !== id) return;
-                if ('row' in msg) return void rows.set(msg.index, msg.row);
-                w.off('message', onMessage);
-                w.off('exit', onExit);
-                if ('done' in msg) resolve(rows);
-                else reject(new Error(msg.error));
-              };
-              const onExit = (code: number) => {
-                w.off('message', onMessage);
-                reject(new Error(`sweep thread exited (${code})`));
-              };
-              w.on('message', onMessage);
-              w.once('exit', onExit);
-              w.postMessage({ id, source, share } satisfies HelpRequest);
-            }),
-        ),
-      ).then((maps) => new Map(maps.flatMap((m) => [...m])));
-    },
-  };
+  return workers.length ? helperPool(workers) : undefined;
 }
 
 function startHelper(input: GateThreadInput, file: string): Promise<Worker> {

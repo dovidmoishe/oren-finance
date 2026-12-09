@@ -9,14 +9,13 @@ import type { ChatModel, ToolCall } from '../agent-loop/types';
 import { runStrategyAgent } from './author-agent';
 import { MARKET_SWITCH } from './builtin';
 import type { StrategyData } from './engine';
+import { runGates, type GateOptions } from './gates';
 import {
   claimSetting,
   newSweepShare,
-  runGates,
   sweepSettings,
-  type GateOptions,
   type SweepHelpers,
-} from './gates';
+} from './sweep';
 import { addHold, explainHolds, liftHold, runStatus } from './holds';
 import { explainDecision, formatReport } from './report';
 import { StrategySandbox } from './sandbox';
