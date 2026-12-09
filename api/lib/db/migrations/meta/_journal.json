@@ -318,24 +318,24 @@
       "breakpoints": true
     },
     {
-      "idx": 46,
-      "version": "7",
-      "when": 1796644800009,
-      "tag": "0046_agent_model_preference",
-      "breakpoints": true
-    },
-    {
-      "idx": 44,
-      "version": "7",
-      "when": 1796644800007,
-      "tag": "0044_strategy_drafts",
-      "breakpoints": true
-    },
-    {
       "idx": 45,
       "version": "7",
-      "when": 1796644800008,
-      "tag": "0045_strategy_tests",
+      "when": 1796772081008,
+      "tag": "0045_strategy_drafts",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796772081009,
+      "tag": "0046_strategy_tests",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796772081010,
+      "tag": "0047_agent_model_preference",
       "breakpoints": true
     }
   ]

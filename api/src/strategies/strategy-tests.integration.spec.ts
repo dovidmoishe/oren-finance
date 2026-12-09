@@ -81,7 +81,7 @@ class FixtureData {
         connection: { search_path: namespace },
         onnotice: () => {},
       });
-      for (const file of ['0042_strategy_templates', '0045_strategy_tests'])
+      for (const file of ['0043_strategy_templates', '0046_strategy_tests'])
         await client.unsafe(
           readFileSync(
             resolve(__dirname, `../../lib/db/migrations/${file}.sql`),
