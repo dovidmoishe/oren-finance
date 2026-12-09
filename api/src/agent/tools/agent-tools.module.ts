@@ -9,6 +9,7 @@ import { NewsModule } from '../../news/news.module';
 import { PortfolioModule } from '../../portfolio/portfolio.module';
 import { ResearchModule } from '../../research/research.module';
 import { SocialModule } from '../../social/social.module';
+import { StrategiesModule } from '../../strategies/strategies.module';
 import { VaultModule } from '../../vault/vault.module';
 import { CompanyBriefService } from '../company-brief.service';
 import { openAiClientProvider } from '../openai.provider';
@@ -27,6 +28,7 @@ import { AgentToolRegistry } from './agent-tool.registry';
     PortfolioModule,
     ResearchModule,
     SocialModule,
+    StrategiesModule,
     VaultModule,
   ],
   providers: [
