@@ -17,13 +17,13 @@ const headingClass = {
   3: "text-sm font-semibold",
 } as const;
 
-/** Nested list items step in by one marker width per level. */
-const depthClass: Record<number, string | undefined> = {
-  0: undefined,
-  1: "ml-5 list-[circle]",
-  2: "ml-10 list-[square]",
-  3: "ml-15 list-[square]",
-};
+/** Nested list items step in by one marker width per level; top-level items keep the list's own markers. */
+const DEPTH_CLASS = [
+  undefined,
+  "ml-5 list-[circle]",
+  "ml-10 list-[square]",
+  "ml-15 list-[square]",
+] as const;
 
 const alignClass = (align: TableAlign) =>
   align === "right"
@@ -121,7 +121,10 @@ function ListBlock({ block }: { block: AgentBlock & { type: "list" } }) {
       start={block.ordered && block.start !== 1 ? block.start : undefined}
     >
       {block.items.map((item, index) => (
-        <li className={depthClass[item.depth] ?? depthClass[3]} key={index}>
+        <li
+          className={DEPTH_CLASS[Math.min(item.depth, DEPTH_CLASS.length - 1)]}
+          key={index}
+        >
           {renderInlines(item.inlines)}
         </li>
       ))}
