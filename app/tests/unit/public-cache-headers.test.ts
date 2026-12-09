@@ -29,11 +29,12 @@ describe("public cache headers", () => {
     }
   });
 
-  it("revalidates unhashed root images, landing assets and changelog screenshots after an hour", () => {
+  it("revalidates unhashed root images, landing assets, changelog screenshots and install screenshots after an hour", () => {
     const publicDir = new URL("../../public/", import.meta.url);
     const root = readdirSync(publicDir).filter((file) => /\.(svg|png|webp)$/.test(file));
     const screenshots = readdirSync(new URL("changelog/", publicDir)).filter((file) => file.endsWith(".webp"));
-    for (const path of [...root.map((file) => `/${file}`), ...screenshots.map((file) => `/changelog/${file}`), "/landing/trading-steps/pick-stocks-v2.webp"]) {
+    const installShots = readdirSync(new URL("pwa/", publicDir)).filter((file) => file.endsWith(".webp"));
+    for (const path of [...root.map((file) => `/${file}`), ...screenshots.map((file) => `/changelog/${file}`), ...installShots.map((file) => `/pwa/${file}`), "/landing/trading-steps/pick-stocks-v2.webp"]) {
       expect(header(path, "Cache-Control"), path).toBe("public, max-age=3600, must-revalidate");
       expect(header(path, "Content-Security-Policy")).toBeTruthy();
     }
