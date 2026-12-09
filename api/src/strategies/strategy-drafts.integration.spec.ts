@@ -191,7 +191,7 @@ const migration = (name: string) =>
         thesis: 'Hold QQQ above its 200-day average, otherwise cash',
         assets: ['qqq'],
         cadence: 'daily',
-        model: 'claude-opus-5-5',
+        model: 'claude-opus',
       });
       expect(kicks.length).toBeGreaterThan(0);
       expect(view).toMatchObject({

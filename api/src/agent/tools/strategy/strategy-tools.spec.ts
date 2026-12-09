@@ -151,7 +151,7 @@ describe('strategy chat tools', () => {
         cadence: 'daily',
         userId: 'did:privy:attacker',
       },
-      { ...caller, threadId: 'thread-1', chatModel: 'claude-opus-5-5' },
+      { ...caller, threadId: 'thread-1', chatModel: 'claude-opus' },
     );
     expect(drafts.create).toHaveBeenCalledWith({
       ownerId: OWNER,
@@ -159,7 +159,7 @@ describe('strategy chat tools', () => {
       thesis: 'Hold QQQ above its 200-day average',
       assets: ['qqq'],
       cadence: 'daily',
-      model: 'claude-opus-5-5',
+      model: 'claude-opus',
     });
     expect(result.artifact).toMatchObject({
       type: 'strategy_draft',

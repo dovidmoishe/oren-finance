@@ -383,9 +383,12 @@ describe('author prompt', () => {
 });
 
 describe('author model', () => {
-  it('defaults to gpt-5.5 and accepts only gateway ids', () => {
+  it('lets authoring chat models write and defaults the rest to gpt-5.5', () => {
     expect(authorModelFor()).toBe(DEFAULT_AUTHOR_MODEL);
-    expect(authorModelFor('claude-opus-5-5')).toBe('claude-opus-5-5');
+    expect(authorModelFor('claude-opus')).toBe('claude-opus-5-5');
+    expect(authorModelFor('fast')).toBe(DEFAULT_AUTHOR_MODEL);
+    // Only catalog ids count: a raw gateway id or user text gets the default.
+    expect(authorModelFor('claude-opus-5-5')).toBe(DEFAULT_AUTHOR_MODEL);
     expect(authorModelFor('rm -rf /; drop')).toBe(DEFAULT_AUTHOR_MODEL);
   });
 });

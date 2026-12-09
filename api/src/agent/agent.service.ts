@@ -203,10 +203,13 @@ export class AgentService {
           }
         : await this.callerFor(walletAddress, authorization);
       if (signal) caller.signal = signal;
+      caller.threadId = thread.id;
+      caller.chatModel = entry.id;
       const toolSpecs = this.tools
         .getSchemas(caller)
         .filter(
-          (schema) => surface !== 'terminal' || TERMINAL_TOOLS.has(schema.name),
+          (schema) =>
+            surface !== 'terminal' || this.terminalAllows(schema.name),
         )
         .map(toToolSpec);
       let instructions = buildInstructions(
@@ -404,7 +407,7 @@ export class AgentService {
 
           let args: unknown = {};
           try {
-            if (surface === 'terminal' && !TERMINAL_TOOLS.has(toolName))
+            if (surface === 'terminal' && !this.terminalAllows(toolName))
               throw new BadRequestException(
                 `${toolName} is only available in the Oren app`,
               );
@@ -534,7 +537,12 @@ export class AgentService {
       thread.id,
       HISTORY_LIMIT,
     );
-    return { thread, messages: toDisplayHistory(messages) };
+    return {
+      thread,
+      messages: toDisplayHistory(messages, (name, output) =>
+        this.tools.artifactFromOutput(name, output),
+      ),
+    };
   }
 
   private async loadThread(id: string, walletAddress: string) {
@@ -557,6 +565,11 @@ export class AgentService {
       role: 'assistant',
       content,
     });
+  }
+
+  /** Terminal tools: the fixed allowlist plus registry tools marked terminal-safe. */
+  private terminalAllows(name: string): boolean {
+    return TERMINAL_TOOLS.has(name) || this.tools.terminalSafe(name);
   }
 
   private async callerFor(
@@ -676,7 +689,14 @@ function toDisplayMessage(
   };
 }
 
-function toDisplayHistory(messages: AgentMessage[]): AgentDisplayMessage[] {
+/** `registryArtifact` rebuilds cards for registry tools (such as strategy drafts) before the built-in mapping. */
+function toDisplayHistory(
+  messages: AgentMessage[],
+  registryArtifact?: (
+    name: string,
+    output: unknown,
+  ) => AgentArtifact | undefined,
+): AgentDisplayMessage[] {
   const display: AgentDisplayMessage[] = [];
   let activities: AgentToolActivity[] = [];
   let artifacts: AgentArtifact[] = [];
@@ -696,7 +716,8 @@ function toDisplayHistory(messages: AgentMessage[]): AgentDisplayMessage[] {
       });
       const artifact = error
         ? undefined
-        : artifactFromToolOutput(message.toolName, output);
+        : (registryArtifact?.(message.toolName, output) ??
+          artifactFromToolOutput(message.toolName, output));
       if (artifact) artifacts.push(artifact);
       continue;
     }

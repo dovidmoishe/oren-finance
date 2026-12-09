@@ -84,6 +84,8 @@ describe('AgentService', () => {
     getSchemas: jest.fn(),
     dispatch: jest.fn(),
     dripEnabledFor: jest.fn(),
+    terminalSafe: jest.fn(),
+    artifactFromOutput: jest.fn(),
   };
   const portfolioService = {
     getPortfolio: jest.fn(),
@@ -129,6 +131,8 @@ describe('AgentService', () => {
     models.maxMessageUsd = 1;
     tools.getSchemas.mockReturnValue([]);
     tools.dripEnabledFor.mockReturnValue(false);
+    tools.terminalSafe.mockReturnValue(false);
+    tools.artifactFromOutput.mockReturnValue(undefined);
     portfolioService.getPortfolio.mockResolvedValue({
       walletAddress: 'wallet-1',
       totalValueUsd: 10_000,
@@ -202,11 +206,11 @@ describe('AgentService', () => {
     expect(tools.dispatch).toHaveBeenCalledWith(
       'analyzeStock',
       { assetIdOrTicker: 'NVDA' },
-      { walletAddress: 'wallet-1' },
+      { walletAddress: 'wallet-1', threadId: 'thread-1', chatModel: 'fast' },
     );
-    expect(tools.dripEnabledFor).toHaveBeenCalledWith({
-      walletAddress: 'wallet-1',
-    });
+    expect(tools.dripEnabledFor).toHaveBeenCalledWith(
+      expect.objectContaining({ walletAddress: 'wallet-1' }),
+    );
     expect(streamed.map((event) => event.type)).toEqual([
       'turn_started',
       'tool_started',
@@ -437,6 +441,77 @@ describe('AgentService', () => {
       artifacts: [{ type: 'analysis' }, { type: 'bitget_market' }],
     });
     expect(result.messages.at(-1)).toMatchObject({ interrupted: true });
+  });
+
+  it('rebuilds registry tool cards, such as strategy drafts, when a thread reopens', async () => {
+    const draft = {
+      type: 'strategy_draft',
+      data: { draftId: 'draft-1', status: 'drafting' },
+    };
+    tools.artifactFromOutput.mockImplementation((name: string) =>
+      name === 'draftStrategy' ? draft : undefined,
+    );
+    repository.listMessages.mockResolvedValue([
+      {
+        id: 'user-1',
+        threadId: 'thread-1',
+        role: 'user',
+        content: 'Hold QQQ above its 200-day',
+        createdAt: new Date('2026-09-13T10:00:00Z'),
+      },
+      {
+        id: 'tool-1',
+        threadId: 'thread-1',
+        role: 'tool',
+        toolName: 'draftStrategy',
+        content: '{"draftId":"draft-1","status":"drafting"}',
+        createdAt: new Date('2026-09-13T10:00:01Z'),
+      },
+      {
+        id: 'assistant-1',
+        threadId: 'thread-1',
+        role: 'assistant',
+        content: 'Drafting it now.',
+        createdAt: new Date('2026-09-13T10:00:02Z'),
+      },
+    ]);
+
+    const result = await service.getThreadMessages('thread-1', 'wallet-1');
+
+    expect(result.messages[1]).toMatchObject({ artifacts: [draft] });
+  });
+
+  it('gives tools the thread and chat model, and lets terminal-safe registry tools run there', async () => {
+    tools.getSchemas.mockReturnValue([
+      { type: 'function', name: 'listMyStrategies' },
+      { type: 'function', name: 'draftStrategy' },
+    ]);
+    tools.terminalSafe.mockImplementation(
+      (name: string) => name === 'listMyStrategies',
+    );
+    tools.dispatch.mockResolvedValue({ output: { strategies: [] } });
+    model.turn
+      .mockImplementationOnce(
+        toolTurn([{ id: 'call-1', name: 'listMyStrategies', arguments: '{}' }]),
+      )
+      .mockImplementationOnce(textTurn('You have no strategies yet.'));
+
+    for await (const _event of service.streamMessage(
+      { walletAddress: 'wallet-1', message: 'What strategies do I have?' },
+      undefined,
+      { userId: 'user-1', surface: 'terminal' },
+    ))
+      void _event;
+
+    const [[request]] = model.turn.mock.calls;
+    expect(request.tools.map((tool) => tool.name)).toEqual([
+      'listMyStrategies',
+    ]);
+    expect(tools.dispatch).toHaveBeenCalledWith(
+      'listMyStrategies',
+      {},
+      expect.objectContaining({ threadId: 'thread-1', chatModel: fast.id }),
+    );
   });
 
   it('stops after max tool rounds', async () => {
