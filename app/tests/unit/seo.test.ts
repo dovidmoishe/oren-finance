@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import sharp from "sharp";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import * as seo from "@/lib/seo";
-import { listedTokenSymbols, tokenSymbolLine } from "@/lib/seo-stock-facts";
+import { descriptionSentence, listedTokenSymbols, tokenSymbolLine } from "@/lib/seo-stock-facts";
 import { inDeployment, preview } from "./support/seo-deployment";
 
 /** Production unless a check says otherwise. */
@@ -270,7 +270,7 @@ it("stock questions come from catalog facts and match the structured data", () =
 
   const faq = plain(seo.stockFaq({
     name: "NVIDIA", ticker: "NVDA", category: "equity", priceUsd: 131.2588, change24hPct: -2.745,
-    retrievedAt: "2026-12-07T13:49:28.709Z", issuers: ["Backpack Securities"],
+    retrievedAt: "2026-12-07T13:49:28.709Z", platformFeeBps: 50, issuers: ["Backpack Securities"],
   }));
   expect(faq.map((item) => item.question)).toEqual([
     "What is tokenized NVIDIA?",
@@ -282,6 +282,9 @@ it("stock questions come from catalog facts and match the structured data", () =
   expect(faq[2].answer).toMatch(/0\.5% platform fee in USDC/);
   expect(faq[2].answer).toMatch(/covers the Solana network fee when you review and sign the trade in Oren/);
   expect(faq[2].answer).not.toMatch(/free|no SOL needed|needs some SOL/i);
+  expect(plain(seo.stockFaq({ name: "NVIDIA", ticker: "NVDA", platformFeeBps: 0, issuers: [] }))[2].answer).not.toMatch(/0\.5%/);
+  expect(descriptionSentence("The fund invests in U.S. Treasury securities. It tracks an index.")).toBe("The fund invests in U.S. Treasury securities.");
+  expect(descriptionSentence("NVIDIA Corp. designs graphics processors. More stays out.")).toBe("NVIDIA Corp. designs graphics processors.");
   expect(faq[0].answer).toMatch(/track the price of NVIDIA \(NVDA\) shares\. Oren lists a version from Backpack Securities\./);
   expect(faq[3].answer).toBe("On December 7, 2026, tokenized NVIDIA traded at $131.26, down 2.75% over 24 hours. Prices on this page refresh regularly and can differ from the price you get at signing.");
   expect(JSON.stringify(faq)).not.toMatch(/Tokens|live/i);

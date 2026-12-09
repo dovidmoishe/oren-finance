@@ -1,5 +1,6 @@
 import type { AnchorHTMLAttributes, ReactNode } from "react";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { renderWithProviders } from "./support/render";
 import { expect, it, vi } from "vitest";
 import { StockAbout, StockRelated } from "@/components/seo/stock-about";
 import type { StockDetail } from "@/types";
@@ -15,6 +16,7 @@ const detail = {
   volume24hUsd: 1000,
   liquidityUsd: 20_000,
   marketData: { source: "Tokens.xyz", retrievedAt: "2026-12-07T13:49:28.709Z" },
+  platformFeeBps: 50,
   symbols: ["NVDAx", "NVDA"],
   aliases: ["NVIDIA Corporation"],
   description: "NVIDIA Corp. designs graphics processors. More text stays off the page.",
@@ -22,7 +24,7 @@ const detail = {
 } satisfies StockDetail;
 
 it("the about copy keeps the retrieval time and leaves out the provider and live wording", () => {
-  render(<StockAbout stock={{ id: "nvidia", ticker: "NVDA", name: detail.name, detail }} />);
+  renderWithProviders(<StockAbout stock={{ id: "nvidia", ticker: "NVDA", name: detail.name, detail }} />);
   expect(screen.getByRole("heading", { name: "About tokenized NVIDIA" })).toBeInTheDocument();
   expect(screen.getByText(/Market data retrieved/)).toBeInTheDocument();
   const text = document.body.textContent ?? "";
@@ -44,7 +46,7 @@ it("the about copy keeps the retrieval time and leaves out the provider and live
 });
 
 it("uses the catalog legal name, description, symbols and alternate names", () => {
-  render(<StockAbout stock={{
+  renderWithProviders(<StockAbout stock={{
     id: "roundhill-memory-etf",
     ticker: "DRAM",
     name: "Roundhill Memory ETF",
@@ -69,7 +71,7 @@ it("uses the catalog legal name, description, symbols and alternate names", () =
 });
 
 it("links related stocks and the markets page from the server block", () => {
-  render(<StockRelated catalog={[
+  renderWithProviders(<StockRelated catalog={[
     { id: "nvidia", ticker: "NVDA", name: "NVIDIA", category: "equity", sectorId: "informationTechnology", liquidityUsd: 7_000_000, volumeUsd: 9_000_000 },
     { id: "apple", ticker: "AAPL", name: "Apple", category: "equity", sectorId: "informationTechnology", liquidityUsd: 2_000_000, volumeUsd: 400_000 },
     { id: "tesla", ticker: "TSLA", name: "Tesla", category: "equity", sectorId: "consumerDiscretionary", liquidityUsd: 4_000_000, volumeUsd: 3_000_000 },

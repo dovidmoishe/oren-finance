@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { JsonLd } from "@/components/seo/json-ld";
+import { StockRelatedNav } from "@/components/seo/stock-related-nav";
 import { formatCompactCurrency, formatCurrency, formatPercent } from "@/components/ui/utils";
 import { indexedStocks, stockFaq, stockJsonLd, stockSeo, variantIssuer, type CatalogStock, type SeoStock } from "@/lib/seo";
 import { relatedStocks } from "@/lib/seo-related";
@@ -43,6 +43,7 @@ export function StockAbout({ stock }: { stock: SeoStock & { detail: StockDetail 
     priceUsd: detail.priceUsd,
     change24hPct: detail.change24hPct,
     retrievedAt: detail.marketData?.retrievedAt,
+    platformFeeBps: detail.platformFeeBps,
     issuers,
   });
   const stats = [
@@ -89,19 +90,14 @@ export function StockRelated({ stock, catalog }: { stock: SeoStock & { detail: S
   const { detail } = stock;
   const pre = isPreListing(stock.id);
   const related = relatedStocks(
-    { id: stock.id, category: detail.category, sectorId: detail.sectorId, issuers: issuersOf(detail) },
+    { id: stock.id, category: detail.category, sectorId: detail.sectorId ?? undefined, issuers: issuersOf(detail) },
     indexedStocks(catalog),
   );
   if (related.length === 0) return null;
   return (
-    <nav aria-label={pre ? "Related listings" : "Related tokenized stocks"}>
-      <h2 className="font-display text-base font-medium">{pre ? "Related listings" : "Related tokenized stocks"}</h2>
-      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        {related.map((other) => <li key={other.id}>
-          <Link className="text-brand-text underline underline-offset-4" prefetch={false} href={stockSeo(other).path}>{stockLabel(other.name, other.ticker)}</Link>
-        </li>)}
-        <li><Link className="underline underline-offset-4" prefetch={false} href="/app/markets">All markets</Link></li>
-      </ul>
-    </nav>
+    <StockRelatedNav
+      pre={pre}
+      links={related.map((other) => ({ id: other.id, href: stockSeo(other).path, label: stockLabel(other.name, other.ticker) }))}
+    />
   );
 }

@@ -76,16 +76,32 @@ export function legalDisplayName(name: string, aliases: string[] = []) {
   return matches[0]?.trim() || display;
 }
 
+const INITIALS = /(?:^|\s)(?:[A-Z]\.)*[A-Z]$/;
+
+/** A period that ends a sentence, not an initial such as "U.S." or "Corp." before a lowercase word. */
+function sentenceEnd(text: string, index: number) {
+  const mark = text[index];
+  if (mark !== "." && mark !== "!" && mark !== "?") return false;
+  if (index >= 280) return false;
+  if (mark === "." && INITIALS.test(text.slice(0, index))) return false;
+  const rest = text.slice(index + 1);
+  if (rest === "") return true;
+  if (!/^\s+[A-Z]/.test(rest)) return false;
+  return true;
+}
+
 /**
- * The first catalog sentence. A period inside "Corp." or "U.S." is not the end.
+ * The first catalog sentence. Initials such as "U.S." are not the end.
  * Nothing is returned when the text has no sentence end within 280 characters.
  */
 export function descriptionSentence(description?: string) {
   if (!description) return undefined;
   const text = description.replace(/\s+/g, " ").trim();
   if (!text || text.includes("<") || /\btokens\.xyz\b/i.test(text) || /\blive\b/i.test(text)) return undefined;
-  const sentence = text.match(/^[\s\S]{1,280}?[.!?](?=\s+[A-Z]|$)/)?.[0];
-  return sentence;
+  for (let index = 0; index < text.length && index < 280; index += 1) {
+    if (sentenceEnd(text, index)) return text.slice(0, index + 1);
+  }
+  return undefined;
 }
 
 /** Names the catalog lists that are not already the title, the ticker, or a token symbol. */
@@ -122,13 +138,24 @@ export function stockAboutParagraphs(input: {
   return about ? [lead, about] : [lead];
 }
 
+/** Percent text for a server fee in basis points. Absent unless the fee is on. */
+export function platformFeePercent(bps: number | undefined) {
+  if (bps === undefined || !Number.isInteger(bps) || bps <= 0 || bps > 255) return undefined;
+  return (bps / 100).toFixed(2).replace(/\.?0+$/, "");
+}
+
 /**
- * Buys spend USDC. The platform fee is 50 bps (0.5%), charged in USDC.
+ * Buys spend USDC. The platform fee percent is the server's configured bps.
  * In-app review uses Privy gas sponsorship: the embedded wallet is not the fee payer.
  */
-export function usdcOrSolFaq(name: string) {
+export function usdcOrSolFaq(name: string, platformFeeBps?: number) {
+  const percent = platformFeePercent(platformFeeBps);
+  const fee = percent
+    ? `Oren charges a ${percent}% platform fee in USDC on the swap and covers the Solana network fee when you review and sign the trade in Oren.`
+    : `Oren covers the Solana network fee when you review and sign the trade in Oren. Check the route and the platform fee in your wallet before you sign.`;
+  const close = percent ? " Check the route and fee in your wallet before you sign." : "";
   return {
     question: `Can I buy ${name} with USDC or SOL on Oren?`,
-    answer: `You pay for ${name} in USDC. Oren charges a 0.5% platform fee in USDC on the swap and covers the Solana network fee when you review and sign the trade in Oren. Check the route and fee in your wallet before you sign.`,
+    answer: `You pay for ${name} in USDC. ${fee}${close}`,
   };
 }

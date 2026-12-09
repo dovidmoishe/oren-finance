@@ -1,3 +1,5 @@
+import type { Equity } from "../../api/types/equity";
+import { isSectorId } from "../../api/types/sectors";
 import { apiRequest } from "./api-client";
 import type { InterestId, SectorId } from "./preferences-service";
 import type { ChartInterval, ChartRange, MarketCandle, NewsItem, StockAnalysis, StockCharts, StockDetail, StockSummary, StocksPage } from "@/types";
@@ -27,11 +29,12 @@ interface ApiStocksPage {
 }
 
 interface ApiStockDetail extends ApiStockSummary {
-  sector?: string;
-  sectorId?: string;
-  symbols?: string[];
-  aliases?: string[];
-  description?: string;
+  sector?: Equity["sector"];
+  sectorId?: Equity["sectorId"];
+  symbols?: Equity["symbols"];
+  aliases?: Equity["aliases"];
+  description?: Equity["description"];
+  platformFeeBps?: Equity["platformFeeBps"];
   marketData?: StockDetail['marketData'];
   variants: StockDetail["variants"];
 }
@@ -184,6 +187,7 @@ export function mapStockDetail(stock: ApiStockDetail): StockDetail {
   const aliases = optionalStrings(stock.aliases);
   const description = typeof stock.description === "string" && stock.description.trim() ? stock.description.trim() : undefined;
   const sectorId = typeof stock.sectorId === "string" && stock.sectorId.trim() ? stock.sectorId.trim() : undefined;
+  const platformFeeBps = typeof stock.platformFeeBps === "number" && Number.isInteger(stock.platformFeeBps) ? stock.platformFeeBps : undefined;
   return {
     ...mapStockSummary(stock),
     sector: stock.sector,
@@ -192,6 +196,7 @@ export function mapStockDetail(stock: ApiStockDetail): StockDetail {
     ...(symbols ? { symbols } : {}),
     ...(aliases ? { aliases } : {}),
     ...(description ? { description } : {}),
-    ...(sectorId ? { sectorId } : {}),
+    ...(isSectorId(sectorId) ? { sectorId } : {}),
+    ...(platformFeeBps !== undefined ? { platformFeeBps } : {}),
   };
 }

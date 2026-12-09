@@ -27,6 +27,8 @@ export interface Equity {
   aliases?: string[];
   /** Catalog description of the company or fund, when the provider has one. */
   description?: string;
+  /** Effective platform fee in basis points. 0 when the fee is off. */
+  platformFeeBps?: number;
   marketData?: { source: string; retrievedAt: string };
   /**
    * Tokens.xyz `canonicalMarket.source`. `clickhouse_stock` marks a stock or

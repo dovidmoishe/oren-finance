@@ -12,7 +12,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { MarketChart, type MarketChartMode, type MarketChartRange } from "@/components/charts";
 import { ValueChart } from "@/components/charts/value-chart";
 import { StockLogo } from "@/components/stock/stock-logo";
-import { tokenSymbolLine } from "@/lib/seo-stock-facts";
+import { joinList, listedTokenSymbols } from "@/lib/seo-stock-facts";
 import { stockDisplayName } from "@/lib/seo-stock";
 import { StockPriceAlerts } from "@/components/stock/price-alerts";
 import { StockMarketOutlook } from "@/components/stock/stock-market-outlook";
@@ -111,7 +111,10 @@ export function StockDetail({ assetId, initialStock, initialTitle, about, relate
   }
 
   const handleTradeConfirmed = refreshStock;
-  const symbols = tokenSymbolLine(stock);
+  const symbolList = listedTokenSymbols(stock);
+  const symbols = symbolList.some((symbol) => symbol.toUpperCase() !== stock.ticker.trim().toUpperCase())
+    ? t("stock.tokenSymbols", { symbols: joinList(symbolList) })
+    : undefined;
   const price = stock.priceUsd ?? chart.at(-1)?.close;
   const change = stock.change24hPct;
   const changeTone = change === undefined || change === 0 ? "text-muted" : change > 0 ? "text-positive" : "text-negative";

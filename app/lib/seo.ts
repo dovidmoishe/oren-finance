@@ -237,6 +237,8 @@ export type StockFacts = {
   priceUsd?: number;
   change24hPct?: number;
   retrievedAt?: string;
+  /** Server platform fee in basis points. Omitted or 0 when the fee is off. */
+  platformFeeBps?: number;
   /** Issuer names of the tokenized versions, deduplicated by the caller. */
   issuers: string[];
 };
@@ -281,7 +283,7 @@ export function stockFaq(stock: StockFacts): { question: string; answer: string 
           question: `How do I buy ${stock.ticker} on Solana?`,
           answer: `Sign in to Oren with a Solana wallet, open ${name} and choose an amount in USDC. Review the route and fees, then sign the swap in your wallet.`,
         },
-        usdcOrSolFaq(name),
+        usdcOrSolFaq(name, stock.platformFeeBps),
       ]
     : [
         {
@@ -292,7 +294,7 @@ export function stockFaq(stock: StockFacts): { question: string; answer: string 
           question: `How do I buy ${stock.ticker} on Solana?`,
           answer: `Sign in to Oren with a Solana wallet, open ${name} and choose an amount in USDC. Review the route and fees, then sign the swap in your wallet. You can also ask Oren's agent to prepare the order for you to review.`,
         },
-        usdcOrSolFaq(name),
+        usdcOrSolFaq(name, stock.platformFeeBps),
       ];
   const at = stock.retrievedAt ? new Date(stock.retrievedAt) : undefined;
   if (typeof stock.priceUsd === "number" && stock.priceUsd > 0 && at && Number.isFinite(at.getTime())) {

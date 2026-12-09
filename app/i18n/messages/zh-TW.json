@@ -765,7 +765,11 @@
     "chartPro": "專業",
     "volume24h": "24小時成交量",
     "yourPosition": "你的持倉",
-    "priceTitle": "價格"
+    "priceTitle": "價格",
+    "tokenSymbols": "代幣符號：{symbols}",
+    "relatedStocks": "相關代幣化股票",
+    "relatedListings": "相關列表",
+    "allMarkets": "所有市場"
   },
   "research": {
     "signInToLoad": "登入以載入研究。",

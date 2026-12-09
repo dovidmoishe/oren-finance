@@ -765,7 +765,11 @@
     "chartPro": "Pro",
     "volume24h": "Volume 24 h",
     "yourPosition": "Votre position",
-    "priceTitle": "Cours"
+    "priceTitle": "Cours",
+    "tokenSymbols": "Symboles du jeton : {symbols}",
+    "relatedStocks": "Actions tokenisées liées",
+    "relatedListings": "Autres titres",
+    "allMarkets": "Tous les marchés"
   },
   "research": {
     "signInToLoad": "Connectez-vous pour charger la recherche.",
