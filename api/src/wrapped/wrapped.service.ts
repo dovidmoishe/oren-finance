@@ -324,13 +324,25 @@ export class WrappedService {
     return { year: wanted, features };
   }
 
-  async get(id: string): Promise<Wrapped> {
+  async get(id: string, kind?: unknown): Promise<Wrapped> {
+    if (kind !== undefined && kind !== 'stocks' && kind !== 'crypto')
+      throw new BadRequestException('kind must be stocks or crypto');
+    const wanted = kind as WrappedKind | undefined;
     const row = ID_PATTERN.test(id)
       ? await this.cards.findActive(id)
       : undefined;
-    if (!row || !chosenView(row))
+    const chosen = row ? chosenView(row) : null;
+    if (!row || !chosen) throw new NotFoundException('Wrapped not found');
+    // A pasted-address card can share either kind it actually has. An owner
+    // card's other kind stays behind the signed-in private read.
+    const shareableLookup = lookupShareId(row) !== undefined;
+    if (wanted && !views(row)[wanted])
       throw new NotFoundException('Wrapped not found');
-    return { ...toWrapped(row), ranks: await this.ranks(row) };
+    if (wanted && wanted !== chosen.stats.kind && !shareableLookup)
+      throw new NotFoundException('Wrapped not found');
+    const shown = wanted && shareableLookup ? { ...row, kind: wanted } : row;
+    const view = (wanted && shareableLookup ? views(row)[wanted] : chosen)!;
+    return { ...toWrapped(shown), ranks: await this.ranks(shown, view) };
   }
 
   /**
@@ -468,7 +480,11 @@ export class WrappedService {
         topAssetId: top?.assetId,
         topAssetTrades: top?.trades,
       });
-      const ranks = toRanks(counts, !!top);
+      const ranks = toRanks(
+        counts,
+        !!top,
+        row.privyUserId === WRAPPED_LOOKUP_OWNER,
+      );
       if (this.rankCache.size > 5_000) this.rankCache.clear();
       this.rankCache.set(key, { at: Date.now(), ranks });
       return ranks;
@@ -928,13 +944,23 @@ export function publicAmounts(
   };
 }
 
-/** Counts to "top X%": 1 is the very top. Null below the minimum sample. */
+/**
+ * Counts to "top X%": 1 is the very top. Null below the minimum sample.
+ * Owner cards are inside `total`. A lookup is not, so `above` can equal
+ * `total`; counting the subject in the population keeps the result at most 100.
+ */
 export function toRanks(
   counts: { above: number; total: number; topAbove: number; topFans: number },
   hasTop: boolean,
+  external = false,
 ): WrappedRanks {
-  const topPct = (above: number, total: number) =>
-    Math.max(1, Math.ceil((100 * (above + 1)) / total));
+  const topPct = (above: number, total: number) => {
+    const population = external ? total + 1 : total;
+    return Math.max(
+      1,
+      Math.min(100, Math.ceil((100 * (above + 1)) / population)),
+    );
+  };
   return {
     tradesTopPct:
       counts.total >= MIN_RANKED_CARDS

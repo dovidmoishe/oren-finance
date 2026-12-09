@@ -1078,6 +1078,24 @@ describe('ranks', () => {
     });
   });
 
+  it('adds a lookup to the population instead of reporting over 100%', () => {
+    // 20 owner cards, all with more trades: the old formula was 105.
+    expect(
+      toRanks({ above: 20, total: 20, topAbove: 10, topFans: 10 }, true, true),
+    ).toEqual({
+      tradesTopPct: 100,
+      topAssetTopPct: 100,
+      topAssetFans: 10,
+    });
+    expect(
+      toRanks({ above: 19, total: 20, topAbove: 9, topFans: 10 }, true),
+    ).toEqual({
+      tradesTopPct: 100,
+      topAssetTopPct: 100,
+      topAssetFans: 10,
+    });
+  });
+
   it('puts ranks on the owner’s status and caches them for a minute', async () => {
     const { service, cards } = setup({ existing: row() });
     cards.rankCounts.mockResolvedValue({
@@ -1349,6 +1367,57 @@ describe('WrappedService.lookup', () => {
     expect(status.wrapped.shareId).toBe(existing.id);
     expect(status.wrapped.number).toBe(existing.serial);
     expect(JSON.stringify(status)).not.toContain('volumeUsd');
+  });
+
+  it('shares a lookup card’s other kind and refuses that for an owner card', async () => {
+    const crypto = {
+      ...row().stats!,
+      kind: 'crypto' as const,
+      trades: 4,
+      stocks: 2,
+    };
+    const lookup = row({
+      privyUserId: WRAPPED_LOOKUP_OWNER,
+      name: null,
+      username: null,
+      avatarUrl: null,
+      shareAmounts: false,
+      cryptoStats: crypto,
+      cryptoPrivate: { volumeUsd: 9.5, biggestTradeUsd: 9.5 },
+    });
+    const shared = setup({ existing: lookup });
+    shared.cards.rankCounts.mockResolvedValue({
+      above: 20,
+      total: 20,
+      topAbove: 10,
+      topFans: 10,
+    });
+    const card = await shared.service.get(lookup.id, 'crypto');
+    expect(card.stats).toMatchObject({ kind: 'crypto', trades: 4 });
+    expect(card.ranks).toEqual({
+      tradesTopPct: 100,
+      topAssetTopPct: 100,
+      topAssetFans: 10,
+    });
+    expect(card).not.toHaveProperty('name');
+    expect(card).not.toHaveProperty('username');
+    expect(card).not.toHaveProperty('avatarUrl');
+    expect(card).not.toHaveProperty('amounts');
+    expect(JSON.stringify(card)).not.toContain('volumeUsd');
+    expect(JSON.stringify(card)).not.toContain(WALLET);
+
+    const owner = row({
+      cryptoStats: crypto,
+      cryptoPrivate: { volumeUsd: 9.5, biggestTradeUsd: 9.5 },
+    });
+    const owned = setup({ existing: owner });
+    await expect(owned.service.get(owner.id, 'crypto')).rejects.toThrow(
+      NotFoundException,
+    );
+    const saved = await owned.service.get(owner.id);
+    expect(saved.stats.kind).toBe('stocks');
+    expect(saved.name).toBe('Dave');
+    expect(saved).not.toHaveProperty('amounts');
   });
 
   it('refuses another address without scanning and without naming the cap', async () => {
