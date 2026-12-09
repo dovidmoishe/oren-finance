@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AgentLoopModule } from '../agent-loop/agent-loop.module';
 import { CoinGeckoModule } from '../coingecko/coingecko.module';
 import { StrategiesController } from './strategies.controller';
 import { JupiterClientModule } from '../execution/jupiter/jupiter-client.module';
@@ -7,6 +8,10 @@ import { TokensStrategyMarket } from './market';
 import { STRATEGY_MARKET, StrategyRunner } from './runner';
 import { StrategySandbox } from './sandbox';
 import { StrategyWorker } from './strategies.worker';
+import { StrategyDraftsController } from './strategy-drafts.controller';
+import { StrategyDraftService } from './strategy-drafts.service';
+import { StrategyDraftStore } from './strategy-drafts.store';
+import { StrategyDraftWorker } from './strategy-drafts.worker';
 import { StrategyRunStore } from './strategy-runs.store';
 import { StrategyStepStore } from './strategy-steps.store';
 import {
@@ -19,8 +24,13 @@ import {
  * The worker only steps runs when STRATEGY_PAPER_ENABLED is on.
  */
 @Module({
-  imports: [TokensModule, JupiterClientModule, CoinGeckoModule],
-  controllers: [StrategiesController],
+  imports: [
+    TokensModule,
+    JupiterClientModule,
+    CoinGeckoModule,
+    AgentLoopModule,
+  ],
+  controllers: [StrategiesController, StrategyDraftsController],
   providers: [
     { provide: STRATEGY_SANDBOX, useFactory: () => StrategySandbox.create() },
     StrategyVersionStore,
@@ -30,6 +40,9 @@ import {
     { provide: STRATEGY_MARKET, useExisting: TokensStrategyMarket },
     StrategyRunner,
     StrategyWorker,
+    StrategyDraftStore,
+    StrategyDraftWorker,
+    StrategyDraftService,
   ],
   exports: [
     STRATEGY_SANDBOX,
@@ -38,6 +51,7 @@ import {
     StrategyStepStore,
     StrategyRunner,
     TokensStrategyMarket,
+    StrategyDraftService,
   ],
 })
 export class StrategiesModule {}

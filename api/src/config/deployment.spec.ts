@@ -124,6 +124,18 @@ describe('preview capabilities', () => {
       expect(() => guard.canActivate(context(method, path))).toThrow(
         ForbiddenException,
       );
+    const draft =
+      '/api/me/strategy-drafts/00000000-0000-4000-8000-000000000000';
+    expect(guard.canActivate(context('GET', draft))).toBe(true);
+    expect(guard.canActivate(context('POST', `${draft}/discard`))).toBe(true);
+    for (const [method, path] of [
+      ['POST', '/api/me/strategy-drafts'],
+      ['POST', `${draft}/start`],
+      ['POST', '/api/me/strategy-drafts/x/../../execution/discard'],
+    ])
+      expect(() => guard.canActivate(context(method, path))).toThrow(
+        ForbiddenException,
+      );
     expect(guard.canActivate(context('POST', '/api/growth/collect'))).toBe(
       true,
     );

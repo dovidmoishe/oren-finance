@@ -1,0 +1,80 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { GateThreadError, startGateThread } from './gate-thread';
+
+jest.setTimeout(60_000);
+
+const DAY = 24 * 60 * 60 * 1000;
+const SOURCE = `const params = { days: { type: "integer", label: "Average length in trading days", min: 20, max: 100, default: 50, step: 10 } };
+function evaluate(ctx, p, state) {
+  const c = ctx.closes.QQQ, avg = priorAverage(c, p.days), last = c.length ? c[c.length - 1] : null;
+  const on = avg !== null && last >= avg;
+  return { targets: on ? { QQQ: 1 } : {}, checks: [{ id: "above", label: "QQQ above", value: last, threshold: avg, pass: on }], state: null };
+}
+`;
+
+/** Three years of synthetic QQQ closes in the Tiingo cache format. */
+function writeHistory(dir: string) {
+  const value: {
+    date: string;
+    open: number;
+    high: number;
+    low: number;
+    close: number;
+  }[] = [];
+  for (let d = 0, t = Date.parse('2022-01-03'); d < 1100; d++, t += DAY) {
+    const wd = new Date(t).getUTCDay();
+    if (wd === 0 || wd === 6) continue;
+    const close = 100 + 15 * Math.sin(value.length / 45) + value.length * 0.02;
+    value.push({
+      date: new Date(t).toISOString(),
+      open: close,
+      high: close,
+      low: close,
+      close,
+    });
+  }
+  writeFileSync(
+    join(dir, 'tiingo-QQQ-1998-01-01-2026-11-28.json'),
+    JSON.stringify({ value }),
+  );
+}
+
+describe('gate thread', () => {
+  let dir: string;
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), 'oren-gates-'));
+    writeHistory(dir);
+  });
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  it('runs the gates off the main thread and returns the report', async () => {
+    const thread = startGateThread({ historyDir: dir, assets: ['QQQ'] });
+    try {
+      const report = await thread.run(SOURCE, 1);
+      expect(report.gates.map((g) => g.id)).toEqual([
+        'loads',
+        'replay',
+        'sweep',
+        'backtest',
+      ]);
+      expect(report.variantsTried).toBe(1);
+      const broken = await thread.run('function evaluate(', 2);
+      expect(broken.passed).toBe(false);
+    } finally {
+      await thread.close();
+    }
+  });
+
+  it('fails runs when the history is missing', async () => {
+    const thread = startGateThread({ historyDir: dir, assets: ['NOPE'] });
+    try {
+      await expect(thread.run(SOURCE, 1)).rejects.toBeInstanceOf(
+        GateThreadError,
+      );
+    } finally {
+      await thread.close();
+    }
+  });
+});

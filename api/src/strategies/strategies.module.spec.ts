@@ -9,6 +9,8 @@ import { StrategyRunner } from './runner';
 import { StrategiesController } from './strategies.controller';
 import { StrategiesModule } from './strategies.module';
 import { StrategyWorker } from './strategies.worker';
+import { StrategyDraftsController } from './strategy-drafts.controller';
+import { StrategyDraftWorker } from './strategy-drafts.worker';
 
 jest.mock('@privy-io/node', () => ({ PrivyClient: jest.fn() }));
 
@@ -50,6 +52,14 @@ describe('StrategiesModule', () => {
     const worker = moduleRef.get(StrategyWorker);
     worker.onModuleInit();
     expect(worker.job.status().scheduled).toBe(false);
+    expect(moduleRef.get(StrategyDraftsController)).toBeInstanceOf(
+      StrategyDraftsController,
+    );
+    // Drafting stays off too, and says so to the chat tools.
+    const drafts = moduleRef.get(StrategyDraftWorker);
+    drafts.onModuleInit();
+    expect(drafts.job.status().scheduled).toBe(false);
+    expect(drafts.available()).toBe(false);
     await moduleRef.close();
   });
 });

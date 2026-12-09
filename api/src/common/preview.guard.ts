@@ -92,6 +92,12 @@ export class PreviewGuard implements CanActivate {
         /^\/api\/me\/strategy-runs\/[\da-f-]{36}\/(params|limits)$/i.test(path))
     )
       return true;
+    // Discarding a strategy draft only hides its card; drafts are paper only.
+    if (
+      request.method === 'POST' &&
+      /^\/api\/me\/strategy-drafts\/[\da-f-]{36}\/discard$/i.test(path)
+    )
+      return true;
     if (request.method === 'POST' && path.startsWith('/api/admin/auth/')) {
       return true;
     }
