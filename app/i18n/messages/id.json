@@ -1156,7 +1156,20 @@
     "reviewPaused": "Tinjauan dijeda",
     "basketComplete": "Tinjauan keranjang selesai",
     "preparing": "Menyiapkan…",
-    "reviewFirst": "Tinjau saham pertama"
+    "reviewFirst": "Tinjau saham pertama",
+    "modelPicker": {
+      "label": "Model",
+      "change": "Model chat: {model}",
+      "weight": "Memakai {weight}× kuota",
+      "remaining": "Sisa {remaining} dari {limit} hari ini",
+      "saveError": "Pilihan model tidak bisa disimpan.",
+      "models": {
+        "fast": "Cepat",
+        "gpt55": "GPT-5.5",
+        "claudeSonnet": "Claude Sonnet",
+        "claudeOpus": "Claude Opus"
+      }
+    }
   },
   "calendar": {
     "title": "Kalender",
@@ -1479,7 +1492,63 @@
     "chipLimitOrders": "{count, plural, other {# limit order}}",
     "chipBasket": "Keranjang {value}",
     "chipCopy": "Salin {name}",
-    "vaultPositions": "Posisi brankas"
+    "vaultPositions": "Posisi brankas",
+    "strategyDraft": {
+      "label": "Draf strategi · simulasi",
+      "chip": "Draf strategi",
+      "drafting": "Oren sedang menulis dan menguji strategi ini",
+      "step": {
+        "queued": "Menunggu dimulai",
+        "writing": "Menulis draf pertama",
+        "testing": "Draf {draft} · menjalankan pemeriksaan",
+        "fixing": "Draf {draft} · memperbaiki yang gagal",
+        "saving": "Draf {draft} · menyimpan strategi",
+        "done": "Menyelesaikan"
+      },
+      "timing": "Biasanya 1 sampai 3 menit. Hanya simulasi: tidak ada yang dibeli atau dijual.",
+      "yourIdea": "Ide Anda",
+      "limitsTitle": "Batas awal untuk simulasi",
+      "stopsAt": "Simulasi ini berhenti saat turun {pct}% dari puncaknya.",
+      "positionOrder": "Hingga {pct}% di satu aset · pembelian terbesar {usd}",
+      "noChanges": "Strategi ini sesuai permintaan Anda.",
+      "params": "Pengaturan yang bisa diubah",
+      "paramAllowed": "diizinkan: {allowed}",
+      "backtest": "Backtest dibandingkan dengan menahan aset",
+      "period": "Periode",
+      "rules": "Aturan ini",
+      "holding": "Menahan",
+      "perYear": "{pct} per tahun",
+      "worstDrop": "penurunan terburuk {pct}",
+      "noData": "tidak ada data",
+      "writtenBy": "Ditulis oleh {model}. Lolos semua pemeriksaan.",
+      "start": "Mulai simulasi",
+      "change": "Ubah sesuatu",
+      "discard": "Buang",
+      "discarded": "Dibuang. Strategi tetap ada di daftar Anda, belum dijalankan.",
+      "declined": "Oren tidak bisa menulis yang ini",
+      "failed": "Penyusunan berhenti",
+      "declinedInstead": "Strategi hanya membaca harga penutupan harian asetnya dan QQQ. Coba ide berbasis harga, seperti tren, rata-rata bergerak, atau aset terkuat.",
+      "failedInstead": "Coba lagi, atau sederhanakan idenya: lebih sedikit aset, atau satu kondisi saja.",
+      "tryAnother": "Coba cara lain",
+      "changePrompt": "Saya ingin mengubah sesuatu di strategi “{name}” (versi {versionId}).",
+      "reshapePrompt": "Bantu saya mengubah ini menjadi ide yang bisa diuji Oren: {thesis}",
+      "signIn": "Masuk untuk melihat draf strategi ini.",
+      "loadFailed": "Draf ini tidak dapat dimuat.",
+      "discardFailed": "Tidak dapat membuang draf."
+    },
+    "runProposal": {
+      "label": "Usulan perubahan simulasi",
+      "chip": "Perubahan untuk {name}",
+      "settings": "Pengaturan",
+      "limits": "Batas",
+      "change": "{from} → {to}",
+      "pending": "Tidak ada yang berubah sampai Anda menerapkannya.",
+      "apply": "Terapkan perubahan",
+      "applying": "Menerapkan…",
+      "applied": "Diterapkan ke simulasi.",
+      "applyFailed": "Tidak dapat menerapkan perubahan.",
+      "openRun": "Buka simulasi"
+    }
   },
   "tradeReview": {
     "titleBuy": "Tinjau permintaan beli agen",
@@ -1674,6 +1743,8 @@
     "intro": "Strategi adalah sekumpulan aturan yang diikuti agen. Masing-masing lolos pemeriksaan Oren pada data sejak 2000. Mulai dengan uang simulasi dan batas Anda sendiri, dan setiap transaksi disertai aturan di baliknya.",
     "signInTitle": "Masuk untuk memakai strategi",
     "signInDescription": "Strategi berjalan dengan uang simulasi terlebih dahulu, dalam batas yang Anda tetapkan.",
+    "unavailableTitle": "Strategi belum dibuka",
+    "unavailableDescription": "Strategi sedang dicoba dengan beberapa akun dulu.",
     "loadFailed": "Tidak dapat memuat",
     "status": {
       "running": "Berjalan",
@@ -1732,7 +1803,14 @@
       "available": "Strategi yang bisa Anda jalankan",
       "costsPill": "Biaya {pct}% per tahun",
       "changesPill": "{count, plural, other {# perubahan dari ide}}",
-      "notCheckedYet": "Belum diperiksa"
+      "notCheckedYet": "Belum diperiksa",
+      "mine": "Strategi saya",
+      "mineEmpty": "Strategi yang ditulis agen untuk Anda muncul di sini, beserta tes dan jalannya.",
+      "latestTest": "Tes terakhir {date}: {end}, menahan {hold}",
+      "testRunning": "Tes berjalan…",
+      "testFailed": "Tes terakhir tidak selesai",
+      "noTests": "Belum dites",
+      "runs": "{count, plural, other {# jalan kertas}}"
     },
     "detail": {
       "rulesCard": "Kartu aturan",
@@ -1749,7 +1827,16 @@
       "notRunnable": "Versi ini belum lolos pemeriksaan, jadi tidak bisa dijalankan.",
       "starting": "Memulai…",
       "start": "Mulai dengan uang simulasi {amount}",
-      "paperNote": "Simulasi memakai kuotasi nyata dan tidak pernah menyentuh dompet Anda. Keputusan diambil sekali setiap hari perdagangan."
+      "paperNote": "Simulasi memakai kuotasi nyata dan tidak pernah menyentuh dompet Anda. Keputusan diambil sekali setiap hari perdagangan.",
+      "testTitle": "Tes pada 2 minggu terakhir",
+      "testIntro": "Memutar ulang pengaturan di atas pada 10 hari pasar terakhir dengan harga lampau dari CoinGecko, memakai uang kertas. Agen menjalankan setiap langkah sesuai aturan ini dan menulis ringkasan di akhir. Tes pada data lampau bukan prediksi.",
+      "testFunds": "Uang kertas awal",
+      "testFundsError": "Uang kertas awal harus antara {min} dan {max}",
+      "testStart": "Tes pada 2 minggu terakhir",
+      "testStarting": "Memulai…",
+      "testFailed": "Tes tidak dapat dimulai",
+      "testsPerDay": "Hingga 10 tes per hari. Dompet Anda tidak tersentuh.",
+      "recentTests": "Tes terbaru"
     },
     "run": {
       "refresh": "Muat ulang",
@@ -1797,6 +1884,49 @@
       "skip": "Dilewati",
       "summary": "Hari",
       "ended": "Selesai"
+    },
+    "versionStatus": {
+      "draft": "Draf",
+      "gated": "Diperiksa",
+      "paper": "Di kertas",
+      "approved": "Disetujui",
+      "live": "Live",
+      "retired": "Dihentikan"
+    },
+    "test": {
+      "title": "Tes pada data lampau",
+      "running": "Mengetes pada 2 minggu terakhir…",
+      "runningNote": "Mengambil harga dan memutar ulang setiap hari pasar. Biasanya hanya beberapa detik.",
+      "failed": "Tes tidak selesai",
+      "summary": "Ringkasan",
+      "summaryBy": "Ditulis oleh {model} hanya dari langkah dan angka yang tercatat",
+      "summaryTemplate": "Dibuat dari langkah dan angka yang tercatat",
+      "notPrediction": "Tes pada dua minggu data lampau. Ini bukan prediksi.",
+      "window": "{from} sampai {to} · {sessions} hari pasar · {funds} uang kertas",
+      "chart": "Nilai dibandingkan beli dan tahan",
+      "rulesLine": "Aturan: {value}",
+      "holdLine": "Menahan {assets}: {value}",
+      "trades": "{fills, plural, =0 {Tidak ada transaksi} other {# transaksi}} · {skips, plural, =0 {tidak ada yang dilewati} other {# dilewati}} · {cost} biaya transaksi",
+      "costModel": "Eksekusi di penutupan setiap hari dengan biaya pulang-pergi {pct}% dan {fee} per eksekusi, dalam batas awal jalan kertas.",
+      "timeline": "Hari demi hari",
+      "prices": "Harga: {sources}",
+      "sourceCoingecko": "CoinGecko",
+      "sourceTokens": "{asset} dari feed saham Tokens (tidak ada di CoinGecko)",
+      "notes": "Catatan",
+      "startOnPaper": "Mulai di kertas dengan pengaturan ini",
+      "testAgain": "Tes lagi",
+      "status": {
+        "running": "Berjalan",
+        "done": "Selesai",
+        "failed": "Tidak selesai"
+      },
+      "play": {
+        "buy": "Dibeli",
+        "sell": "Dijual",
+        "skip": "Dilewati",
+        "hold": "Ditahan",
+        "error": "Galat"
+      }
     }
   }
 }

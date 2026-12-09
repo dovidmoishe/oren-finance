@@ -68,6 +68,8 @@ export interface ToolSpec {
   description: string;
   /** JSON Schema of the arguments object. */
   parameters: Record<string, unknown>;
+  /** Asks the provider to hold arguments to the schema exactly (OpenAI strict mode). */
+  strict?: boolean;
 }
 
 export type ReasoningEffort =

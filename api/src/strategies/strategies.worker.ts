@@ -5,7 +5,7 @@ import {
 } from '../common/jobs/scheduled-jobs';
 import { APP_ENV } from '../config/constants';
 import type { AppEnv } from '../config/env.schema';
-import { strategiesEnabled } from './enabled';
+import { strategyWorkersEnabled } from './enabled';
 import { StrategyRunner } from './runner';
 
 /** Steps due strategy paper runs every minute when STRATEGY_PAPER_ENABLED is on. */
@@ -23,7 +23,7 @@ export class StrategyWorker implements OnModuleInit {
       intervalMs: 60_000,
       // The preview has no separate worker process; strategy runs are paper only.
       runInPreview: true,
-      enabled: () => strategiesEnabled(env),
+      enabled: () => strategyWorkersEnabled(env),
       run: () => runner.tick(),
     });
   }

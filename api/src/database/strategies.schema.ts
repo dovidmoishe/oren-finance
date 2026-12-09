@@ -28,6 +28,10 @@ import type {
   VersionAuthoring,
   VersionStatus,
 } from '../../types/strategies';
+import type {
+  StrategyDraftProgress,
+  StrategyDraftStatus,
+} from '../../types/strategy-drafts';
 
 /** Strategy templates (docs/strategy-templates.md). */
 export const strategies = pgTable(
@@ -230,4 +234,40 @@ export const agentTurns = pgTable(
       .notNull(),
   },
   (t) => [primaryKey({ columns: [t.runId, t.turn] })],
+);
+
+/** Strategy drafts from chat (migration 0044): one thesis written into code in the background. */
+export const strategyDrafts = pgTable(
+  'strategy_drafts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ownerId: text('owner_id').notNull(),
+    threadId: text('thread_id'),
+    thesis: text('thesis').notNull(),
+    assets: jsonb('assets').$type<string[]>().notNull(),
+    cadence: text('cadence'),
+    revisesVersionId: uuid('revises_version_id').references(
+      () => strategyVersions.id,
+    ),
+    status: text('status')
+      .$type<StrategyDraftStatus>()
+      .notNull()
+      .default('drafting'),
+    reason: text('reason'),
+    versionId: uuid('version_id').references(() => strategyVersions.id),
+    agentRunId: text('agent_run_id'),
+    authorModel: text('author_model').notNull(),
+    progress: jsonb('progress').$type<StrategyDraftProgress>(),
+    startedAt: timestamp('started_at', { withTimezone: true }),
+    heartbeatAt: timestamp('heartbeat_at', { withTimezone: true }),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+    discardedAt: timestamp('discarded_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [index('strategy_drafts_owner_created').on(t.ownerId, t.createdAt)],
 );

@@ -33,6 +33,9 @@ interface AgentState {
   isSending: boolean;
   error?: string;
   lastRequest?: AgentRequest;
+  /** The chat model catalog id the user picked; unset lets the server use the saved choice. */
+  model?: string;
+  setModel: (model: string | undefined) => void;
   initialize: (walletAddress?: string) => Promise<void>;
   setPanelOpen: (open: boolean) => void;
   setExpanded: (expanded: boolean) => void;
@@ -69,6 +72,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
 
     if (!walletAddress) {
       update({
+        model: undefined,
         walletAddress: undefined,
         threadId: undefined,
         messages: [],
@@ -108,6 +112,10 @@ export const useAgentStore = create<AgentState>((set, get) => ({
 
   setExpanded(expanded) {
     set({ expanded });
+  },
+
+  setModel(model) {
+    set({ model });
   },
 
   newChat(walletAddress) {
@@ -173,6 +181,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       threadId: get().threadId,
       message: content,
       context,
+      ...(get().model ? { model: get().model } : {}),
     };
     const optimisticUserId = `user-${crypto.randomUUID()}`;
     const streamingAssistantId = `assistant-${crypto.randomUUID()}`;

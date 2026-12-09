@@ -175,3 +175,42 @@ export function dailySummary(s: {
       : ' No trades.';
   return `${s.day}: worth ${usd(s.equityUsd)}${change}, holding ${describeTargets(s.weights)}.${trades}`;
 }
+
+/**
+ * A day with no trade: what is held, the checks behind the decision, the
+ * checks that flipped since the last one, and what would change it next.
+ * When the targets differ from the holdings by less than the rebalance band,
+ * it says so instead of inventing a trade.
+ */
+export function explainHold(
+  previous: Pick<Decision, 'checks'> | null,
+  decision: Pick<Decision, 'targets' | 'checks'>,
+  held: Record<string, number>,
+  assets: string[],
+  bandPct: number,
+): string {
+  const holding = Object.values(held).some((w) => w > 0.005);
+  const head = holding ? `Held ${describeTargets(held)}.` : 'Stayed in cash.';
+  const met = decision.checks.filter((c) => c.pass);
+  const unmet = decision.checks.filter((c) => !c.pass);
+  const why = `${met.length ? ` Met: ${list(met.map(checkLine))}.` : ''}${unmet.length ? ` Not met: ${list(unmet.map(checkLine))}.` : ''}`;
+  const before = new Map((previous?.checks ?? []).map((c) => [c.id, c.pass]));
+  const flipped = decision.checks.filter(
+    (c) => before.has(c.id) && before.get(c.id) !== c.pass,
+  );
+  const changed = flipped.length
+    ? ` Since the last session: ${list(flipped.map((c) => `${c.label} is ${c.pass ? 'now met' : 'no longer met'}`))}.`
+    : '';
+  const off = Object.keys({ ...held, ...decision.targets }).some(
+    (a) => Math.abs((decision.targets[a] ?? 0) - (held[a] ?? 0)) > 0.005,
+  );
+  const band = off
+    ? ` It targets ${describeTargets(decision.targets)}; the gap was under ${bandPct}% of the money, so it did not trade.`
+    : '';
+  const next = assets
+    .slice(0, 3)
+    .map((a) => ` ${nextChange(a, decision)}`)
+    .filter((s, i, all) => all.indexOf(s) === i)
+    .join('');
+  return `${head}${why}${changed}${band}${next}`.replace(/\s+/g, ' ').trim();
+}
