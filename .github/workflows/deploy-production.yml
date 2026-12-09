@@ -259,6 +259,15 @@ jobs:
           mv "$record" "/opt/oren/releases/$sha.env"
           REMOTE
 
+      # Old release and preview images filled the disk. Runs after the release
+      # is verified and recorded; a failure here never fails the deploy.
+      - name: Remove old images
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          ssh -p "${VPS_PORT:-22}" -o StrictHostKeyChecking=yes "$VPS_USER@$VPS_HOST" \
+            "bash /opt/oren/infra/production/cleanup-images.sh"
+
   release:
     name: Record verified production deployment
     needs: [build-images, deploy]

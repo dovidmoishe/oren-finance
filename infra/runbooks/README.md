@@ -22,6 +22,7 @@ Every script that edits an env file first writes a timestamped copy to
 | Signer gate flags (`SIGNER_GATE_*_ENABLED`) | `/opt/oren/.env.signer-gate` | enable-owner-buy, kill-owner-buy |
 | Restricted Postgres roles | database | provision-signer-gate-roles |
 | Deploy/kill serialization | `/opt/oren/.compose.lock` (flock) | deploy-production, kill-owner-buy |
+| Daily image cleanup timer | `/etc/systemd/system/oren-image-cleanup.{service,timer}` | `install-image-cleanup.sh` (bootstrap, or once by hand) |
 | Database signing halt (`signing_controls`) | database | kill-owner-buy (halt), enable-owner-buy (resume), by hand |
 
 Secrets never go in the repo, so the flags inside those env files stay host
@@ -152,6 +153,45 @@ people able to approve, or give the kill its own environment without a wait.
 - Trigger: tag `signer-gate-diagnose-*`.
 - Read-only: prints sanitized grant and gate state for the proof wallet. No
   env files or services change.
+
+## Image cleanup: `infra/production/cleanup-images.sh`
+
+**Why:** every release and PR preview pulls new `oren-app`, `oren-api`,
+`oren-admin` and `oren-docs` images. Nothing removed them, and in December 2026
+about 175 GB of old tags filled the disk to 97%.
+
+- Runs as the last step of `deploy-production.yml` (*Remove old images*), after
+  the release is verified and recorded. The step has `continue-on-error`, and the
+  script always exits 0, so it never fails a deploy.
+- Runs daily from `oren-image-cleanup.timer` (as root, randomized by up to an
+  hour, catches up after downtime), so preview images do not pile up between
+  deploys. `infra/vps-bootstrap.sh` installs the timer on new hosts.
+- Keeps, per repository: the newest `KEEP_TAGS` images (default 5); any image a
+  container uses, running or stopped, including previews; images named by the
+  newest `KEEP_RELEASES` records in `/opt/oren/releases/` (default 3) and by the
+  current production, admin and docs release files, so a rollback needs no pull;
+  and anything pulled in the last `GRACE_MINUTES` (default 120), so a deploy
+  between `pull` and `up` keeps its image. If containers cannot be listed it
+  removes nothing.
+- Removes the rest with `docker image rm` (never `--force`), then prunes
+  dangling images, build cache older than 7 days, and the journal to 500 MB
+  (root only; the deploy user skips it). Other images are only removed when
+  dangling. It never touches volumes, containers or services.
+- Logs each removed image and `df /` before and after. A lock
+  (`/opt/oren/.cleanup-images.lock`) stops two runs overlapping.
+
+```bash
+# Install the timer on a host bootstrapped before it existed (once, as root):
+sudo bash /opt/oren/infra/production/install-image-cleanup.sh
+# What would go, without removing anything:
+DRY_RUN=1 bash /opt/oren/infra/production/cleanup-images.sh
+# Last runs and the next one:
+journalctl -u oren-image-cleanup.service -n 50
+systemctl list-timers oren-image-cleanup.timer
+```
+
+Undo: `sudo systemctl disable --now oren-image-cleanup.timer` stops the daily
+run. A removed image comes back with `docker pull` from GHCR.
 
 ## Adding a new operational change
 
