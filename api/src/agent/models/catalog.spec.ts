@@ -1,0 +1,129 @@
+import {
+  buildCatalog,
+  resolveAuthorModel,
+  type CatalogConfig,
+} from './catalog';
+
+const base: CatalogConfig = {
+  models: ['fast'],
+  gateway: 'openai',
+  fastModel: 'gpt-5-mini',
+  hasOpenAIKey: true,
+  hasCencoriKey: false,
+};
+
+const enabledIds = (config: CatalogConfig) =>
+  buildCatalog(config)
+    .entries.filter((entry) => entry.enabled)
+    .map((entry) => entry.id);
+
+describe('chat model catalog', () => {
+  it('equals the old chat with no new env: fast only, on OpenAI', () => {
+    const catalog = buildCatalog(base);
+    expect(catalog.gateway).toBe('openai');
+    expect(catalog.defaultId).toBe('fast');
+    expect(catalog.entries.filter((entry) => entry.enabled)).toEqual([
+      expect.objectContaining({
+        id: 'fast',
+        gatewayModel: 'gpt-5-mini',
+        provider: 'openai',
+        weight: 1,
+        canAuthor: false,
+      }),
+    ]);
+  });
+
+  it('follows OPENAI_MODEL for fast', () => {
+    const fast = buildCatalog({ ...base, fastModel: 'gpt-5-nano' }).entries[0];
+    expect(fast.gatewayModel).toBe('gpt-5-nano');
+  });
+
+  it('offers all four through Cencori', () => {
+    const all = {
+      ...base,
+      models: ['fast', 'gpt-5.5', 'claude-sonnet', 'claude-opus'] as const,
+      gateway: 'cencori' as const,
+      hasCencoriKey: true,
+    };
+    expect(buildCatalog(all).gateway).toBe('cencori');
+    expect(enabledIds(all)).toEqual([
+      'fast',
+      'gpt-5.5',
+      'claude-sonnet',
+      'claude-opus',
+    ]);
+    expect(
+      buildCatalog(all).entries.map(
+        ({ id, gatewayModel, weight, canAuthor }) => [
+          id,
+          gatewayModel,
+          weight,
+          canAuthor,
+        ],
+      ),
+    ).toEqual([
+      ['fast', 'gpt-5-mini', 1, false],
+      ['gpt-5.5', 'gpt-5.5', 6, true],
+      ['claude-sonnet', 'claude-sonnet-5-5', 3, false],
+      ['claude-opus', 'claude-opus-5-5', 6, true],
+    ]);
+  });
+
+  it('drops Claude models without a Cencori key, and falls back to OpenAI', () => {
+    const config = {
+      ...base,
+      models: ['fast', 'gpt-5.5', 'claude-sonnet', 'claude-opus'] as const,
+      gateway: 'cencori' as const,
+    };
+    expect(buildCatalog(config).gateway).toBe('openai');
+    expect(enabledIds(config)).toEqual(['fast', 'gpt-5.5']);
+  });
+
+  it('keeps Claude off when the gateway is OpenAI even with a Cencori key', () => {
+    expect(
+      enabledIds({
+        ...base,
+        models: ['claude-opus', 'fast'],
+        hasCencoriKey: true,
+      }),
+    ).toEqual(['fast']);
+  });
+
+  it('defaults to the first enabled model when fast is not listed', () => {
+    const catalog = buildCatalog({
+      ...base,
+      models: ['claude-opus', 'gpt-5.5'],
+      gateway: 'cencori',
+      hasCencoriKey: true,
+    });
+    expect(catalog.defaultId).toBe('gpt-5.5');
+  });
+
+  it('keeps fast listed with no keys at all, so chat fails as it did before', () => {
+    const catalog = buildCatalog({ ...base, hasOpenAIKey: false });
+    expect(catalog.gateway).toBeNull();
+    expect(enabledIds({ ...base, hasOpenAIKey: false })).toEqual(['fast']);
+  });
+
+  it('never enables a model that is not listed, falling back to fast', () => {
+    expect(
+      enabledIds({ ...base, models: ['claude-opus'], gateway: 'openai' }),
+    ).toEqual(['fast']);
+  });
+});
+
+describe('resolveAuthorModel', () => {
+  it('uses the chat model when it can author, else GPT-5.5', () => {
+    expect(resolveAuthorModel('claude-opus')).toBe('claude-opus-5-5');
+    expect(resolveAuthorModel('gpt-5.5')).toBe('gpt-5.5');
+    expect(resolveAuthorModel('claude-sonnet')).toBe('gpt-5.5');
+    expect(resolveAuthorModel('fast')).toBe('gpt-5.5');
+    expect(resolveAuthorModel()).toBe('gpt-5.5');
+    expect(resolveAuthorModel(null)).toBe('gpt-5.5');
+  });
+
+  it('never passes a raw model name through', () => {
+    expect(resolveAuthorModel('claude-opus-5-5')).toBe('gpt-5.5');
+    expect(resolveAuthorModel('o3-pro')).toBe('gpt-5.5');
+  });
+});
