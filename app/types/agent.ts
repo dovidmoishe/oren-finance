@@ -119,6 +119,8 @@ export interface AgentDisplayMessage {
   artifacts?: AgentArtifact[];
   interrupted?: boolean;
   streaming?: boolean;
+  /** Catalog id of the model that wrote an assistant reply; absent on older replies. */
+  model?: string;
 }
 
 export interface AgentRecentThread {
@@ -137,10 +139,12 @@ export interface AgentRequest {
 }
 
 /** One chat model the server offers. `weight` is the allowance each message spends. */
+export type AgentModelProvider = "openai" | "anthropic";
+
 export interface AgentModelOption {
   id: string;
   label: string;
-  provider: "openai" | "anthropic";
+  provider: AgentModelProvider;
   weight: number;
   canAuthor: boolean;
 }

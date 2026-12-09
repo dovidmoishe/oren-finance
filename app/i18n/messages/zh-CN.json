@@ -1158,6 +1158,7 @@
     "preparing": "正在准备…",
     "reviewFirst": "查看第一只股票",
     "modelPicker": {
+      "writtenBy": "由 {model} 撰写",
       "label": "模型",
       "change": "聊天模型：{model}",
       "weight": "消耗 {weight} 倍额度",
@@ -1496,16 +1497,11 @@
     "strategyDraft": {
       "label": "策略草稿 · 模拟",
       "chip": "策略草稿",
-      "drafting": "Oren 正在编写并测试这个策略",
+      "drafting": "正在编写你的策略",
       "step": {
-        "queued": "等待开始",
-        "writing": "正在写第一版",
-        "testing": "第 {draft} 版 · 正在运行检查",
-        "fixing": "第 {draft} 版 · 正在修复未通过的部分",
-        "saving": "第 {draft} 版 · 正在保存策略",
-        "done": "即将完成"
+        "queued": "等待开始"
       },
-      "timing": "通常需要 1 到 3 分钟。仅限模拟：不会买入或卖出任何资产。",
+      "timing": "通常需要 1 到 5 分钟，资产越多越久。你可以继续聊天；此卡片会自动更新。仅模拟盘：不会买入或卖出任何东西。",
       "yourIdea": "你的想法",
       "limitsTitle": "模拟运行的初始限制",
       "stopsAt": "从峰值下跌 {pct}% 时，此运行停止。",
@@ -1534,7 +1530,22 @@
       "reshapePrompt": "帮我把这个变成 Oren 能测试的想法：{thesis}",
       "signIn": "登录后查看此策略草稿。",
       "loadFailed": "无法加载此草稿。",
-      "discardFailed": "无法舍弃草稿。"
+      "discardFailed": "无法舍弃草稿。",
+      "elapsed": "已用 {time}",
+      "stage": {
+        "write": "把规则写成代码",
+        "test": "用 2000 年以来的价格测试",
+        "save": "保存以供你审阅"
+      },
+      "detail": {
+        "testing": "第 {draft} 稿 · 回测、重放并测试每个允许的设置",
+        "fixing": "第 {draft} 稿未通过一项检查 · 正在重写"
+      },
+      "stageState": {
+        "done": "（已完成）",
+        "active": "（进行中）",
+        "waiting": "（未开始）"
+      }
     },
     "runProposal": {
       "label": "建议的运行修改",
