@@ -116,7 +116,19 @@ const url = process.env.PAPER_TEST_DATABASE_URL;
         throw new Error('Use a disposable local database');
       admin = postgres(url!);
       await admin.unsafe('create schema ' + namespace);
-      client = postgres(url!, { connection: { search_path: namespace } });
+      // Production code compares rows stamped by Postgres defaults (`started_at`,
+      // `next_at`) with the Node clock. Keep the schema's now() on the Node clock
+      // so both sides agree whatever the test process's time is. Column
+      // defaults created below bind to this function.
+      const [{ dbMs }] =
+        await admin`select extract(epoch from clock_timestamp()) * 1000 as "dbMs"`;
+      const skewMs = Math.round(Date.now() - Number(dbMs));
+      await admin.unsafe(
+        `create function ${namespace}.now() returns timestamptz language sql stable as $$ select pg_catalog.now() + interval '${skewMs} milliseconds' $$`,
+      );
+      client = postgres(url!, {
+        connection: { search_path: namespace + ', pg_catalog' },
+      });
       await client.unsafe(
         readFileSync(
           resolve(__dirname, '../../lib/db/migrations/0038_paper_trading.sql'),
