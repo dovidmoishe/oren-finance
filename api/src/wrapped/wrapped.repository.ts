@@ -366,13 +366,17 @@ export class WrappedRepository {
     budget: number;
     now?: number;
   }): Promise<'ok' | 'limited' | 'busy'> {
-    const now = input.now ?? Date.now();
-    const cutoff = new Date(now - ADDRESS_LOOKUP_WINDOW_MS);
     try {
       return await this.db.transaction(async (tx) => {
+        // A caller-supplied clock is for tests. Otherwise read the database
+        // clock after the lock, so a claim cannot ignore a row committed while
+        // this one was waiting.
+        let now = input.now;
         if (input.scan) {
-          await tx.execute(
-            sql`select pg_advisory_xact_lock(hashtext('wrapped-lookup-budget'))`,
+          now = await clockAfterLock(
+            tx,
+            sql`hashtext('wrapped-lookup-budget')`,
+            now,
           );
           const [countRow] = await tx
             .select({
@@ -384,9 +388,12 @@ export class WrappedRepository {
             );
           if (Number(countRow?.n ?? 0) >= input.budget) return 'busy';
         }
-        await tx.execute(
-          sql`select pg_advisory_xact_lock(hashtext(${input.ipHash}))`,
+        now = await clockAfterLock(
+          tx,
+          sql`hashtext(${input.ipHash})`,
+          input.now,
         );
+        const cutoff = new Date(now - ADDRESS_LOOKUP_WINDOW_MS);
         await tx
           .delete(wrappedAddressLookups)
           .where(
@@ -474,4 +481,22 @@ export class WrappedRepository {
 /** A fresh token for one build. */
 function newBuildId(): string {
   return randomBytes(9).toString('base64url');
+}
+
+/** Takes the advisory lock, then reads the database clock unless a test supplied one. */
+async function clockAfterLock(
+  tx: { execute: Database['execute'] },
+  lockKey: ReturnType<typeof sql>,
+  override: number | undefined,
+): Promise<number> {
+  await tx.execute(sql`select pg_advisory_xact_lock(${lockKey})`);
+  if (override !== undefined) return override;
+  const rows = await tx.execute<{ now: Date | string }>(
+    sql`select clock_timestamp() as now`,
+  );
+  const value = rows[0]?.now;
+  const time =
+    value instanceof Date ? value.getTime() : Date.parse(String(value));
+  if (!Number.isFinite(time)) throw new Error('database clock unavailable');
+  return time;
 }

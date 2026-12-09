@@ -609,4 +609,26 @@ databaseSuite('Wrapped cards in Postgres', () => {
     );
     expect(results.every((result) => result === 'ok')).toBe(true);
   });
+
+  it('admits only three wallets when many claims race on the database clock', async () => {
+    for (let round = 0; round < 20; round += 1) {
+      const hash = randomBytes(32).toString('hex');
+      const wallets = Array.from({ length: 40 }, (_, index) =>
+        `${round.toString(16)}${index.toString(16)}`.padEnd(44, 'a'),
+      );
+      await Promise.all(
+        wallets.map((wallet) =>
+          cards.beginAddressLookup({
+            ipHash: hash,
+            wallet,
+            scan: false,
+            budget: 100,
+          }),
+        ),
+      );
+      const counted = await client<{ n: number }[]>`
+        select count(*)::int as n from wrapped_address_lookups where ip_hash = ${hash}`;
+      expect(Number(counted[0]?.n)).toBe(3);
+    }
+  });
 });

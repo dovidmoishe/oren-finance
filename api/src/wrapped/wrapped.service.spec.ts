@@ -1395,6 +1395,38 @@ describe('WrappedService.lookup', () => {
     await service.drain();
   });
 
+  it('frees the scan slot after a build finishes and on a refused claim', async () => {
+    const slots = (value: WrappedService) =>
+      value as unknown as {
+        lookupReserved: number;
+        lookupInFlight: Map<string, Promise<void>>;
+      };
+    const { service, cards } = setup({ existing: undefined });
+    expect((await service.lookup(ip, { wallet: WALLET })).status).toBe(
+      'building',
+    );
+    await service.drain();
+    expect(slots(service).lookupReserved).toBe(0);
+    expect(slots(service).lookupInFlight.size).toBe(0);
+    expect((await service.lookup(ip, { wallet: FRIEND })).status).toBe(
+      'building',
+    );
+    await service.drain();
+    expect(slots(service).lookupReserved).toBe(0);
+
+    cards.beginAddressLookup.mockResolvedValueOnce('limited');
+    await expect(service.lookup(ip, { wallet: POOL })).rejects.toBeInstanceOf(
+      HttpException,
+    );
+    expect(slots(service).lookupReserved).toBe(0);
+    cards.beginAddressLookup.mockResolvedValueOnce('busy');
+    await expect(
+      service.lookup(ip, { wallet: JUPITER_AUTHORITY }),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect(slots(service).lookupReserved).toBe(0);
+    expect(slots(service).lookupInFlight.size).toBe(0);
+  });
+
   it('does not restart a failed lookup until the cooldown has passed', async () => {
     const recent = row({
       privyUserId: WRAPPED_LOOKUP_OWNER,

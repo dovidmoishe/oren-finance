@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+export { lookupLimitKey } from '../common/rate-limit';
 
 /** Cards built from a pasted address. Not a Privy user, so owner routes never match it. */
 export const WRAPPED_LOOKUP_OWNER = 'did:oren:wrapped-lookup';
@@ -27,40 +28,6 @@ export const ADDRESS_LOOKUP_LIMIT_MESSAGE =
 export interface AddressLookupEntry {
   wallet: string;
   seenAt: number;
-}
-
-/**
- * The value that is hashed for the limit. IPv4 is unchanged. IPv4-mapped IPv6 is
- * treated as IPv4. IPv6 is the network /64, so one household prefix is one bucket.
- */
-export function lookupLimitKey(ip: string): string {
-  const bare = ip.trim().toLowerCase();
-  const mapped = bare.startsWith('::ffff:')
-    ? bare.slice('::ffff:'.length)
-    : bare;
-  if (mapped.includes('.')) return mapped;
-  const full = expandIPv6(mapped.split('%')[0] ?? mapped);
-  if (!full) return mapped;
-  return `${full.split(':').slice(0, 4).join(':')}::/64`;
-}
-
-function expandIPv6(value: string): string | undefined {
-  if (!value.includes(':')) return undefined;
-  const halves = value.split('::');
-  if (halves.length > 2) return undefined;
-  const head = halves[0] ? halves[0].split(':') : [];
-  const tail = halves.length === 1 ? [] : halves[1] ? halves[1].split(':') : [];
-  if (halves.length === 1 && head.length !== 8) return undefined;
-  const missing = 8 - head.length - tail.length;
-  if (missing < 0) return undefined;
-  const parts = [
-    ...head,
-    ...Array.from({ length: missing }, () => '0'),
-    ...tail,
-  ];
-  if (parts.length !== 8) return undefined;
-  if (parts.some((part) => !/^[0-9a-f]{1,4}$/.test(part))) return undefined;
-  return parts.map((part) => part.padStart(4, '0')).join(':');
 }
 
 /** sha256 of the limit key. Callers pass the pepper; there is no production default. */

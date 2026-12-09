@@ -202,7 +202,8 @@ export class WrappedService {
       throw new ServiceUnavailableException(
         'Wrapped is busy. Try again shortly.',
       );
-    let startedBuild = false;
+    let row: WrappedRow | undefined;
+    let handoff = false;
     try {
       const gate = await this.cards.beginAddressLookup({
         ipHash: hashLookupIp(lookupLimitKey(ip), pepper),
@@ -228,7 +229,7 @@ export class WrappedService {
       });
       if (existing && !restart) return this.addressStatus(existing, kind);
       const identity = { name: null, username: null, avatarUrl: null };
-      const row = existing
+      row = existing
         ? await this.cards.restart(
             existing.id,
             existing.updatedAt,
@@ -251,15 +252,21 @@ export class WrappedService {
           );
         return this.addressStatus(current, kind);
       }
-      const build = this.build(row, 'UTC').finally(() =>
-        this.lookupInFlight.delete(row.id),
-      );
-      this.lookupInFlight.set(row.id, build);
-      startedBuild = true;
-      return { status: 'building', token: row.id, scanned: 0, total: null };
+      handoff = true;
     } finally {
-      if (start && !startedBuild) this.lookupReserved -= 1;
+      // The reservation is only the gap before the build is in lookupInFlight.
+      if (start) this.lookupReserved -= 1;
     }
+    const started = row;
+    if (!handoff || !started)
+      throw new ServiceUnavailableException(
+        'Wrapped is busy. Try again shortly.',
+      );
+    const build = this.build(started, 'UTC').finally(() =>
+      this.lookupInFlight.delete(started.id),
+    );
+    this.lookupInFlight.set(started.id, build);
+    return { status: 'building', token: started.id, scanned: 0, total: null };
   }
 
   /** Status of a lookup card. No claim, no scan, and no owner card. */
