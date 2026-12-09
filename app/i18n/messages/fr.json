@@ -1156,7 +1156,20 @@
     "reviewPaused": "Examen en pause",
     "basketComplete": "Examen du panier terminé",
     "preparing": "Préparation…",
-    "reviewFirst": "Examiner la première action"
+    "reviewFirst": "Examiner la première action",
+    "modelPicker": {
+      "label": "Modèle",
+      "change": "Modèle de chat : {model}",
+      "weight": "Utilise {weight}× le quota",
+      "remaining": "{remaining} sur {limit} restants aujourd’hui",
+      "saveError": "Impossible d’enregistrer votre choix de modèle.",
+      "models": {
+        "fast": "Rapide",
+        "gpt55": "GPT-5.5",
+        "claudeSonnet": "Claude Sonnet",
+        "claudeOpus": "Claude Opus"
+      }
+    }
   },
   "calendar": {
     "title": "Calendrier",

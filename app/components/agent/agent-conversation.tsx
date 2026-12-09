@@ -27,6 +27,7 @@ import { useOrenAuth } from '@/components/auth/auth-context';
 import { AgentMessageBody } from './agent-message-body';
 import { toolLabel } from './agent-utils';
 import { AgentComposerView } from './agent-composer-view';
+import { useAgentModelPicker } from '@/hooks/use-agent-model-picker';
 import { useI18n, useT } from "@/i18n/i18n";
 import { OrenLogo } from "@/components/brand/oren-logo";
 
@@ -329,5 +330,6 @@ export function AgentComposer(props: Omit<Parameters<typeof AgentComposerView>[0
   const placeholder = props.connected
     ? t("agent.ask")
     : auth.authenticated ? t("agent.placeholderPreparing") : t("agent.placeholderSignIn");
-  return <AgentComposerView {...props} placeholder={placeholder} />;
+  const modelPicker = useAgentModelPicker();
+  return <AgentComposerView {...props} modelPicker={modelPicker} placeholder={placeholder} />;
 }

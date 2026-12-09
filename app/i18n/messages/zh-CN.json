@@ -1156,7 +1156,20 @@
     "reviewPaused": "确认已暂停",
     "basketComplete": "组合确认已完成",
     "preparing": "正在准备…",
-    "reviewFirst": "查看第一只股票"
+    "reviewFirst": "查看第一只股票",
+    "modelPicker": {
+      "label": "模型",
+      "change": "聊天模型：{model}",
+      "weight": "消耗 {weight} 倍额度",
+      "remaining": "今日剩余 {remaining}/{limit}",
+      "saveError": "无法保存你的模型选择。",
+      "models": {
+        "fast": "快速",
+        "gpt55": "GPT-5.5",
+        "claudeSonnet": "Claude Sonnet",
+        "claudeOpus": "Claude Opus"
+      }
+    }
   },
   "calendar": {
     "title": "日历",

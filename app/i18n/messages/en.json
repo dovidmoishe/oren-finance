@@ -1156,7 +1156,20 @@
     "reviewPaused": "Review paused",
     "basketComplete": "Basket review complete",
     "preparing": "Preparing…",
-    "reviewFirst": "Review first stock"
+    "reviewFirst": "Review first stock",
+    "modelPicker": {
+      "label": "Model",
+      "change": "Chat model: {model}",
+      "weight": "Uses {weight}× allowance",
+      "remaining": "{remaining} of {limit} left today",
+      "saveError": "Couldn't save your model choice.",
+      "models": {
+        "fast": "Fast",
+        "gpt55": "GPT-5.5",
+        "claudeSonnet": "Claude Sonnet",
+        "claudeOpus": "Claude Opus"
+      }
+    }
   },
   "calendar": {
     "title": "Calendar",

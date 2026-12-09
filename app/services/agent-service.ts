@@ -10,6 +10,7 @@ import {
 import type {
   AgentArtifact,
   AgentDisplayMessage,
+  AgentModelsResponse,
   AgentRequest,
   AgentResponse,
   AgentStreamEvent,
@@ -77,6 +78,27 @@ export async function streamAgentMessage(
     for (const event of parsed.events) onEvent(normalizeEvent(event));
     if (done) break;
   }
+}
+
+/** The chat models the server offers, the saved choice and the wallet's allowance left today. */
+export async function getAgentModels(walletAddress: string, signal?: AbortSignal) {
+  const authorization = await agentAuthorization();
+  return apiRequest<AgentModelsResponse>('/agent/models', {
+    query: { walletAddress },
+    headers: authorization,
+    cache: 'no-store',
+    signal,
+  });
+}
+
+/** Saves the chat model by catalog id. */
+export async function saveAgentModel(model: string) {
+  const authorization = await agentAuthorization();
+  return apiRequest<AgentModelsResponse>('/me/agent-model', {
+    method: 'PUT',
+    body: { model },
+    headers: authorization,
+  });
 }
 
 export async function getAgentThreadMessages(

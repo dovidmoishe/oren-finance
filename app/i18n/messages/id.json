@@ -1156,7 +1156,20 @@
     "reviewPaused": "Tinjauan dijeda",
     "basketComplete": "Tinjauan keranjang selesai",
     "preparing": "Menyiapkan…",
-    "reviewFirst": "Tinjau saham pertama"
+    "reviewFirst": "Tinjau saham pertama",
+    "modelPicker": {
+      "label": "Model",
+      "change": "Model chat: {model}",
+      "weight": "Memakai {weight}× kuota",
+      "remaining": "Sisa {remaining} dari {limit} hari ini",
+      "saveError": "Pilihan model tidak bisa disimpan.",
+      "models": {
+        "fast": "Cepat",
+        "gpt55": "GPT-5.5",
+        "claudeSonnet": "Claude Sonnet",
+        "claudeOpus": "Claude Opus"
+      }
+    }
   },
   "calendar": {
     "title": "Kalender",

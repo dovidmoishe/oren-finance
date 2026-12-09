@@ -1156,7 +1156,20 @@
     "reviewPaused": "Tạm dừng xem xét",
     "basketComplete": "Đã xem xét xong rổ",
     "preparing": "Đang chuẩn bị…",
-    "reviewFirst": "Xem xét cổ phiếu đầu tiên"
+    "reviewFirst": "Xem xét cổ phiếu đầu tiên",
+    "modelPicker": {
+      "label": "Mô hình",
+      "change": "Mô hình trò chuyện: {model}",
+      "weight": "Dùng {weight}× hạn mức",
+      "remaining": "Còn {remaining}/{limit} hôm nay",
+      "saveError": "Không lưu được lựa chọn mô hình.",
+      "models": {
+        "fast": "Nhanh",
+        "gpt55": "GPT-5.5",
+        "claudeSonnet": "Claude Sonnet",
+        "claudeOpus": "Claude Opus"
+      }
+    }
   },
   "calendar": {
     "title": "Lịch",

@@ -1156,7 +1156,20 @@
     "reviewPaused": "檢視已暫停",
     "basketComplete": "組合檢視已完成",
     "preparing": "準備中…",
-    "reviewFirst": "檢視第一檔股票"
+    "reviewFirst": "檢視第一檔股票",
+    "modelPicker": {
+      "label": "模型",
+      "change": "聊天模型：{model}",
+      "weight": "消耗 {weight} 倍額度",
+      "remaining": "今日剩餘 {remaining}/{limit}",
+      "saveError": "無法儲存你的模型選擇。",
+      "models": {
+        "fast": "快速",
+        "gpt55": "GPT-5.5",
+        "claudeSonnet": "Claude Sonnet",
+        "claudeOpus": "Claude Opus"
+      }
+    }
   },
   "calendar": {
     "title": "日曆",

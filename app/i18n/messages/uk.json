@@ -1156,7 +1156,20 @@
     "reviewPaused": "Перевірку призупинено",
     "basketComplete": "Перевірку кошика завершено",
     "preparing": "Підготовка…",
-    "reviewFirst": "Перевірити першу акцію"
+    "reviewFirst": "Перевірити першу акцію",
+    "modelPicker": {
+      "label": "Модель",
+      "change": "Модель чату: {model}",
+      "weight": "Витрачає {weight}× ліміту",
+      "remaining": "Сьогодні залишилось {remaining} з {limit}",
+      "saveError": "Не вдалося зберегти вибір моделі.",
+      "models": {
+        "fast": "Швидка",
+        "gpt55": "GPT-5.5",
+        "claudeSonnet": "Claude Sonnet",
+        "claudeOpus": "Claude Opus"
+      }
+    }
   },
   "calendar": {
     "title": "Календар",

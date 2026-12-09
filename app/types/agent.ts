@@ -109,6 +109,24 @@ export interface AgentRequest {
   threadId?: string;
   message: string;
   context?: AgentPageContext;
+  /** Chat model catalog id from GET /agent/models. Unset uses the saved choice. */
+  model?: string;
+}
+
+/** One chat model the server offers. `weight` is the allowance each message spends. */
+export interface AgentModelOption {
+  id: string;
+  label: string;
+  provider: "openai" | "anthropic";
+  weight: number;
+  canAuthor: boolean;
+}
+
+export interface AgentModelsResponse {
+  models: AgentModelOption[];
+  selected: string;
+  defaultModel: string;
+  allowance: { limit: number; used: number; remaining: number; resetsAt: string | null } | null;
 }
 
 export interface AgentResponse {

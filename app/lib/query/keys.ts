@@ -20,6 +20,8 @@ export const queryKeys = {
     research: (wallet: string, assetId: string) => ["wallet", wallet, "research", assetId] as const,
     newsForYou: (wallet: string, userId: string) => ["wallet", wallet, "news-for-you", userId] as const,
     feedback: (wallet: string) => ["wallet", wallet, "feedback"] as const,
+    /** Chat models and this wallet's daily allowance left. */
+    agentModels: (wallet: string) => ["wallet", wallet, "agent-models"] as const,
   },
   market: {
     all: ["market"] as const,

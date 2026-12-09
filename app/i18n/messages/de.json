@@ -1156,7 +1156,20 @@
     "reviewPaused": "Prüfung pausiert",
     "basketComplete": "Korbprüfung abgeschlossen",
     "preparing": "Wird vorbereitet…",
-    "reviewFirst": "Erste Aktie prüfen"
+    "reviewFirst": "Erste Aktie prüfen",
+    "modelPicker": {
+      "label": "Modell",
+      "change": "Chat-Modell: {model}",
+      "weight": "Verbraucht {weight}× Kontingent",
+      "remaining": "Heute noch {remaining} von {limit}",
+      "saveError": "Deine Modellwahl konnte nicht gespeichert werden.",
+      "models": {
+        "fast": "Schnell",
+        "gpt55": "GPT-5.5",
+        "claudeSonnet": "Claude Sonnet",
+        "claudeOpus": "Claude Opus"
+      }
+    }
   },
   "calendar": {
     "title": "Kalender",
