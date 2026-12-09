@@ -1,15 +1,23 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { JsonLd } from "@/components/seo/json-ld";
-import { blogPostingJsonLd, pageMetadata } from "@/lib/seo";
+import { SITE_NAME, blogPostingJsonLd, breadcrumbJsonLd, faqJsonLd, pageMetadata } from "@/lib/seo";
 import { postDate, type Post } from "./posts";
+
+export function publishedOn(post: Post) {
+  return "date" in post ? post.date : postDate;
+}
+
+export function formatPostDate(iso: string) {
+  return new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));
+}
 
 export function postMetadata(post: Post) {
   return pageMetadata({
     title: post.metaTitle,
     description: post.summary,
     path: `/blog/${post.slug}`,
-    article: { publishedTime: postDate },
+    article: { publishedTime: publishedOn(post) },
   });
 }
 
@@ -34,15 +42,23 @@ export function Table({ head, rows }: { head: string[]; rows: React.ReactNode[][
   );
 }
 
-export function PostLayout({ post, sections, children }: {
-  post: Post; sections: { id: string; label: string }[]; children: React.ReactNode;
+export function PostLayout({ post, sections, faq, children }: {
+  post: Post;
+  sections: { id: string; label: string }[];
+  /** Plain answers, matching the questions rendered in the post. */
+  faq?: { question: string; answer: string }[];
+  children: React.ReactNode;
 }) {
+  const published = publishedOn(post);
+  const path = `/blog/${post.slug}`;
   return (
     <article>
-      <JsonLd data={blogPostingJsonLd(`/blog/${post.slug}`, { title: post.title, summary: post.summary, date: postDate })} />
+      <JsonLd data={blogPostingJsonLd(path, { title: post.title, summary: post.summary, date: published })} />
+      <JsonLd data={breadcrumbJsonLd([{ name: SITE_NAME, path: "/" }, { name: "Blog", path: "/blog" }, { name: post.title, path }])} />
+      {faq && faq.length > 0 ? <JsonLd data={faqJsonLd(faq)} /> : null}
       <Link href="/blog" className="inline-flex items-center gap-2 text-sm underline-offset-4 hover:underline"><ArrowLeft size={15} aria-hidden /> Oren Blog</Link>
       <header className="my-6 border-y border-valley-line py-7 md:py-10">
-        <p className="text-sm text-valley-muted"><time dateTime={postDate}>November 30, 2026</time></p>
+        <p className="text-sm text-valley-muted"><time dateTime={published}>{formatPostDate(published)}</time></p>
         <h1 className="my-5 max-w-[24ch] text-balance font-medium text-[clamp(2rem,3.8vw,3.5rem)] leading-[1.08] tracking-[-.04em]">{post.title}</h1>
         <p className="max-w-xl text-lg leading-relaxed text-valley-muted">{post.summary}</p>
         <p className="mt-5 text-sm font-medium">By the Oren team</p>
@@ -54,7 +70,7 @@ export function PostLayout({ post, sections, children }: {
             {sections.map((section) => <li key={section.id}><a className="hover:underline" href={`#${section.id}`}>{section.label}</a></li>)}
           </ul>
         </nav>
-        <div className="min-w-0 space-y-5 text-[1.075rem] leading-[1.75] [&_a]:underline [&_a]:underline-offset-4 [&_h2]:mt-12 [&_h2]:scroll-mt-28 [&_h2]:font-medium [&_h2]:text-3xl [&_h2]:leading-tight [&_h2]:tracking-tight">
+        <div className="min-w-0 space-y-5 text-[1.075rem] leading-[1.75] [&_a]:underline [&_a]:underline-offset-4 [&_h2]:mt-12 [&_h2]:scroll-mt-28 [&_h2]:font-medium [&_h2]:text-3xl [&_h2]:leading-tight [&_h2]:tracking-tight [&_h3]:mt-8 [&_h3]:scroll-mt-28 [&_h3]:font-medium [&_h3]:text-xl [&_h3]:leading-snug">
           {children}
           <p className="border-t border-valley-line pt-5 text-sm italic text-valley-muted">This is information, not investment advice.</p>
         </div>
