@@ -8,11 +8,15 @@ export const contentType = "image/png";
 
 type StockImageProps = { params: Promise<{ assetId: string }> };
 
-/** Per-stock alt. A static alt export would be the same sentence on every company. */
+/**
+ * Per-stock alt. A static alt export would be the same sentence on every company.
+ * It never 404s: `next build` calls it while collecting page data with an id the
+ * API does not know, and a 404 here fails the whole release build. An unknown
+ * stock still 404s below, when its image is requested.
+ */
 export async function generateImageMetadata({ params }: StockImageProps) {
   const { assetId } = await params;
   const stock = await getSeoStock(assetId);
-  if (stock === null) notFound();
   const label = stock ? stockLabel(stock.name, stock.ticker) : "Tokenized stock";
   return [{ id: "card", alt: `${label}. Research on Oren`, size: STOCK_OG_SIZE, contentType }];
 }
