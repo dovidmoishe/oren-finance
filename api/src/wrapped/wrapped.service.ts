@@ -327,7 +327,8 @@ export class WrappedService {
   async get(id: string, kind?: unknown): Promise<Wrapped> {
     if (kind !== undefined && kind !== 'stocks' && kind !== 'crypto')
       throw new BadRequestException('kind must be stocks or crypto');
-    const wanted = kind === 'stocks' || kind === 'crypto' ? kind : undefined;
+    const wanted: WrappedKind | undefined =
+      kind === 'crypto' ? 'crypto' : kind === 'stocks' ? 'stocks' : undefined;
     const row = ID_PATTERN.test(id)
       ? await this.cards.findActive(id)
       : undefined;

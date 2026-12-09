@@ -25,8 +25,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   let wrapped = await fetchWrapped(id, kind ? { kind } : {});
   if (wrapped === undefined) return new Response("Wrapped unavailable", { status: 503, headers: { "Retry-After": "30" } });
   let owner = false;
-  const publicKind = !!wrapped && (!kind || wrapped.stats.kind === kind);
-  const privateScene = publicKind && PRIVATE_SCENES.includes(key) && !wrapped.amounts;
+  const publicKind = wrapped != null && (!kind || wrapped.stats.kind === kind);
+  const privateScene = wrapped != null && publicKind && PRIVATE_SCENES.includes(key) && !wrapped.amounts;
   if (!publicKind || privateScene) {
     if (!authorization) return new Response(wrapped === null && !kind ? "Wrapped not found" : "Scene not found", { status: 404 });
     const shell = wrapped ?? (await fetchWrapped(id, { fresh: true }));
