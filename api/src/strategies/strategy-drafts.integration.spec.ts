@@ -61,7 +61,7 @@ const migration = (name: string) =>
         connection: { search_path: namespace },
         onnotice: () => {},
       });
-      await client.unsafe(migration('0042_strategy_templates.sql'));
+      await client.unsafe(migration('0043_strategy_templates.sql'));
       await client.unsafe(migration('0045_strategy_drafts.sql'));
       sandbox = await StrategySandbox.create();
       const db = drizzle(client, { schema });
