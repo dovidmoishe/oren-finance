@@ -10,6 +10,8 @@ import { preparedActionArtifact } from './prepared-action-card';
 import { quoteArtifact } from './quote-card';
 import { researchArtifact } from './research-card';
 import { stockArtifact } from './stock-card';
+import { strategyDraftArtifact } from './strategy-draft-card';
+import { strategyRunProposalArtifact } from './strategy-run-proposal-card';
 import { tradingCalendarArtifact } from './trading-calendar-card';
 import { tradingCalendarDayArtifact } from './trading-calendar-day-card';
 import type { ArtifactEntry, ArtifactOf, ArtifactRegistry, ArtifactType } from './types';
@@ -35,6 +37,8 @@ export const artifactRegistry: ArtifactRegistry = {
   trading_calendar: tradingCalendarArtifact,
   trading_calendar_day: tradingCalendarDayArtifact,
   vaults: vaultsArtifact,
+  strategy_draft: strategyDraftArtifact,
+  strategy_run_proposal: strategyRunProposalArtifact,
 };
 
 /** The entry for this artifact's own type, typed to that artifact. */

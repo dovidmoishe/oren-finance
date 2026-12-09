@@ -6,6 +6,7 @@ import type {
   StrategiesResponse,
   VersionView,
 } from "../lib/strategies";
+import { parseDraftView, type StrategyDraftView } from "../lib/strategy-drafts";
 import { apiRequest } from "./api-client";
 
 type AccessToken = () => Promise<string | null>;
@@ -50,3 +51,9 @@ export const setRunLimits = (t: AccessToken, id: string, limits: RunLimits) =>
 
 export const runAction = (t: AccessToken, id: string, action: "pause" | "resume" | "end") =>
   authenticated<{ ok: true }>(t, `/strategy-runs/${encodeURIComponent(id)}/${action}`, { method: "POST" });
+
+export const getDraft = (t: AccessToken, id: string, signal?: AbortSignal) =>
+  authenticated<unknown>(t, `/strategy-drafts/${encodeURIComponent(id)}`, { signal }).then(parseDraftView);
+
+export const discardDraft = (t: AccessToken, id: string): Promise<StrategyDraftView> =>
+  authenticated<unknown>(t, `/strategy-drafts/${encodeURIComponent(id)}/discard`, { method: "POST" }).then(parseDraftView);

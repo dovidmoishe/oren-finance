@@ -12,6 +12,7 @@ import { InterfaceIcon } from "@/components/ui/interface-icon";
 
 import type { RefObject } from 'react';
 import type {
+  AgentArtifact,
   AgentArtifactDensity,
   AgentDisplayMessage,
   AgentRecentThread,
@@ -22,8 +23,9 @@ import type {
 } from '@/types';
 import { Button, cn, formatDate } from '@/components/ui';
 import { useOrenAuth } from '@/components/auth/auth-context';
-// Artifacts are paused until their product flow is intentionally designed.
-// import { AgentArtifacts } from './agent-artifacts';
+// Artifacts are paused until their product flow is intentionally designed;
+// strategy drafts and run proposals are the first designed flow and render.
+import { AgentArtifacts } from './agent-artifacts';
 import { AgentMessageBody } from './agent-message-body';
 import { toolLabel } from './agent-utils';
 import { AgentComposerView } from './agent-composer-view';
@@ -37,11 +39,10 @@ function Icon({ icon, size = 18, className }: { icon: LucideIcon; size?: number;
 
 export function AgentMessage({
   message,
-  // artifactDensity = 'inline',
-  // onReviewQuote,
-  // onReviewBasket,
-  // onReviewLimitOrder,
-  // onNavigate,
+  onReviewQuote,
+  onReviewBasket,
+  onReviewLimitOrder,
+  onNavigate,
 }: {
   message: AgentDisplayMessage;
   artifactDensity?: AgentArtifactDensity;
@@ -51,6 +52,7 @@ export function AgentMessage({
   onNavigate?: () => void;
 }) {
   const t = useT();
+  const strategyArtifacts = (message.artifacts ?? []).filter(isStrategyArtifact);
   if (message.role === 'user') {
     return (
       <div className="flex min-w-0 justify-end">
@@ -75,6 +77,15 @@ export function AgentMessage({
           </span>
         </span>
       ) : null}
+      {strategyArtifacts.length && !message.streaming ? (
+        <AgentArtifacts
+          artifacts={strategyArtifacts}
+          onNavigate={onNavigate}
+          onReviewBasket={onReviewBasket}
+          onReviewLimitOrder={onReviewLimitOrder}
+          onReviewQuote={onReviewQuote}
+        />
+      ) : null}
       {/* Artifacts paused: retain cards and review wiring for later.
       {!message.streaming && !message.interrupted && message.artifacts?.length ? (
         <AgentArtifacts
@@ -92,6 +103,12 @@ export function AgentMessage({
       ) : null}
     </article>
   );
+}
+
+const STRATEGY_ARTIFACTS: ReadonlySet<AgentArtifact['type']> = new Set(['strategy_draft', 'strategy_run_proposal']);
+
+function isStrategyArtifact(artifact: AgentArtifact) {
+  return STRATEGY_ARTIFACTS.has(artifact.type);
 }
 
 function ToolTrace({ activities }: { activities: AgentToolActivity[] }) {
