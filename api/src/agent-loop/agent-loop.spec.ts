@@ -356,6 +356,31 @@ describe('OpenAI-compatible adapter', () => {
     expect(i).toBe(3);
   });
 
+  it('keeps provider error text, which can echo secrets, out of the error', async () => {
+    const gw = await gateway(() => ({
+      status: 401,
+      json: {
+        error: {
+          code: 'sk-live-SECRET',
+          message: 'Invalid key sk-live-SECRET for https://internal.example',
+        },
+      },
+    }));
+    const model = openAICompatibleModel({
+      model: 'gpt-5.5',
+      baseURL: gw.url,
+      apiKey: 'k',
+      stream: false,
+    });
+    const e = (await model
+      .turn(baseRequest())
+      .catch((x: unknown) => x)) as ModelError;
+    await gw.close();
+    expect(e.kind).toBe('auth');
+    expect(e.message).toBe('401: the model provider refused the credentials');
+    expect(JSON.stringify(e)).not.toContain('SECRET');
+  });
+
   it('retries a stream that breaks off before the reply finishes', async () => {
     let calls = 0;
     const gw = await gateway(() =>

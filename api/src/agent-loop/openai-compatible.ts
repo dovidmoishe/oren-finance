@@ -197,6 +197,21 @@ function parseRetryAfter(headers: Headers, body: unknown): number | undefined {
   return isFinite(at) ? Math.max(0, at - Date.now()) : undefined;
 }
 
+const PUBLIC_ERRORS: Partial<Record<ModelErrorKind, string>> = {
+  rate_limited: 'the model provider is rate limiting requests',
+  budget_exceeded: 'the model budget is spent',
+  blocked: 'the model provider blocked the request',
+  auth: 'the model provider refused the credentials',
+  timeout: 'the model provider timed out',
+  unavailable: 'the model provider is unavailable',
+  bad_request: 'the model provider rejected the request',
+};
+
+/** A served model name is provider text; show it only when it looks like one. */
+function safeModelName(name: string) {
+  return /^[\w.:/@-]{1,80}$/.test(name) ? name : 'another model';
+}
+
 function errorFrom(
   status: number,
   headers: Headers,
@@ -213,12 +228,6 @@ function errorFrom(
     typeof rawCode === 'string' || typeof rawCode === 'number'
       ? String(rawCode)
       : '';
-  const message =
-    (isRecord(e) && typeof e.message === 'string' && e.message) ||
-    (isRecord(body) && typeof body.message === 'string' && body.message) ||
-    (typeof e === 'string' && e) ||
-    (typeof body === 'string' && body.slice(0, 300)) ||
-    `HTTP ${status}`;
   let kind: ModelErrorKind;
   if (status === 429) kind = 'rate_limited';
   else if (status === 402 || code === 'budget_exceeded')
@@ -229,9 +238,11 @@ function errorFrom(
   else if ([409, 425, 500, 502, 503, 504, 520, 522, 524, 529].includes(status))
     kind = 'unavailable';
   else kind = 'bad_request';
+  // Provider text can echo keys, prompts or internal URLs, so only the status
+  // and a fixed description leave this function.
   return new ModelError(
     kind,
-    `${status} ${code ? code + ': ' : ''}${message}`,
+    `${status}: ${PUBLIC_ERRORS[kind] ?? 'the model provider returned an error'}`,
     {
       status,
       retryAfterMs: parseRetryAfter(headers, body),
@@ -513,7 +524,7 @@ export function openAICompatibleModel(
         : new AbortedError();
     return new ModelError(
       'unavailable',
-      `${what}: ${e instanceof Error ? e.message : String(e)}`,
+      `${what} (${e instanceof Error ? e.name : 'unknown error'})`,
     );
   }
 
@@ -551,7 +562,7 @@ export function openAICompatibleModel(
           )
             throw new ModelError(
               'model_mismatch',
-              `asked for ${options.model} but ${r.servedModel} answered; turn off gateway fallback for this project`,
+              `asked for ${options.model} but ${safeModelName(r.servedModel)} answered; turn off gateway fallback for this project`,
               { requestId: r.requestId },
             );
           return { ...r, retries: attempt, ms: Date.now() - started };
@@ -563,7 +574,7 @@ export function openAICompatibleModel(
               ? e
               : new ModelError(
                   'bad_response',
-                  e instanceof Error ? e.message : String(e),
+                  `the reply could not be read (${e instanceof Error ? e.name : 'unknown error'})`,
                 );
           if (err.kind === 'rate_limited' && err.options.retryAfterMs)
             options.limiter?.pause(err.options.retryAfterMs);
