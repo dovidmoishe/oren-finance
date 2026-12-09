@@ -168,6 +168,8 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      { source: "/app/stocks/cheescake-factory", destination: "/app/stocks/cheesecake-factory", permanent: true },
+      { source: "/stocks/cheescake-factory", destination: "/app/stocks/cheesecake-factory", permanent: true },
       { source: "/activity", destination: "/app", permanent: false },
       { source: "/news", destination: "/app/explore", permanent: false },
       { source: "/explore", destination: "/app/explore", permanent: false },

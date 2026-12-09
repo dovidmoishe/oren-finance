@@ -136,17 +136,13 @@ describe('strategy draft worker', () => {
   /** Gates in process on synthetic history, standing in for the worker thread. */
   const gates: DraftGates = () => ({
     run: (source, variantsTried) =>
-      Promise.resolve(
-        runGates(sandbox, source, data, {
-          from: Date.parse('2012-12-01'),
-          to: Date.parse('2015-01-06'),
-          variantsTried,
-          periods: [
-            { label: '2013–2014', from: '2013-01-01', to: '2015-01-01' },
-          ],
-          stressYears: [],
-        }),
-      ),
+      runGates(sandbox, source, data, {
+        from: Date.parse('2012-12-01'),
+        to: Date.parse('2015-01-06'),
+        variantsTried,
+        periods: [{ label: '2013–2014', from: '2013-01-01', to: '2015-01-01' }],
+        stressYears: [],
+      }),
     close: () => Promise.resolve(),
   });
 

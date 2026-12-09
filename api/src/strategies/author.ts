@@ -34,7 +34,10 @@ export interface StrategyModel {
   complete(messages: ModelMessage[]): Promise<ModelReply>;
 }
 
-export type GateRunner = (source: string, variantsTried: number) => GateReport;
+export type GateRunner = (
+  source: string,
+  variantsTried: number,
+) => Promise<GateReport>;
 
 export interface DraftRequest {
   thesis: string;
@@ -231,7 +234,7 @@ export async function draftStrategy(
         a.failure = { stage: 'loads', message: loadError };
         feedback = `The strategy did not load: ${loadError}. Fix it and reply in the same format.`;
       } else {
-        const report = gates(parsed.source, attempt);
+        const report = await gates(parsed.source, attempt);
         a.report = report;
         result.name = parsed.name;
         result.summary = parsed.summary;

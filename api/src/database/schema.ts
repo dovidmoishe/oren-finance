@@ -819,6 +819,8 @@ export const agentMessages = pgTable(
     content: text('content').notNull(),
     toolName: text('tool_name'),
     toolPayload: jsonb('tool_payload'),
+    /** Catalog id (src/agent/models/catalog.ts) of the model that wrote an assistant message. */
+    model: text('model'),
     createdAt: timestamp('created_at', { withTimezone: true })
       .defaultNow()
       .notNull(),
