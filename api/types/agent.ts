@@ -47,6 +47,8 @@ export interface AgentChatRequest {
   threadId?: string;
   message: string;
   context?: AgentPageContext;
+  /** Chat model catalog id (`GET /agent/models`). Unset uses the saved choice, then the default. */
+  model?: string;
 }
 
 export interface AgentChatResponse {

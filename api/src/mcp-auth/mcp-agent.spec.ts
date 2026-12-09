@@ -138,4 +138,24 @@ describe('POST /mcp/agent', () => {
     expect(response.status).toBe(429);
     expect(streamMessage).not.toHaveBeenCalled();
   });
+
+  it("chats on the user's saved model and spends its weight", async () => {
+    const usage = new AgentUsageLimit();
+    const models = {
+      resolve: jest.fn().mockResolvedValue({ id: 'claude-sonnet', weight: 3 }),
+    };
+    const { app, streamMessage } = server({ usage, models });
+    const response = await request(app)
+      .post('/mcp/agent')
+      .send({ message: 'hi' });
+
+    expect(response.status).toBe(200);
+    expect(models.resolve).toHaveBeenCalledWith('did:privy:user');
+    expect(usage.status('wallet-1').used).toBe(3);
+    expect(streamMessage).toHaveBeenCalledWith(
+      { walletAddress: 'wallet-1', message: 'hi', model: 'claude-sonnet' },
+      expect.any(AbortSignal),
+      { userId: 'did:privy:user', surface: 'terminal' },
+    );
+  });
 });

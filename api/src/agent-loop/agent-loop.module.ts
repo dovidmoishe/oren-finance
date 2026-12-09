@@ -21,7 +21,10 @@ export const InjectAgentModels = () => Inject(AGENT_MODELS);
       useFactory: async (env: AppEnv): Promise<AgentModels> => {
         if (!env.CENCORI_API_KEY?.trim()) return null;
         // Without prices cost is unknown and USD budgets cannot hold; start anyway.
-        const prices = await fetchCencoriPrices().catch(() => ({}));
+        // Bounded, so a slow catalog cannot hold up boot.
+        const prices = await fetchCencoriPrices((url, init) =>
+          fetch(url, { ...init, signal: AbortSignal.timeout(5_000) }),
+        ).catch(() => ({}));
         return cencori({
           apiKey: env.CENCORI_API_KEY,
           baseURL: env.CENCORI_BASE_URL,
