@@ -33,6 +33,8 @@ const DAY = 24 * 60 * 60 * 1000;
 const YEAR = 365.25 * DAY;
 const MAX_SOURCE_BYTES = 32 * 1024;
 const MAX_SWEEP = 24;
+/** Wall-clock budget for one gate run; each sandbox call has its own smaller one. */
+export const MAX_GATES_MS = 5 * 60_000;
 
 export interface GateOptions {
   /** Reporting window; candles before `from` are warm-up only. */
@@ -52,6 +54,8 @@ export interface GateOptions {
   periods?: { label: string; from: string; to: string }[];
   stressYears?: number[];
   indexTicker?: string;
+  /** Total wall-clock budget across every evaluation. Default MAX_GATES_MS. */
+  maxMs?: number;
 }
 
 export const DEFAULT_PERIODS = [
@@ -59,6 +63,24 @@ export const DEFAULT_PERIODS = [
   { label: '2008–2016', from: '2008-01-01', to: '2017-01-01' },
   { label: '2017–now', from: '2017-01-01', to: '2100-01-01' },
 ];
+
+/** Stops a gate run between evaluations once its total budget is spent. */
+function withDeadline(
+  strategy: LoadedStrategy,
+  deadlineAt: number,
+): LoadedStrategy {
+  return {
+    ...strategy,
+    evaluate: (ctx, params, state) => {
+      if (Date.now() > deadlineAt)
+        throw new StrategyError(
+          'over_budget',
+          'the gates ran out of time; make each evaluation cheaper',
+        );
+      return strategy.evaluate(ctx, params, state);
+    },
+  };
+}
 
 export function runGates(
   sandbox: StrategySandbox,
@@ -110,7 +132,10 @@ export function runGates(
         'invalid_source',
         `source is over ${MAX_SOURCE_BYTES / 1024} KB`,
       );
-    strategy = sandbox.load(source);
+    strategy = withDeadline(
+      sandbox.load(source),
+      Date.now() + (options.maxMs ?? MAX_GATES_MS),
+    );
     report.hash = strategy.hash;
     report.defaults = resolveParams(strategy.schema, {}, assets);
   } catch (e) {

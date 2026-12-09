@@ -92,6 +92,8 @@ export class StrategiesController {
   ) {
     this.enabled();
     const assets = [...new Set(body.assets.map((a) => a.toUpperCase()))];
+    // Refuse foreign versions and full slots before spending provider calls.
+    await this.store.assertCanStart(owner, body.versionId, 'paper');
     const refs = await this.market.resolve(assets);
     const run = await this.store.startRun({
       ownerId: owner,

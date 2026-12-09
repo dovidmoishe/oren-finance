@@ -72,6 +72,33 @@ export class StrategyRunStore {
   ) {}
 
   /** Start a run pinned to one version, with param values inside its bounds. */
+  /**
+   * The cheap refusals, checked before a start does any provider work: the
+   * version must be one this owner may run, and a slot must be free. startRun
+   * checks both again, the cap under a lock.
+   */
+  async assertCanStart(
+    ownerId: string,
+    versionId: string,
+    mode: 'paper' | 'live',
+  ) {
+    // Only Oren's built-ins, public strategies and the owner's own can run.
+    const v = await this.versions.getVersionFor(versionId, ownerId);
+    if (!RUNNABLE[mode].includes(v.status))
+      throw new BadRequestException(
+        `a ${v.status} version cannot start a ${mode} run`,
+      );
+    const active = await this.db.$count(
+      strategyRuns,
+      and(eq(strategyRuns.ownerId, ownerId), isNull(strategyRuns.endedAt)),
+    );
+    if (active >= MAX_ACTIVE_RUNS)
+      throw new ConflictException(
+        `End a run before starting another (${MAX_ACTIVE_RUNS} active runs)`,
+      );
+    return v;
+  }
+
   async startRun(input: {
     ownerId: string;
     versionId: string;
@@ -86,12 +113,11 @@ export class StrategyRunStore {
     /** Paper runs: starting cash in USD. Default 10,000. */
     startingUsd?: number;
   }): Promise<RunRow> {
-    // Only Oren's built-ins, public strategies and the owner's own can run.
-    const v = await this.versions.getVersionFor(input.versionId, input.ownerId);
-    if (!RUNNABLE[input.mode].includes(v.status))
-      throw new BadRequestException(
-        `a ${v.status} version cannot start a ${input.mode} run`,
-      );
+    const v = await this.assertCanStart(
+      input.ownerId,
+      input.versionId,
+      input.mode,
+    );
     if (input.mode === 'live' && !input.wallet)
       throw new BadRequestException('a live run needs a wallet');
     const assets = [...new Set(input.assets.map((a) => a.toUpperCase()))];

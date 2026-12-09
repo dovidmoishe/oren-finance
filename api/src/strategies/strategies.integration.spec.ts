@@ -263,6 +263,13 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
           assets: ['QQQ'],
         }),
       ).rejects.toThrow(/not found/);
+      // The cheap pre-check refuses too, before any provider work.
+      await expect(
+        store.assertCanStart('mallory', version.id, 'paper'),
+      ).rejects.toThrow(/not found/);
+      await expect(
+        store.assertCanStart('carol', version.id, 'paper'),
+      ).resolves.toMatchObject({ id: version.id });
     });
 
     it('caps how many paper runs one user can have going at once', async () => {
@@ -286,6 +293,9 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
       await expect(start()).rejects.toThrow(
         /End a run before starting another/,
       );
+      await expect(
+        store.assertCanStart('erin', builtin.id, 'paper'),
+      ).rejects.toThrow(/End a run before starting another/);
       await store.endRun(started[0].id, 'erin');
       await expect(start()).resolves.toMatchObject({ ownerId: 'erin' });
     });

@@ -10,6 +10,7 @@ import {
   type Params,
   type StrategyContext,
   type StrategyState,
+  MAX_DECISION_CHARS,
   StrategyError,
   validateDecision,
   validateSchema,
@@ -124,6 +125,11 @@ export class StrategySandbox {
           `__run(${JSON.stringify(JSON.stringify({ ctx, params, state }))})`,
           'runtime_error',
         );
+        if (out.length > MAX_DECISION_CHARS)
+          throw new StrategyError(
+            'invalid_decision',
+            `decision over ${MAX_DECISION_CHARS / 1024} KB`,
+          );
         return validateDecision(JSON.parse(out), universe);
       },
     };

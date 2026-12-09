@@ -124,6 +124,17 @@ describe('strategy gates', () => {
     ).toBe(true);
   });
 
+  it('stops the whole gate run once its total time budget is spent', () => {
+    const r = runGates(sandbox, MARKET_SWITCH, d, {
+      ...window,
+      variantsTried: 1,
+      maxMs: -1,
+    });
+    expect(r.passed).toBe(false);
+    expect(r.gates[0]).toMatchObject({ id: 'loads', pass: true });
+    expect(formatReport(r)).toMatch(/ran out of time/);
+  });
+
   it('fails the sweep when an allowed setting throws or churns', () => {
     const edge = strategy(
       '{ n: { type: "integer", label: "Days", min: 10, max: 60, default: 20 } }',

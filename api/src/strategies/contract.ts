@@ -45,6 +45,10 @@ export class StrategyError extends Error {
 
 const ID = /^[a-z][a-z0-9_]{0,39}$/;
 const MAX_STATE_BYTES = 4096;
+/** Every decision is kept for the replay gate and the run record, so each stays small. */
+export const MAX_CHECKS = 24;
+export const MAX_LABEL_CHARS = 160;
+export const MAX_DECISION_CHARS = 16 * 1024;
 
 export function validateSchema(raw: unknown): ParamSchema {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw))
@@ -164,15 +168,32 @@ export function validateDecision(raw: unknown, universe: string[]): Decision {
   if (sum > 1 + 1e-9) fail('weights sum above 1');
   if (!Array.isArray(d.checks) || !d.checks.length)
     fail('every decision needs at least one check');
+  if ((d.checks as unknown[]).length > MAX_CHECKS)
+    fail(`at most ${MAX_CHECKS} checks`);
+  const checks: Check[] = [];
   for (const c of d.checks as Record<string, unknown>[]) {
-    const id = c?.id;
+    if (!c || typeof c !== 'object' || Array.isArray(c))
+      fail('check must be an object');
+    const id = c.id;
     if (typeof id !== 'string' || !ID.test(id)) fail('check id invalid');
+    for (const k of Object.keys(c))
+      if (!['id', 'label', 'pass', 'value', 'threshold'].includes(k))
+        fail(`check ${String(id)} has unknown ${k}`);
     if (typeof c.label !== 'string' || !c.label)
       fail(`check ${String(id)} needs a label`);
+    if ((c.label as string).length > MAX_LABEL_CHARS)
+      fail(`check ${String(id)} label over ${MAX_LABEL_CHARS} characters`);
     if (typeof c.pass !== 'boolean') fail(`check ${String(id)} needs pass`);
     for (const k of ['value', 'threshold'])
       if (c[k] !== null && !(typeof c[k] === 'number' && Number.isFinite(c[k])))
         fail(`check ${String(id)} ${k} must be a number or null`);
+    checks.push({
+      id: id as string,
+      label: c.label as string,
+      pass: c.pass as boolean,
+      value: c.value as number | null,
+      threshold: c.threshold as number | null,
+    });
   }
   const state = d.state ?? null;
   if (state !== null && (typeof state !== 'object' || Array.isArray(state)))
@@ -181,7 +202,7 @@ export function validateDecision(raw: unknown, universe: string[]): Decision {
     fail(`state over ${MAX_STATE_BYTES} bytes`);
   return {
     targets: targets as Record<string, number>,
-    checks: d.checks as Check[],
+    checks,
     state: state as StrategyState,
   };
 }

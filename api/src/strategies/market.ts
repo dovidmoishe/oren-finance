@@ -15,6 +15,7 @@ import { TokensService } from '../tokens/tokens.service';
 import type { StrategyMarket } from './runner';
 
 const DAY = 86_400_000;
+const REF_TTL_MS = 10 * 60_000;
 
 /**
  * The runner's prices and quotes in the app: completed daily closes from the
@@ -97,34 +98,54 @@ export class TokensStrategyMarket implements StrategyMarket {
       );
     const refs: Record<string, AssetRef> = {};
     for (const ticker of tickers.map((t) => t.toUpperCase())) {
-      const found = (await this.tokens.searchStocks(ticker)).find(
-        (e) => e.ticker.toUpperCase() === ticker,
-      );
-      if (!found) continue;
-      const equity = await this.tokens.getStock(found.id);
-      const coingeckoId =
-        equity.canonicalMarketSource === STOCK_FEED_SOURCE
-          ? undefined
-          : COINGECKO_ETF_COINS[ticker];
-      if (equity.canonicalMarketSource !== STOCK_FEED_SOURCE) {
-        if (!coingeckoId) continue;
-      }
-      const variant = equity.variants
-        .filter((v) => v.tradable && v.mint && v.mint !== USDC_MINT)
-        .sort((a, b) => (b.liquidity ?? 0) - (a.liquidity ?? 0))[0];
-      if (!variant) continue;
-      refs[ticker] = {
-        assetId: equity.id,
-        mint: variant.mint,
-        ...(coingeckoId ? { coingeckoId } : {}),
-        ...(variant.decimals !== undefined
-          ? { decimals: variant.decimals }
-          : {}),
-        ...(variant.uiMultiplier !== undefined
-          ? { uiMultiplier: variant.uiMultiplier }
-          : {}),
-      };
+      const ref = await this.resolveCached(ticker);
+      if (ref) refs[ticker] = ref;
     }
     return refs;
+  }
+
+  // Starting runs repeats the same few tickers, so each answer is kept for a
+  // while instead of asking the shared Tokens key again.
+  private readonly refs = new Map<
+    string,
+    { at: number; ref: Promise<AssetRef | null> }
+  >();
+
+  private resolveCached(ticker: string): Promise<AssetRef | null> {
+    const hit = this.refs.get(ticker);
+    if (hit && Date.now() - hit.at < REF_TTL_MS) return hit.ref;
+    const ref = this.resolveOne(ticker);
+    this.refs.set(ticker, { at: Date.now(), ref });
+    ref.catch(() => this.refs.delete(ticker));
+    if (this.refs.size > 500) this.refs.delete(this.refs.keys().next().value!);
+    return ref;
+  }
+
+  private async resolveOne(ticker: string): Promise<AssetRef | null> {
+    const found = (await this.tokens.searchStocks(ticker)).find(
+      (e) => e.ticker.toUpperCase() === ticker,
+    );
+    if (!found) return null;
+    const equity = await this.tokens.getStock(found.id);
+    const coingeckoId =
+      equity.canonicalMarketSource === STOCK_FEED_SOURCE
+        ? undefined
+        : COINGECKO_ETF_COINS[ticker];
+    if (equity.canonicalMarketSource !== STOCK_FEED_SOURCE) {
+      if (!coingeckoId) return null;
+    }
+    const variant = equity.variants
+      .filter((v) => v.tradable && v.mint && v.mint !== USDC_MINT)
+      .sort((a, b) => (b.liquidity ?? 0) - (a.liquidity ?? 0))[0];
+    if (!variant) return null;
+    return {
+      assetId: equity.id,
+      mint: variant.mint,
+      ...(coingeckoId ? { coingeckoId } : {}),
+      ...(variant.decimals !== undefined ? { decimals: variant.decimals } : {}),
+      ...(variant.uiMultiplier !== undefined
+        ? { uiMultiplier: variant.uiMultiplier }
+        : {}),
+    };
   }
 }

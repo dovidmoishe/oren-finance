@@ -238,5 +238,29 @@ describe('strategy sandbox', () => {
         `{ targets: {}, checks: ${check}, state: { big: "x".repeat(5000) } }`,
       ),
     ).toThrow('state over 4096 bytes');
+    // Every decision is retained, so checks and labels stay small.
+    const many = (n: number) =>
+      `Array.from({ length: ${n} }, (_, i) => ({ id: "c" + i, label: "x", value: null, threshold: null, pass: true }))`;
+    expect(() =>
+      decide(`{ targets: {}, checks: ${many(24)}, state: null }`),
+    ).not.toThrow();
+    expect(() =>
+      decide(`{ targets: {}, checks: ${many(25)}, state: null }`),
+    ).toThrow('at most 24 checks');
+    expect(() =>
+      decide(
+        `{ targets: {}, checks: [{ id: "a", label: "x".repeat(161), value: null, threshold: null, pass: true }], state: null }`,
+      ),
+    ).toThrow('check a label over 160 characters');
+    expect(() =>
+      decide(
+        `{ targets: {}, checks: [{ id: "a", label: "a", value: null, threshold: null, pass: true, note: "x" }], state: null }`,
+      ),
+    ).toThrow('check a has unknown note');
+    expect(() =>
+      decide(
+        `{ targets: {}, checks: [{ id: "a", label: "a", value: null, threshold: null, pass: true, }], state: null, junk: "x".repeat(20000) }`,
+      ),
+    ).toThrow('decision over 16 KB');
   });
 });
