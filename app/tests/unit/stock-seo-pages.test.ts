@@ -101,3 +101,13 @@ it("uses a generic description with no live wording when the stock cannot be rea
   expect(metadata.description).not.toMatch(/live/i);
   expect(metadata.openGraph).not.toHaveProperty("images");
 });
+
+it("gives the stock card a generic alt instead of failing when the id is unknown", async () => {
+  installApi();
+  vi.resetModules();
+  const { generateImageMetadata } = await import("@/app/app/stocks/[assetId]/opengraph-image");
+  const alt = async (assetId: string) => (await generateImageMetadata({ params: Promise.resolve({ assetId }) }))[0]?.alt;
+
+  expect(await alt("[assetId]")).toBe("Tokenized stock. Research on Oren");
+  expect(await alt("nvidia")).toBe("NVIDIA (NVDA). Research on Oren");
+});
