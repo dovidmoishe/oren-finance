@@ -1,0 +1,215 @@
+import {
+  BadRequestException,
+  HttpException,
+  HttpStatus,
+  Inject,
+  Injectable,
+  Logger,
+  Optional,
+} from '@nestjs/common';
+import { createHash } from 'node:crypto';
+import type { Params, StrategyTestView } from '../../types/strategies';
+import {
+  AGENT_MODELS,
+  type AgentModels,
+} from '../agent-loop/agent-loop.module';
+import { defaultLimits } from './limits';
+import type { StrategySandbox } from './sandbox';
+import {
+  completedSessions,
+  runStrategyTest,
+  TEST_ROUND_TRIP_BPS,
+} from './strategy-test';
+import { StrategyTestData, TestDataError } from './strategy-test-data';
+import {
+  DEFAULT_SUMMARY_MODEL,
+  summarizeTest,
+  testFacts,
+} from './strategy-test-summary';
+import {
+  StrategyTestStore,
+  testView,
+  type TestRow,
+} from './strategy-tests.store';
+import {
+  STRATEGY_SANDBOX,
+  StrategyVersionStore,
+} from './strategy-versions.store';
+
+/** Tests a user may start in any 24 hours. */
+export const TESTS_PER_DAY = 10;
+/** A test still running after this long lost its worker; it is marked failed. */
+export const STALE_AFTER_MS = 10 * 60_000;
+export const DEFAULT_STARTING_USD = 10_000;
+
+const DAY = 86_400_000;
+const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
+
+export interface StartTestInput {
+  startingUsd?: number;
+  params?: Params;
+  assets?: string[];
+  /** Gateway model id for the summary; defaults to a small, cheap one. */
+  model?: string;
+}
+
+/**
+ * Starts two-week tests and runs them in the background: load CoinGecko
+ * closes, replay the version over the last ten sessions, then summarise. The
+ * client polls the row; a test whose worker died is marked failed.
+ */
+@Injectable()
+export class StrategyTestService {
+  private readonly log = new Logger(StrategyTestService.name);
+
+  constructor(
+    private readonly store: StrategyTestStore,
+    private readonly versions: StrategyVersionStore,
+    private readonly data: StrategyTestData,
+    @Inject(STRATEGY_SANDBOX) private readonly sandbox: StrategySandbox,
+    @Optional()
+    @Inject(AGENT_MODELS)
+    private readonly models: AgentModels = null,
+  ) {}
+
+  async start(
+    ownerId: string,
+    versionId: string,
+    input: StartTestInput,
+    now = new Date(),
+  ): Promise<{ test: StrategyTestView; done: Promise<void> }> {
+    await this.store.failStale(new Date(+now - STALE_AFTER_MS));
+    if (
+      (await this.store.countSince(ownerId, new Date(+now - DAY))) >=
+      TESTS_PER_DAY
+    )
+      throw new HttpException(
+        `You can start ${TESTS_PER_DAY} tests a day. Try again tomorrow.`,
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    // Owner and visibility are checked here, as on the version page.
+    const view = await this.versions.versionView(versionId, ownerId);
+    const version = await this.versions.getVersion(versionId);
+    const assets = [
+      ...new Set(
+        (input.assets?.length
+          ? input.assets
+          : view.card.assets.length
+            ? view.card.assets
+            : view.defaultAssets
+        ).map((a) => a.toUpperCase()),
+      ),
+    ];
+    if (!assets.length)
+      throw new BadRequestException('Pick at least one asset to test');
+    const params = this.versions.resolveParams(
+      version,
+      input.params ?? {},
+      assets,
+    );
+    const sessions = completedSessions(+now);
+    const row = await this.store.create({
+      ownerId,
+      versionId,
+      assets,
+      params,
+      startingUsd: input.startingUsd ?? DEFAULT_STARTING_USD,
+      windowStart: iso(sessions[0]),
+      windowEnd: iso(sessions[sessions.length - 1]),
+    });
+    const done = this.execute(row, {
+      source: version.source,
+      name: view.card.name,
+      summary: view.card.summary,
+      sessions,
+      model: input.model,
+      now,
+    }).catch(async (e: unknown) => {
+      this.log.error({
+        msg: 'Strategy test failed',
+        testId: row.id,
+        error: e instanceof Error ? e.name : 'NonError',
+      });
+      await this.store
+        .fail(
+          row.id,
+          e instanceof TestDataError
+            ? e.message
+            : 'The test could not finish. Try again later.',
+        )
+        .catch((failed: unknown) =>
+          this.log.error({
+            msg: 'Strategy test failure could not be recorded',
+            testId: row.id,
+            error: failed instanceof Error ? failed.name : 'NonError',
+          }),
+        );
+    });
+    return { test: testView(row), done };
+  }
+
+  private async execute(
+    row: TestRow,
+    v: {
+      source: string;
+      name: string;
+      summary: string;
+      sessions: number[];
+      model?: string;
+      now: Date;
+    },
+  ) {
+    const data = await this.data.load(row.assets, v.sessions[0], v.now);
+    const result = runStrategyTest({
+      strategy: this.sandbox.load(v.source),
+      params: row.params,
+      assets: row.assets,
+      series: data.series,
+      index: data.index,
+      sessions: v.sessions,
+      startingUsd: row.startingUsd,
+      limits: defaultLimits(row.assets, row.startingUsd),
+      roundTripBps: Object.fromEntries(
+        row.assets.map((a) => [a, TEST_ROUND_TRIP_BPS]),
+      ),
+      sources: data.sources,
+      indexSource: data.indexSource,
+      warnings: data.warnings,
+    });
+    const facts = testFacts(result, { name: v.name, summary: v.summary });
+    const model = this.models
+      ? this.models(v.model ?? DEFAULT_SUMMARY_MODEL)
+      : null;
+    const summary = await summarizeTest(facts, model, {
+      endUserId: createHash('sha256')
+        .update(row.ownerId)
+        .digest('hex')
+        .slice(0, 32),
+      traceId: `strategy-test-${row.id}`,
+    });
+    if (summary.fallback && model)
+      this.log.warn({
+        msg: 'Strategy test summary used the template',
+        testId: row.id,
+        why: summary.fallback,
+      });
+    await this.store.finish(row.id, {
+      result,
+      sources: data.sources,
+      summary: summary.text,
+      summaryModel: summary.model,
+    });
+  }
+
+  async get(id: string, ownerId: string) {
+    await this.store.failStale(new Date(Date.now() - STALE_AFTER_MS));
+    return testView(await this.store.get(id, ownerId));
+  }
+
+  async list(ownerId: string, versionId?: string) {
+    await this.store.failStale(new Date(Date.now() - STALE_AFTER_MS));
+    return (await this.store.list(ownerId, versionId)).map((r) =>
+      testView(r, false),
+    );
+  }
+}

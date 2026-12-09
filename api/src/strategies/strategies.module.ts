@@ -12,6 +12,10 @@ import { StrategyDraftsController } from './strategy-drafts.controller';
 import { StrategyDraftService } from './strategy-drafts.service';
 import { StrategyDraftStore } from './strategy-drafts.store';
 import { StrategyDraftWorker } from './strategy-drafts.worker';
+import { StrategyTestData } from './strategy-test-data';
+import { StrategyTestsController } from './strategy-tests.controller';
+import { StrategyTestService } from './strategy-tests.service';
+import { StrategyTestStore } from './strategy-tests.store';
 import { StrategyRunStore } from './strategy-runs.store';
 import { StrategyStepStore } from './strategy-steps.store';
 import {
@@ -30,7 +34,11 @@ import {
     CoinGeckoModule,
     AgentLoopModule,
   ],
-  controllers: [StrategiesController, StrategyDraftsController],
+  controllers: [
+    StrategiesController,
+    StrategyDraftsController,
+    StrategyTestsController,
+  ],
   providers: [
     { provide: STRATEGY_SANDBOX, useFactory: () => StrategySandbox.create() },
     StrategyVersionStore,
@@ -43,6 +51,9 @@ import {
     StrategyDraftStore,
     StrategyDraftWorker,
     StrategyDraftService,
+    StrategyTestStore,
+    StrategyTestData,
+    StrategyTestService,
   ],
   exports: [
     STRATEGY_SANDBOX,

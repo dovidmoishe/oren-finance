@@ -98,6 +98,12 @@ export class PreviewGuard implements CanActivate {
       /^\/api\/me\/strategy-drafts\/[\da-f-]{36}\/discard$/i.test(path)
     )
       return true;
+    // A two-week strategy test replays past prices on paper money; it never signs or moves money.
+    if (
+      request.method === 'POST' &&
+      /^\/api\/me\/strategies\/versions\/[\da-f-]{36}\/tests$/i.test(path)
+    )
+      return true;
     if (request.method === 'POST' && path.startsWith('/api/admin/auth/')) {
       return true;
     }

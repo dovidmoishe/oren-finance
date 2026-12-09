@@ -136,6 +136,21 @@ describe('preview capabilities', () => {
       expect(() => guard.canActivate(context(method, path))).toThrow(
         ForbiddenException,
       );
+    const version =
+      '/api/me/strategies/versions/00000000-0000-4000-8000-000000000000';
+    expect(guard.canActivate(context('POST', `${version}/tests`))).toBe(true);
+    for (const [method, path] of [
+      ['PUT', `${version}/tests`],
+      ['POST', `${version}/tests/live`],
+      ['POST', '/api/me/strategies/versions/x/tests'],
+      [
+        'POST',
+        '/api/me/strategies/versions/x/../../../execution/prepare/tests',
+      ],
+    ])
+      expect(() => guard.canActivate(context(method, path))).toThrow(
+        ForbiddenException,
+      );
     expect(guard.canActivate(context('POST', '/api/growth/collect'))).toBe(
       true,
     );

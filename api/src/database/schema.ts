@@ -1504,3 +1504,4 @@ export const wrappedFeatured = pgTable(
 
 export * from './paper.schema';
 export * from './strategies.schema';
+export * from './strategy-tests.schema';
