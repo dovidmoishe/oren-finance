@@ -1,7 +1,5 @@
-import type { Equity } from "../../api/types/equity";
-import { isSectorId } from "../../api/types/sectors";
 import { apiRequest } from "./api-client";
-import type { InterestId, SectorId } from "./preferences-service";
+import { sectorIds, type InterestId, type SectorId } from "./preferences-service";
 import type { ChartInterval, ChartRange, MarketCandle, NewsItem, StockAnalysis, StockCharts, StockDetail, StockSummary, StocksPage } from "@/types";
 
 interface ApiStockSummary {
@@ -29,12 +27,12 @@ interface ApiStocksPage {
 }
 
 interface ApiStockDetail extends ApiStockSummary {
-  sector?: Equity["sector"];
-  sectorId?: Equity["sectorId"];
-  symbols?: Equity["symbols"];
-  aliases?: Equity["aliases"];
-  description?: Equity["description"];
-  platformFeeBps?: Equity["platformFeeBps"];
+  sector?: string;
+  sectorId?: string;
+  symbols?: string[];
+  aliases?: string[];
+  description?: string;
+  platformFeeBps?: number;
   marketData?: StockDetail['marketData'];
   variants: StockDetail["variants"];
 }
@@ -196,7 +194,7 @@ export function mapStockDetail(stock: ApiStockDetail): StockDetail {
     ...(symbols ? { symbols } : {}),
     ...(aliases ? { aliases } : {}),
     ...(description ? { description } : {}),
-    ...(isSectorId(sectorId) ? { sectorId } : {}),
+    ...(sectorId && (sectorIds as readonly string[]).includes(sectorId) ? { sectorId } : {}),
     ...(platformFeeBps !== undefined ? { platformFeeBps } : {}),
   };
 }

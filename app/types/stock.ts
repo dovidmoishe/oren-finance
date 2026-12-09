@@ -1,5 +1,3 @@
-import type { Equity } from "../../api/types/equity";
-
 export type ChartRange = "1D" | "1W" | "1M" | "3M" | "1Y" | "ALL";
 export type ChartInterval = "1m" | "5m" | "15m" | "1H" | "4H" | "1D";
 
@@ -41,12 +39,15 @@ export interface StocksPage {
 
 export interface StockDetail extends StockSummary {
   sector?: string;
-  sectorId?: Equity["sectorId"];
-  symbols?: Equity["symbols"];
-  aliases?: Equity["aliases"];
-  description?: Equity["description"];
-  /** Effective platform fee in basis points, from the API. */
-  platformFeeBps?: Equity["platformFeeBps"];
+  sectorId?: string;
+  /** Token symbols from the catalog, including issuer symbols and the plain ticker. */
+  symbols?: string[];
+  /** Alternate names from the catalog. */
+  aliases?: string[];
+  /** Catalog description of the company or fund. */
+  description?: string;
+  /** Effective platform fee in basis points, from the API. 0 when the fee is off. */
+  platformFeeBps?: number;
   marketData?: { source: string; retrievedAt: string };
   variants: TokenizedEquityVariant[];
 }
