@@ -316,6 +316,13 @@
       "when": 1796772081007,
       "tag": "0044_agent_runs",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796644800009,
+      "tag": "0046_agent_model_preference",
+      "breakpoints": true
     }
   ]
 }

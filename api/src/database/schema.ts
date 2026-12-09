@@ -934,6 +934,8 @@ export const userPreferences = pgTable('user_preferences', {
   tradeReceipts: boolean('trade_receipts').notNull().default(false),
   /** The account's Solana wallets, refreshed whenever preferences are saved. */
   receiptWallets: text('receipt_wallets').array().notNull().default([]),
+  /** Chat model catalog id (`src/agent/models/catalog.ts`); null is the default. */
+  agentModel: text('agent_model'),
 });
 
 export const cachedNews = pgTable(

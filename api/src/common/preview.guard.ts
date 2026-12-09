@@ -52,6 +52,8 @@ export class PreviewGuard implements CanActivate {
     }
     if (request.method === 'OPTIONS') return true;
     if (request.method === 'PUT' && path === '/api/me/preferences') return true;
+    // Saves which chat model to use; it never moves money.
+    if (request.method === 'PUT' && path === '/api/me/agent-model') return true;
     if (
       request.method === 'DELETE' &&
       /^\/api\/me\/price-alerts\/[\da-f-]+$/i.test(path)

@@ -50,6 +50,25 @@ describe('preview capabilities', () => {
       ForbiddenException,
     );
   });
+  it('allows saving the chat model, which moves no money', () => {
+    const guard = new PreviewGuard(preview);
+    const context = (method: string, path: string) =>
+      ({
+        switchToHttp: () => ({ getRequest: () => ({ method, path }) }),
+        getHandler: () => () => undefined,
+        getClass: () => class {},
+      }) as unknown as ExecutionContext;
+    expect(guard.canActivate(context('PUT', '/api/me/agent-model'))).toBe(true);
+    expect(guard.canActivate(context('GET', '/api/agent/models'))).toBe(true);
+    for (const [method, path] of [
+      ['POST', '/api/me/agent-model'],
+      ['PUT', '/api/me/agent-model/../../execution/prepare'],
+    ])
+      expect(() => guard.canActivate(context(method, path))).toThrow(
+        ForbiddenException,
+      );
+  });
+
   it('allows research but rejects new write routes and authorization requests', () => {
     const guard = new PreviewGuard(preview);
     const context = (method: string, path: string) =>
