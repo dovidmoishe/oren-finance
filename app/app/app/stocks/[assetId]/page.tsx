@@ -32,5 +32,7 @@ export default async function StockPage({ params }: PageProps<"/app/stocks/[asse
   }
   const detail = stock?.detail;
   const about = stock && detail ? <StockAbout stock={stock} catalog={catalog} /> : undefined;
-  return <StockDetail about={about} key={assetId} assetId={assetId} initialStock={detail} initialTitle={stock ? stockDisplayName(stock.name) : undefined} />;
+  // Quotes, charts and portfolio matching use the catalog id. The route keeps the public slug.
+  const catalogId = stock?.id ?? assetId;
+  return <StockDetail about={about} key={catalogId} assetId={catalogId} viewId={assetId} initialStock={detail} initialTitle={stock ? stockDisplayName(stock.name) : undefined} />;
 }

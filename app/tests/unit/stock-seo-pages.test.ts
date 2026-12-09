@@ -97,6 +97,23 @@ it("stock metadata drops live wording and the provider, and canonicalizes the mi
   expect(await getSeoStockIds()).not.toContain("pre-prelwgkk");
 });
 
+it("a public slug loads quotes, the card and portfolio matching from the catalog id", async () => {
+  installApi();
+  vi.resetModules();
+  const { default: StockPage } = await import("@/app/app/stocks/[assetId]/page");
+  const page = await StockPage({ params: Promise.resolve({ assetId: "dell-technologies" }), searchParams: Promise.resolve({}) });
+  const props = (page as { props: { assetId: string; viewId: string } }).props;
+  expect(props.assetId).toBe("stock-cfdp5ssu");
+  expect(props.viewId).toBe("dell-technologies");
+
+  const nvidia = await StockPage({ params: Promise.resolve({ assetId: "nvidia" }), searchParams: Promise.resolve({}) });
+  expect((nvidia as { props: { assetId: string; viewId: string } }).props).toMatchObject({ assetId: "nvidia", viewId: "nvidia" });
+
+  const { generateImageMetadata } = await import("@/app/app/stocks/[assetId]/opengraph-image");
+  const images = await generateImageMetadata({ params: Promise.resolve({ assetId: "dell-technologies" }) });
+  expect(images[0]?.alt).toBe("Dell Technologies (DELL). Research on Oren");
+});
+
 it("uses a generic description with no live wording when the stock cannot be read", async () => {
   vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_ENV", "production");
   vi.stubEnv("NEXT_PUBLIC_OREN_API_URL", "/api");
