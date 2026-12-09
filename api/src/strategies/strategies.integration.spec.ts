@@ -62,7 +62,7 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
         readFileSync(
           resolve(
             __dirname,
-            '../../lib/db/migrations/0042_strategy_templates.sql',
+            '../../lib/db/migrations/0043_strategy_templates.sql',
           ),
           'utf8',
         ).replaceAll('--> statement-breakpoint', ''),

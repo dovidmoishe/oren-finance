@@ -119,7 +119,7 @@ const url = process.env.PAPER_TEST_DATABASE_URL;
       client = postgres(url!, { connection: { search_path: namespace } });
       await client.unsafe(
         readFileSync(
-          resolve(__dirname, '../../lib/db/migrations/0037_paper_trading.sql'),
+          resolve(__dirname, '../../lib/db/migrations/0038_paper_trading.sql'),
           'utf8',
         ),
       );
@@ -127,7 +127,7 @@ const url = process.env.PAPER_TEST_DATABASE_URL;
         readFileSync(
           resolve(
             __dirname,
-            '../../lib/db/migrations/0038_paper_market_benchmark.sql',
+            '../../lib/db/migrations/0039_paper_market_benchmark.sql',
           ),
           'utf8',
         ),
@@ -136,7 +136,7 @@ const url = process.env.PAPER_TEST_DATABASE_URL;
         readFileSync(
           resolve(
             __dirname,
-            '../../lib/db/migrations/0039_paper_ai_accounts.sql',
+            '../../lib/db/migrations/0040_paper_ai_accounts.sql',
           ),
           'utf8',
         ),
@@ -146,7 +146,7 @@ const url = process.env.PAPER_TEST_DATABASE_URL;
         readFileSync(
           resolve(
             __dirname,
-            '../../lib/db/migrations/0040_paper_hourly_reviews.sql',
+            '../../lib/db/migrations/0041_paper_hourly_reviews.sql',
           ),
           'utf8',
         ),
@@ -167,7 +167,7 @@ const url = process.env.PAPER_TEST_DATABASE_URL;
         readFileSync(
           resolve(
             __dirname,
-            '../../lib/db/migrations/0041_paper_switch_readings.sql',
+            '../../lib/db/migrations/0042_paper_switch_readings.sql',
           ),
           'utf8',
         ),
