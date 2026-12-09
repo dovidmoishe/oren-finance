@@ -225,7 +225,10 @@ describe('AgentService', () => {
       threadId: 'thread-1',
       role: 'assistant',
       content: 'NVDA has a strong Oren Score.',
+      model: 'fast',
     });
+    const done = streamed.at(-1);
+    expect(done?.type === 'turn_completed' && done.message.model).toBe('fast');
   });
 
   it('sends the concise tool view to the model and persists the full output', async () => {
@@ -324,6 +327,7 @@ describe('AgentService', () => {
       threadId: 'thread-1',
       role: 'assistant',
       content: 'MU is ready.',
+      model: 'fast',
     });
     expect(events[0]).toMatchObject({
       type: 'turn_started',

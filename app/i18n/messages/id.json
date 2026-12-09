@@ -1158,6 +1158,7 @@
     "preparing": "Menyiapkan…",
     "reviewFirst": "Tinjau saham pertama",
     "modelPicker": {
+      "writtenBy": "Ditulis oleh {model}",
       "label": "Model",
       "change": "Model chat: {model}",
       "weight": "Memakai {weight}× kuota",
@@ -1496,16 +1497,11 @@
     "strategyDraft": {
       "label": "Draf strategi · simulasi",
       "chip": "Draf strategi",
-      "drafting": "Oren sedang menulis dan menguji strategi ini",
+      "drafting": "Menulis strategi kamu",
       "step": {
-        "queued": "Menunggu dimulai",
-        "writing": "Menulis draf pertama",
-        "testing": "Draf {draft} · menjalankan pemeriksaan",
-        "fixing": "Draf {draft} · memperbaiki yang gagal",
-        "saving": "Draf {draft} · menyimpan strategi",
-        "done": "Menyelesaikan"
+        "queued": "Menunggu dimulai"
       },
-      "timing": "Biasanya 1 sampai 3 menit. Hanya simulasi: tidak ada yang dibeli atau dijual.",
+      "timing": "Biasanya 1 sampai 5 menit, lebih lama dengan lebih banyak aset. Kamu bisa terus mengobrol; kartu ini diperbarui sendiri. Hanya simulasi: tidak ada yang dibeli atau dijual.",
       "yourIdea": "Ide Anda",
       "limitsTitle": "Batas awal untuk simulasi",
       "stopsAt": "Simulasi ini berhenti saat turun {pct}% dari puncaknya.",
@@ -1534,7 +1530,22 @@
       "reshapePrompt": "Bantu saya mengubah ini menjadi ide yang bisa diuji Oren: {thesis}",
       "signIn": "Masuk untuk melihat draf strategi ini.",
       "loadFailed": "Draf ini tidak dapat dimuat.",
-      "discardFailed": "Tidak dapat membuang draf."
+      "discardFailed": "Tidak dapat membuang draf.",
+      "elapsed": "{time} berlalu",
+      "stage": {
+        "write": "Tulis aturan sebagai kode",
+        "test": "Uji pada harga sejak 2000",
+        "save": "Simpan untuk kamu tinjau"
+      },
+      "detail": {
+        "testing": "Draf {draft} · backtest, putar ulang dan setiap pengaturan yang diizinkan",
+        "fixing": "Draf {draft} gagal satu pemeriksaan · menulis ulang"
+      },
+      "stageState": {
+        "done": "(selesai)",
+        "active": "(berjalan)",
+        "waiting": "(belum dimulai)"
+      }
     },
     "runProposal": {
       "label": "Usulan perubahan simulasi",
