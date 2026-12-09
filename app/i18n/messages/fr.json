@@ -1801,7 +1801,14 @@
       "available": "Stratégies disponibles",
       "costsPill": "{pct} % de frais par an",
       "changesPill": "{count, plural, one {# modification de l'idée} other {# modifications de l'idée}}",
-      "notCheckedYet": "Pas encore contrôlée"
+      "notCheckedYet": "Pas encore contrôlée",
+      "mine": "Mes stratégies",
+      "mineEmpty": "Les stratégies que l'agent écrit pour vous apparaissent ici, avec leurs tests et leurs exécutions.",
+      "latestTest": "Dernier test {date} : {end}, conserver {hold}",
+      "testRunning": "Test en cours…",
+      "testFailed": "Le dernier test ne s'est pas terminé",
+      "noTests": "Pas encore testée",
+      "runs": "{count, plural, one {# exécution sur papier} other {# exécutions sur papier}}"
     },
     "detail": {
       "rulesCard": "Fiche de règles",
@@ -1818,7 +1825,16 @@
       "notRunnable": "Cette version n'a pas passé les contrôles, elle ne peut donc pas s'exécuter.",
       "starting": "Lancement…",
       "start": "Lancer avec {amount} d'argent fictif",
-      "paperNote": "Les exécutions fictives utilisent de vraies cotations et ne touchent jamais votre portefeuille. Elles décident une fois par jour de bourse."
+      "paperNote": "Les exécutions fictives utilisent de vraies cotations et ne touchent jamais votre portefeuille. Elles décident une fois par jour de bourse.",
+      "testTitle": "Tester sur les 2 dernières semaines",
+      "testIntro": "Rejoue les réglages ci-dessus sur les 10 derniers jours de marché avec les prix passés de CoinGecko, en argent fictif. L'agent joue chaque coup selon ces règles et rédige un résumé à la fin. Un test sur des données passées n'est pas une prédiction.",
+      "testFunds": "Argent fictif de départ",
+      "testFundsError": "L'argent fictif de départ doit être compris entre {min} et {max}",
+      "testStart": "Tester sur les 2 dernières semaines",
+      "testStarting": "Démarrage…",
+      "testFailed": "Impossible de lancer le test",
+      "testsPerDay": "Jusqu'à 10 tests par jour. Rien ne touche votre portefeuille.",
+      "recentTests": "Tests récents"
     },
     "run": {
       "refresh": "Actualiser",
@@ -1866,6 +1882,49 @@
       "skip": "Ignorée",
       "summary": "Jour",
       "ended": "Terminée"
+    },
+    "versionStatus": {
+      "draft": "Brouillon",
+      "gated": "Vérifiée",
+      "paper": "Sur papier",
+      "approved": "Approuvée",
+      "live": "En direct",
+      "retired": "Retirée"
+    },
+    "test": {
+      "title": "Test sur données passées",
+      "running": "Test sur les 2 dernières semaines…",
+      "runningNote": "Récupération des prix et rejeu de chaque jour de marché. Cela prend généralement quelques secondes.",
+      "failed": "Le test ne s'est pas terminé",
+      "summary": "Résumé",
+      "summaryBy": "Rédigé par {model} uniquement à partir des coups et chiffres enregistrés",
+      "summaryTemplate": "Construit à partir des coups et chiffres enregistrés",
+      "notPrediction": "Un test sur deux semaines de données passées. Ce n'est pas une prédiction.",
+      "window": "Du {from} au {to} · {sessions} jours de marché · {funds} d'argent fictif",
+      "chart": "Valeur à côté de l'achat-conservation",
+      "rulesLine": "Les règles : {value}",
+      "holdLine": "Conserver {assets} : {value}",
+      "trades": "{fills, plural, =0 {Aucune transaction} one {# transaction} other {# transactions}} · {skips, plural, =0 {aucune ignorée} other {# ignorées}} · {cost} de frais de transaction",
+      "costModel": "Exécutions à la clôture de chaque jour avec un aller-retour de {pct} % et {fee} par exécution, dans les limites d'une exécution sur papier.",
+      "timeline": "Jour par jour",
+      "prices": "Prix : {sources}",
+      "sourceCoingecko": "CoinGecko",
+      "sourceTokens": "{asset} depuis le flux boursier Tokens (absent de CoinGecko)",
+      "notes": "Remarques",
+      "startOnPaper": "Démarrer sur papier avec ces réglages",
+      "testAgain": "Tester à nouveau",
+      "status": {
+        "running": "En cours",
+        "done": "Terminé",
+        "failed": "Non terminé"
+      },
+      "play": {
+        "buy": "Acheté",
+        "sell": "Vendu",
+        "skip": "Ignoré",
+        "hold": "Conservé",
+        "error": "Erreur"
+      }
     }
   }
 }

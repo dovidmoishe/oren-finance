@@ -1801,7 +1801,14 @@
       "available": "Chiến lược bạn có thể chạy",
       "costsPill": "{pct}% chi phí mỗi năm",
       "changesPill": "{count, plural, other {# thay đổi so với ý tưởng}}",
-      "notCheckedYet": "Chưa kiểm tra"
+      "notCheckedYet": "Chưa kiểm tra",
+      "mine": "Chiến lược của tôi",
+      "mineEmpty": "Các chiến lược agent viết cho bạn sẽ hiện ở đây, cùng các lần thử và lượt chạy.",
+      "latestTest": "Lần thử gần nhất {date}: {end}, nắm giữ {hold}",
+      "testRunning": "Đang thử…",
+      "testFailed": "Lần thử gần nhất chưa hoàn tất",
+      "noTests": "Chưa thử",
+      "runs": "{count, plural, other {# lượt chạy giấy}}"
     },
     "detail": {
       "rulesCard": "Thẻ quy tắc",
@@ -1818,7 +1825,16 @@
       "notRunnable": "Phiên bản này chưa qua các bài kiểm tra nên không thể chạy.",
       "starting": "Đang bắt đầu…",
       "start": "Bắt đầu với {amount} tiền giả lập",
-      "paperNote": "Lần chạy giả lập dùng báo giá thật và không bao giờ chạm vào ví của bạn. Chúng quyết định mỗi ngày giao dịch một lần."
+      "paperNote": "Lần chạy giả lập dùng báo giá thật và không bao giờ chạm vào ví của bạn. Chúng quyết định mỗi ngày giao dịch một lần.",
+      "testTitle": "Thử trên 2 tuần gần nhất",
+      "testIntro": "Chạy lại các thiết lập ở trên trên 10 ngày giao dịch gần nhất với giá quá khứ từ CoinGecko, bằng tiền giấy. Agent thực hiện mọi lượt theo các quy tắc này và viết tóm tắt ở cuối. Thử trên dữ liệu quá khứ không phải là dự đoán.",
+      "testFunds": "Tiền giấy ban đầu",
+      "testFundsError": "Tiền giấy ban đầu phải từ {min} đến {max}",
+      "testStart": "Thử trên 2 tuần gần nhất",
+      "testStarting": "Đang bắt đầu…",
+      "testFailed": "Không thể bắt đầu lần thử",
+      "testsPerDay": "Tối đa 10 lần thử mỗi ngày. Ví của bạn không bị động đến.",
+      "recentTests": "Các lần thử gần đây"
     },
     "run": {
       "refresh": "Làm mới",
@@ -1866,6 +1882,49 @@
       "skip": "Bỏ qua",
       "summary": "Ngày",
       "ended": "Kết thúc"
+    },
+    "versionStatus": {
+      "draft": "Bản nháp",
+      "gated": "Đã kiểm tra",
+      "paper": "Trên giấy",
+      "approved": "Đã duyệt",
+      "live": "Thực",
+      "retired": "Đã ngừng"
+    },
+    "test": {
+      "title": "Thử trên dữ liệu quá khứ",
+      "running": "Đang thử trên 2 tuần gần nhất…",
+      "runningNote": "Đang lấy giá và chạy lại từng ngày giao dịch. Thường chỉ mất vài giây.",
+      "failed": "Lần thử chưa hoàn tất",
+      "summary": "Tóm tắt",
+      "summaryBy": "Do {model} viết chỉ từ các lượt và con số đã ghi",
+      "summaryTemplate": "Tạo từ các lượt và con số đã ghi",
+      "notPrediction": "Thử trên hai tuần dữ liệu quá khứ. Đây không phải là dự đoán.",
+      "window": "{from} đến {to} · {sessions} ngày giao dịch · {funds} tiền giấy",
+      "chart": "Giá trị bên cạnh mua và giữ",
+      "rulesLine": "Quy tắc: {value}",
+      "holdLine": "Giữ {assets}: {value}",
+      "trades": "{fills, plural, =0 {Không có giao dịch} other {# giao dịch}} · {skips, plural, =0 {không bỏ qua} other {# bỏ qua}} · {cost} phí giao dịch",
+      "costModel": "Khớp lệnh ở giá đóng cửa mỗi ngày với chi phí khứ hồi {pct}% và {fee} mỗi lệnh, trong giới hạn ban đầu của một lượt chạy giấy.",
+      "timeline": "Từng ngày",
+      "prices": "Giá: {sources}",
+      "sourceCoingecko": "CoinGecko",
+      "sourceTokens": "{asset} từ nguồn cổ phiếu Tokens (không có trên CoinGecko)",
+      "notes": "Ghi chú",
+      "startOnPaper": "Bắt đầu trên giấy với các thiết lập này",
+      "testAgain": "Thử lại",
+      "status": {
+        "running": "Đang chạy",
+        "done": "Xong",
+        "failed": "Chưa hoàn tất"
+      },
+      "play": {
+        "buy": "Đã mua",
+        "sell": "Đã bán",
+        "skip": "Bỏ qua",
+        "hold": "Giữ",
+        "error": "Lỗi"
+      }
     }
   }
 }

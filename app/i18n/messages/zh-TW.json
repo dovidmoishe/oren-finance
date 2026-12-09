@@ -1801,7 +1801,14 @@
       "available": "可執行的策略",
       "costsPill": "每年成本 {pct}%",
       "changesPill": "{count, plural, other {相對想法有 # 處變更}}",
-      "notCheckedYet": "尚未檢查"
+      "notCheckedYet": "尚未檢查",
+      "mine": "我的策略",
+      "mineEmpty": "代理為你撰寫的策略會顯示在這裡，並附上測試與執行紀錄。",
+      "latestTest": "最近測試 {date}：{end}，持有為 {hold}",
+      "testRunning": "測試進行中…",
+      "testFailed": "最近一次測試未完成",
+      "noTests": "尚未測試",
+      "runs": "{count, plural, other {# 次模擬執行}}"
     },
     "detail": {
       "rulesCard": "規則卡",
@@ -1818,7 +1825,16 @@
       "notRunnable": "此版本未通過檢查，因此無法執行。",
       "starting": "正在開始…",
       "start": "用 {amount} 模擬資金開始",
-      "paperNote": "模擬執行使用真實報價，絕不動用你的錢包。每個交易日決策一次。"
+      "paperNote": "模擬執行使用真實報價，絕不動用你的錢包。每個交易日決策一次。",
+      "testTitle": "用最近 2 週測試",
+      "testIntro": "以 CoinGecko 的歷史價格，用模擬資金在最近 10 個交易日上重播上方設定。代理依這些規則完成每一步，並在最後寫一段總結。以歷史資料進行的測試不是預測。",
+      "testFunds": "初始模擬資金",
+      "testFundsError": "初始模擬資金必須介於 {min} 到 {max}",
+      "testStart": "用最近 2 週測試",
+      "testStarting": "正在開始…",
+      "testFailed": "無法開始測試",
+      "testsPerDay": "每天最多 10 次測試。不會動用你的錢包。",
+      "recentTests": "最近的測試"
     },
     "run": {
       "refresh": "重新整理",
@@ -1866,6 +1882,49 @@
       "skip": "已略過",
       "summary": "當日",
       "ended": "已結束"
+    },
+    "versionStatus": {
+      "draft": "草稿",
+      "gated": "已檢查",
+      "paper": "模擬中",
+      "approved": "已核准",
+      "live": "實盤",
+      "retired": "已停用"
+    },
+    "test": {
+      "title": "歷史資料測試",
+      "running": "正在用最近 2 週測試…",
+      "runningNote": "正在取得價格並重播每個交易日，通常只需幾秒。",
+      "failed": "測試未完成",
+      "summary": "總結",
+      "summaryBy": "由 {model} 僅根據記錄的操作與數字撰寫",
+      "summaryTemplate": "根據記錄的操作與數字產生",
+      "notPrediction": "這是以兩週歷史資料進行的測試，不是預測。",
+      "window": "{from} 至 {to} · {sessions} 個交易日 · 模擬資金 {funds}",
+      "chart": "價值與買入持有對照",
+      "rulesLine": "規則：{value}",
+      "holdLine": "持有 {assets}：{value}",
+      "trades": "{fills, plural, =0 {沒有交易} other {# 筆交易}} · {skips, plural, =0 {無略過} other {略過 # 筆}} · 交易成本 {cost}",
+      "costModel": "以每日收盤價成交，往返成本 {pct}%，每筆 {fee}，並遵守模擬執行的初始限額。",
+      "timeline": "逐日紀錄",
+      "prices": "價格：{sources}",
+      "sourceCoingecko": "CoinGecko",
+      "sourceTokens": "{asset} 來自 Tokens 股票資料（CoinGecko 未收錄）",
+      "notes": "說明",
+      "startOnPaper": "用這些設定開始模擬執行",
+      "testAgain": "再測一次",
+      "status": {
+        "running": "進行中",
+        "done": "完成",
+        "failed": "未完成"
+      },
+      "play": {
+        "buy": "買入",
+        "sell": "賣出",
+        "skip": "略過",
+        "hold": "持有",
+        "error": "錯誤"
+      }
     }
   }
 }

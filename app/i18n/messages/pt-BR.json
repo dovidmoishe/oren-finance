@@ -1801,7 +1801,14 @@
       "available": "Estratégias que você pode rodar",
       "costsPill": "{pct}% ao ano em custos",
       "changesPill": "{count, plural, one {# mudança na ideia} other {# mudanças na ideia}}",
-      "notCheckedYet": "Ainda não verificada"
+      "notCheckedYet": "Ainda não verificada",
+      "mine": "Minhas estratégias",
+      "mineEmpty": "As estratégias que o agente escreve para você aparecem aqui, com seus testes e execuções.",
+      "latestTest": "Último teste {date}: {end}, manter {hold}",
+      "testRunning": "Teste em andamento…",
+      "testFailed": "O último teste não terminou",
+      "noTests": "Ainda não testada",
+      "runs": "{count, plural, one {# execução no papel} other {# execuções no papel}}"
     },
     "detail": {
       "rulesCard": "Cartão de regras",
@@ -1818,7 +1825,16 @@
       "notRunnable": "Esta versão não passou nas verificações, então não pode rodar.",
       "starting": "Iniciando…",
       "start": "Começar com {amount} em dinheiro simulado",
-      "paperNote": "Execuções simuladas usam cotações reais e nunca tocam sua carteira. Elas decidem uma vez por pregão."
+      "paperNote": "Execuções simuladas usam cotações reais e nunca tocam sua carteira. Elas decidem uma vez por pregão.",
+      "testTitle": "Testar nas últimas 2 semanas",
+      "testIntro": "Repete as configurações acima nos últimos 10 dias de mercado com preços passados do CoinGecko, com dinheiro fictício. O agente faz cada jogada por estas regras e escreve um resumo no fim. Um teste com dados passados não é uma previsão.",
+      "testFunds": "Dinheiro fictício inicial",
+      "testFundsError": "O dinheiro fictício inicial deve estar entre {min} e {max}",
+      "testStart": "Testar nas últimas 2 semanas",
+      "testStarting": "Iniciando…",
+      "testFailed": "Não foi possível iniciar o teste",
+      "testsPerDay": "Até 10 testes por dia. Nada toca sua carteira.",
+      "recentTests": "Testes recentes"
     },
     "run": {
       "refresh": "Atualizar",
@@ -1866,6 +1882,49 @@
       "skip": "Pulada",
       "summary": "Dia",
       "ended": "Encerrada"
+    },
+    "versionStatus": {
+      "draft": "Rascunho",
+      "gated": "Verificada",
+      "paper": "No papel",
+      "approved": "Aprovada",
+      "live": "Ao vivo",
+      "retired": "Encerrada"
+    },
+    "test": {
+      "title": "Teste com dados passados",
+      "running": "Testando nas últimas 2 semanas…",
+      "runningNote": "Buscando preços e repetindo cada dia de mercado. Normalmente leva poucos segundos.",
+      "failed": "O teste não terminou",
+      "summary": "Resumo",
+      "summaryBy": "Escrito por {model} apenas com as jogadas e os números registrados",
+      "summaryTemplate": "Montado a partir das jogadas e dos números registrados",
+      "notPrediction": "Um teste com duas semanas de dados passados. Não é uma previsão.",
+      "window": "{from} a {to} · {sessions} dias de mercado · {funds} de dinheiro fictício",
+      "chart": "Valor ao lado de comprar e manter",
+      "rulesLine": "As regras: {value}",
+      "holdLine": "Manter {assets}: {value}",
+      "trades": "{fills, plural, =0 {Nenhuma operação} one {# operação} other {# operações}} · {skips, plural, =0 {nenhuma pulada} other {# puladas}} · {cost} em custos de negociação",
+      "costModel": "Execuções no fechamento de cada dia com ida e volta de {pct}% e {fee} por execução, dentro dos limites iniciais de uma execução no papel.",
+      "timeline": "Dia a dia",
+      "prices": "Preços: {sources}",
+      "sourceCoingecko": "CoinGecko",
+      "sourceTokens": "{asset} pelo feed de ações da Tokens (fora do CoinGecko)",
+      "notes": "Observações",
+      "startOnPaper": "Começar no papel com estas configurações",
+      "testAgain": "Testar de novo",
+      "status": {
+        "running": "Em andamento",
+        "done": "Concluído",
+        "failed": "Não terminou"
+      },
+      "play": {
+        "buy": "Comprou",
+        "sell": "Vendeu",
+        "skip": "Pulou",
+        "hold": "Manteve",
+        "error": "Erro"
+      }
     }
   }
 }

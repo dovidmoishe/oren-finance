@@ -1801,7 +1801,14 @@
       "available": "Strategi yang bisa Anda jalankan",
       "costsPill": "Biaya {pct}% per tahun",
       "changesPill": "{count, plural, other {# perubahan dari ide}}",
-      "notCheckedYet": "Belum diperiksa"
+      "notCheckedYet": "Belum diperiksa",
+      "mine": "Strategi saya",
+      "mineEmpty": "Strategi yang ditulis agen untuk Anda muncul di sini, beserta tes dan jalannya.",
+      "latestTest": "Tes terakhir {date}: {end}, menahan {hold}",
+      "testRunning": "Tes berjalan…",
+      "testFailed": "Tes terakhir tidak selesai",
+      "noTests": "Belum dites",
+      "runs": "{count, plural, other {# jalan kertas}}"
     },
     "detail": {
       "rulesCard": "Kartu aturan",
@@ -1818,7 +1825,16 @@
       "notRunnable": "Versi ini belum lolos pemeriksaan, jadi tidak bisa dijalankan.",
       "starting": "Memulai…",
       "start": "Mulai dengan uang simulasi {amount}",
-      "paperNote": "Simulasi memakai kuotasi nyata dan tidak pernah menyentuh dompet Anda. Keputusan diambil sekali setiap hari perdagangan."
+      "paperNote": "Simulasi memakai kuotasi nyata dan tidak pernah menyentuh dompet Anda. Keputusan diambil sekali setiap hari perdagangan.",
+      "testTitle": "Tes pada 2 minggu terakhir",
+      "testIntro": "Memutar ulang pengaturan di atas pada 10 hari pasar terakhir dengan harga lampau dari CoinGecko, memakai uang kertas. Agen menjalankan setiap langkah sesuai aturan ini dan menulis ringkasan di akhir. Tes pada data lampau bukan prediksi.",
+      "testFunds": "Uang kertas awal",
+      "testFundsError": "Uang kertas awal harus antara {min} dan {max}",
+      "testStart": "Tes pada 2 minggu terakhir",
+      "testStarting": "Memulai…",
+      "testFailed": "Tes tidak dapat dimulai",
+      "testsPerDay": "Hingga 10 tes per hari. Dompet Anda tidak tersentuh.",
+      "recentTests": "Tes terbaru"
     },
     "run": {
       "refresh": "Muat ulang",
@@ -1866,6 +1882,49 @@
       "skip": "Dilewati",
       "summary": "Hari",
       "ended": "Selesai"
+    },
+    "versionStatus": {
+      "draft": "Draf",
+      "gated": "Diperiksa",
+      "paper": "Di kertas",
+      "approved": "Disetujui",
+      "live": "Live",
+      "retired": "Dihentikan"
+    },
+    "test": {
+      "title": "Tes pada data lampau",
+      "running": "Mengetes pada 2 minggu terakhir…",
+      "runningNote": "Mengambil harga dan memutar ulang setiap hari pasar. Biasanya hanya beberapa detik.",
+      "failed": "Tes tidak selesai",
+      "summary": "Ringkasan",
+      "summaryBy": "Ditulis oleh {model} hanya dari langkah dan angka yang tercatat",
+      "summaryTemplate": "Dibuat dari langkah dan angka yang tercatat",
+      "notPrediction": "Tes pada dua minggu data lampau. Ini bukan prediksi.",
+      "window": "{from} sampai {to} · {sessions} hari pasar · {funds} uang kertas",
+      "chart": "Nilai dibandingkan beli dan tahan",
+      "rulesLine": "Aturan: {value}",
+      "holdLine": "Menahan {assets}: {value}",
+      "trades": "{fills, plural, =0 {Tidak ada transaksi} other {# transaksi}} · {skips, plural, =0 {tidak ada yang dilewati} other {# dilewati}} · {cost} biaya transaksi",
+      "costModel": "Eksekusi di penutupan setiap hari dengan biaya pulang-pergi {pct}% dan {fee} per eksekusi, dalam batas awal jalan kertas.",
+      "timeline": "Hari demi hari",
+      "prices": "Harga: {sources}",
+      "sourceCoingecko": "CoinGecko",
+      "sourceTokens": "{asset} dari feed saham Tokens (tidak ada di CoinGecko)",
+      "notes": "Catatan",
+      "startOnPaper": "Mulai di kertas dengan pengaturan ini",
+      "testAgain": "Tes lagi",
+      "status": {
+        "running": "Berjalan",
+        "done": "Selesai",
+        "failed": "Tidak selesai"
+      },
+      "play": {
+        "buy": "Dibeli",
+        "sell": "Dijual",
+        "skip": "Dilewati",
+        "hold": "Ditahan",
+        "error": "Galat"
+      }
     }
   }
 }
