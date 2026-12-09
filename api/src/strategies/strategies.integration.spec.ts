@@ -7,7 +7,7 @@ import type { GateReport } from '../../types/strategies';
 import * as schema from '../database/schema';
 import { MARKET_SWITCH } from './builtin';
 import { StrategySandbox } from './sandbox';
-import { StrategyRunStore } from './strategy-runs.store';
+import { MAX_ACTIVE_RUNS, StrategyRunStore } from './strategy-runs.store';
 import { StrategyStepStore } from './strategy-steps.store';
 import { StrategyVersionStore } from './strategy-versions.store';
 
@@ -253,6 +253,41 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
         assets: ['QQQ'],
       });
       expect(run.versionId).toBe(version.id);
+      // Another user can neither read nor run carol's private strategy.
+      await expect(
+        store.startRun({
+          ownerId: 'mallory',
+          versionId: version.id,
+          mode: 'paper',
+          refs: REFS,
+          assets: ['QQQ'],
+        }),
+      ).rejects.toThrow(/not found/);
+    });
+
+    it('caps how many paper runs one user can have going at once', async () => {
+      const builtin = await versions.publishBuiltin('market-switch');
+      const start = () =>
+        store.startRun({
+          ownerId: 'erin',
+          versionId: builtin.id,
+          mode: 'paper',
+          refs: REFS,
+          assets: ['QQQ'],
+        });
+      // Concurrent starts still stop at the cap.
+      const results = await Promise.allSettled(
+        Array.from({ length: MAX_ACTIVE_RUNS + 3 }, start),
+      );
+      const started = results.flatMap((r) =>
+        r.status === 'fulfilled' ? [r.value] : [],
+      );
+      expect(started).toHaveLength(MAX_ACTIVE_RUNS);
+      await expect(start()).rejects.toThrow(
+        /End a run before starting another/,
+      );
+      await store.endRun(started[0].id, 'erin');
+      await expect(start()).resolves.toMatchObject({ ownerId: 'erin' });
     });
 
     it('runs only gated versions, inside the param bounds, with holds lifted only their own way', async () => {

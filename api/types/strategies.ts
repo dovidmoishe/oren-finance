@@ -184,6 +184,8 @@ export interface PaperRunBook {
   /** Fills and skipped orders on `markDay`, for the daily summary. */
   dayFills?: number;
   daySkips?: number;
+  /** When the decision the book was last rebalanced to was recorded (ISO), so a step that failed after deciding still trades on retry. */
+  appliedDecisionAt?: string | null;
 }
 
 export type HoldKind = 'user' | 'kill' | 'feed' | 'limit' | 'market';

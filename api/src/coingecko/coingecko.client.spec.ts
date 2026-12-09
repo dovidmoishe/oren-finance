@@ -141,12 +141,14 @@ describe('TokensStrategyMarket with CoinGecko', () => {
     ).resolves.toEqual([600, 601]);
   });
 
-  it('skips ETFs without a CoinGecko key', async () => {
+  it('refuses to start runs without a CoinGecko key, since every run reads the index there', async () => {
     const market = new TokensStrategyMarket(
       tokens,
       {} as JupiterClient,
       new CoinGeckoClient({ COINGECKO_BASE_URL: 'x' } as AppEnv),
     );
-    expect(await market.resolve(['QQQ'])).toEqual({});
+    await expect(market.resolve(['QQQ', 'AAPL'])).rejects.toThrow(
+      'Strategy prices are not available right now',
+    );
   });
 });

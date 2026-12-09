@@ -6,7 +6,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { desc, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import type {
   AssetRef,
   HoldKind,
@@ -56,6 +56,9 @@ const RUNNABLE: Record<'paper' | 'live', VersionStatus[]> = {
   live: ['approved', 'live'],
 };
 
+/** Paper runs a user can have going at once; each steps hourly on shared quote budgets. */
+export const MAX_ACTIVE_RUNS = 12;
+
 /**
  * Strategy runs in Postgres: each run pinned to one version, with its params,
  * limits, holds and paper book, plus the decisions and events every
@@ -83,7 +86,8 @@ export class StrategyRunStore {
     /** Paper runs: starting cash in USD. Default 10,000. */
     startingUsd?: number;
   }): Promise<RunRow> {
-    const v = await this.versions.getVersion(input.versionId);
+    // Only Oren's built-ins, public strategies and the owner's own can run.
+    const v = await this.versions.getVersionFor(input.versionId, input.ownerId);
     if (!RUNNABLE[input.mode].includes(v.status))
       throw new BadRequestException(
         `a ${v.status} version cannot start a ${input.mode} run`,
@@ -127,6 +131,21 @@ export class StrategyRunStore {
           }
         : null;
     return this.db.transaction(async (tx) => {
+      // One start at a time per owner, so the cap holds under concurrent requests.
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${'strategy-runs:' + input.ownerId}, 0))`,
+      );
+      const active = await tx.$count(
+        strategyRuns,
+        and(
+          eq(strategyRuns.ownerId, input.ownerId),
+          isNull(strategyRuns.endedAt),
+        ),
+      );
+      if (active >= MAX_ACTIVE_RUNS)
+        throw new ConflictException(
+          `End a run before starting another (${MAX_ACTIVE_RUNS} active runs)`,
+        );
       const [run] = await tx
         .insert(strategyRuns)
         .values({
@@ -271,6 +290,7 @@ export class StrategyRunStore {
   /** Change param values within the version's bounds. Recorded as a new params revision. */
   async setParams(runId: string, ownerId: string, given: Params) {
     return lockRun(this.db, runId, ownerId, async (tx, run) => {
+      if (run.endedAt) throw new ConflictException('the run has ended');
       const v = await this.versions.getVersion(run.versionId);
       const params = this.versions.resolveParams(
         v,

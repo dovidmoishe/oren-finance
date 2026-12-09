@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import type { AssetRef } from '../../types/strategies';
 import { PAPER_MODEL } from '../../types/paper';
 import { USDC_MINT } from '../config/constants';
@@ -89,6 +89,12 @@ export class TokensStrategyMarket implements StrategyMarket {
    * CoinGecko for a listed ETF). Fixed when a run starts.
    */
   async resolve(tickers: string[]): Promise<Record<string, AssetRef>> {
+    // Every run reads the market index (QQQ) from CoinGecko, so without it no
+    // run could ever decide: refuse to start rather than hold forever.
+    if (!this.coingecko.configured)
+      throw new ServiceUnavailableException(
+        'Strategy prices are not available right now',
+      );
     const refs: Record<string, AssetRef> = {};
     for (const ticker of tickers.map((t) => t.toUpperCase())) {
       const found = (await this.tokens.searchStocks(ticker)).find(
@@ -101,7 +107,7 @@ export class TokensStrategyMarket implements StrategyMarket {
           ? undefined
           : COINGECKO_ETF_COINS[ticker];
       if (equity.canonicalMarketSource !== STOCK_FEED_SOURCE) {
-        if (!coingeckoId || !this.coingecko.configured) continue;
+        if (!coingeckoId) continue;
       }
       const variant = equity.variants
         .filter((v) => v.tradable && v.mint && v.mint !== USDC_MINT)

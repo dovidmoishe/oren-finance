@@ -234,6 +234,26 @@ export class StrategyVersionStore {
     });
   }
 
+  /**
+   * A version `ownerId` may use: Oren's built-ins, public strategies and the
+   * owner's own. Anything else reads as not found, as in `card`.
+   */
+  async getVersionFor(versionId: string, ownerId: string) {
+    const [row] = await this.db
+      .select({ version: strategyVersions, strategy: strategies })
+      .from(strategyVersions)
+      .innerJoin(strategies, eq(strategies.id, strategyVersions.strategyId))
+      .where(eq(strategyVersions.id, versionId));
+    if (
+      !row ||
+      (row.strategy.ownerId !== null &&
+        row.strategy.ownerId !== ownerId &&
+        row.strategy.visibility !== 'public')
+    )
+      throw new NotFoundException('version not found');
+    return row.version;
+  }
+
   async getVersion(versionId: string) {
     const [v] = await this.db
       .select()

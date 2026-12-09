@@ -88,20 +88,12 @@ export class StrategyStepStore {
     });
   }
 
-  /** Appends events outside a step, such as the summary of the day before. */
-  async addEvents(
-    runId: string,
-    events: {
-      type: StrategyEventType;
-      payload: Record<string, unknown>;
-      explanation: string;
-    }[],
-  ) {
-    if (!events.length) return;
-    await this.db.transaction(async (tx) => {
-      for (const e of events)
-        await insertEvent(tx, runId, e.type, e.payload, e.explanation);
-    });
+  /** Moves only the next step, keeping the book and events a failed step already saved. */
+  async reschedule(runId: string, nextAt: Date) {
+    await this.db
+      .update(strategyRuns)
+      .set({ nextAt })
+      .where(and(eq(strategyRuns.id, runId), isNull(strategyRuns.endedAt)));
   }
 
   /** Clears a hold the system placed itself (fresh prices, an open market). */

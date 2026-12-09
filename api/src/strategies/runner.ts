@@ -131,14 +131,11 @@ export class StrategyRunner {
           runId: run.id,
           error: errorName(e),
         });
-        // Retry in 15 minutes. If even that write fails, the claim's lease
-        // expires and the next tick picks the run up again.
+        // Retry in 15 minutes, keeping whatever the step already saved. If
+        // even that write fails, the claim's lease expires and the next tick
+        // picks the run up again.
         await this.steps
-          .saveStep(run.id, {
-            book: run.book!,
-            nextAt: new Date(+now + 15 * 60_000),
-            events: [],
-          })
+          .reschedule(run.id, new Date(+now + 15 * 60_000))
           .catch((retry: unknown) =>
             this.log.error({
               msg: 'Strategy run retry could not be scheduled',
@@ -180,11 +177,17 @@ export class StrategyRunner {
         closes[asset] = await this.market.closes(refs[asset], now, 300);
       indexCloses = await this.market.closes(INDEX_REF, now, 300);
     } catch (e) {
+      // Class name only in logs: provider messages can carry URLs and keys.
+      this.log.warn({
+        msg: 'Strategy run prices unavailable',
+        runId: run.id,
+        error: errorName(e),
+      });
       if (!run.holds.some((h) => h.kind === 'feed'))
         await this.store.hold(
           run.id,
           'feed',
-          `prices unavailable since ${now.toISOString().slice(11, 16)} UTC (${e instanceof Error ? e.message : 'feed error'})`,
+          `prices unavailable since ${now.toISOString().slice(11, 16)} UTC`,
         );
       return this.steps.saveStep(run.id, {
         book,
@@ -198,8 +201,9 @@ export class StrategyRunner {
     const events: Event[] = [];
     const today = nyDay(now);
     if (book.markDay && book.markDay !== today) {
-      // Written now, so the day before reads ahead of today's decision.
-      await this.steps.addEvents(run.id, [
+      // Saved now, with the book that closes the day, so the day before reads
+      // ahead of today's decision and a retried step never writes it twice.
+      const summary: Event[] = [
         {
           type: 'summary',
           payload: { day: book.markDay, equityUsd: book.lastMarkUsd },
@@ -221,14 +225,22 @@ export class StrategyRunner {
             skips: book.daySkips ?? 0,
           }),
         },
-      ]);
+      ];
       book.previousCloseUsd = book.lastMarkUsd;
       book.dayFills = 0;
       book.daySkips = 0;
+      book.markDay = today;
+      // Keeps the claim's lease; the step's final save sets the next step.
+      await this.steps.saveStep(run.id, {
+        book,
+        nextAt: later(10 * 60_000),
+        events: summary,
+      });
     }
     book.markDay = today;
 
     let decision: Decision | null = null;
+    let decisionAt: string | null = null;
     const decided = run.lastDecisionAt && nyDay(run.lastDecisionAt) === today;
     if (!decided) {
       const version = await this.versions.getVersion(run.versionId);
@@ -248,19 +260,37 @@ export class StrategyRunner {
           decision,
           paramsRevision: run.paramsRevision,
         });
+        decisionAt = now.toISOString();
       } catch (e) {
         decision = null;
         events.push({
           type: 'skip',
           payload: { error: e instanceof Error ? e.message : String(e) },
-          explanation: `The strategy could not decide today (${e instanceof Error ? e.message : 'error'}); positions are unchanged and it tries again tomorrow.`,
+          explanation: `The strategy could not decide this step (${e instanceof Error ? e.message : 'error'}); positions are unchanged and it tries again at its next step.`,
         });
+      }
+    } else if (
+      run.lastDecisionAt &&
+      book.appliedDecisionAt !== run.lastDecisionAt.toISOString()
+    ) {
+      // Today's decision is recorded but an earlier step failed before its
+      // trades were saved: rebalance to it now.
+      const last = await this.steps.lastDecision(run.id);
+      if (last) {
+        decision = {
+          targets: last.targets,
+          checks: last.checks,
+          state: last.stateOut ?? null,
+        };
+        decisionAt = last.at.toISOString();
       }
     }
 
     const limits: RunLimits = run.limits;
-    if (decision)
+    if (decision) {
       await this.rebalance(book, refs, limits, decision, now, events);
+      book.appliedDecisionAt = decisionAt;
+    }
 
     const equity = await this.equity(book);
     book.peakUsd = Math.max(book.peakUsd, equity);

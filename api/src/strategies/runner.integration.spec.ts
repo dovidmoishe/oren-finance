@@ -20,6 +20,8 @@ const DAY = 86_400_000;
 class FakeMarket implements StrategyMarket {
   open = true;
   down = false;
+  /** Quotes fail, as on a Jupiter 429 or timeout. */
+  quotesDown = false;
   spreadBps = 60;
   series: Record<string, number[]> = {};
   regular() {
@@ -33,6 +35,7 @@ class FakeMarket implements StrategyMarket {
     return this.series[assetId].at(-1)!;
   }
   quote(mint: string, side: 'buy' | 'sell', amountRaw: bigint) {
+    if (this.quotesDown) return Promise.reject(new Error('jupiter 429'));
     const p = this.price(mint === QQQ_MINT ? 'qqq' : mint);
     const keep = 1 - this.spreadBps / 2 / 10_000;
     const out =
@@ -96,6 +99,7 @@ const rising = (n: number, from = 400) =>
     beforeEach(() => {
       market.open = true;
       market.down = false;
+      market.quotesDown = false;
       market.spreadBps = 60;
     });
 
@@ -224,7 +228,8 @@ const rising = (n: number, from = 400) =>
       await step(id, '2026-12-01T15:00:00Z');
       let run = await store.getRun(id, 'alice');
       expect(run.holdReasons[0]).toMatch(
-        /^Waiting for fresh prices: prices unavailable since 15:00 UTC \(feed timeout\)$/,
+        // Provider error text never reaches the user.
+        /^Waiting for fresh prices: prices unavailable since 15:00 UTC$/,
       );
       expect(+run.nextAt! - Date.parse('2026-12-01T15:00:00Z')).toBe(
         15 * 60_000,
@@ -242,6 +247,64 @@ const rising = (n: number, from = 400) =>
       expect(
         +(await store.getRun(id)).nextAt! - Date.parse('2026-12-02T03:00:00Z'),
       ).toBe(30 * 60_000);
+    });
+
+    it('trades on a retry when quotes failed after the day was decided', async () => {
+      market.series = { qqq: rising(300), [INDEX_REF.assetId]: rising(300) };
+      const id = await startSwitch();
+      await step(id, '2026-12-01T15:00:00Z');
+      const before = (await events(id)).length;
+
+      // The check flips, the decision is recorded, then pricing the sale fails.
+      market.series.qqq = [...rising(299), 490];
+      market.series[INDEX_REF.assetId] = market.series.qqq;
+      market.quotesDown = true;
+      await expect(step(id, '2026-12-02T15:00:00Z')).rejects.toThrow(
+        /jupiter 429/,
+      );
+      expect((await events(id)).slice(before).map((e) => e[0])).toEqual([
+        'summary',
+        'decision',
+      ]);
+      expect(Object.keys((await store.getRun(id)).book!.positions)).toEqual([
+        'QQQ',
+      ]);
+
+      // The retry sells to the recorded decision without deciding again.
+      market.quotesDown = false;
+      await step(id, '2026-12-02T15:15:00Z');
+      const log = (await events(id)).slice(before);
+      expect(log.map((e) => e[0])).toEqual(['summary', 'decision', 'fill']);
+      expect(log[2][1]).toMatch(/^Sold [\d.]+ QQQ/);
+      expect((await store.getRun(id)).book!.positions).toEqual({});
+      // Applied once: a later step that day does not trade again.
+      await step(id, '2026-12-02T16:15:00Z');
+      expect((await events(id)).slice(before)).toEqual(log);
+    });
+
+    it('writes the day before once, even when the next step keeps failing', async () => {
+      market.series = { qqq: rising(300), [INDEX_REF.assetId]: rising(300) };
+      const id = await startSwitch();
+      await step(id, '2026-12-01T15:00:00Z');
+      market.quotesDown = true;
+      for (const at of ['2026-12-02T15:00:00Z', '2026-12-02T15:15:00Z'])
+        await expect(step(id, at)).rejects.toThrow(/jupiter 429/);
+      market.quotesDown = false;
+      await step(id, '2026-12-02T15:30:00Z');
+      const summaries = (await events(id)).filter((e) => e[0] === 'summary');
+      expect(summaries).toHaveLength(1);
+      expect(summaries[0][1]).toMatch(/^2026-12-01: worth/);
+    });
+
+    it("keeps a failed step's saved work when the worker reschedules it", async () => {
+      market.series = { qqq: rising(300), [INDEX_REF.assetId]: rising(300) };
+      const id = await startSwitch();
+      await step(id, '2026-12-01T15:00:00Z');
+      const bought = (await store.getRun(id)).book!;
+      await steps.reschedule(id, new Date('2026-12-01T15:15:00Z'));
+      const run = await store.getRun(id);
+      expect(run.book).toEqual(bought);
+      expect(run.nextAt!.toISOString()).toBe('2026-12-01T15:15:00.000Z');
     });
 
     it('claims due runs once, so two workers never step the same run', async () => {
