@@ -1013,7 +1013,17 @@ export const growthDailyMetrics = pgTable(
     day: date('day').notNull(),
     timezone: text('timezone').$type<'UTC' | 'Africa/Lagos'>().notNull(),
     grain: text('grain')
-      .$type<'site' | 'path' | 'campaign' | 'country' | 'referrer'>()
+      .$type<
+        | 'site'
+        | 'path'
+        | 'campaign'
+        | 'country'
+        | 'referrer'
+        | 'page_referrer'
+        | 'landing'
+        | 'route'
+        | 'route_referrer'
+      >()
       .notNull(),
     dimension: text('dimension').notNull().default(''),
     source: text('source').$type<'beacon' | 'caddy'>().notNull(),

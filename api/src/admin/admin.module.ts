@@ -7,6 +7,7 @@ import { GrowthCollectController } from './reporting/growth-collect.controller';
 import { GrowthGeoService } from './reporting/growth-geo.service';
 import { GrowthRecorder } from './reporting/growth-recorder.service';
 import { GrowthReportService } from './reporting/growth-report.service';
+import { GrowthPagesService } from './reporting/growth-pages.service';
 import { GrowthRepository } from './reporting/growth.repository';
 import { GrowthRollupService } from './reporting/growth-rollup.service';
 import { ReportingAuthGuard } from './reporting/reporting-auth.guard';
@@ -26,6 +27,7 @@ import { DashboardRepository } from './dashboard/dashboard.repository';
     GrowthRepository,
     GrowthRecorder,
     GrowthReportService,
+    GrowthPagesService,
     GrowthRollupService,
     GrowthGeoService,
     GrowthAccessService,
