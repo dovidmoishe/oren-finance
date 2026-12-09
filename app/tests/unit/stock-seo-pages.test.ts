@@ -86,7 +86,13 @@ it("stock metadata drops live wording and the provider, and canonicalizes the mi
   expect(booking.robots).toMatchObject({ index: false });
   expect(booking.alternates?.canonical).toBe("/app/stocks/booking");
 
-  expect(await getSeoStockIds()).toEqual(["nvidia", "roundhill-memory-etf", "cloudflare", "stock-cfdp5ssu", "toyota"]);
+  expect(dell.alternates?.canonical).toBe("/app/stocks/dell-technologies");
+  expect(dell.robots).toMatchObject({ index: false });
+  const dellPage = await meta("dell-technologies");
+  expect(dellPage.alternates?.canonical).toBe("/app/stocks/dell-technologies");
+  expect(dellPage.robots).toMatchObject({ index: true });
+
+  expect(await getSeoStockIds()).toEqual(["nvidia", "roundhill-memory-etf", "cloudflare", "dell-technologies", "toyota"]);
   expect(await getSeoStockIds()).not.toContain("solana-NETqruv6");
   expect(await getSeoStockIds()).not.toContain("pre-prelwgkk");
 });
