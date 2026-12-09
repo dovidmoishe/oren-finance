@@ -1,4 +1,5 @@
 import type { Metadata, MetadataRoute } from "next";
+import { usdcOrSolFaq } from "./seo-stock-facts";
 import { isPreListing, stockDescription, stockDisplayName, stockLabel, stockTitle } from "./seo-stock";
 
 // Search and social metadata shared by the marketing pages and the public market pages.
@@ -127,7 +128,12 @@ const BLOG_POST_PATHS = [
 export const WRAPPED_PATHS = ["/wrapped", "/wrapped/crypto", "/wrapped/stocks"];
 
 /** Catalog stock with the market numbers that decide whether it belongs in search. */
-export type CatalogStock = SeoStock & { liquidityUsd?: number; priceUsd?: number };
+export type CatalogStock = SeoStock & {
+  liquidityUsd?: number;
+  priceUsd?: number;
+  volumeUsd?: number;
+  sectorId?: string;
+};
 
 /**
  * A pool this deep is a market on its own. Thinner pools used to be noindex too,
@@ -221,13 +227,7 @@ export function canonicalStockIds(catalog: CatalogStock[], resolve: (stock: Cata
   return ids;
 }
 
-/** Indexed stocks to link from a stock page: its neighbours by liquidity, so links spread across the directory. */
-export function relatedStocks(stockId: string, indexed: CatalogStock[], count = 6): CatalogStock[] {
-  const others = indexed.filter((stock) => stock.id !== stockId);
-  const at = indexed.findIndex((stock) => stock.id === stockId);
-  const start = at < 0 ? 0 : Math.max(0, Math.min(at - Math.floor(count / 2), others.length - count));
-  return others.slice(start, start + count);
-}
+export { relatedStocks } from "./seo-related";
 
 export type StockFacts = {
   id?: string;
@@ -281,6 +281,7 @@ export function stockFaq(stock: StockFacts): { question: string; answer: string 
           question: `How do I buy ${stock.ticker} on Solana?`,
           answer: `Sign in to Oren with a Solana wallet, open ${name} and choose an amount in USDC. Review the route and fees, then sign the swap in your wallet.`,
         },
+        usdcOrSolFaq(name),
       ]
     : [
         {
@@ -291,6 +292,7 @@ export function stockFaq(stock: StockFacts): { question: string; answer: string 
           question: `How do I buy ${stock.ticker} on Solana?`,
           answer: `Sign in to Oren with a Solana wallet, open ${name} and choose an amount in USDC. Review the route and fees, then sign the swap in your wallet. You can also ask Oren's agent to prepare the order for you to review.`,
         },
+        usdcOrSolFaq(name),
       ];
   const at = stock.retrievedAt ? new Date(stock.retrievedAt) : undefined;
   if (typeof stock.priceUsd === "number" && stock.priceUsd > 0 && at && Number.isFinite(at.getTime())) {

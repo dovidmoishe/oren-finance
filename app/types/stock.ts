@@ -39,6 +39,13 @@ export interface StocksPage {
 
 export interface StockDetail extends StockSummary {
   sector?: string;
+  sectorId?: string;
+  /** Token symbols from the catalog, including issuer symbols and the plain ticker. */
+  symbols?: string[];
+  /** Alternate names from the catalog. */
+  aliases?: string[];
+  /** Catalog description of the company or fund. */
+  description?: string;
   marketData?: { source: string; retrievedAt: string };
   variants: TokenizedEquityVariant[];
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { StockAbout } from "@/components/seo/stock-about";
+import { StockAbout, StockRelated } from "@/components/seo/stock-about";
 import { StockDetail } from "@/components/stock";
 import { pageMetadata, stockIndexing, stockSeo } from "@/lib/seo";
 import { getSeoCatalog, getSeoStock } from "@/lib/seo-data";
@@ -25,6 +25,7 @@ export default async function StockPage({ params }: PageProps<"/app/stocks/[asse
   const [stock, catalog] = await Promise.all([getSeoStock(assetId), getSeoCatalog()]);
   if (stock === null) notFound();
   const detail = stock?.detail;
-  const about = stock && detail ? <StockAbout stock={stock} catalog={catalog} /> : undefined;
-  return <StockDetail about={about} key={assetId} assetId={assetId} initialStock={detail} initialTitle={stock ? stockDisplayName(stock.name) : undefined} />;
+  const about = stock && detail ? <StockAbout stock={stock} /> : undefined;
+  const related = stock && detail ? <StockRelated stock={stock} catalog={catalog} /> : undefined;
+  return <StockDetail about={about} related={related} key={assetId} assetId={assetId} initialStock={detail} initialTitle={stock ? stockDisplayName(stock.name) : undefined} />;
 }

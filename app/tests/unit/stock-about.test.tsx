@@ -1,7 +1,7 @@
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
-import { StockAbout } from "@/components/seo/stock-about";
+import { StockAbout, StockRelated } from "@/components/seo/stock-about";
 import type { StockDetail } from "@/types";
 
 vi.mock("next/link", () => ({ default: ({ children, href, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & { children: ReactNode }) => <a href={String(href)} {...props}>{children}</a> }));
@@ -15,16 +15,67 @@ const detail = {
   volume24hUsd: 1000,
   liquidityUsd: 20_000,
   marketData: { source: "Tokens.xyz", retrievedAt: "2026-12-07T13:49:28.709Z" },
+  symbols: ["NVDAx", "NVDA"],
+  aliases: ["NVIDIA Corporation"],
+  description: "NVIDIA Corp. designs graphics processors. More text stays off the page.",
   variants: [{ mint: "mint", symbol: "NVDA", name: "NVIDIA - Backpack Securities", issuer: "Backpack Securities", tradable: true }],
 } satisfies StockDetail;
 
 it("the about copy keeps the retrieval time and leaves out the provider and live wording", () => {
-  render(<StockAbout catalog={[]} stock={{ id: "nvidia", ticker: "NVDA", name: detail.name, detail }} />);
+  render(<StockAbout stock={{ id: "nvidia", ticker: "NVDA", name: detail.name, detail }} />);
   expect(screen.getByRole("heading", { name: "About tokenized NVIDIA" })).toBeInTheDocument();
   expect(screen.getByText(/Market data retrieved/)).toBeInTheDocument();
   const text = document.body.textContent ?? "";
   expect(text).not.toMatch(/Tokens/);
   expect(text).not.toMatch(/\blive\b/i);
   expect(text).toMatch(/Prices on this page refresh regularly/);
+  expect(text).toMatch(/NVIDIA Corporation \(NVDA\) trades on Solana/);
+  expect(text).toMatch(/Token symbols: NVDAx and NVDA/);
+  expect(text).toMatch(/NVIDIA Corp\. designs graphics processors\./);
+  expect(text).not.toMatch(/More text stays off the page/);
   expect(text).not.toMatch(/NVIDIA \(Backpack Securities\) \(NVDA\)/);
+  expect(text).toMatch(/Can I buy NVIDIA with USDC or SOL on Oren/);
+  expect(text).toMatch(/0\.5% platform fee/);
+  expect(text).not.toMatch(/free|no SOL needed/i);
+  const jsonLd = document.querySelector("script[type='application/ld+json']")?.textContent ?? "";
+  expect(jsonLd).toMatch(/Can I buy NVIDIA with USDC or SOL on Oren/);
+  expect(jsonLd).toMatch(/0\.5% platform fee/);
+  expect(jsonLd).not.toMatch(/Tokens|\blive\b/i);
+});
+
+it("uses the catalog legal name, description, symbols and alternate names", () => {
+  render(<StockAbout stock={{
+    id: "roundhill-memory-etf",
+    ticker: "DRAM",
+    name: "Roundhill Memory ETF",
+    detail: {
+      ...detail,
+      assetId: "roundhill-memory-etf",
+      ticker: "DRAM",
+      name: "Roundhill Memory ETF",
+      category: "etf",
+      symbols: ["DRAM"],
+      aliases: ["Roundhill Long DRAM ETF", "DRAM"],
+      description: "The fund holds memory and semiconductor companies. A later sentence is not the about line.",
+      variants: [{ mint: "dram", symbol: "DRAM", name: "Roundhill Memory ETF - Backpack Securities", issuer: "Backpack Securities", tradable: true }],
+    },
+  }} />);
+  const text = document.body.textContent ?? "";
+  expect(text).toMatch(/Roundhill Memory ETF \(DRAM\) trades on Solana/);
+  expect(text).toMatch(/Also called Roundhill Long DRAM ETF/);
+  expect(text).toMatch(/The fund holds memory and semiconductor companies\./);
+  expect(text).not.toMatch(/A later sentence/);
+  expect(text).not.toMatch(/Tokens\.xyz|\blive\b/i);
+});
+
+it("links related stocks and the markets page from the server block", () => {
+  render(<StockRelated catalog={[
+    { id: "nvidia", ticker: "NVDA", name: "NVIDIA", category: "equity", sectorId: "informationTechnology", liquidityUsd: 7_000_000, volumeUsd: 9_000_000 },
+    { id: "apple", ticker: "AAPL", name: "Apple", category: "equity", sectorId: "informationTechnology", liquidityUsd: 2_000_000, volumeUsd: 400_000 },
+    { id: "tesla", ticker: "TSLA", name: "Tesla", category: "equity", sectorId: "consumerDiscretionary", liquidityUsd: 4_000_000, volumeUsd: 3_000_000 },
+  ]} stock={{ id: "nvidia", ticker: "NVDA", name: "NVIDIA", detail: { ...detail, sectorId: "informationTechnology" } }} />);
+  expect(screen.getByRole("heading", { name: "Related tokenized stocks" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Apple (AAPL)" })).toHaveAttribute("href", "/app/stocks/apple");
+  expect(screen.getByRole("link", { name: "Tesla (TSLA)" })).toHaveAttribute("href", "/app/stocks/tesla");
+  expect(screen.getByRole("link", { name: "All markets" })).toHaveAttribute("href", "/app/markets");
 });

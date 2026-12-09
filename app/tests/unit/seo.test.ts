@@ -227,13 +227,25 @@ it("indexes a quoted stock under the liquidity floor and still skips empty, pre-
   expect(seo.stockSeo(catalog[0]).description).toMatch(/Review a trade for the tokenized stock/);
 });
 
-it("stock pages link to their liquidity neighbours", () => {
-  const indexed = Array.from({ length: 10 }, (_, index) => ({ id: `s${index}`, ticker: `T${index}`, name: `S${index}` }));
-  const ids = (id: string) => plain(seo.relatedStocks(id, indexed, 4)).map((stock) => stock.id);
-  expect(ids("s0")).toEqual(["s1", "s2", "s3", "s4"]);
-  expect(ids("s5")).toEqual(["s3", "s4", "s6", "s7"]);
-  expect(ids("s9")).toEqual(["s5", "s6", "s7", "s8"]);
-  expect(ids("unlisted")).toEqual(["s0", "s1", "s2", "s3"]);
+it("related stocks prefer the same sector, issuer or fund type, then the highest volume", () => {
+  const indexed = [
+    { id: "nvidia", ticker: "NVDA", name: "NVIDIA", category: "equity", sectorId: "informationTechnology", volumeUsd: 9_000_000 },
+    { id: "apple", ticker: "AAPL", name: "Apple", category: "equity", sectorId: "informationTechnology", volumeUsd: 500_000 },
+    { id: "amd", ticker: "AMD", name: "AMD", category: "equity", sectorId: "informationTechnology", volumeUsd: 800_000 },
+    { id: "tesla", ticker: "TSLA", name: "Tesla", category: "equity", sectorId: "consumerDiscretionary", volumeUsd: 20_000_000 },
+    { id: "ondo-etf", ticker: "SOXL", name: "Direxion Daily Semi Bull 3X ETF (Ondo Tokenized)", category: "etf", volumeUsd: 10_000 },
+    { id: "dram", ticker: "DRAM", name: "Roundhill Memory ETF", category: "etf", volumeUsd: 80_000 },
+    { id: "qqq", ticker: "QQQ", name: "Invesco QQQ", category: "etf", volumeUsd: 40_000 },
+    { id: "mint", ticker: "MINT", name: "mint", category: "equity", volumeUsd: 99_000_000 },
+  ];
+  const ids = (stock: { id: string; category?: string; sectorId?: string; issuers?: string[] }) =>
+    plain(seo.relatedStocks(stock, indexed, 4)).map((item) => item.id);
+
+  expect(ids({ id: "nvidia", category: "equity", sectorId: "informationTechnology" })).toEqual(["amd", "apple", "tesla", "dram"]);
+  expect(ids({ id: "dram", category: "etf" })).toEqual(["qqq", "ondo-etf", "tesla", "nvidia"]);
+  expect(ids({ id: "ondo-etf", category: "etf", issuers: ["Ondo"] })).toEqual(["dram", "qqq", "tesla", "nvidia"]);
+  expect(ids({ id: "cloudflare", category: "equity", issuers: ["Ondo"] })).toEqual(["ondo-etf", "tesla", "nvidia", "amd"]);
+  expect(ids({ id: "missing", category: "equity" })).not.toContain("mint");
 });
 
 it("stock questions come from catalog facts and match the structured data", () => {
@@ -247,9 +259,18 @@ it("stock questions come from catalog facts and match the structured data", () =
     name: "NVIDIA", ticker: "NVDA", category: "equity", priceUsd: 131.2588, change24hPct: -2.745,
     retrievedAt: "2026-12-07T13:49:28.709Z", issuers: ["Backpack Securities"],
   }));
-  expect(faq.map((item) => item.question)).toEqual(["What is tokenized NVIDIA?", "How do I buy NVDA on Solana?", "What is the NVDA price on Solana?"]);
+  expect(faq.map((item) => item.question)).toEqual([
+    "What is tokenized NVIDIA?",
+    "How do I buy NVDA on Solana?",
+    "Can I buy NVIDIA with USDC or SOL on Oren?",
+    "What is the NVDA price on Solana?",
+  ]);
+  expect(faq[2].answer).toMatch(/pay for NVIDIA in USDC/);
+  expect(faq[2].answer).toMatch(/0\.5% platform fee in USDC/);
+  expect(faq[2].answer).toMatch(/network fee in SOL/);
+  expect(faq[2].answer).not.toMatch(/free|no SOL needed/i);
   expect(faq[0].answer).toMatch(/track the price of NVIDIA \(NVDA\) shares\. Oren lists a version from Backpack Securities\./);
-  expect(faq[2].answer).toBe("On December 7, 2026, tokenized NVIDIA traded at $131.26, down 2.75% over 24 hours. Prices on this page refresh regularly and can differ from the price you get at signing.");
+  expect(faq[3].answer).toBe("On December 7, 2026, tokenized NVIDIA traded at $131.26, down 2.75% over 24 hours. Prices on this page refresh regularly and can differ from the price you get at signing.");
   expect(JSON.stringify(faq)).not.toMatch(/Tokens|live/i);
 
   const issuer = plain(seo.stockFaq({ name: "Cloudflare (Ondo Tokenized)", ticker: "NETON", issuers: ["Ondo"] }));
@@ -259,9 +280,11 @@ it("stock questions come from catalog facts and match the structured data", () =
   const pre = plain(seo.stockFaq({ id: "pre-pre8arem", name: "Polymarket", ticker: "POLYMARKET", priceUsd: 2, retrievedAt: "2026-12-07T13:49:28.709Z", issuers: [] }));
   expect(pre[0].question).toBe("What is Polymarket on Solana?");
   expect(pre[0].answer).not.toMatch(/tokenized stock|share/);
-  expect(pre[2].answer).toMatch(/was priced at \$2\.00/);
-  expect(pre[2].answer).toMatch(/Prices on this page refresh regularly/);
-  expect(seo.stockFaq({ name: "X", ticker: "X", issuers: [] }).length).toBe(2);
+  expect(pre[3].answer).toMatch(/was priced at \$2\.00/);
+  expect(pre[3].answer).toMatch(/Prices on this page refresh regularly/);
+  expect(pre[2].question).toBe("Can I buy Polymarket with USDC or SOL on Oren?");
+  expect(seo.stockFaq({ name: "X", ticker: "X", issuers: [] }).length).toBe(3);
+  expect(plain(seo.stockFaq({ name: "X", ticker: "X", issuers: [] }))[2].question).toBe("Can I buy X with USDC or SOL on Oren?");
   expect(plain(seo.stockFaq({ name: "SPDR S&P 500 ETF", ticker: "SPY", issuers: ["A", "B", "C"] }))[0].answer).toMatch(/ETF shares\. Oren lists versions from A, B and C\./);
 
   const ld = plain(seo.stockJsonLd({ path: "/app/stocks/nvidia", name: "NVIDIA", faq }));

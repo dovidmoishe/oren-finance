@@ -28,6 +28,10 @@ interface ApiStocksPage {
 
 interface ApiStockDetail extends ApiStockSummary {
   sector?: string;
+  sectorId?: string;
+  symbols?: string[];
+  aliases?: string[];
+  description?: string;
   marketData?: StockDetail['marketData'];
   variants: StockDetail["variants"];
 }
@@ -169,11 +173,25 @@ export function mapStockSummary(stock: ApiStockSummary): StockSummary {
   };
 }
 
+function optionalStrings(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const items = value.flatMap((item) => (typeof item === "string" && item.trim() ? [item.trim()] : []));
+  return items.length ? items : undefined;
+}
+
 export function mapStockDetail(stock: ApiStockDetail): StockDetail {
+  const symbols = optionalStrings(stock.symbols);
+  const aliases = optionalStrings(stock.aliases);
+  const description = typeof stock.description === "string" && stock.description.trim() ? stock.description.trim() : undefined;
+  const sectorId = typeof stock.sectorId === "string" && stock.sectorId.trim() ? stock.sectorId.trim() : undefined;
   return {
     ...mapStockSummary(stock),
     sector: stock.sector,
     marketData: stock.marketData,
     variants: stock.variants ?? [],
+    ...(symbols ? { symbols } : {}),
+    ...(aliases ? { aliases } : {}),
+    ...(description ? { description } : {}),
+    ...(sectorId ? { sectorId } : {}),
   };
 }

@@ -32,9 +32,10 @@ export function serverApiBase() {
 
 function toSeoStock(value: unknown): CatalogStock | undefined {
   if (!value || typeof value !== "object") return undefined;
-  const { id, ticker, name, category, liquidity, price, priceUsd } = value as Record<string, unknown>;
+  const { id, ticker, name, category, liquidity, price, priceUsd, volume24h, volume24hUsd, sectorId } = value as Record<string, unknown>;
   if (typeof id !== "string" || typeof ticker !== "string" || typeof name !== "string" || !id || !ticker || !name) return undefined;
   const quoted = typeof priceUsd === "number" ? priceUsd : price;
+  const volume = typeof volume24hUsd === "number" ? volume24hUsd : volume24h;
   return {
     id,
     ticker,
@@ -42,6 +43,8 @@ function toSeoStock(value: unknown): CatalogStock | undefined {
     ...(typeof category === "string" ? { category } : {}),
     ...(typeof liquidity === "number" && Number.isFinite(liquidity) ? { liquidityUsd: liquidity } : {}),
     ...(typeof quoted === "number" && Number.isFinite(quoted) && quoted > 0 ? { priceUsd: quoted } : {}),
+    ...(typeof volume === "number" && Number.isFinite(volume) ? { volumeUsd: volume } : {}),
+    ...(typeof sectorId === "string" && sectorId ? { sectorId } : {}),
   };
 }
 
