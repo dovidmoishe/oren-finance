@@ -128,6 +128,18 @@ export function defaultRateRules(): RateRule[] {
       limiter: new SlidingWindowLimiter(10, 10 * MINUTE),
     },
     {
+      // Pasted-address scans. Not the signed-in POST /api/wrapped bucket.
+      name: 'wrapped-address',
+      matches: post(['/api/wrapped/address']),
+      limiter: new SlidingWindowLimiter(6, 10 * MINUTE),
+    },
+    {
+      // Status polls for a lookup token. The wallet is not in this path.
+      name: 'wrapped-address-read',
+      matches: getMatching(/^\/api\/wrapped\/address\/[^/]+$/),
+      limiter: new SlidingWindowLimiter(60, MINUTE),
+    },
+    {
       name: 'default',
       matches: (_method, path) => path.startsWith('/api/'),
       limiter: new SlidingWindowLimiter(600, MINUTE),
@@ -141,6 +153,40 @@ export function clientIp(request: {
   socket?: { remoteAddress?: string };
 }): string {
   return request.ip || request.socket?.remoteAddress || 'unknown';
+}
+
+/**
+ * Address used as a rate-limit key. IPv4 is unchanged. IPv4-mapped IPv6 counts as
+ * IPv4. IPv6 keeps the network /64, so one prefix is one bucket.
+ */
+export function lookupLimitKey(ip: string): string {
+  const bare = ip.trim().toLowerCase();
+  const mapped = bare.startsWith('::ffff:')
+    ? bare.slice('::ffff:'.length)
+    : bare;
+  if (mapped.includes('.')) return mapped;
+  const full = expandIPv6(mapped.split('%')[0] ?? mapped);
+  if (!full) return mapped;
+  return `${full.split(':').slice(0, 4).join(':')}::/64`;
+}
+
+function expandIPv6(value: string): string | undefined {
+  if (!value.includes(':')) return undefined;
+  const halves = value.split('::');
+  if (halves.length > 2) return undefined;
+  const head = halves[0] ? halves[0].split(':') : [];
+  const tail = halves.length === 1 ? [] : halves[1] ? halves[1].split(':') : [];
+  if (halves.length === 1 && head.length !== 8) return undefined;
+  const missing = 8 - head.length - tail.length;
+  if (missing < 0) return undefined;
+  const parts = [
+    ...head,
+    ...Array.from({ length: missing }, () => '0'),
+    ...tail,
+  ];
+  if (parts.length !== 8) return undefined;
+  if (parts.some((part) => !/^[0-9a-f]{1,4}$/.test(part))) return undefined;
+  return parts.map((part) => part.padStart(4, '0')).join(':');
 }
 
 @Injectable()
@@ -160,7 +206,7 @@ export class RateLimitGuard implements CanActivate {
     // path or /API/WaitList would reach the handler without hitting a bucket.
     const path = request.path.toLowerCase().replace(/\/+$/, '');
     if (path.startsWith('/api/health')) return true;
-    const ip = clientIp(request);
+    const ip = lookupLimitKey(clientIp(request));
     // A request counts against every bucket it falls in, specific first.
     for (const rule of this.rules) {
       if (!rule.matches(request.method, path)) continue;
