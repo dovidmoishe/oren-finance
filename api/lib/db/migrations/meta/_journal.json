@@ -323,6 +323,13 @@
       "when": 1796644800009,
       "tag": "0046_agent_model_preference",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796644800007,
+      "tag": "0044_strategy_drafts",
+      "breakpoints": true
     }
   ]
 }
