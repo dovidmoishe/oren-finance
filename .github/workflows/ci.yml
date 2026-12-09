@@ -308,6 +308,32 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+  # Terminal CLI (cli/): typecheck, build and test. The tests run the built
+  # dist/main.js and the packed npm bin, so a broken package fails here.
+  cli:
+    name: CLI typecheck, build and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: cli
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      # package.json engines needs Node 24, which runs the TypeScript tests directly.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: cli/package-lock.json
+      - name: Install dependencies
+        timeout-minutes: 8
+        run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test
+
   # Anchor vault program: format, lint, SBF build, LiteSVM tests and the
   # committed IDL. `make -C program ci` runs the same steps locally.
   program:
