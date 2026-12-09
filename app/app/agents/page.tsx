@@ -19,16 +19,21 @@ import { PageFaq } from '@/components/landing/page-faq';
 import { PageSection, panelClass, textLinkClass } from '@/components/landing/page-section';
 import { SiteNav } from '@/components/landing/site-nav';
 import { ButtonLink } from '@/components/ui';
-import { NVIDIA_GUIDE_PATH, pageMetadata } from '@/lib/seo';
+import { AGENTS_DESCRIPTION, AGENTS_TITLE, NVIDIA_GUIDE_PATH, pageMetadata, withSiteName } from '@/lib/seo';
 import { AgentLogo } from './agent-clients';
 import { AGENT_CLIENTS } from './agent-client-data';
 import { AgentConversationDemo } from './agent-conversation-demo';
 import { AgentSetup } from './agent-setup';
 
-const description = 'Research stocks, understand your portfolio, and trade from Claude, Cursor, Codex or Grok Bot. Inside limits you set.';
-
 // The social image comes from this segment's opengraph-image.png.
-export const metadata: Metadata = pageMetadata({ title: 'Connect your agent', description, path: '/agents', image: 'segment' });
+export const metadata: Metadata = pageMetadata({
+  title: AGENTS_TITLE,
+  description: AGENTS_DESCRIPTION,
+  path: '/agents',
+  image: 'segment',
+  socialTitle: withSiteName(AGENTS_TITLE),
+  socialDescription: AGENTS_DESCRIPTION,
+});
 
 const STEPS = [
   { title: 'Sign in', body: 'Email sign-in. Your wallet is ready.', href: '/app' },

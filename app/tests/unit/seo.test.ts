@@ -46,6 +46,8 @@ it("pages that set social metadata keep the site image, canonical url and large 
 
   const article = seo.pageMetadata({ title: "Release", description: "d", path: "/changelog/release", socialTitle: "Release", article: { publishedTime: "2026-11-20T12:00:00Z" } });
   expect(article.openGraph).toMatchObject({ type: "article", publishedTime: "2026-11-20T12:00:00Z", title: "Release" });
+  expect(plain(article.twitter)).toMatchObject({ card: "summary_large_image", site: "@orenfinance_", title: "Release" });
+  expect(article.twitter).not.toHaveProperty("description");
 
   const unknownUrl = seo.pageMetadata({ title: "Tokenized stock", description: "d" });
   expect(unknownUrl).not.toHaveProperty("alternates");
@@ -138,8 +140,13 @@ it("structured data cannot close its script tag and matches the visible page", (
 
   const site = plain(seo.siteJsonLd());
   const organization = site["@graph"].find((node) => node["@type"] === "Organization");
+  expect(organization).toHaveProperty("name", "Oren");
+  expect(organization).toHaveProperty("alternateName", "Oren Finance");
   expect(organization).toHaveProperty("sameAs", ["https://x.com/orenfinance_", "https://t.me/orendotfinance"]);
   expect(organization).toHaveProperty("logo.url", "https://oren.finance/icon-512.png");
+  const website = site["@graph"].find((node) => node["@type"] === "WebSite");
+  expect(website).toHaveProperty("alternateName", "Oren Finance");
+  expect(website).toHaveProperty("description", seo.DEFAULT_DESCRIPTION);
 
   const wrapped = plain(seo.wrappedJsonLd({ path: "/wrapped/crypto", name: "Oren Crypto Wrapped", description: "Your year.", image: "/wrapped/og", faq: [{ question: "Free?", answer: "Yes." }] }));
   const types = wrapped["@graph"].map((node) => node["@type"]);

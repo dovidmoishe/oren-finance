@@ -17,7 +17,13 @@ import { DEFAULT_DESCRIPTION, HOME_TITLE, faqJsonLd, pageMetadata, siteJsonLd } 
 import { getCommunityCount } from "@/lib/community";
 import { SiteNav } from "@/components/landing/site-nav";
 
-export const metadata = pageMetadata({ title: { absolute: HOME_TITLE }, description: DEFAULT_DESCRIPTION, path: "/" });
+export const metadata = pageMetadata({
+  title: { absolute: HOME_TITLE },
+  description: DEFAULT_DESCRIPTION,
+  path: "/",
+  socialTitle: HOME_TITLE,
+  socialDescription: DEFAULT_DESCRIPTION,
+});
 
 /** Abstract avatars in the painting's colors. Real people's faces are never shown here. */
 const COMMUNITY_TONES = ["from-valley-sky to-valley-bloom", "from-valley-lavender to-brand-soft", "from-valley-sun to-valley-sky", "from-valley-meadow/70 to-valley-sun"];
