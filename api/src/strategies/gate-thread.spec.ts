@@ -1,7 +1,10 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { EventEmitter } from 'node:events';
 import { GateThreadError, startGateThread } from './gate-thread';
+import { helperPool, type HelperThread } from './sweep-helpers';
+import { newSweepShare } from './sweep';
 
 jest.setTimeout(60_000);
 
@@ -65,6 +68,47 @@ describe('gate thread', () => {
     } finally {
       await thread.close();
     }
+  });
+
+  it('splits the param sweep across helper threads without changing the report', async () => {
+    const alone = startGateThread({
+      historyDir: dir,
+      assets: ['QQQ'],
+      helpers: 0,
+    });
+    const helped = startGateThread({
+      historyDir: dir,
+      assets: ['QQQ'],
+      helpers: 2,
+    });
+    try {
+      const [a, b] = await Promise.all([
+        alone.run(SOURCE, 1),
+        helped.run(SOURCE, 1),
+      ]);
+      expect(a.sweep.length).toBeGreaterThan(3);
+      expect(b.sweep).toEqual(a.sweep);
+      expect(b.gates).toEqual(a.gates);
+      // A second run on the same helpers starts from a fresh share.
+      const again = await helped.run(SOURCE, 2);
+      expect(again.sweep).toEqual(a.sweep);
+    } finally {
+      await Promise.all([alone.close(), helped.close()]);
+    }
+  });
+
+  it('drops a helper that exited so the next sweep does not wait on it', async () => {
+    const helper = Object.assign(new EventEmitter(), {
+      postMessage: jest.fn(),
+    });
+    const pool = helperPool([helper as unknown as HelperThread]);
+    const share = newSweepShare([], { from: 0, to: 1 }, Date.now() + 1000);
+    const first = pool.help(SOURCE, share);
+    helper.emit('exit', 1);
+    await expect(first).rejects.toThrow('sweep thread exited (1)');
+    // An exited worker never answers; the pool must not ask it again.
+    await expect(pool.help(SOURCE, share)).resolves.toEqual(new Map());
+    expect(helper.postMessage).toHaveBeenCalledTimes(1);
   });
 
   it('fails runs when the history is missing', async () => {
