@@ -26,11 +26,18 @@ Trades open a review you sign in your own Oren wallet.`;
 
 async function main(argv: string[]): Promise<number> {
   const [command] = argv;
-  if (argv.includes('--version') || argv.includes('-v')) {
+  const separator = argv.indexOf('--');
+  const beforeSeparator = separator === -1 ? argv : argv.slice(0, separator);
+  const firstOperand = beforeSeparator.findIndex((arg) => !arg.startsWith('-'));
+  const subcommands = ['ask', 'chat', 'login', 'logout', 'stack', 'help'];
+  const flagArgs = subcommands.includes(beforeSeparator[firstOperand])
+    ? beforeSeparator.slice(0, firstOperand)
+    : beforeSeparator;
+  if (flagArgs.includes('--version') || flagArgs.includes('-v')) {
     console.log(VERSION);
     return 0;
   }
-  if (argv.includes('--help') || argv.includes('-h') || command === 'help') {
+  if (flagArgs.includes('--help') || flagArgs.includes('-h') || command === 'help') {
     console.log(HELP);
     return 0;
   }

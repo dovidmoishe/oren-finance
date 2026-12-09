@@ -24,6 +24,7 @@
     "pretest": "tsc -p tsconfig.build.json",
     "test": "node --test src/*.test.ts src/stack/*.test.ts",
     "typecheck": "tsc --noEmit",
+    "check:version": "node scripts/sync-version.mjs --check",
     "prebuild": "node scripts/sync-version.mjs",
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "prebuild:native": "node scripts/sync-version.mjs",
