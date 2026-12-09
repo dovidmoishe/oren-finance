@@ -1,0 +1,113 @@
+@import 'tailwindcss';
+@import 'uniwind';
+
+@import 'heroui-native/styles';
+@source '../node_modules/heroui-native/lib';
+
+/* Oren tokens, mirrored from app/app/styles/theme.css. Light is the default. */
+@theme inline static {
+  /* Fonts match the web: Onest for text, Geist for money figures. Linked by the expo-font plugin in app.json. */
+  --font-sans: 'Onest';
+  --font-money: 'Geist';
+
+  --color-panel: var(--panel);
+  --color-panel-subtle: var(--panel-subtle);
+  --color-muted-2: var(--muted-2);
+  --color-border-strong: var(--border-strong);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-positive-soft: var(--positive-soft);
+  --color-negative-soft: var(--negative-soft);
+  --color-brand: var(--brand);
+  --color-brand-text: var(--brand-text);
+  --color-brand-soft: var(--brand-soft);
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-valley-mist: #fefbf5;
+  --color-valley-sky: #fdcda2;
+  --color-valley-sun: #fdd793;
+  --color-valley-bloom: #f4bfae;
+  --color-valley-lavender: #afa7ca;
+  --color-valley-meadow: #8e8a3c;
+  --color-valley-pine: #585d35;
+}
+
+@layer theme {
+  :root {
+    @variant light {
+      --background: #ffffff;
+      --foreground: #111111;
+      --panel: #ffffff;
+      --panel-subtle: #f6f6f4;
+      --muted: #6b6b66;
+      --muted-2: #8a8a84;
+      --border: #ededea;
+      --border-strong: #dcdcd7;
+      --separator: #ededea;
+      --positive: #138a4b;
+      --negative: #d3343b;
+      --positive-soft: #e7f6ee;
+      --negative-soft: #fdecec;
+      --brand: #6e5ba1;
+      --brand-text: #574683;
+      --brand-soft: #f3f0fc;
+      --ink: #111111;
+      --ink-foreground: #ffffff;
+
+      --surface: #ffffff;
+      --surface-foreground: #111111;
+      --surface-secondary: #f6f6f4;
+      --surface-secondary-foreground: #111111;
+      --overlay: #ffffff;
+      --overlay-foreground: #111111;
+      --accent: #111111;
+      --accent-foreground: #ffffff;
+      --default: #f3f3f1;
+      --default-foreground: #111111;
+      --success: #138a4b;
+      --danger: #d3343b;
+      --focus: #6e5ba1;
+      --link: #574683;
+      --field-background: #ffffff;
+      --field-border: #ededea;
+    }
+
+    @variant dark {
+      --background: #0d0d0d;
+      --foreground: #ededed;
+      --panel: #141414;
+      --panel-subtle: #1b1b1b;
+      --muted: #a3a3a3;
+      --muted-2: #8f8f8f;
+      --border: #262626;
+      --border-strong: #363636;
+      --separator: #262626;
+      --positive: #3ecf7e;
+      --negative: #f87171;
+      --positive-soft: #10281b;
+      --negative-soft: #2d1515;
+      --brand: #b5a8dc;
+      --brand-text: #c7bde7;
+      --brand-soft: #1d1830;
+      --ink: #ededed;
+      --ink-foreground: #0d0d0d;
+
+      --surface: #141414;
+      --surface-foreground: #ededed;
+      --surface-secondary: #1b1b1b;
+      --surface-secondary-foreground: #ededed;
+      --overlay: #141414;
+      --overlay-foreground: #ededed;
+      --accent: #ededed;
+      --accent-foreground: #0d0d0d;
+      --default: #1b1b1b;
+      --default-foreground: #ededed;
+      --success: #3ecf7e;
+      --danger: #f87171;
+      --focus: #b5a8dc;
+      --link: #c7bde7;
+      --field-background: #141414;
+      --field-border: #262626;
+    }
+  }
+}

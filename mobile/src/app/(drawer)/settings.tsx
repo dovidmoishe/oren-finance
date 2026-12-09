@@ -1,0 +1,78 @@
+import { Platform, Pressable, ScrollView, View } from 'react-native'
+import { Text } from '@/components/ui/text'
+import { Check, LayoutGrid } from 'lucide-react-native'
+import { Button } from '@/components/ui/button'
+import { useColors } from '@/components/ui/use-colors'
+import { shortAddress } from '@/lib/format'
+import { DEMO_MODE } from '@/services/config'
+import { useThemeStore } from '@/store/theme-store'
+import { useWalletStore } from '@/store/wallet-store'
+import { pinWidget } from '@/widget/task-handler'
+import type { ThemePreference } from '@/types'
+
+const THEMES: { value: ThemePreference; label: string }[] = [
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+  { value: 'system', label: 'Match system' },
+]
+
+export default function SettingsScreen() {
+  const colors = useColors()
+  const preference = useThemeStore((s) => s.preference)
+  const setPreference = useThemeStore((s) => s.setPreference)
+  const address = useWalletStore((s) => s.address)
+  const disconnect = useWalletStore((s) => s.disconnect)
+
+  return (
+    <ScrollView className="flex-1 bg-background" contentContainerClassName="gap-6 p-4">
+      <Section title="Wallet">
+        <Text className="text-base text-foreground">{shortAddress(address)}</Text>
+        <Text className="text-sm text-muted">{DEMO_MODE ? 'Demo mode · devnet' : 'Mainnet'}</Text>
+      </Section>
+
+      <Section title="Appearance">
+        {THEMES.map((theme) => (
+          <Pressable
+            key={theme.value}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: preference === theme.value }}
+            onPress={() => setPreference(theme.value)}
+            className="flex-row items-center justify-between py-2.5"
+          >
+            <Text className="text-base text-foreground">{theme.label}</Text>
+            {preference === theme.value ? <Check size={18} color={colors.foreground} /> : null}
+          </Pressable>
+        ))}
+      </Section>
+
+      {Platform.OS === 'android' ? (
+        <Section title="Home screen">
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => void pinWidget()}
+            className="flex-row items-center gap-3 py-2.5 active:opacity-60"
+          >
+            <LayoutGrid size={18} color={colors.foreground} />
+            <View className="flex-1">
+              <Text className="text-base text-foreground">Add the Oren widget</Text>
+              <Text className="text-sm text-muted">Your stocks and today’s move, on your home screen</Text>
+            </View>
+          </Pressable>
+        </Section>
+      ) : null}
+
+      <Button variant="secondary" onPress={() => void disconnect()}>
+        Disconnect wallet
+      </Button>
+    </ScrollView>
+  )
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <View className="gap-1 rounded-[22px] bg-panel-subtle p-4">
+      <Text className="pb-1 text-xs font-medium uppercase tracking-wider text-muted">{title}</Text>
+      {children}
+    </View>
+  )
+}
