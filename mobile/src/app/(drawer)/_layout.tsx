@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { DrawerContent } from '@/components/drawer/drawer-content'
 import { useColors } from '@/components/ui/use-colors'
 import { useAgentStore } from '@/store/agent-store'
+import { useTradeStore } from '@/store/trade-store'
 import { usePortfolio } from '@/store/portfolio-queries'
 import { useWalletStore } from '@/store/wallet-store'
 
@@ -10,12 +11,16 @@ export default function DrawerLayout() {
   const colors = useColors()
   const address = useWalletStore((s) => s.address)
   const initializeAgent = useAgentStore((s) => s.initialize)
+  const flushConfirms = useTradeStore((s) => s.flushConfirms)
   // Loading the portfolio also points the home screen widget at your holdings.
   usePortfolio(address)
 
   useEffect(() => {
-    if (address) initializeAgent(address)
-  }, [address, initializeAgent])
+    if (!address) return
+    initializeAgent(address)
+    // Trades broadcast before a crash or a dropped connection still reach the API.
+    void flushConfirms()
+  }, [address, initializeAgent, flushConfirms])
 
   return (
     <Drawer

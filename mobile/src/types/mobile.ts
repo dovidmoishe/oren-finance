@@ -64,6 +64,8 @@ export interface TradeSigningState {
   status: TradeSigningStatus
   signature?: string
   error?: string
+  /** Broadcast, but the API has not recorded it yet; `retryConfirm` tries again without the wallet. */
+  confirmError?: string
 }
 
 export interface StarterPrompt {

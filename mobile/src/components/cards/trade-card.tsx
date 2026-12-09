@@ -16,6 +16,7 @@ export function TradeCard({ prepared, quote }: { prepared: ExecutionPreparedTran
   const colors = useColors()
   const stage = useTradeStore((s) => s.stage)
   const state = useTradeStore((s) => s.signing[prepared.executionId])
+  const retryConfirm = useTradeStore((s) => s.retryConfirm)
 
   useEffect(() => stage(prepared, quote), [stage, prepared, quote])
 
@@ -42,10 +43,22 @@ export function TradeCard({ prepared, quote }: { prepared: ExecutionPreparedTran
         </View>
       ) : null}
 
-      {sent ? (
+      {sent && state?.confirmError ? (
+        <View className="gap-2">
+          <View className="flex-row items-center gap-2">
+            <CheckCircle2 size={16} color={colors.foreground} />
+            <Text className="flex-1 text-[13px] text-foreground">{state.confirmError}</Text>
+          </View>
+          <Button size="sm" variant="secondary" onPress={() => void retryConfirm(prepared.executionId)}>
+            Retry
+          </Button>
+        </View>
+      ) : sent ? (
         <View className="flex-row items-center gap-2">
           <CheckCircle2 size={16} color={colors.foreground} />
-          <Text className="text-[13px] font-medium text-foreground">Sent. Waiting for the network.</Text>
+          <Text className="flex-1 text-[13px] font-medium text-foreground">
+            {state?.error ?? 'Sent. Waiting for the network.'}
+          </Text>
         </View>
       ) : state?.status === 'failed' ? (
         <View className="gap-2">
