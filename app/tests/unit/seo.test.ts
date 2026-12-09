@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import sharp from "sharp";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import * as seo from "@/lib/seo";
+import { listedTokenSymbols, tokenSymbolLine } from "@/lib/seo-stock-facts";
 import { inDeployment, preview } from "./support/seo-deployment";
 
 /** Production unless a check says otherwise. */
@@ -248,6 +249,18 @@ it("related stocks prefer the same sector, issuer or fund type, then the highest
   expect(ids({ id: "missing", category: "equity" })).not.toContain("mint");
 });
 
+it("reads an xStock symbol from the catalog logo and ignores mint filenames", () => {
+  const logo = "https://api.tokens.xyz/logos/xstocks/NVDAx.png";
+  expect(listedTokenSymbols({ ticker: "NVDA", variants: [{ symbol: "NVDA" }], logoUrl: logo })).toEqual(["NVDAx", "NVDA"]);
+  expect(tokenSymbolLine({ ticker: "NVDA", variants: [{ symbol: "NVDA" }], logoUrl: logo })).toBe("Token symbols: NVDAx and NVDA");
+  expect(listedTokenSymbols({
+    ticker: "DRAM",
+    variants: [{ symbol: "DRAM" }],
+    logoUrl: "https://storage.googleapis.com/tokens-asset-logos-prd/solana/DRAMjSWR7HRfJKjRkvQWYL2bcaejaVhuxEcjf4pAY4Cw.webp",
+  })).toEqual(["DRAM"]);
+  expect(tokenSymbolLine({ ticker: "SPCX", logoUrl: "https://api.tokens.xyz/logos/prestocks/spacex.png" })).toBeUndefined();
+});
+
 it("stock questions come from catalog facts and match the structured data", () => {
   expect(seo.variantIssuer({ name: "Nvidia - Backpack Securities", symbol: "NVDA", issuer: "NVDA" })).toBe("Backpack Securities");
   expect(seo.variantIssuer({ name: "SpaceX - Backpack Securities", symbol: "SPCX", issuer: "Backpack Securities" })).toBe("Backpack Securities");
@@ -267,8 +280,8 @@ it("stock questions come from catalog facts and match the structured data", () =
   ]);
   expect(faq[2].answer).toMatch(/pay for NVIDIA in USDC/);
   expect(faq[2].answer).toMatch(/0\.5% platform fee in USDC/);
-  expect(faq[2].answer).toMatch(/network fee in SOL/);
-  expect(faq[2].answer).not.toMatch(/free|no SOL needed/i);
+  expect(faq[2].answer).toMatch(/covers the Solana network fee when you review and sign the trade in Oren/);
+  expect(faq[2].answer).not.toMatch(/free|no SOL needed|needs some SOL/i);
   expect(faq[0].answer).toMatch(/track the price of NVIDIA \(NVDA\) shares\. Oren lists a version from Backpack Securities\./);
   expect(faq[3].answer).toBe("On December 7, 2026, tokenized NVIDIA traded at $131.26, down 2.75% over 24 hours. Prices on this page refresh regularly and can differ from the price you get at signing.");
   expect(JSON.stringify(faq)).not.toMatch(/Tokens|live/i);

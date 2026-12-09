@@ -31,6 +31,7 @@ export function StockAbout({ stock }: { stock: SeoStock & { detail: StockDetail 
         symbols: detail.symbols,
         aliases: detail.aliases,
         description: detail.description,
+        logoUrl: detail.logoUrl,
         variantCount: detail.variants.length,
         issuers,
       });

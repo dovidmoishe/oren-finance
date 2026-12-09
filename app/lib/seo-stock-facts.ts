@@ -1,6 +1,8 @@
 import { stockDisplayName, stockLabel } from "./seo-stock";
 
 const TOKEN_SYMBOL = /^[A-Za-z][A-Za-z0-9.]{0,20}$/;
+/** The catalog logo for an xStock is named with that token's symbol. */
+const XSTOCK_LOGO = /\/logos\/xstocks\/([A-Za-z][A-Za-z0-9.]{0,20})\.(?:png|webp|jpe?g)(?:$|[?#])/i;
 const LEGAL_SUFFIX =
   /(?:\s)+(?:Inc\.?|Incorporated|Corp\.?|Corporation|PLC|P\.L\.C\.|Ltd\.?|Limited|L\.L\.C\.|LLC|L\.P\.|LP|N\.V\.|S\.A\.|AG|SE|Co\.|Company|Holdings|Group)\.?$/i;
 
@@ -28,24 +30,34 @@ function unique(values: Array<string | undefined>, key: (value: string) => strin
   return out;
 }
 
+/** xStock symbol encoded in the catalog logo URL, such as .../logos/xstocks/NVDAx.png. */
+export function xstockLogoSymbol(logoUrl?: string) {
+  const symbol = logoUrl ? XSTOCK_LOGO.exec(logoUrl)?.[1] : undefined;
+  return cleanSymbol(symbol);
+}
+
 /** Token symbols from the catalog, then the plain ticker. Mint fragments are left out. */
 export function listedTokenSymbols(stock: {
   ticker: string;
   symbols?: string[];
   variants?: { symbol?: string }[];
+  logoUrl?: string;
 }) {
-  return unique(
+  const symbols = unique(
     [
       ...(stock.symbols ?? []).map(cleanSymbol),
       ...(stock.variants ?? []).map((variant) => cleanSymbol(variant.symbol)),
+      xstockLogoSymbol(stock.logoUrl),
       cleanSymbol(stock.ticker),
     ],
     (symbol) => symbol.toUpperCase(),
   );
+  const ticker = stock.ticker.trim().toUpperCase();
+  return [...symbols.filter((symbol) => symbol.toUpperCase() !== ticker), ...symbols.filter((symbol) => symbol.toUpperCase() === ticker)];
 }
 
 /** Visible line under the title. Omitted when the only symbol is the ticker already shown. */
-export function tokenSymbolLine(stock: { ticker: string; symbols?: string[]; variants?: { symbol?: string }[] }) {
+export function tokenSymbolLine(stock: { ticker: string; symbols?: string[]; variants?: { symbol?: string }[]; logoUrl?: string }) {
   const symbols = listedTokenSymbols(stock);
   const ticker = stock.ticker.trim().toUpperCase();
   if (!symbols.some((symbol) => symbol.toUpperCase() !== ticker)) return undefined;
@@ -93,6 +105,7 @@ export function stockAboutParagraphs(input: {
   symbols?: string[];
   aliases?: string[];
   description?: string;
+  logoUrl?: string;
   variantCount: number;
   issuers: string[];
 }) {
@@ -110,12 +123,12 @@ export function stockAboutParagraphs(input: {
 }
 
 /**
- * Buys spend USDC. SOL pays the network fee on the signed transaction.
- * The platform fee is 50 bps (0.5%), charged in USDC. See api platform fee config.
+ * Buys spend USDC. The platform fee is 50 bps (0.5%), charged in USDC.
+ * In-app review uses Privy gas sponsorship: the embedded wallet is not the fee payer.
  */
 export function usdcOrSolFaq(name: string) {
   return {
     question: `Can I buy ${name} with USDC or SOL on Oren?`,
-    answer: `You pay for ${name} in USDC. Oren charges a 0.5% platform fee in USDC on the swap. Signing also costs a Solana network fee in SOL, so the wallet needs some SOL. Review the route, the fee and the network fee in your wallet before you sign.`,
+    answer: `You pay for ${name} in USDC. Oren charges a 0.5% platform fee in USDC on the swap and covers the Solana network fee when you review and sign the trade in Oren. Check the route and fee in your wallet before you sign.`,
   };
 }
