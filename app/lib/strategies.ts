@@ -1,17 +1,19 @@
 import type { MessageKey, Translate } from "@/i18n/i18n";
-import { PAPER_LAB_PR } from "./paper-lab";
 
 /**
  * Strategy templates and paper runs. Mirrors `api/types/strategies.ts` and the
  * routes in `api/src/strategies/strategies.controller.ts`.
  */
 
-/** Shown in this pull request's preview, or wherever the flag turns them on. */
+/** The pull request whose preview shows strategies before the flag is on. */
+export const STRATEGIES_PR = "236";
+
+/** Shown in that preview, or wherever the flag turns them on. */
 export function strategiesEnabled() {
   return (
     process.env.NEXT_PUBLIC_STRATEGIES_ENABLED === "true" ||
     (process.env.NEXT_PUBLIC_DEPLOYMENT_ENV === "preview" &&
-      process.env.NEXT_PUBLIC_PREVIEW_PR_NUMBER === PAPER_LAB_PR)
+      process.env.NEXT_PUBLIC_PREVIEW_PR_NUMBER === STRATEGIES_PR)
   );
 }
 

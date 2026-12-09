@@ -1,7 +1,7 @@
 import type { AppEnv } from '../config/env.schema';
 
 /** The pull request whose preview runs the paper lab, as in `src/paper/preview-benchmark.ts`. */
-export const STRATEGY_PREVIEW_PR = 142;
+export const STRATEGY_PREVIEW_PR = 236;
 
 /** Strategy routes and paper runs: on with STRATEGY_PAPER_ENABLED, and always on the PR 142 preview. */
 export function strategiesEnabled(env: AppEnv): boolean {

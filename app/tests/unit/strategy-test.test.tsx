@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StrategyTest } from "@/components/strategies/strategy-test";
-import { decodeTestParams, parseStrategyTest, type StrategyTestView } from "@/lib/strategies";
+import { decodeTestParams, parseStrategyTest, strategiesEnabled, type StrategyTestView } from "@/lib/strategies";
 import { renderWithProviders } from "./support/render";
 
 const getTest = vi.hoisted(() => vi.fn());
@@ -114,5 +114,21 @@ describe("strategy test parsing", () => {
     expect(decodeTestParams("{bad")).toBeNull();
     expect(decodeTestParams(JSON.stringify({ a: { nested: 1 } }))).toBeNull();
     expect(decodeTestParams(undefined)).toBeNull();
+  });
+});
+
+describe("strategies flag", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("shows strategies only in the PR 236 preview unless the flag is on", () => {
+    vi.stubEnv("NEXT_PUBLIC_STRATEGIES_ENABLED", "");
+    vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_ENV", "preview");
+    vi.stubEnv("NEXT_PUBLIC_PREVIEW_PR_NUMBER", "236");
+    expect(strategiesEnabled()).toBe(true);
+    vi.stubEnv("NEXT_PUBLIC_PREVIEW_PR_NUMBER", "142");
+    expect(strategiesEnabled()).toBe(false);
+    vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_PREVIEW_PR_NUMBER", "236");
+    expect(strategiesEnabled()).toBe(false);
   });
 });
