@@ -16,10 +16,11 @@ import { strategyTargets } from './engine';
 import {
   explainFill,
   explainHold,
+  explainLimitStop,
   explainSkip,
   usd as formatUsd,
 } from './explain';
-import { checkBuy, type RunLimits } from './limits';
+import { checkBuy, checkRun, type RunLimits } from './limits';
 import type { LoadedStrategy } from './sandbox';
 
 /**
@@ -178,6 +179,11 @@ export function runStrategyTest(input: StrategyTestInput): StrategyTestResult {
   const days: TestDay[] = [];
   let hold: { asset: string; qty: bigint }[] | null = null;
   let holdCash = 0n;
+  // Run-level limits, as the paper runner applies them after each mark.
+  let peakUsd = input.startingUsd;
+  let previousCloseUsd: number | null = null;
+  let stop: { session: string; cause: string } | null = null;
+  let endWeights: Record<string, number> = {};
 
   for (const session of sessions) {
     const at = sessionCloseAt(session);
@@ -221,28 +227,40 @@ export function runStrategyTest(input: StrategyTestInput): StrategyTestResult {
 
     const plays: TestPlay[] = [];
     let decision: Decision | null = null;
-    try {
-      run.targets({
-        at,
-        closes,
-        indexCloses,
-        breadthPct: trends.length
-          ? (100 * trends.filter(Boolean).length) / trends.length
-          : null,
-      });
-      decision = run.decisions.at(-1)!;
-    } catch (e) {
+    if (stop)
       plays.push({
-        kind: 'error',
+        kind: 'hold',
         asset: null,
         usd: null,
         shares: null,
         price: null,
         costUsd: null,
-        reason: e instanceof Error ? e.message : String(e),
-        explanation: `The strategy could not decide (${e instanceof Error ? e.message : 'error'}); positions are unchanged.`,
+        reason: stop.cause,
+        explanation: `Stopped at a limit on ${stop.session}; it stays in cash until you approve new limits.`,
       });
-    }
+    else
+      try {
+        run.targets({
+          at,
+          closes,
+          indexCloses,
+          breadthPct: trends.length
+            ? (100 * trends.filter(Boolean).length) / trends.length
+            : null,
+        });
+        decision = run.decisions.at(-1)!;
+      } catch (e) {
+        plays.push({
+          kind: 'error',
+          asset: null,
+          usd: null,
+          shares: null,
+          price: null,
+          costUsd: null,
+          reason: e instanceof Error ? e.message : String(e),
+          explanation: `The strategy could not decide (${e instanceof Error ? e.message : 'error'}); positions are unchanged.`,
+        });
+      }
 
     if (decision) {
       let equityRaw = cash;
@@ -437,6 +455,67 @@ export function runStrategyTest(input: StrategyTestInput): StrategyTestResult {
 
     let equity = cash;
     for (const a of assets) equity += value(a, price[a]);
+    if (!stop) {
+      peakUsd = Math.max(peakUsd, toUsd(equity));
+      const hit = checkRun(limits, {
+        equityUsd: toUsd(equity),
+        peakUsd,
+        previousCloseUsd,
+      });
+      if (hit) {
+        const sold: string[] = [];
+        const sells: TestPlay[] = [];
+        for (const a of assets) {
+          if (qty[a] <= 0n) continue;
+          const fill = settle(
+            { cash: cash.toString(), position: qty[a].toString() },
+            'sell',
+            modeledTerms('sell', qty[a], price[a], rt[a]),
+            qty[a],
+          );
+          const proceeds = BigInt(fill.book.cash) - cash;
+          const cost = Number(qty[a]) * price[a] - Number(proceeds);
+          costRaw += cost;
+          sells.push({
+            kind: 'sell',
+            asset: a,
+            usd: cents(toUsd(proceeds)),
+            shares: Number(qty[a]) / 1e6,
+            price: price[a],
+            costUsd: cents(toUsd(cost)),
+            reason: hit.cause,
+            explanation: '',
+          });
+          cash = BigInt(fill.book.cash);
+          qty[a] = 0n;
+          fills++;
+          sold.push(a);
+        }
+        const explanation = explainLimitStop(hit.cause, sold);
+        for (const p of sells) plays.push({ ...p, explanation });
+        if (!sells.length)
+          plays.push({
+            kind: 'hold',
+            asset: null,
+            usd: null,
+            shares: null,
+            price: null,
+            costUsd: null,
+            reason: hit.cause,
+            explanation,
+          });
+        stop = { session: iso(session), cause: hit.cause };
+        equity = cash;
+      }
+      previousCloseUsd = toUsd(equity);
+    }
+    // What it actually held at this close, which can differ from the targets
+    // when a buy was skipped or capped.
+    endWeights = {};
+    for (const a of assets) {
+      const v = value(a, price[a]);
+      if (v > 0n && equity > 0n) endWeights[a] = Number(v) / Number(equity);
+    }
     let holdEquity = holdCash;
     for (const h of hold) {
       if (h.qty <= 0n) continue;
@@ -482,6 +561,8 @@ export function runStrategyTest(input: StrategyTestInput): StrategyTestResult {
     costUsd: cents(costRaw / 1e6),
     fills,
     skips,
+    stop,
+    endWeights,
     warnings,
   };
 }

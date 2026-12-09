@@ -10,7 +10,7 @@ import { checkLine, describeTargets, nextChange, usd } from './explain';
  * template built from the same facts. With no model, the template is used.
  */
 
-export const SUMMARY_PROMPT_VERSION = 'test-summary-v1';
+export const SUMMARY_PROMPT_VERSION = 'test-summary-v2';
 /** The default small model on the gateway; a model picker can pass another. */
 export const DEFAULT_SUMMARY_MODEL = 'gpt-5-mini';
 /** Hard cap per request, enforced by the gateway. Two requests at most. */
@@ -51,8 +51,13 @@ export interface TestFacts {
   roundTripPct: number;
   settings: Record<string, number | string>;
   days: { date: string; equityUsd: number; plays: string[] }[];
+  /** What it actually held at the last close. */
+  held: string;
+  /** Set when a loss limit stopped the test early. */
+  stoppedAtLimit: string | null;
   lastDecision: {
-    holds: string;
+    /** What the rules aimed for; a skipped or capped buy can leave it short. */
+    aimedFor: string;
     checks: string[];
     wouldChange: string[];
   } | null;
@@ -98,9 +103,13 @@ export function testFacts(
       equityUsd: round(d.equityUsd),
       plays: d.plays.map((p) => p.explanation),
     })),
+    held: describeTargets(result.endWeights),
+    stoppedAtLimit: result.stop
+      ? `on ${shortDate(result.stop.session)}: ${result.stop.cause}`
+      : null,
     lastDecision: last.checks.length
       ? {
-          holds: describeTargets(last.targets),
+          aimedFor: describeTargets(last.targets),
           checks: last.checks.map(
             (c) => `${checkLine(c)}: ${c.pass ? 'met' : 'not met'}`,
           ),
@@ -166,12 +175,19 @@ export function templateSummary(f: TestFacts): string {
       : `It made ${f.fills} trade${f.fills === 1 ? '' : 's'}${f.skips ? ` and skipped ${f.skips}` : ''}, paying ${usd(f.costUsd)} in trading costs`;
   const ended = `${usd(f.endUsd)} from ${usd(f.startingUsd)}`;
   const hold = `Buying ${f.buyAndHold.assets.join(', ')} at the first close and holding would have ended at ${usd(f.buyAndHold.endUsd)}`;
-  const latest = f.lastDecision
-    ? ` On the last day it held ${f.lastDecision.holds}: ${f.lastDecision.checks.join('; ')}. ${f.lastDecision.wouldChange.join(' ')}`
+  const stopped = f.stoppedAtLimit
+    ? ` It stopped at a loss limit ${f.stoppedAtLimit}, and held cash after that.`
     : '';
+  const aimed =
+    f.lastDecision && f.lastDecision.aimedFor !== f.held
+      ? `; the rules aimed for ${f.lastDecision.aimedFor}`
+      : '';
+  const latest = f.lastDecision
+    ? ` On the last day it held ${f.held}${aimed}: ${f.lastDecision.checks.join('; ')}. ${f.lastDecision.wouldChange.join(' ')}`
+    : ` On the last day it held ${f.held}.`;
   return (
     `This is a test of ${f.strategy.name} on the last ${f.test.sessions} sessions of past prices (${f.test.from} to ${f.test.to}, ${f.test.prices}), not a prediction. ` +
-    `${trades}, and ended at ${ended}. ${hold}.${latest}`
+    `${trades}, and ended at ${ended}. ${hold}.${stopped}${latest}`
   )
     .replace(/\s+/g, ' ')
     .trim();
@@ -190,6 +206,8 @@ Write 3 to 5 plain sentences, under 120 words, no headings, no lists:
 Rules:
 - Use only numbers that appear in the facts, written the same way or rounded. Never compute new numbers (no differences, ratios or percentages that are not in the facts) and never invent prices, dates or indicators.
 - No advice, no forecasts, no claims about future returns, no praise or blame.
+- "held" is what the test actually held at the end; "aimedFor" is what the rules wanted. Never describe aimedFor as a holding.
+- If stoppedAtLimit is set, say the test stopped at the user's loss limit and held cash after.
 - Prefer words over numbers when a number is not needed.`;
 
 export interface SummaryOutcome {

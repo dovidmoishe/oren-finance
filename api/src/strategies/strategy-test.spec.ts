@@ -246,4 +246,32 @@ function evaluate(ctx, p, state) { throw new Error("boom"); }`;
     const growth = r.buyAndHoldEndUsd / r.days[0].buyAndHoldUsd;
     expect(growth).toBeCloseTo(1.45, 1);
   });
+
+  it('stops at a run-level loss limit and holds cash after, as a paper run would', () => {
+    // Well above its 20-day average throughout, so the rules keep holding.
+    const qqq = series((i) => (i < 0 ? 50 : i === 0 ? 100 : 93));
+    const r = runStrategyTest(
+      input(qqq, {
+        limits: { ...defaultLimits(['QQQ'], 10_000), maxDrawdownPct: 5 },
+      }),
+    );
+    expect(r.days[0].plays.map((p) => p.kind)).toContain('buy');
+    const stopDay = r.days[1];
+    expect(stopDay.plays.at(-1)).toMatchObject({ kind: 'sell', asset: 'QQQ' });
+    expect(stopDay.plays.at(-1)?.explanation).toMatch(
+      /^Stopped at a limit: down/,
+    );
+    expect(r.stop?.session).toBe(stopDay.session);
+    for (const d of r.days.slice(2)) {
+      expect(d.plays).toHaveLength(1);
+      expect(d.plays[0].kind).toBe('hold');
+      expect(d.plays[0].explanation).toMatch(/^Stopped at a limit on /);
+      expect(d.equityUsd).toBe(stopDay.equityUsd);
+    }
+    expect(r.endWeights).toEqual({});
+    // Without the stop, the same rules would have held QQQ to the end.
+    const free = runStrategyTest(input(qqq));
+    expect(free.stop).toBeNull();
+    expect(Object.keys(free.endWeights)).toEqual(['QQQ']);
+  });
 });

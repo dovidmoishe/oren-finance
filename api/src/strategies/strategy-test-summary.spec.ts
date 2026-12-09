@@ -101,6 +101,8 @@ const result: StrategyTestResult = {
   costUsd: 73.6,
   fills: 2,
   skips: 0,
+  stop: null,
+  endWeights: {},
   warnings: [],
 };
 
@@ -158,8 +160,10 @@ describe('test summary facts and number guard', () => {
       costUsd: 73.6,
       roundTripPct: 0.75,
     });
+    expect(facts.held).toBe('all cash');
+    expect(facts.stoppedAtLimit).toBeNull();
     expect(facts.lastDecision).toEqual({
-      holds: 'all cash',
+      aimedFor: 'all cash',
       checks: ['QQQ above its 200-day average (640.5 vs 682.56): not met'],
       wouldChange: ['It buys back once QQQ above its 200-day average is met.'],
     });
@@ -196,6 +200,41 @@ describe('test summary facts and number guard', () => {
       'It buys back once QQQ above its 200-day average is met.',
     );
     expect(unsupportedNumbers(text, facts)).toEqual([]);
+  });
+
+  it('says what it held, not the targets, when a final buy did not fill', () => {
+    const last = result.days[result.days.length - 1];
+    const skipped: StrategyTestResult = {
+      ...result,
+      days: [
+        ...result.days.slice(0, -1),
+        { ...last, targets: { QQQ: 1 }, checks: [check(true)] },
+      ],
+      endWeights: {},
+    };
+    const f = testFacts(skipped, { name: 'Switch', summary: '' });
+    expect(f.held).toBe('all cash');
+    expect(f.lastDecision?.aimedFor).toBe('QQQ 100%');
+    expect(templateSummary(f)).toContain(
+      'held all cash; the rules aimed for QQQ 100%',
+    );
+  });
+
+  it('says when a loss limit stopped the test', () => {
+    const f = testFacts(
+      {
+        ...result,
+        stop: {
+          session: '2026-12-01',
+          cause: 'down 25.3% from its peak of $10,000, at your 25% limit',
+        },
+      },
+      { name: 'Switch', summary: '' },
+    );
+    expect(templateSummary(f)).toContain(
+      'It stopped at a loss limit on Dec 1: down 25.3% from its peak',
+    );
+    expect(unsupportedNumbers(templateSummary(f), f)).toEqual([]);
   });
 });
 

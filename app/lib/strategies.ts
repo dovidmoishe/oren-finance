@@ -246,6 +246,9 @@ export interface StrategyTestResult {
   costUsd: number;
   fills: number;
   skips: number;
+  /** Set when a loss limit stopped the test; tests from before this field have none. */
+  stop?: { session: string; cause: string } | null;
+  endWeights?: Record<string, number>;
   warnings: string[];
 }
 

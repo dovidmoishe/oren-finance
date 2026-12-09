@@ -315,6 +315,10 @@ export interface StrategyTestResult {
   costUsd: number;
   fills: number;
   skips: number;
+  /** Set when a run-level limit stopped the test: it sold to cash and held cash after. */
+  stop: { session: string; cause: string } | null;
+  /** Share of the money in each asset at the last close, from the simulated positions. */
+  endWeights: Record<string, number>;
   warnings: string[];
 }
 
