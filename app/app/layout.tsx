@@ -15,13 +15,13 @@ import { LocaleSync } from "@/i18n/locale-sync";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { GrowthCollector } from "@/components/growth/growth-collector";
 import { QueryProvider } from "./query-provider";
-import { DEFAULT_DESCRIPTION, HOME_TITLE, SITE_NAME, SITE_URL, X_HANDLE, siteRobots } from "@/lib/seo";
+import { DEFAULT_DESCRIPTION, HOME_TITLE, SITE_NAME, SITE_URL, TITLE_TEMPLATE, X_HANDLE, siteRobots } from "@/lib/seo";
 
 // Defaults only. No canonical or og:url here: every page would inherit them.
 // No og:title either, so each page's own title fills its social cards.
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: HOME_TITLE, template: `%s | ${SITE_NAME}` },
+  title: { default: HOME_TITLE, template: TITLE_TEMPLATE },
   description: DEFAULT_DESCRIPTION,
   applicationName: SITE_NAME,
   openGraph: { siteName: SITE_NAME, locale: "en_US", type: "website" },
