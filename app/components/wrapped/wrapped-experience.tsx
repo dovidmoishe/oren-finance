@@ -437,7 +437,8 @@ export function Finale({
   const canSwitch = !!choices?.[other] && !!onSwitch;
   const intent = new URL("https://x.com/intent/post");
   intent.searchParams.set("text", wrappedShareText(wrapped));
-  intent.searchParams.set("url", wrappedShareUrl(wrapped.id));
+  const shareUrl = wrappedShareUrl(wrapped.id, owner ? undefined : wrapped.stats.kind);
+  intent.searchParams.set("url", shareUrl);
 
   // The card image is fetched ahead too, so the tap can open the share sheet.
   const cardUrl = sceneImagePath(wrapped.id, "card", wrapped.stats.kind);
@@ -494,7 +495,7 @@ export function Finale({
     }
   };
 
-  const shareText = `${wrappedShareText(wrapped)}\n${wrappedShareUrl(wrapped.id)}`;
+  const shareText = `${wrappedShareText(wrapped)}\n${shareUrl}`;
   const onVideo = () => {
     if (video.status === "ready") deliverImage(video.file, shareText);
     else if (video.status !== "making") void makeVideo();

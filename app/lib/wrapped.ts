@@ -42,8 +42,15 @@ export function sceneImagePath(id: string, key: WrappedSceneKey, kind?: WrappedK
   return `/wrapped/${id}/scene/${key}${kind ? `?kind=${kind}` : ""}`;
 }
 
-export function wrappedShareUrl(id: string) {
+export function wrappedKindParam(value: string | string[] | undefined | null): WrappedKind | undefined {
+  const kind = Array.isArray(value) ? value[0] : value;
+  return kind === "stocks" || kind === "crypto" ? kind : undefined;
+}
+
+/** Public share link. `kind` keeps a lookup's stocks-or-crypto choice on the page and its images. */
+export function wrappedShareUrl(id: string, kind?: WrappedKind) {
   const url = new URL(absoluteUrl(wrappedPath(id)));
+  if (kind) url.searchParams.set("kind", kind);
   url.searchParams.set("utm_source", "x");
   url.searchParams.set("utm_medium", "social");
   url.searchParams.set("utm_campaign", "wrapped_2026");
