@@ -6,6 +6,7 @@ import {
   COINGECKO_ETF_COINS,
   CoinGeckoClient,
   sessionCloses,
+  type SessionClose,
 } from '../coingecko/coingecko.client';
 import { JupiterClient } from '../execution/jupiter/jupiter.client';
 import { usMarketSession } from '../market/us-market-session';
@@ -36,6 +37,15 @@ export class TokensStrategyMarket implements StrategyMarket {
     asOf: Date,
     sessions: number,
   ): Promise<number[]> {
+    return (await this.sessionCloses(ref, asOf, sessions)).map((c) => c.close);
+  }
+
+  /** Completed daily closes with their NYSE session (00:00 UTC of the trading day), oldest first. */
+  async sessionCloses(
+    ref: { assetId: string; mint?: string; coingeckoId?: string },
+    asOf: Date,
+    sessions: number,
+  ): Promise<SessionClose[]> {
     // About 1.5 calendar days per session leaves room for weekends and holidays.
     const span = Math.ceil(sessions * 1.5 + 10) * DAY;
     if (ref.coingeckoId) {
@@ -48,7 +58,6 @@ export class TokensStrategyMarket implements StrategyMarket {
       );
       return sessionCloses(prices)
         .filter((c) => c.session + DAY <= +asOf)
-        .map((c) => c.close)
         .slice(-sessions);
     }
     const raw = await this.tokens.getCanonicalCandles(
@@ -64,7 +73,10 @@ export class TokensStrategyMarket implements StrategyMarket {
     if (!daily) throw new Error('no stock-market candles');
     return daily.bars
       .filter((c) => +c.timestamp + DAY <= +asOf)
-      .map((c) => c.close)
+      .map((c) => ({
+        session: Math.floor(+c.timestamp / DAY) * DAY,
+        close: c.close,
+      }))
       .slice(-sessions);
   }
 

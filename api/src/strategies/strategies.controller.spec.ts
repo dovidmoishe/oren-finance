@@ -18,7 +18,7 @@ describe('StrategiesController', () => {
       {} as StrategyStepStore,
       {} as StrategyVersionStore,
       market as unknown as TokensStrategyMarket,
-      { STRATEGY_PAPER_ENABLED: true } as unknown as AppEnv,
+      { STRATEGY_PAPER_ENABLED: true, STRATEGY_USERS: [] } as unknown as AppEnv,
     );
     await expect(
       controller.start(
@@ -36,5 +36,27 @@ describe('StrategiesController', () => {
     );
     expect(market.resolve).not.toHaveBeenCalled();
     expect(store.startRun).not.toHaveBeenCalled();
+  });
+
+  it('shows strategies only to listed users while they are off for everyone', async () => {
+    const store = { listRuns: jest.fn().mockResolvedValue([]) };
+    const controller = new StrategiesController(
+      store as unknown as StrategyRunStore,
+      {} as StrategyStepStore,
+      {} as StrategyVersionStore,
+      {} as TokensStrategyMarket,
+      {
+        STRATEGY_PAPER_ENABLED: false,
+        STRATEGY_USERS: ['did:privy:owner'],
+      } as unknown as AppEnv,
+    );
+    expect(controller.access('did:privy:owner')).toEqual({ enabled: true });
+    expect(controller.access('did:privy:other')).toEqual({ enabled: false });
+    await expect(controller.runs('did:privy:owner')).resolves.toEqual({
+      runs: [],
+    });
+    await expect(controller.runs('did:privy:other')).rejects.toThrow(
+      NotFoundException,
+    );
   });
 });

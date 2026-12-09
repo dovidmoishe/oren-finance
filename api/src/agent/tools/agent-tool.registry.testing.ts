@@ -25,6 +25,12 @@ import { GetStockNewsTool } from './stock/get-stock-news.tool';
 import { GetStockTool } from './stock/get-stock.tool';
 import { SearchStocksTool } from './stock/search-stocks.tool';
 import { AgentStockResolver } from './stock-resolver';
+import { DraftStrategyTool } from './strategy/draft-strategy.tool';
+import { GetStrategyRunTool } from './strategy/get-strategy-run.tool';
+import { ListMyStrategiesTool } from './strategy/list-my-strategies.tool';
+import { ProposeRunChangeTool } from './strategy/propose-run-change.tool';
+import { ReviseStrategyTool } from './strategy/revise-strategy.tool';
+import { StrategyToolAccess } from './strategy/strategy-tool-access';
 import { CreateBasketTool } from './trade/create-basket.tool';
 import { GetLimitOrdersTool } from './trade/get-limit-orders.tool';
 import { GetSwapQuoteTool } from './trade/get-swap-quote.tool';
@@ -53,6 +59,13 @@ export interface AgentToolFakes {
   marketCalendar?: unknown;
   marketDayRecap?: unknown;
   paidTools?: PaidProviderToolBudget;
+  /** Strategy tools: the env that turns them on, and their stores. */
+  strategies?: {
+    env: unknown;
+    drafts?: unknown;
+    versions?: unknown;
+    runs?: unknown;
+  };
 }
 
 /**
@@ -122,6 +135,22 @@ export function agentToolRegistryForTest(
       new GetDripOpinionsTool(fake(fakes.drip)),
       new GetDripPicksTool(fake(fakes.drip)),
     ]),
+    ...when(fakes.strategies, () => {
+      const s = fakes.strategies!; // checked by when()
+      const access = new StrategyToolAccess(fake(s.env));
+      return [
+        new DraftStrategyTool(access, fake(s.drafts)),
+        new ReviseStrategyTool(access, fake(s.drafts)),
+        new ListMyStrategiesTool(
+          access,
+          fake(s.versions),
+          fake(s.runs),
+          fake(s.drafts),
+        ),
+        new GetStrategyRunTool(access, fake(s.runs), fake(s.versions)),
+        new ProposeRunChangeTool(access, fake(s.runs), fake(s.versions)),
+      ];
+    }),
   ];
   return new AgentToolRegistry(
     tools,

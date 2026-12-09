@@ -3,24 +3,69 @@ import type {
   AgentStreamEvent,
   AgentThread,
 } from '../../types/agent';
+import { BadRequestException } from '@nestjs/common';
+import { ModelError } from '../agent-loop/errors';
+import type {
+  ModelRequest,
+  ModelResponse,
+  ToolCall,
+} from '../agent-loop/types';
 import { tooManyRequests } from '../common/rate-limit';
+import type { AgentModelEntry } from './models/catalog';
 import { AgentService } from './agent.service';
 import { CompanyBriefService } from './company-brief.service';
 import { agentToolRegistryForTest } from './tools/agent-tool.registry.testing';
 
 jest.mock('@privy-io/node', () => ({ PrivyClient: jest.fn() }));
 
-function responseStream(
-  response: Record<string, unknown>,
-  deltas: string[] = [],
-) {
-  return (function* () {
-    for (const delta of deltas) {
-      yield { type: 'response.output_text.delta', delta };
-    }
-    yield { type: 'response.completed', response };
-  })();
+type Turn = (request: ModelRequest) => Promise<ModelResponse>;
+
+/** A model turn that streams `deltas` (or the whole text) and answers with it. */
+function textTurn(content: string, deltas: string[] = [content]): Turn {
+  return (request) => {
+    for (const delta of deltas) request.onText?.(delta);
+    return Promise.resolve(response({ role: 'assistant', content }));
+  };
 }
+
+/** A model turn that asks for tools, optionally after a streamed preamble. */
+function toolTurn(toolCalls: ToolCall[], deltas: string[] = []): Turn {
+  return (request) => {
+    for (const delta of deltas) request.onText?.(delta);
+    return Promise.resolve(
+      response({ role: 'assistant', content: deltas.join(''), toolCalls }),
+    );
+  };
+}
+
+function response(message: ModelResponse['message']): ModelResponse {
+  return {
+    message,
+    finishReason: message.toolCalls?.length ? 'tool_calls' : 'stop',
+    usage: {
+      inputTokens: 100,
+      outputTokens: 10,
+      cachedInputTokens: 0,
+      reasoningTokens: 0,
+      costUsd: 0.001,
+    },
+    servedModel: 'gpt-5-mini',
+    requestId: null,
+    retries: 0,
+    ms: 1,
+  };
+}
+
+const fast: AgentModelEntry = {
+  id: 'fast',
+  label: 'Fast',
+  provider: 'openai',
+  gatewayModel: 'gpt-5-mini',
+  weight: 1,
+  canAuthor: false,
+  prices: { inputPerMTok: 0.15, outputPerMTok: 0.6 },
+  enabled: true,
+};
 
 describe('AgentService', () => {
   const thread: AgentThread = {
@@ -40,14 +85,22 @@ describe('AgentService', () => {
     getSchemas: jest.fn(),
     dispatch: jest.fn(),
     dripEnabledFor: jest.fn(),
+    terminalSafe: jest.fn(),
+    artifactFromOutput: jest.fn(),
   };
   const portfolioService = {
     getPortfolio: jest.fn(),
   };
-  const openai = {
-    responses: {
-      create: jest.fn(),
-    },
+  const model = {
+    id: 'openai/gpt-5-mini',
+    model: 'gpt-5-mini',
+    parallelToolCalls: true,
+    turn: jest.fn<Promise<ModelResponse>, [ModelRequest]>(),
+  };
+  const models = {
+    resolve: jest.fn(),
+    chatModel: jest.fn(),
+    maxMessageUsd: 1,
   };
 
   let service: AgentService;
@@ -74,8 +127,13 @@ describe('AgentService', () => {
         createdAt: new Date('2026-09-13T10:00:00Z'),
       },
     ]);
+    models.resolve.mockResolvedValue(fast);
+    models.chatModel.mockReturnValue(model);
+    models.maxMessageUsd = 1;
     tools.getSchemas.mockReturnValue([]);
     tools.dripEnabledFor.mockReturnValue(false);
+    tools.terminalSafe.mockReturnValue(false);
+    tools.artifactFromOutput.mockReturnValue(undefined);
     portfolioService.getPortfolio.mockResolvedValue({
       walletAddress: 'wallet-1',
       totalValueUsd: 10_000,
@@ -100,33 +158,26 @@ describe('AgentService', () => {
       repository as never,
       tools as never,
       portfolioService as never,
-      { OPENAI_MODEL: 'gpt-5-mini' } as never,
-      openai as never,
+      models,
     );
   });
 
   it('streams text, executes a tool, persists the answer, and extracts artifacts', async () => {
-    openai.responses.create
-      .mockResolvedValueOnce(
-        responseStream({
-          output: [
-            {
-              type: 'function_call',
-              name: 'analyzeStock',
-              call_id: 'call-1',
-              arguments: '{"assetIdOrTicker":"NVDA"}',
-            },
-          ],
-        }),
-      )
-      .mockResolvedValueOnce(
-        responseStream(
+    model.turn
+      .mockImplementationOnce(
+        toolTurn([
           {
-            output_text: 'NVDA has a strong Oren Score.',
-            output: [],
+            id: 'call-1',
+            name: 'analyzeStock',
+            arguments: '{"assetIdOrTicker":"NVDA"}',
           },
-          ['NVDA has ', 'a strong Oren Score.'],
-        ),
+        ]),
+      )
+      .mockImplementationOnce(
+        textTurn('NVDA has a strong Oren Score.', [
+          'NVDA has ',
+          'a strong Oren Score.',
+        ]),
       );
     tools.dispatch.mockResolvedValue({
       output: { assetId: 'nvda', ticker: 'NVDA', opportunityScore: 90 },
@@ -147,22 +198,20 @@ describe('AgentService', () => {
 
     expect(repository.createThread).toHaveBeenCalledWith('wallet-1');
     expect(portfolioService.getPortfolio).toHaveBeenCalledWith('wallet-1');
-    expect(openai.responses.create).toHaveBeenCalledWith(
+    expect(model.turn).toHaveBeenCalledWith(
       expect.objectContaining({
-        instructions: expect.stringContaining(
-          'Top holdings: NVDA 20.0%',
-        ) as string,
+        system: expect.stringContaining('Top holdings: NVDA 20.0%') as string,
+        toolChoice: 'auto',
       }),
-      expect.any(Object),
     );
     expect(tools.dispatch).toHaveBeenCalledWith(
       'analyzeStock',
       { assetIdOrTicker: 'NVDA' },
-      { walletAddress: 'wallet-1' },
+      { walletAddress: 'wallet-1', threadId: 'thread-1', chatModel: 'fast' },
     );
-    expect(tools.dripEnabledFor).toHaveBeenCalledWith({
-      walletAddress: 'wallet-1',
-    });
+    expect(tools.dripEnabledFor).toHaveBeenCalledWith(
+      expect.objectContaining({ walletAddress: 'wallet-1' }),
+    );
     expect(streamed.map((event) => event.type)).toEqual([
       'turn_started',
       'tool_started',
@@ -176,29 +225,24 @@ describe('AgentService', () => {
       threadId: 'thread-1',
       role: 'assistant',
       content: 'NVDA has a strong Oren Score.',
+      model: 'fast',
     });
+    const done = streamed.at(-1);
+    expect(done?.type === 'turn_completed' && done.message.model).toBe('fast');
   });
 
   it('sends the concise tool view to the model and persists the full output', async () => {
-    openai.responses.create
-      .mockResolvedValueOnce(
-        responseStream({
-          output: [
-            {
-              type: 'function_call',
-              name: 'analyzeStock',
-              call_id: 'call-1',
-              arguments: '{"assetIdOrTicker":"NVDA"}',
-            },
-          ],
-        }),
+    model.turn
+      .mockImplementationOnce(
+        toolTurn([
+          {
+            id: 'call-1',
+            name: 'analyzeStock',
+            arguments: '{"assetIdOrTicker":"NVDA"}',
+          },
+        ]),
       )
-      .mockResolvedValueOnce(
-        responseStream({
-          output_text: 'NVIDIA has been climbing.',
-          output: [],
-        }),
-      );
+      .mockImplementationOnce(textTurn('NVIDIA has been climbing.'));
     tools.dispatch.mockResolvedValue({
       output: {
         ticker: 'NVDA',
@@ -235,17 +279,13 @@ describe('AgentService', () => {
     expect(JSON.parse(toolSave?.content ?? '{}')).toMatchObject({
       opportunityScore: 90,
     });
-    const creates = openai.responses.create.mock
-      .calls as unknown as unknown[][];
-    const modelInput = JSON.stringify(creates[1]?.[0]);
+    const modelInput = JSON.stringify(model.turn.mock.calls[1]?.[0].messages);
     expect(modelInput).toContain('NVIDIA has been climbing.');
     expect(modelInput).not.toContain('opportunityScore');
   });
 
   it('keeps the JSON endpoint in parity with the streaming runner', async () => {
-    openai.responses.create.mockResolvedValue(
-      responseStream({ output_text: 'Hello', output: [] }, ['Hel', 'lo']),
-    );
+    model.turn.mockImplementation(textTurn('Hello', ['Hel', 'lo']));
 
     const result = await service.message({
       walletAddress: 'wallet-1',
@@ -271,9 +311,7 @@ describe('AgentService', () => {
       createdAt: new Date('2026-09-13T10:00:00Z'),
     };
     repository.listMessages.mockResolvedValue([unanswered]);
-    openai.responses.create.mockResolvedValue(
-      responseStream({ output_text: 'MU is ready.', output: [] }),
-    );
+    model.turn.mockImplementation(textTurn('MU is ready.'));
 
     const events: AgentStreamEvent[] = [];
     for await (const event of service.streamMessage({
@@ -289,6 +327,7 @@ describe('AgentService', () => {
       threadId: 'thread-1',
       role: 'assistant',
       content: 'MU is ready.',
+      model: 'fast',
     });
     expect(events[0]).toMatchObject({
       type: 'turn_started',
@@ -297,25 +336,17 @@ describe('AgentService', () => {
   });
 
   it('continues after a tool failure and reports the real failure state', async () => {
-    openai.responses.create
-      .mockResolvedValueOnce(
-        responseStream({
-          output: [
-            {
-              type: 'function_call',
-              name: 'getStock',
-              call_id: 'call-1',
-              arguments: '{"assetIdOrTicker":"NOPE"}',
-            },
-          ],
-        }),
+    model.turn
+      .mockImplementationOnce(
+        toolTurn([
+          {
+            id: 'call-1',
+            name: 'getStock',
+            arguments: '{"assetIdOrTicker":"NOPE"}',
+          },
+        ]),
       )
-      .mockResolvedValueOnce(
-        responseStream({
-          output_text: 'I could not load that stock.',
-          output: [],
-        }),
-      );
+      .mockImplementationOnce(textTurn('I could not load that stock.'));
     tools.dispatch.mockRejectedValue(new Error('Unknown stock'));
 
     const events: AgentStreamEvent[] = [];
@@ -331,25 +362,17 @@ describe('AgentService', () => {
   });
 
   it('surfaces a paid-tool limit as a tool failure and still finishes the turn', async () => {
-    openai.responses.create
-      .mockResolvedValueOnce(
-        responseStream({
-          output: [
-            {
-              type: 'function_call',
-              name: 'getStockNews',
-              call_id: 'call-1',
-              arguments: '{"assetIdOrTicker":"NVDA"}',
-            },
-          ],
-        }),
+    model.turn
+      .mockImplementationOnce(
+        toolTurn([
+          {
+            id: 'call-1',
+            name: 'getStockNews',
+            arguments: '{"assetIdOrTicker":"NVDA"}',
+          },
+        ]),
       )
-      .mockResolvedValueOnce(
-        responseStream({
-          output_text: 'I could not fetch more headlines.',
-          output: [],
-        }),
-      );
+      .mockImplementationOnce(textTurn('I could not fetch more headlines.'));
     tools.dispatch.mockRejectedValue(tooManyRequests(1));
 
     const events: AgentStreamEvent[] = [];
@@ -425,20 +448,86 @@ describe('AgentService', () => {
     expect(result.messages.at(-1)).toMatchObject({ interrupted: true });
   });
 
+  it('rebuilds registry tool cards, such as strategy drafts, when a thread reopens', async () => {
+    const draft = {
+      type: 'strategy_draft',
+      data: { draftId: 'draft-1', status: 'drafting' },
+    };
+    tools.artifactFromOutput.mockImplementation((name: string) =>
+      name === 'draftStrategy' ? draft : undefined,
+    );
+    repository.listMessages.mockResolvedValue([
+      {
+        id: 'user-1',
+        threadId: 'thread-1',
+        role: 'user',
+        content: 'Hold QQQ above its 200-day',
+        createdAt: new Date('2026-09-13T10:00:00Z'),
+      },
+      {
+        id: 'tool-1',
+        threadId: 'thread-1',
+        role: 'tool',
+        toolName: 'draftStrategy',
+        content: '{"draftId":"draft-1","status":"drafting"}',
+        createdAt: new Date('2026-09-13T10:00:01Z'),
+      },
+      {
+        id: 'assistant-1',
+        threadId: 'thread-1',
+        role: 'assistant',
+        content: 'Drafting it now.',
+        createdAt: new Date('2026-09-13T10:00:02Z'),
+      },
+    ]);
+
+    const result = await service.getThreadMessages('thread-1', 'wallet-1');
+
+    expect(result.messages[1]).toMatchObject({ artifacts: [draft] });
+  });
+
+  it('gives tools the thread and chat model, and lets terminal-safe registry tools run there', async () => {
+    tools.getSchemas.mockReturnValue([
+      { type: 'function', name: 'listMyStrategies' },
+      { type: 'function', name: 'draftStrategy' },
+    ]);
+    tools.terminalSafe.mockImplementation(
+      (name: string) => name === 'listMyStrategies',
+    );
+    tools.dispatch.mockResolvedValue({ output: { strategies: [] } });
+    model.turn
+      .mockImplementationOnce(
+        toolTurn([{ id: 'call-1', name: 'listMyStrategies', arguments: '{}' }]),
+      )
+      .mockImplementationOnce(textTurn('You have no strategies yet.'));
+
+    for await (const _event of service.streamMessage(
+      { walletAddress: 'wallet-1', message: 'What strategies do I have?' },
+      undefined,
+      { userId: 'user-1', surface: 'terminal' },
+    ))
+      void _event;
+
+    const [[request]] = model.turn.mock.calls;
+    expect(request.tools.map((tool) => tool.name)).toEqual([
+      'listMyStrategies',
+    ]);
+    expect(tools.dispatch).toHaveBeenCalledWith(
+      'listMyStrategies',
+      {},
+      expect.objectContaining({ threadId: 'thread-1', chatModel: fast.id }),
+    );
+  });
+
   it('stops after max tool rounds', async () => {
-    openai.responses.create.mockImplementation(() =>
-      Promise.resolve(
-        responseStream({
-          output: [
-            {
-              type: 'function_call',
-              name: 'getStock',
-              call_id: 'call-1',
-              arguments: '{"assetIdOrTicker":"NVDA"}',
-            },
-          ],
-        }),
-      ),
+    model.turn.mockImplementation(
+      toolTurn([
+        {
+          id: 'call-1',
+          name: 'getStock',
+          arguments: '{"assetIdOrTicker":"NVDA"}',
+        },
+      ]),
     );
     tools.dispatch.mockResolvedValue({ output: { id: 'nvda' } });
 
@@ -447,7 +536,7 @@ describe('AgentService', () => {
       message: 'Keep looking',
     });
 
-    expect(openai.responses.create).toHaveBeenCalledTimes(5);
+    expect(model.turn).toHaveBeenCalledTimes(5);
     expect(result.message.content).toContain('tool limit');
   });
 
@@ -479,11 +568,8 @@ describe('AgentService', () => {
         createdAt: new Date('2026-09-13T10:00:02Z'),
       },
     ]);
-    openai.responses.create.mockResolvedValue(
-      responseStream({
-        output_text: 'Here are the negative posts, with the points they made.',
-        output: [],
-      }),
+    model.turn.mockImplementation(
+      textTurn('Here are the negative posts, with the points they made.'),
     );
 
     for await (const event of service.streamMessage({
@@ -494,11 +580,9 @@ describe('AgentService', () => {
       void event;
     }
 
-    const creates = openai.responses.create.mock.calls as unknown as Array<
-      [{ tool_choice: unknown; instructions: string }]
-    >;
-    expect(creates[0]?.[0].tool_choice).toBe('auto');
-    expect(creates[0]?.[0].instructions).toContain('Any short agreement');
+    const creates = model.turn.mock.calls;
+    expect(creates[0]?.[0].toolChoice).toBe('auto');
+    expect(creates[0]?.[0].system).toContain('Any short agreement');
     expect(tools.dispatch).not.toHaveBeenCalled();
   });
 
@@ -531,16 +615,10 @@ describe('AgentService', () => {
         createdAt: new Date('2026-09-13T10:00:02Z'),
       },
     ]);
-    openai.responses.create
-      .mockResolvedValueOnce(
-        responseStream({ output_text: repeated, output: [] }, [repeated]),
-      )
-      .mockResolvedValueOnce(
-        responseStream({
-          output_text:
-            'The bear case is dilution, and Za is the one saying it.',
-          output: [],
-        }),
+    model.turn
+      .mockImplementationOnce(textTurn(repeated, [repeated]))
+      .mockImplementationOnce(
+        textTurn('The bear case is dilution, and Za is the one saying it.'),
       );
 
     const events: AgentStreamEvent[] = [];
@@ -559,34 +637,29 @@ describe('AgentService', () => {
         content: 'The bear case is dilution, and Za is the one saying it.',
       },
     });
-    const second = openai.responses.create.mock.calls[1] as
-      [{ input: unknown }] | undefined;
-    expect(JSON.stringify(second?.[0].input)).toContain(
-      'repeated your previous message',
-    );
+    const [first, second] = model.turn.mock.calls;
+    expect(first?.[0].system).not.toContain('repeated your previous message');
+    expect(second?.[0].system).toContain('repeated your previous message');
+    // The echo is not replayed: a transcript ending on an assistant turn reads as a prefill.
+    expect(second?.[0].messages.at(-1)).toMatchObject({ role: 'user' });
   });
 
   it('discards a tool-round preamble so the saved answer is the post-tool text', async () => {
-    openai.responses.create
-      .mockResolvedValueOnce(
-        responseStream(
-          {
-            output: [
-              {
-                type: 'function_call',
-                name: 'getStock',
-                call_id: 'call-1',
-                arguments: '{"assetIdOrTicker":"NVDA"}',
-              },
-            ],
-          },
+    model.turn
+      .mockImplementationOnce(
+        toolTurn(
+          [
+            {
+              id: 'call-1',
+              name: 'getStock',
+              arguments: '{"assetIdOrTicker":"NVDA"}',
+            },
+          ],
           ["I'll fetch that."],
         ),
       )
-      .mockResolvedValueOnce(
-        responseStream({ output_text: 'NVDA is up today.', output: [] }, [
-          'NVDA is up today.',
-        ]),
+      .mockImplementationOnce(
+        textTurn('NVDA is up today.', ['NVDA is up today.']),
       );
     tools.dispatch.mockResolvedValue({ output: { ticker: 'NVDA' } });
 
@@ -674,12 +747,7 @@ describe('AgentService', () => {
         createdAt: new Date('2026-09-13T10:00:03Z'),
       },
     ]);
-    openai.responses.create.mockResolvedValue(
-      responseStream({
-        output_text: 'The bear case is dilution.',
-        output: [],
-      }),
-    );
+    model.turn.mockImplementation(textTurn('The bear case is dilution.'));
 
     for await (const event of service.streamMessage({
       walletAddress: 'wallet-1',
@@ -689,13 +757,9 @@ describe('AgentService', () => {
       void event;
     }
 
-    const creates = openai.responses.create.mock.calls as unknown as Array<
-      [{ instructions: string }]
-    >;
-    expect(creates[0]?.[0].instructions).toContain(
-      'Dilution is the real risk.',
-    );
-    expect(creates[0]?.[0].instructions).not.toContain('not financial advice');
+    const creates = model.turn.mock.calls;
+    expect(creates[0]?.[0].system).toContain('Dilution is the real risk.');
+    expect(creates[0]?.[0].system).not.toContain('not financial advice');
   });
 
   it('streams sourced company research for "research NVIDIA"', async () => {
@@ -704,6 +768,7 @@ describe('AgentService', () => {
     const env = { OPENAI_MODEL: 'gpt-5-mini' } as never;
     const market = { getStock: jest.fn().mockResolvedValue(stock) };
     const research = { getStock: jest.fn() };
+    const openai = { responses: { create: jest.fn() } };
     const companyBrief = new CompanyBriefService(openai as never, env);
     const registry = agentToolRegistryForTest({
       market,
@@ -714,8 +779,7 @@ describe('AgentService', () => {
       repository as never,
       registry,
       portfolioService as never,
-      env,
-      openai as never,
+      models,
     );
     repository.listMessages.mockResolvedValue([
       {
@@ -750,35 +814,30 @@ describe('AgentService', () => {
     const answer = sections
       .map(({ text, title, url }) => `${text} [${title}](<${url}>)`)
       .join('\n\n');
-    openai.responses.create
-      .mockResolvedValueOnce(
-        responseStream({
-          output: [
-            {
-              type: 'function_call',
-              name: 'getCompanyBrief',
-              call_id: 'public-research',
-              arguments: '{"assetIdOrTicker":"NVDA"}',
-            },
-          ],
-        }),
-      )
-      .mockResolvedValueOnce({
-        status: 'completed',
-        output: [
+    model.turn
+      .mockImplementationOnce(
+        toolTurn([
           {
-            type: 'message',
-            content: sections.map(({ text, title, url }) => ({
-              type: 'output_text',
-              text,
-              annotations: [{ type: 'url_citation', title, url }],
-            })),
+            id: 'public-research',
+            name: 'getCompanyBrief',
+            arguments: '{"assetIdOrTicker":"NVDA"}',
           },
-        ],
-      })
-      .mockResolvedValueOnce(
-        responseStream({ output_text: modelAnswer, output: [] }, [modelAnswer]),
-      );
+        ]),
+      )
+      .mockImplementationOnce(textTurn(modelAnswer, [modelAnswer]));
+    openai.responses.create.mockResolvedValueOnce({
+      status: 'completed',
+      output: [
+        {
+          type: 'message',
+          content: sections.map(({ text, title, url }) => ({
+            type: 'output_text',
+            text,
+            annotations: [{ type: 'url_citation', title, url }],
+          })),
+        },
+      ],
+    });
 
     const events: AgentStreamEvent[] = [];
     for await (const event of service.streamMessage({
@@ -788,11 +847,13 @@ describe('AgentService', () => {
       events.push(event);
     }
 
-    // jest.fn() records untyped calls; each is one Responses API create body.
-    const [initial, publicLookup, synthesis] = openai.responses.create.mock
-      .calls as [{ input: unknown }][];
+    const [initial, synthesis] = model.turn.mock.calls;
+    // jest.fn() records untyped calls; this one is the Responses API web search body.
+    const [publicLookup] = openai.responses.create.mock.calls as [
+      { input: unknown },
+    ][];
     expect(initial?.[0]).toMatchObject({
-      input: [{ role: 'user', content: message }],
+      messages: [{ role: 'user', content: message }],
       tools: expect.arrayContaining([
         expect.objectContaining({ name: 'getCompanyBrief' }),
       ]) as unknown,
@@ -806,11 +867,11 @@ describe('AgentService', () => {
       ticker: 'NVDA',
       asOf: expect.any(String) as unknown,
     });
-    const synthesisInput = synthesis?.[0].input as
-      { type?: string; output?: string }[] | undefined;
+    const toolResult = synthesis?.[0].messages.find(
+      (item) => item.role === 'tool',
+    );
     const evidence = JSON.parse(
-      synthesisInput?.find((item) => item.type === 'function_call_output')
-        ?.output ?? '',
+      toolResult?.role === 'tool' ? toolResult.content : '',
     ) as { evidence: unknown };
     expect(evidence.evidence).toEqual(
       sections.map(({ text, title, url }) => ({
@@ -826,12 +887,10 @@ describe('AgentService', () => {
   });
 
   it('tells a sentiment mix not to relabel opportunity scores', async () => {
-    openai.responses.create.mockResolvedValue(
-      responseStream({
-        output_text:
-          'Writer opinions are not available on this turn, so this cannot be ranked by sentiment.',
-        output: [],
-      }),
+    model.turn.mockImplementation(
+      textTurn(
+        'Writer opinions are not available on this turn, so this cannot be ranked by sentiment.',
+      ),
     );
 
     for await (const event of service.streamMessage({
@@ -842,11 +901,7 @@ describe('AgentService', () => {
       void event;
     }
 
-    const instructions = (
-      openai.responses.create.mock.calls as unknown as Array<
-        [{ instructions: string }]
-      >
-    )[0]?.[0].instructions;
+    const instructions = model.turn.mock.calls[0]?.[0].system;
     expect(instructions).toMatch(/an opportunity score is momentum/i);
     expect(instructions).toContain('do not substitute a ranked list');
     expect(instructions).toContain('Do not offer to prepare a buy quote');
@@ -855,9 +910,7 @@ describe('AgentService', () => {
   it('drops an unsolicited limit-order offer from the saved answer', async () => {
     const offered =
       'Mastercard has been climbing, with selling interest near ~$668. Recent trend up.\nWant me to propose a Jupiter Trigger limit buy around ~$605.84?';
-    openai.responses.create.mockResolvedValue(
-      responseStream({ output_text: offered, output: [] }, [offered]),
-    );
+    model.turn.mockImplementation(textTurn(offered, [offered]));
 
     const events: AgentStreamEvent[] = [];
     for await (const event of service.streamMessage({
@@ -885,22 +938,13 @@ describe('AgentService', () => {
       { type: 'function', name: 'prepareSomethingNew' },
     ]);
     tools.dripEnabledFor.mockReturnValue(true);
-    openai.responses.create
-      .mockResolvedValueOnce(
-        responseStream({
-          output: [
-            {
-              type: 'function_call',
-              name: 'prepareSwap',
-              call_id: 'call-1',
-              arguments: '{"quoteId":"q-1"}',
-            },
-          ],
-        }),
+    model.turn
+      .mockImplementationOnce(
+        toolTurn([
+          { id: 'call-1', name: 'prepareSwap', arguments: '{"quoteId":"q-1"}' },
+        ]),
       )
-      .mockResolvedValueOnce(
-        responseStream({ output_text: 'Here is a quote.', output: [] }),
-      );
+      .mockImplementationOnce(textTurn('Here is a quote.'));
 
     const streamed: AgentStreamEvent[] = [];
     for await (const event of service.streamMessage(
@@ -911,12 +955,10 @@ describe('AgentService', () => {
       streamed.push(event);
     }
 
-    const [[request]] = openai.responses.create.mock.calls as unknown as [
-      [{ tools: { name: string }[]; instructions: string }],
-    ];
+    const [[request]] = model.turn.mock.calls;
     expect(request.tools.map((tool) => tool.name)).toEqual(['getSwapQuote']);
-    expect(request.instructions).toContain('Oren terminal app');
-    expect(request.instructions).toContain(
+    expect(request.system).toContain('Oren terminal app');
+    expect(request.system).toContain(
       'Writer opinions are not available on this turn',
     );
     expect(tools.dispatch).not.toHaveBeenCalled();
@@ -929,5 +971,214 @@ describe('AgentService', () => {
     expect(tools.getSchemas).toHaveBeenCalledWith(
       expect.objectContaining({ walletAddress: 'wallet-1', userId: 'user-1' }),
     );
+  });
+
+  it('runs the resolved catalog model for the verified user', async () => {
+    model.turn.mockImplementation(textTurn('Hello'));
+    for await (const event of service.streamMessage(
+      { walletAddress: 'wallet-1', message: 'Hi', model: 'claude-sonnet' },
+      undefined,
+      { userId: 'user-1', surface: 'app' },
+    ))
+      void event;
+
+    expect(models.resolve).toHaveBeenCalledWith('user-1', 'claude-sonnet');
+    expect(models.chatModel).toHaveBeenCalledWith(fast);
+    expect(model.turn).toHaveBeenCalledWith(
+      expect.objectContaining({ endUserId: 'user-1', maxCostUsd: 1 }),
+    );
+  });
+
+  it('refuses an unknown model before a thread is created', async () => {
+    models.resolve.mockRejectedValue(
+      new BadRequestException('model must be one of: fast'),
+    );
+    const events: AgentStreamEvent[] = [];
+    for await (const event of service.streamMessage({
+      walletAddress: 'wallet-1',
+      message: 'Hi',
+      model: 'gpt-4o',
+    }))
+      events.push(event);
+
+    expect(events).toEqual([
+      expect.objectContaining({
+        type: 'turn_failed',
+        error: expect.objectContaining({ code: 'bad_request' }) as unknown,
+      }),
+    ]);
+    expect(repository.createThread).not.toHaveBeenCalled();
+    expect(model.turn).not.toHaveBeenCalled();
+  });
+
+  it('resets streamed text when the gateway retries a turn', async () => {
+    model.turn.mockImplementation((request) => {
+      request.onText?.('Half a');
+      request.onRetry?.(1, 10, 'the stream broke off');
+      request.onText?.('Whole answer.');
+      return Promise.resolve(
+        response({ role: 'assistant', content: 'Whole answer.' }),
+      );
+    });
+    const events: AgentStreamEvent[] = [];
+    for await (const event of service.streamMessage({
+      walletAddress: 'wallet-1',
+      message: 'Hi',
+    }))
+      events.push(event);
+
+    expect(events.map((event) => event.type)).toEqual([
+      'turn_started',
+      'assistant_delta',
+      'assistant_reset',
+      'assistant_delta',
+      'turn_completed',
+    ]);
+    expect(events.at(-1)).toMatchObject({
+      message: { content: 'Whole answer.' },
+    });
+  });
+
+  it('stops a message at its USD cap', async () => {
+    models.maxMessageUsd = 0.0015;
+    model.turn.mockImplementation(
+      toolTurn([
+        {
+          id: 'call-1',
+          name: 'getStock',
+          arguments: '{"assetIdOrTicker":"NVDA"}',
+        },
+      ]),
+    );
+    tools.dispatch.mockResolvedValue({ output: { id: 'nvda' } });
+
+    const result = await service.message({
+      walletAddress: 'wallet-1',
+      message: 'Keep looking',
+    });
+
+    // Each scripted turn costs $0.001: the second runs with what is left, the third never starts.
+    expect(model.turn).toHaveBeenCalledTimes(2);
+    expect(model.turn.mock.calls[1]?.[0].maxCostUsd).toBeCloseTo(0.0005);
+    expect(result.message.content).toContain('spending cap');
+  });
+
+  it('reports gateway failures in plain words', async () => {
+    model.turn.mockRejectedValue(
+      new ModelError('auth', '401 invalid_api_key: Incorrect API key csk_x'),
+    );
+    const events: AgentStreamEvent[] = [];
+    for await (const event of service.streamMessage({
+      walletAddress: 'wallet-1',
+      message: 'Hi',
+    }))
+      events.push(event);
+
+    expect(events.at(-1)).toMatchObject({
+      type: 'turn_failed',
+      error: {
+        code: 'agent_error',
+        message: 'The model could not complete the response',
+      },
+    });
+  });
+
+  it('fails the turn as before when no gateway key is set', async () => {
+    models.chatModel.mockReturnValue(null);
+    const events: AgentStreamEvent[] = [];
+    for await (const event of service.streamMessage({
+      walletAddress: 'wallet-1',
+      message: 'Hi',
+    }))
+      events.push(event);
+
+    expect(events.map((event) => event.type)).toEqual([
+      'turn_started',
+      'turn_failed',
+    ]);
+    expect(events.at(-1)).toMatchObject({
+      error: { message: 'OPENAI_API_KEY is required for Agent' },
+    });
+  });
+
+  it('records the model, tokens and cost of each message as a chat run', async () => {
+    const sink = {
+      start: jest.fn().mockResolvedValue(undefined),
+      turn: jest.fn().mockResolvedValue(undefined),
+      finish: jest.fn().mockResolvedValue(undefined),
+    };
+    service = new AgentService(
+      repository as never,
+      tools as never,
+      portfolioService as never,
+      models,
+      undefined,
+      undefined,
+      sink as never,
+    );
+    model.turn
+      .mockImplementationOnce(
+        toolTurn([
+          {
+            id: 'call-1',
+            name: 'getStock',
+            arguments: '{"assetIdOrTicker":"NVDA"}',
+          },
+        ]),
+      )
+      .mockImplementationOnce(textTurn('NVDA is up.'));
+    tools.dispatch.mockResolvedValue({ output: { ticker: 'NVDA' } });
+
+    for await (const event of service.streamMessage(
+      { walletAddress: 'wallet-1', message: 'NVDA?' },
+      undefined,
+      { userId: 'user-1', surface: 'terminal' },
+    ))
+      void event;
+
+    expect(sink.start).toHaveBeenCalledWith(
+      expect.any(String),
+      'openai/gpt-5-mini',
+      expect.objectContaining({
+        kind: 'chat',
+        ownerId: 'user-1',
+        meta: { catalogId: 'fast', threadId: 'thread-1', surface: 'terminal' },
+      }),
+    );
+    expect(sink.turn).toHaveBeenCalledTimes(2);
+    expect(sink.finish).toHaveBeenCalledWith(
+      expect.objectContaining({
+        stopReason: 'end_turn',
+        toolCalls: 1,
+        usage: expect.objectContaining({
+          inputTokens: 200,
+          outputTokens: 20,
+        }) as unknown,
+      }),
+    );
+  });
+
+  it('still answers when the run record cannot be written', async () => {
+    const sink = {
+      start: jest.fn().mockRejectedValue(new Error('db down')),
+      turn: jest.fn(),
+      finish: jest.fn(),
+    };
+    service = new AgentService(
+      repository as never,
+      tools as never,
+      portfolioService as never,
+      models,
+      undefined,
+      undefined,
+      sink as never,
+    );
+    model.turn.mockImplementation(textTurn('Hello'));
+    const result = await service.message({
+      walletAddress: 'wallet-1',
+      message: 'Hi',
+    });
+    expect(result.message.content).toBe('Hello');
+    expect(sink.finish).not.toHaveBeenCalled();
   });
 });

@@ -21,7 +21,7 @@ import {
   MAX_COST_BUDGET_PCT,
 } from './limits';
 import { TokensStrategyMarket } from './market';
-import { strategiesEnabled } from './enabled';
+import { strategiesEnabledFor } from './enabled';
 import {
   SetStrategyLimitsDto,
   SetStrategyParamsDto,
@@ -46,14 +46,22 @@ export class StrategiesController {
     @Inject(APP_ENV) private readonly env: AppEnv,
   ) {}
 
-  private enabled() {
-    if (!strategiesEnabled(this.env)) throw new NotFoundException();
+  /** A 404 unless strategies are on for this user. */
+  private enabled(owner: string) {
+    if (!strategiesEnabledFor(this.env, owner)) throw new NotFoundException();
+  }
+
+  /** Whether this user sees strategies; the web app hides them otherwise. */
+  @Get('strategy-access')
+  @Header('Cache-Control', 'private, no-store')
+  access(@CurrentUserId() owner: string) {
+    return { enabled: strategiesEnabledFor(this.env, owner) };
   }
 
   @Get('strategies')
   @Header('Cache-Control', 'private, no-store')
   async strategies(@CurrentUserId() owner: string) {
-    this.enabled();
+    this.enabled(owner);
     return {
       strategies: await this.versions.listStrategies(owner),
       limitLabels: LIMIT_LABELS,
@@ -67,7 +75,7 @@ export class StrategiesController {
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUserId() owner: string,
   ) {
-    this.enabled();
+    this.enabled(owner);
     const view = await this.versions.versionView(id, owner);
     return {
       ...view,
@@ -80,7 +88,7 @@ export class StrategiesController {
   @Get('strategy-runs')
   @Header('Cache-Control', 'private, no-store')
   async runs(@CurrentUserId() owner: string) {
-    this.enabled();
+    this.enabled(owner);
     return { runs: await this.store.listRuns(owner) };
   }
 
@@ -90,7 +98,7 @@ export class StrategiesController {
     @Body() body: StartStrategyRunDto,
     @CurrentUserId() owner: string,
   ) {
-    this.enabled();
+    this.enabled(owner);
     const assets = [...new Set(body.assets.map((a) => a.toUpperCase()))];
     // Refuse foreign versions and full slots before spending provider calls.
     await this.store.assertCanStart(owner, body.versionId, 'paper');
@@ -113,7 +121,7 @@ export class StrategiesController {
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUserId() owner: string,
   ) {
-    this.enabled();
+    this.enabled(owner);
     const run = await this.store.getRun(id, owner);
     const [events, decision, card, version] = await Promise.all([
       this.store.events(id, owner, 200),
@@ -156,7 +164,7 @@ export class StrategiesController {
     @Body() body: SetStrategyParamsDto,
     @CurrentUserId() owner: string,
   ) {
-    this.enabled();
+    this.enabled(owner);
     await this.store.setParams(id, owner, body.params);
     return { ok: true };
   }
@@ -167,7 +175,7 @@ export class StrategiesController {
     @Body() body: SetStrategyLimitsDto,
     @CurrentUserId() owner: string,
   ) {
-    this.enabled();
+    this.enabled(owner);
     await this.store.setLimits(id, owner, body.limits);
     return { ok: true };
   }
@@ -177,7 +185,7 @@ export class StrategiesController {
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUserId() owner: string,
   ) {
-    this.enabled();
+    this.enabled(owner);
     await this.store.hold(id, 'user', 'paused by you', owner);
     return { ok: true };
   }
@@ -187,7 +195,7 @@ export class StrategiesController {
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUserId() owner: string,
   ) {
-    this.enabled();
+    this.enabled(owner);
     await this.store.lift(id, 'user', 'user', owner);
     return { ok: true };
   }
@@ -197,7 +205,7 @@ export class StrategiesController {
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUserId() owner: string,
   ) {
-    this.enabled();
+    this.enabled(owner);
     await this.store.endRun(id, owner);
     return { ok: true };
   }

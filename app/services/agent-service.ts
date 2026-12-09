@@ -1,3 +1,4 @@
+import { parseAgentModels } from '@/lib/agent-models';
 import { apiRequest, ApiError, buildApiUrl } from './api-client';
 import { mapStockDetail, mapStockSummary } from './market-service';
 import { mapPortfolio } from './portfolio-service';
@@ -77,6 +78,31 @@ export async function streamAgentMessage(
     for (const event of parsed.events) onEvent(normalizeEvent(event));
     if (done) break;
   }
+}
+
+/** The chat models the server offers, the saved choice and the wallet's allowance left today. */
+export async function getAgentModels(walletAddress: string, signal?: AbortSignal) {
+  const authorization = await agentAuthorization();
+  return parseAgentModels(
+    await apiRequest<unknown>('/agent/models', {
+      query: { walletAddress },
+      headers: authorization,
+      cache: 'no-store',
+      signal,
+    }),
+  );
+}
+
+/** Saves the chat model by catalog id. */
+export async function saveAgentModel(model: string) {
+  const authorization = await agentAuthorization();
+  return parseAgentModels(
+    await apiRequest<unknown>('/me/agent-model', {
+      method: 'PUT',
+      body: { model },
+      headers: authorization,
+    }),
+  );
 }
 
 export async function getAgentThreadMessages(

@@ -44,15 +44,14 @@ describe("agents page social preview", () => {
   it("keeps the production canonical url and a large summary card", async () => {
     vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_ENV", "production");
     const { metadata } = await import("@/app/agents/page");
-    // The root layout's title template adds " | Oren"; Next fills og:title and the
-    // Twitter title and description from the page's title and description.
-    expect(metadata.title).toBe("Connect your agent");
-    expect(metadata.description).toMatch(/Research stocks, understand your portfolio, and trade/);
-    expect(metadata.description).toMatch(/Claude, Cursor, Codex or Grok Bot/);
+    const { AGENTS_DESCRIPTION, AGENTS_TITLE, withSiteName } = await import("@/lib/seo");
+    const title = withSiteName(AGENTS_TITLE);
+    expect(metadata.title).toBe(AGENTS_TITLE);
+    expect(metadata.description).toBe(AGENTS_DESCRIPTION);
     expect(metadata.alternates?.canonical).toBe("/agents");
-    expect(metadata.openGraph).toMatchObject({ url: "/agents", type: "website" });
+    expect(metadata.openGraph).toMatchObject({ url: "/agents", type: "website", title, description: AGENTS_DESCRIPTION });
     expect(metadata.openGraph).not.toHaveProperty("images");
-    expect(metadata.twitter).toMatchObject({ card: "summary_large_image" });
+    expect(metadata.twitter).toMatchObject({ card: "summary_large_image", title, description: AGENTS_DESCRIPTION });
     expect(metadata.twitter).not.toHaveProperty("images");
   });
 });

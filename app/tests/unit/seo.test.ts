@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import sharp from "sharp";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import * as seo from "@/lib/seo";
+import { directoryLinks, popularStocks, MARKETS_FAQ, MARKETS_INTRO, marketsJsonLd } from "@/lib/seo-directory";
+import { isRawCode, publicStockSlug, redirectStockSlug } from "@/lib/seo-slug";
 import { inDeployment, preview } from "./support/seo-deployment";
 
 /** Production unless a check says otherwise. */
@@ -46,6 +48,8 @@ it("pages that set social metadata keep the site image, canonical url and large 
 
   const article = seo.pageMetadata({ title: "Release", description: "d", path: "/changelog/release", socialTitle: "Release", article: { publishedTime: "2026-11-20T12:00:00Z" } });
   expect(article.openGraph).toMatchObject({ type: "article", publishedTime: "2026-11-20T12:00:00Z", title: "Release" });
+  expect(plain(article.twitter)).toMatchObject({ card: "summary_large_image", site: "@orenfinance_", title: "Release" });
+  expect(article.twitter).not.toHaveProperty("description");
 
   const unknownUrl = seo.pageMetadata({ title: "Tokenized stock", description: "d" });
   expect(unknownUrl).not.toHaveProperty("alternates");
@@ -150,8 +154,13 @@ it("structured data cannot close its script tag and matches the visible page", (
 
   const site = plain(seo.siteJsonLd());
   const organization = site["@graph"].find((node) => node["@type"] === "Organization");
+  expect(organization).toHaveProperty("name", "Oren");
+  expect(organization).toHaveProperty("alternateName", "Oren Finance");
   expect(organization).toHaveProperty("sameAs", ["https://x.com/orenfinance_", "https://t.me/orendotfinance"]);
   expect(organization).toHaveProperty("logo.url", "https://oren.finance/icon-512.png");
+  const website = site["@graph"].find((node) => node["@type"] === "WebSite");
+  expect(website).toHaveProperty("alternateName", "Oren Finance");
+  expect(website).toHaveProperty("description", seo.DEFAULT_DESCRIPTION);
 
   const wrapped = plain(seo.wrappedJsonLd({ path: "/wrapped/crypto", name: "Oren Crypto Wrapped", description: "Your year.", image: "/wrapped/og", faq: [{ question: "Free?", answer: "Yes." }] }));
   const types = wrapped["@graph"].map((node) => node["@type"]);
@@ -187,8 +196,8 @@ it("only one listing per ticker with a real market is indexed, deepest first", (
   const hidden = { index: false, follow: true };
   const indexing = (id: string) => plain(seo.stockIndexing(catalog.find((stock) => stock.id === id)!, catalog));
   expect(indexing("nvidia")).toEqual({ canonicalId: "nvidia", robots: index });
-  // The deeper listing of a ticker is canonical even under a generated id.
-  expect(indexing("dell-old")).toEqual({ canonicalId: "stock-cfdp5ssu", robots: index });
+  // The deeper listing is canonical. A generated id is published under the company name.
+  expect(indexing("dell-old")).toEqual({ canonicalId: "dell-technologies", robots: index });
   // Equal (empty) markets fall back to the readable id.
   expect(indexing("stock-aq2zxuhq")).toEqual({ canonicalId: "planet-labs", robots: index });
   expect(indexing("planet-labs")).toEqual({ canonicalId: "planet-labs", robots: hidden });
@@ -197,7 +206,7 @@ it("only one listing per ticker with a real market is indexed, deepest first", (
   expect(plain(seo.stockIndexing({ id: "stock-f4ucqqnk", ticker: "CORZON", name: "Core Scientific (Ondo Tokenized)", liquidityUsd: 0 }, catalog))).toEqual({ canonicalId: "core-scientific", robots: index });
   // Without a catalog the page stays indexable under its own id.
   expect(plain(seo.stockIndexing(catalog[5], []))).toEqual({ canonicalId: "toyota", robots: index });
-  // pre-* listings stay out of the index even when they have a deep market.
+  // Kalshi is a venue filed under a pre-* id. A pre-IPO company with a real name is not.
   const kalshi = { id: "pre-prelwgkk", ticker: "KALSHI", name: "Kalshi", liquidityUsd: 800_000 };
   expect(plain(seo.stockIndexing(kalshi, [kalshi]))).toEqual({ canonicalId: "pre-prelwgkk", robots: hidden });
   expect(plain(seo.stockIndexing(kalshi, []))).toEqual({ canonicalId: "pre-prelwgkk", robots: hidden });
@@ -237,6 +246,66 @@ it("indexes a quoted stock under the liquidity floor and still skips empty, pre-
   expect(seo.canonicalStockIds(catalog, () => undefined)).toEqual(["toyota", "galaxy-digital"]);
   expect(seo.stockSeo(catalog[0]).title).toBe("Toyota (TM) tokenized stock on Solana");
   expect(seo.stockSeo(catalog[0]).description).toMatch(/Review a trade for the tokenized stock/);
+});
+
+it("raw catalog codes stay out of the sitemap unless the company name can replace them", () => {
+  const hidden = { index: false, follow: true };
+  const index = { index: true, follow: true };
+  const anduril = { id: "pre-prestj4y", ticker: "ANDURIL", name: "Anduril", liquidityUsd: 372_000, priceUsd: 131 };
+  const dell = { id: "stock-cfdp5ssu", ticker: "DELL", name: "Dell Technologies", liquidityUsd: 54_000, priceUsd: 140 };
+  const cake = { id: "cheescake-factory", ticker: "CAKE", name: "Cheesecake Factory", liquidityUsd: 54_000, priceUsd: 50 };
+  const wendy = { id: "wendy-s", ticker: "WEN", name: "Wendy's", liquidityUsd: 90_000, priceUsd: 9 };
+  const ghost = { id: "stock-ztay65fc", ticker: "STOCK-ZTAY65FC", name: "stock-ztay65fc", priceUsd: 379 };
+  const mint = { id: "solana-NETqruv6", ticker: "SOLANA-NETQRUV6", name: "solana-NETqruv6", liquidityUsd: 199_000, priceUsd: 200 };
+  const cloudflare = { id: "cloudflare", ticker: "NETON", name: "Cloudflare (Ondo Tokenized)", liquidityUsd: 199_000, priceUsd: 200 };
+  const catalog = [anduril, dell, cake, wendy, ghost, mint];
+
+  expect(isRawCode("pre-prestj4y")).toBe(true);
+  expect(isRawCode("stock-cfdp5ssu")).toBe(true);
+  expect(isRawCode("solana-NETqruv6")).toBe(true);
+  expect(isRawCode("wendy-s")).toBe(false);
+  expect(publicStockSlug(anduril, catalog)).toBe("anduril");
+  expect(publicStockSlug(dell, catalog)).toBe("dell-technologies");
+  expect(publicStockSlug(cake, catalog)).toBe("cheesecake-factory");
+  expect(publicStockSlug(wendy, catalog)).toBe("wendy-s");
+  expect(publicStockSlug(ghost, catalog)).toBe("stock-ztay65fc");
+  expect(plain(seo.stockIndexing(anduril, catalog))).toEqual({ canonicalId: "anduril", robots: index });
+  expect(plain(seo.stockIndexing(ghost, catalog))).toEqual({ canonicalId: "stock-ztay65fc", robots: hidden });
+  expect(plain(seo.stockIndexing(wendy, catalog))).toEqual({ canonicalId: "wendy-s", robots: index });
+  expect(redirectStockSlug("cheescake-factory", "cheesecake-factory")).toBe("cheesecake-factory");
+  expect(redirectStockSlug("stock-cfdp5ssu", "dell-technologies")).toBe("dell-technologies");
+  expect(redirectStockSlug("wendy-s", "wendy-s")).toBeUndefined();
+  expect(redirectStockSlug("TSLA", "tesla")).toBeUndefined();
+
+  expect(seo.canonicalStockIds(catalog, (stock) => stock.id === mint.id ? cloudflare : undefined)).toEqual([
+    "anduril",
+    "cloudflare",
+    "wendy-s",
+    "dell-technologies",
+    "cheesecake-factory",
+  ]);
+
+  const listed = seo.listedStocks(catalog, (stock) => stock.id === mint.id ? cloudflare : undefined);
+  const links = directoryLinks(listed);
+  expect(links.map((link) => link.slug)).toEqual(["cheesecake-factory", "cloudflare", "dell-technologies", "wendy-s", "anduril"]);
+  expect(links.map((link) => link.group)).toEqual(["Stocks", "Stocks", "Stocks", "Stocks", "Pre-IPO"]);
+  expect(links.some((link) => isRawCode(link.slug))).toBe(false);
+  expect(popularStocks(listed, 2).map((link) => link.slug)).toEqual(["anduril", "cloudflare"]);
+
+  const introWords = MARKETS_INTRO.split(/\s+/).filter(Boolean);
+  expect(introWords.length).toBeGreaterThanOrEqual(80);
+  expect(introWords.length).toBeLessThanOrEqual(100);
+  expect(MARKETS_INTRO).not.toMatch(/—|live|Tokens/i);
+  expect(MARKETS_FAQ.map((item) => item.question)).toEqual([
+    "What is a tokenized stock?",
+    "Who can buy a tokenized stock?",
+    "How are prices shown?",
+  ]);
+  expect(JSON.stringify(MARKETS_FAQ)).not.toMatch(/—|\blive\b|United States|Tokens/i);
+  const ld = plain(marketsJsonLd(links.map((link) => ({ slug: link.slug, name: link.stock.name, ticker: link.stock.ticker }))));
+  expect(ld["@graph"].map((node) => node["@type"])).toEqual(["ItemList", "FAQPage"]);
+  expect(ld["@graph"][0]?.itemListElement).toHaveLength(5);
+  expect(ld["@graph"][0]?.itemListElement?.[0]?.url).toBe("https://oren.finance/app/stocks/cheesecake-factory");
 });
 
 it("stock pages link to their liquidity neighbours", () => {

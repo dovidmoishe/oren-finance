@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { PaidProviderToolBudget } from '../../common/rate-limit';
 import type { DripCaller } from '../../drip/drip-access';
 import { DripService } from '../../drip/drip.service';
+import type { AgentArtifact } from '../../../types/agent';
 import {
   AGENT_TOOLS,
   type AgentTool,
@@ -38,6 +39,16 @@ export class AgentToolRegistry {
     return this.tools.flatMap((tool) =>
       tool.definition && availableFor(tool, caller) ? [tool.definition] : [],
     );
+  }
+
+  /** Whether the terminal may call this tool (on top of its own allowlist). */
+  terminalSafe(name: string): boolean {
+    return this.byName.get(name)?.terminalSafe === true;
+  }
+
+  /** The artifact a stored tool output shows when its thread is reopened, if the tool defines one. */
+  artifactFromOutput(name: string, output: unknown): AgentArtifact | undefined {
+    return this.byName.get(name)?.restoreArtifact?.(output);
   }
 
   dripEnabledFor(caller: DripCaller = {}): boolean {

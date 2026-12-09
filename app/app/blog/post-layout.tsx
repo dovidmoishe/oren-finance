@@ -69,6 +69,9 @@ export function PostLayout({ post, sections, faq, children }: {
         </nav>
         <div className="min-w-0 space-y-5 text-[1.075rem] leading-[1.75] [&_a]:underline [&_a]:underline-offset-4 [&_h2]:mt-12 [&_h2]:scroll-mt-28 [&_h2]:font-medium [&_h2]:text-3xl [&_h2]:leading-tight [&_h2]:tracking-tight [&_h3]:mt-8 [&_h3]:scroll-mt-28 [&_h3]:font-medium [&_h3]:text-xl [&_h3]:leading-snug">
           {children}
+          {post.stocks.length > 0 && <p>
+            Read {post.stocks.map((stock, index) => <span key={stock.slug}>{index > 0 ? ", " : ""}<a href={`/app/stocks/${stock.slug}`}>{stock.label}</a></span>)} on Oren before you review a trade.
+          </p>}
           <p className="border-t border-valley-line pt-5 text-sm italic text-valley-muted">This is information, not investment advice.</p>
         </div>
       </div>

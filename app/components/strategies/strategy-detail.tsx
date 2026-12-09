@@ -19,11 +19,21 @@ import {
   limitErrors,
   paramErrors,
 } from "./parts";
+import { TestLauncher } from "./test-launcher";
 
 /** Paper runs start with this much test money. */
 const PAPER_STARTING_USD = 10_000;
 
-export function StrategyDetail({ versionId }: { versionId: string }) {
+/**
+ * A version's rules card, settings, two-week test and paper-run start.
+ * `initialParams` and `initialAssets` come from a test's "Start on paper",
+ * so the run starts from the settings that were tested.
+ */
+export function StrategyDetail({ versionId, initialParams = null, initialAssets = null }: {
+  versionId: string;
+  initialParams?: Record<string, ParamValue> | null;
+  initialAssets?: string[] | null;
+}) {
   const router = useRouter();
   const { locale, t } = useI18n();
   const auth = useOrenAuth();
@@ -31,7 +41,7 @@ export function StrategyDetail({ versionId }: { versionId: string }) {
   const versionQuery = useStrategyVersionQuery(userId, versionId, auth.getAccessToken);
   const strategies = useStrategiesQuery(userId, auth.getAccessToken);
   const start = useStartStrategyRun(userId, auth.getAccessToken);
-  const [paramsDraft, setParams] = useState<Record<string, ParamValue> | null>(null);
+  const [paramsDraft, setParams] = useState<Record<string, ParamValue> | null>(initialParams);
   const [limitsDraft, setLimits] = useState<RunLimits | null>(null);
   const [showCode, setShowCode] = useState(false);
   // Stays on after a successful start, while the page moves to the new run.
@@ -54,9 +64,10 @@ export function StrategyDetail({ versionId }: { versionId: string }) {
 
   const submitting = start.isPending || started;
   const submitError = start.error ? start.error.message || t("strategies.detail.startFailed") : null;
-  const params = paramsDraft ?? Object.fromEntries(Object.entries(version.paramsSchema).map(([k, s]) => [k, s.default]));
-  const limits = limitsDraft ?? version.defaultLimits;
-  const assets = version.card.assets.length ? version.card.assets : version.defaultAssets;
+  const params = { ...Object.fromEntries(Object.entries(version.paramsSchema).map(([k, s]) => [k, s.default])), ...paramsDraft };
+  const assets = initialAssets?.length ? initialAssets : version.card.assets.length ? version.card.assets : version.defaultAssets;
+  // Tested assets may differ from the version's defaults; the default limits follow the assets the run trades.
+  const limits = limitsDraft ?? (initialAssets?.length ? { ...version.defaultLimits, allowedAssets: assets } : version.defaultLimits);
   const runnable = version.status !== "draft" && version.status !== "retired";
   const errors = [...paramErrors(version.paramsSchema, params, t), ...limitErrors(limits, maxCostBudgetPct, t)];
 
@@ -86,6 +97,8 @@ export function StrategyDetail({ versionId }: { versionId: string }) {
       <Section title={t("strategies.detail.settings")} aside={<span className="text-xs text-muted">{t("strategies.detail.settingsAside")}</span>}>
         <ParamsForm schema={version.paramsSchema} value={params} assets={assets} onChange={setParams} disabled={submitting} />
       </Section>
+
+      <TestLauncher versionId={versionId} params={params} assets={assets} paramErrors={paramErrors(version.paramsSchema, params, t)} />
 
       <Section title={t("strategies.detail.yourLimits")} aside={<span className="text-xs text-muted">{t("strategies.detail.limitsAside")}</span>}>
         <LimitsForm value={limits} maxCostBudgetPct={maxCostBudgetPct} onChange={setLimits} disabled={submitting} />

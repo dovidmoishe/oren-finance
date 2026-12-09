@@ -355,6 +355,7 @@ export function openAICompatibleModel(
           name: t.name,
           description: t.description,
           parameters: t.parameters,
+          ...(t.strict !== undefined ? { strict: t.strict } : {}),
         },
       }));
       const choice = request.toolChoice ?? 'auto';

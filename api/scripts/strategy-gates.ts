@@ -44,7 +44,7 @@ async function main() {
   const sweepFrom = arg('sweep-from');
   const started = Date.now();
   const sandbox = await StrategySandbox.create();
-  const report = runGates(sandbox, source, data, {
+  const report = await runGates(sandbox, source, data, {
     from,
     to,
     variantsTried: Number(arg('variants', '1')),

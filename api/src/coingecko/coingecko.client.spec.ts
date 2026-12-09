@@ -152,3 +152,45 @@ describe('TokensStrategyMarket with CoinGecko', () => {
     );
   });
 });
+
+describe('CoinGeckoClient.coinIdByContract', () => {
+  const env = (key: string) =>
+    ({
+      COINGECKO_API_KEY: key,
+      COINGECKO_BASE_URL: 'https://pro-api.coingecko.com/api/v3',
+    }) as AppEnv;
+  afterEach(() => jest.restoreAllMocks());
+
+  it('finds a tokenized stock by its Solana mint and caches the answer', async () => {
+    const fetchMock = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValue(new Response(JSON.stringify({ id: 'nvidia-xstock' })));
+    const client = new CoinGeckoClient(env('k'));
+    expect(await client.coinIdByContract('solana', 'XsNvda')).toBe(
+      'nvidia-xstock',
+    );
+    expect(await client.coinIdByContract('solana', 'XsNvda')).toBe(
+      'nvidia-xstock',
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const url = (fetchMock.mock.calls[0][0] as URL).toString();
+    expect(url).toMatch(
+      /^https:\/\/pro-api\.coingecko\.com\/api\/v3\/coins\/solana\/contract\/XsNvda\?/,
+    );
+    expect(url).toContain('market_data=false');
+  });
+
+  it('returns null for an unlisted contract and other errors throw', async () => {
+    jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValueOnce(new Response('{}', { status: 404 }))
+      .mockResolvedValueOnce(new Response('{}', { status: 500 }));
+    const client = new CoinGeckoClient(env('k'));
+    expect(await client.coinIdByContract('solana', 'Unknown')).toBeNull();
+    // A miss is cached for a while.
+    expect(await client.coinIdByContract('solana', 'Unknown')).toBeNull();
+    await expect(client.coinIdByContract('solana', 'Other')).rejects.toThrow(
+      'CoinGecko returned 500',
+    );
+  });
+});

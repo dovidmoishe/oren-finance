@@ -216,6 +216,7 @@ export class StrategyRunStore {
       .orderBy(desc(strategyRuns.createdAt));
     return rows.map(({ run, strategy, version }) => ({
       id: run.id,
+      versionId: run.versionId,
       name: strategy.name,
       version: version.version,
       mode: run.mode,

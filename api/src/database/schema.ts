@@ -818,6 +818,8 @@ export const agentMessages = pgTable(
     content: text('content').notNull(),
     toolName: text('tool_name'),
     toolPayload: jsonb('tool_payload'),
+    /** Catalog id (src/agent/models/catalog.ts) of the model that wrote an assistant message. */
+    model: text('model'),
     createdAt: timestamp('created_at', { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -934,6 +936,8 @@ export const userPreferences = pgTable('user_preferences', {
   tradeReceipts: boolean('trade_receipts').notNull().default(false),
   /** The account's Solana wallets, refreshed whenever preferences are saved. */
   receiptWallets: text('receipt_wallets').array().notNull().default([]),
+  /** Chat model catalog id (`src/agent/models/catalog.ts`); null is the default. */
+  agentModel: text('agent_model'),
 });
 
 export const cachedNews = pgTable(
@@ -1502,3 +1506,4 @@ export const wrappedFeatured = pgTable(
 
 export * from './paper.schema';
 export * from './strategies.schema';
+export * from './strategy-tests.schema';
