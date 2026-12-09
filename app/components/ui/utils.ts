@@ -114,8 +114,15 @@ export function formatUnit(value: Amount, locale: string, unit: string) {
 /**
  * Calendar dates (`YYYY-MM-DD`) stay on that UTC day. Timestamps use `timeZone`,
  * which the request config shares between server and client.
+ * `month` is "short" (Mar 15, 2026) unless a page asks for the long form.
  */
-export function formatDate(value: string | undefined, locale: string, timeZone = "UTC", missing = "Not updated") {
+export function formatDate(
+  value: string | undefined,
+  locale: string,
+  timeZone = "UTC",
+  missing = "Not updated",
+  { month = "short" }: { month?: "short" | "long" } = {},
+) {
   if (!value) return missing;
   const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   const date = dateOnly
@@ -123,7 +130,7 @@ export function formatDate(value: string | undefined, locale: string, timeZone =
     : new Date(value);
   if (Number.isNaN(date.getTime())) return missing;
   return new Intl.DateTimeFormat(locale, {
-    month: "short",
+    month,
     day: "numeric",
     year: "numeric",
     timeZone: dateOnly ? "UTC" : timeZone,

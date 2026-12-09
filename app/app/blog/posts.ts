@@ -2,6 +2,15 @@ export const postDate = "2026-11-30";
 
 export const posts = [
   {
+    slug: "what-are-tokenized-stocks",
+    title: "What are tokenized stocks? How they work on Solana",
+    metaTitle: "What are tokenized stocks? How they work on Solana",
+    summary:
+      "Tokenized stocks are tokens that track a real share. See how issuers back them, who can buy, how they differ from owning shares, and the risks.",
+    date: "2026-12-09",
+    stocks: [{ slug: "nvidia", label: "Nvidia" }],
+  },
+  {
     slug: "buy-sp500-on-weekend",
     title: "We tried to buy $100 of the S&P 500 on a Sunday",
     metaTitle: "Can You Buy the S&P 500 on a Sunday?",

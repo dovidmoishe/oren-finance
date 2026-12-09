@@ -120,7 +120,7 @@ it("the sitemap lists public pages, published releases and each catalog stock on
     stockIds: ["tesla", "nvidia", "tesla"],
   }));
   const urls = entries.map((entry) => entry.url);
-  for (const path of ["/", "/agents", "/autonomous", "/token", "/roadmap", "/changelog", "/blog", "/blog/trade-tokenized-stocks-on-solana", "/blog/buy-sp500-on-weekend", "/blog/tokenized-stock-split", "/blog/sell-if-nvidia-crashes", "/blog/nvidia-390-billion-supply-commitments", "/blog/send-tokenized-stock-solana", "/blog/jupiter-vs-titan-stock-swap", "/app/markets", "/wrapped", "/wrapped/crypto", "/wrapped/stocks"]) {
+  for (const path of ["/", "/agents", "/autonomous", "/token", "/roadmap", "/changelog", "/blog", "/blog/trade-tokenized-stocks-on-solana", "/blog/what-are-tokenized-stocks", "/blog/buy-sp500-on-weekend", "/blog/tokenized-stock-split", "/blog/sell-if-nvidia-crashes", "/blog/nvidia-390-billion-supply-commitments", "/blog/send-tokenized-stock-solana", "/blog/jupiter-vs-titan-stock-swap", "/app/markets", "/wrapped", "/wrapped/crypto", "/wrapped/stocks"]) {
     expect(urls.includes(`https://oren.finance${path}`), path).toBeTruthy();
   }
   expect(entries.find((entry) => entry.url === "https://oren.finance/changelog")).toHaveProperty("lastModified", "2026-11-20");
@@ -135,6 +135,18 @@ it("structured data cannot close its script tag and matches the visible page", (
   const serialized = seo.serializeJsonLd(hostile);
   expect(serialized.includes("<")).toBe(false);
   expect(JSON.parse(serialized)).toEqual(hostile);
+
+  const crumbs = plain(seo.breadcrumbJsonLd([
+    { name: "Oren", path: "/" },
+    { name: "Blog", path: "/blog" },
+    { name: "What are tokenized stocks? How they work on Solana", path: "/blog/what-are-tokenized-stocks" },
+  ]));
+  expect(crumbs["@type"]).toBe("BreadcrumbList");
+  expect(crumbs.itemListElement?.map((item) => item.item)).toEqual([
+    "https://oren.finance/",
+    "https://oren.finance/blog",
+    "https://oren.finance/blog/what-are-tokenized-stocks",
+  ]);
 
   const faq = plain(seo.faqJsonLd([{ question: "What is Oren?", answer: "A trading terminal." }]));
   expect(faq["@type"]).toBe("FAQPage");

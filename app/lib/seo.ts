@@ -150,6 +150,7 @@ export function stockSeo(stock: SeoStock) {
 export const NVIDIA_GUIDE_PATH = "/blog/trade-tokenized-stocks-on-solana";
 
 const BLOG_POST_PATHS = [
+  "/blog/what-are-tokenized-stocks",
   "/blog/buy-sp500-on-weekend",
   "/blog/tokenized-stock-split",
   "/blog/sell-if-nvidia-crashes",
@@ -467,6 +468,20 @@ export function siteJsonLd() {
         publisher: { "@id": ORGANIZATION_ID },
       },
     ],
+  };
+}
+
+/** Visible trail, in order: Home, section, page. */
+export function breadcrumbJsonLd(crumbs: { name: string; path: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: crumbs.map((crumb, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: crumb.name,
+      item: absoluteUrl(crumb.path),
+    })),
   };
 }
 
