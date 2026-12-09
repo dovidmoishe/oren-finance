@@ -8,6 +8,7 @@ export const posts = [
     summary:
       "Tokenized stocks are tokens that track a real share. See how issuers back them, who can buy, how they differ from owning shares, and the risks.",
     date: "2026-12-09",
+    stocks: [{ slug: "nvidia", label: "Nvidia" }],
   },
   {
     slug: "buy-sp500-on-weekend",
