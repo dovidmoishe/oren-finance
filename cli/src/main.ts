@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { readFileSync } from 'node:fs';
 import { runApp } from 'tui';
 import { createOrenApp } from './app.ts';
 import { login, loginFromShell, signedIn } from './auth.ts';
@@ -19,11 +20,20 @@ const HELP = `oren — your stocks in the terminal
   oren NVDA       a stock's chart and signals
   oren login      connect your Oren account
   oren logout     forget this terminal's sign-in
+  oren --version, -v  print the package version
 
 Trades open a review you sign in your own Oren wallet.`;
 
 async function main(argv: string[]): Promise<number> {
   const [command] = argv;
+  if (command === '--version' || command === '-v') {
+    const manifest: unknown = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+    if (!manifest || typeof manifest !== 'object' || !('version' in manifest) || typeof manifest.version !== 'string') {
+      throw new Error('Missing package version in package.json');
+    }
+    console.log(manifest.version);
+    return 0;
+  }
   if (command === '--help' || command === '-h' || command === 'help') {
     console.log(HELP);
     return 0;
