@@ -14,6 +14,7 @@ import { GetTradingCalendarDayTool } from './portfolio/get-trading-calendar-day.
 import { GetTradingCalendarTool } from './portfolio/get-trading-calendar.tool';
 import { GetCompanyBriefTool } from './research/get-company-brief.tool';
 import { GetStockResearchTool } from './research/get-stock-research.tool';
+import { GetTradingSkillTool } from './research/get-trading-skill.tool';
 import { GetLeaderboardTool } from './social/get-leaderboard.tool';
 import { GetTraderProfileTool } from './social/get-trader-profile.tool';
 import { PrepareCopyPortfolioTool } from './social/prepare-copy-portfolio.tool';
@@ -23,6 +24,12 @@ import { GetStockNewsTool } from './stock/get-stock-news.tool';
 import { GetStockTool } from './stock/get-stock.tool';
 import { SearchStocksTool } from './stock/search-stocks.tool';
 import { AgentStockResolver } from './stock-resolver';
+import { DraftStrategyTool } from './strategy/draft-strategy.tool';
+import { GetStrategyRunTool } from './strategy/get-strategy-run.tool';
+import { ListMyStrategiesTool } from './strategy/list-my-strategies.tool';
+import { ProposeRunChangeTool } from './strategy/propose-run-change.tool';
+import { ReviseStrategyTool } from './strategy/revise-strategy.tool';
+import { StrategyToolAccess } from './strategy/strategy-tool-access';
 import { CreateBasketTool } from './trade/create-basket.tool';
 import { GetLimitOrdersTool } from './trade/get-limit-orders.tool';
 import { GetSwapQuoteTool } from './trade/get-swap-quote.tool';
@@ -38,6 +45,7 @@ import { PrepareUnlockTool } from './vault/prepare-unlock.tool';
  * means adding its class here; the registry needs no change.
  */
 export const AGENT_TOOL_TYPES: readonly Type<AgentTool>[] = [
+  GetTradingSkillTool,
   GetPortfolioTool,
   GetPortfolioActivityTool,
   GetTradingCalendarTool,
@@ -69,10 +77,16 @@ export const AGENT_TOOL_TYPES: readonly Type<AgentTool>[] = [
   GetStockResearchTool,
   GetDripOpinionsTool,
   GetDripPicksTool,
+  DraftStrategyTool,
+  ReviseStrategyTool,
+  ListMyStrategiesTool,
+  GetStrategyRunTool,
+  ProposeRunChangeTool,
 ];
 
 export const agentToolProviders: Provider[] = [
   AgentStockResolver,
+  StrategyToolAccess,
   ...AGENT_TOOL_TYPES,
   {
     provide: AGENT_TOOLS,

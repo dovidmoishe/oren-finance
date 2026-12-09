@@ -168,6 +168,26 @@ export class TokensService implements TokensServiceContract {
     }));
   }
 
+  /**
+   * The canonical `/price-chart` series only, with no OHLCV fallback. Tokens
+   * serves the first source with data (stock-market candles for mapped
+   * equities, then provider candles, then on-chain candles for `mint`) and
+   * does not say which one won, so callers must check the series themselves.
+   */
+  async getCanonicalCandles(
+    assetId: string,
+    window: ChartWindow,
+    mint?: string,
+  ): Promise<MarketCandle[]> {
+    const raw = await this.client.get<unknown>(
+      `/assets/${encodeURIComponent(assetId)}/price-chart`,
+      { interval: window.interval, from: window.from, to: window.to, mint },
+    );
+    return mapCandles(extractCandles(raw)).sort(
+      (a, b) => +a.timestamp - +b.timestamp,
+    );
+  }
+
   async getOHLCV(
     assetId: string,
     params?: { start?: Date; end?: Date; timeframe?: string; mint?: string },

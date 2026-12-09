@@ -2,40 +2,55 @@ export const postDate = "2026-11-30";
 
 export const posts = [
   {
+    slug: "what-are-tokenized-stocks",
+    title: "What are tokenized stocks? How they work on Solana",
+    metaTitle: "What are tokenized stocks? How they work on Solana",
+    summary:
+      "Tokenized stocks are tokens that track a real share. See how issuers back them, who can buy, how they differ from owning shares, and the risks.",
+    date: "2026-12-09",
+    stocks: [{ slug: "nvidia", label: "Nvidia" }],
+  },
+  {
     slug: "buy-sp500-on-weekend",
     title: "We tried to buy $100 of the S&P 500 on a Sunday",
     metaTitle: "Can You Buy the S&P 500 on a Sunday?",
     summary: "We asked for $100 of an S&P 500 token while Wall Street was shut, then asked to sell it straight back.",
+    stocks: [],
   },
   {
     slug: "tokenized-stock-split",
     title: "Netflix split 10-for-1. Did token holders get ten tokens?",
     metaTitle: "What a Stock Split Does to Tokenized Stocks",
     summary: "What changed in a Solana wallet when Netflix split its stock, and where an app can get it wrong.",
+    stocks: [{ slug: "netflix", label: "Netflix" }],
   },
   {
     slug: "sell-if-nvidia-crashes",
     title: "“Sell if Nvidia crashes.” Five ways an agent could read that",
     metaTitle: "Sell if Nvidia Crashes: 5 Rules, 5 Results",
     summary: "One vague instruction, five ways an AI trading agent could read it, tested on Nvidia’s November.",
+    stocks: [{ slug: "nvidia", label: "Nvidia" }],
   },
   {
     slug: "nvidia-390-billion-supply-commitments",
     title: "Four bullish takes on Nvidia’s $390 billion. Where do they lead?",
     metaTitle: "Nvidia’s $390 Billion: Following the Number",
     summary: "We followed four bullish takes on Nvidia’s supply commitments back to their source, then looked for the bear case.",
+    stocks: [{ slug: "nvidia", label: "Nvidia" }],
   },
   {
     slug: "send-tokenized-stock-solana",
     title: "Sending $10 of tokenized stock: what actually arrives?",
     metaTitle: "How to Send Tokenized Stock on Solana",
     summary: "What arrives when you send $10 of tokenized stock, including to a brand new wallet.",
+    stocks: [],
   },
   {
     slug: "jupiter-vs-titan-stock-swap",
     title: "Jupiter or Titan: which quote actually gives you more?",
     metaTitle: "Jupiter vs Titan: Which Quote Gives You More?",
     summary: "How to compare two swap quotes for one stock order, and how Oren picks between them.",
+    stocks: [],
   },
 ] as const;
 

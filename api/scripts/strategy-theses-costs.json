@@ -1,0 +1,10 @@
+[
+  {"thesis": "Trade AMD every day: buy when it closes up and sell when it closes down.", "assets": ["AMD"]},
+  {"thesis": "Buy GameStop on any day it rises more than 5% and sell the next day.", "assets": ["GME"]},
+  {"thesis": "Hold the sector ETFs that are above their 200-day averages, equally weighted, and hold cash for the rest.", "assets": ["XLK", "XLE", "XLV", "XLF", "XLI", "XLY", "XLP", "XLU", "XLB"], "expect": "strategy"},
+  {"thesis": "Hold the three strongest of the big tech stocks by 12-month return, checked monthly, skipping the last month.", "assets": ["AAPL", "MSFT", "GOOGL", "AMZN", "META", "NVDA"], "expect": "strategy"},
+  {"thesis": "Swing trade Nvidia: buy on dips to the 20-day average and sell on rallies 10% above it, as often as it happens.", "assets": ["NVDA"]},
+  {"thesis": "Hold Microsoft but scale out in thirds as it gets more stretched above its 50-day average: full at under 5% above, two thirds at 5-10%, one third above 10%.", "assets": ["MSFT"], "expect": "strategy"},
+  {"thesis": "Hold Robinhood after two consecutive weekly closes above its 30-week average and exit after two weekly closes below it.", "assets": ["HOOD"], "expect": "strategy"},
+  {"thesis": "Hold whichever of Tesla, Nvidia and Palantir is strongest, but only when the market is healthy, and never hold anything that has fallen more than 25% from its 3-month high.", "assets": ["TSLA", "NVDA", "PLTR", "QQQ"], "expect": "strategy"}
+]

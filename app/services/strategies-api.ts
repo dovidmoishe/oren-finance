@@ -1,0 +1,85 @@
+import {
+  parseStrategyTest,
+  type ParamValue,
+  type RunLimits,
+  type RunSummary,
+  type RunView,
+  type StrategiesResponse,
+  type VersionView,
+} from "../lib/strategies";
+import { parseDraftView, type StrategyDraftView } from "../lib/strategy-drafts";
+import { apiRequest } from "./api-client";
+
+type AccessToken = () => Promise<string | null>;
+
+async function authenticated<T>(
+  getAccessToken: AccessToken,
+  path: string,
+  init: { method?: "GET" | "POST" | "PUT"; body?: object; signal?: AbortSignal } = {},
+) {
+  const token = await getAccessToken();
+  init.signal?.throwIfAborted();
+  if (!token) throw new Error("Sign in to use strategies");
+  return apiRequest<T>(`/me${path}`, {
+    ...init,
+    cache: "no-store",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+/** Whether strategies are open to this user; parsed, since the page hides itself on it. */
+export const getStrategyAccess = (t: AccessToken, signal?: AbortSignal) =>
+  authenticated<unknown>(t, "/strategy-access", { signal }).then((body) => ({
+    enabled: typeof body === "object" && body !== null && "enabled" in body && body.enabled === true,
+  }));
+
+export const listStrategies = (t: AccessToken, signal?: AbortSignal) =>
+  authenticated<StrategiesResponse>(t, "/strategies", { signal });
+
+export const getVersion = (t: AccessToken, id: string, signal?: AbortSignal) =>
+  authenticated<VersionView>(t, `/strategies/versions/${encodeURIComponent(id)}`, { signal });
+
+export const listRuns = (t: AccessToken, signal?: AbortSignal) =>
+  authenticated<{ runs: RunSummary[] }>(t, "/strategy-runs", { signal });
+
+export const getRun = (t: AccessToken, id: string, signal?: AbortSignal) =>
+  authenticated<RunView>(t, `/strategy-runs/${encodeURIComponent(id)}`, { signal });
+
+export const startRun = (
+  t: AccessToken,
+  body: { versionId: string; assets: string[]; params: Record<string, ParamValue>; limits: RunLimits },
+) => authenticated<{ id: string }>(t, "/strategy-runs", { method: "POST", body });
+
+export const setRunParams = (t: AccessToken, id: string, params: Record<string, ParamValue>) =>
+  authenticated<{ ok: true }>(t, `/strategy-runs/${encodeURIComponent(id)}/params`, { method: "PUT", body: { params } });
+
+export const setRunLimits = (t: AccessToken, id: string, limits: RunLimits) =>
+  authenticated<{ ok: true }>(t, `/strategy-runs/${encodeURIComponent(id)}/limits`, { method: "PUT", body: { limits } });
+
+export const runAction = (t: AccessToken, id: string, action: "pause" | "resume" | "end") =>
+  authenticated<{ ok: true }>(t, `/strategy-runs/${encodeURIComponent(id)}/${action}`, { method: "POST" });
+
+export const getDraft = (t: AccessToken, id: string, signal?: AbortSignal) =>
+  authenticated<unknown>(t, `/strategy-drafts/${encodeURIComponent(id)}`, { signal }).then(parseDraftView);
+
+export const discardDraft = (t: AccessToken, id: string): Promise<StrategyDraftView> =>
+  authenticated<unknown>(t, `/strategy-drafts/${encodeURIComponent(id)}/discard`, { method: "POST" }).then(parseDraftView);
+
+/** Starts a two-week test of a version on paper money. It runs in the background; poll `getTest`. */
+export const startTest = (
+  t: AccessToken,
+  versionId: string,
+  body: { startingUsd: number; params: Record<string, ParamValue>; assets?: string[] },
+) =>
+  authenticated<unknown>(t, `/strategies/versions/${encodeURIComponent(versionId)}/tests`, { method: "POST", body }).then(parseStrategyTest);
+
+export const getTest = (t: AccessToken, id: string, signal?: AbortSignal) =>
+  authenticated<unknown>(t, `/strategy-tests/${encodeURIComponent(id)}`, { signal }).then(parseStrategyTest);
+
+/** The user's latest tests, newest first, without their full results. */
+export const listTests = (t: AccessToken, signal?: AbortSignal, versionId?: string) =>
+  authenticated<unknown>(t, `/strategy-tests${versionId ? `?versionId=${encodeURIComponent(versionId)}` : ""}`, { signal }).then((raw) => {
+    const tests = (raw as { tests?: unknown } | null)?.tests;
+    if (!Array.isArray(tests)) throw new Error("Unexpected strategy tests");
+    return tests.map(parseStrategyTest);
+  });

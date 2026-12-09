@@ -97,6 +97,8 @@ export function defaultRateRules(): RateRule[] {
       matches: (method, path) =>
         post([
           '/api/execution/quote',
+          '/api/me/paper-runs',
+          '/api/me/strategy-runs',
           '/api/execution/basket',
           '/api/execution/limit-order',
           '/api/social/copy-portfolio/prepare',
@@ -174,10 +176,6 @@ export class RateLimitGuard implements CanActivate {
 }
 
 /**
- * Daily agent budget per authenticated wallet. Checked only after the caller
- * proves wallet ownership, so nobody can spend another wallet's allowance.
- */
-/**
  * Paid provider work started by an agent tool. Keyed by the wallet the request
  * already proved, so one chat cannot spend another wallet's minute. This is
  * separate from the per-message IP cap and the daily wallet cap.
@@ -195,15 +193,84 @@ export class PaidProviderToolBudget {
   }
 }
 
+export interface AgentAllowance {
+  /** Weighted units per rolling day. */
+  limit: number;
+  used: number;
+  remaining: number;
+  /** When the oldest spend in the window drops out, or null when nothing is spent. */
+  resetsAt: Date | null;
+}
+
+/**
+ * Daily agent allowance per authenticated wallet, in weighted units over a
+ * rolling day. Each message spends its chat model's weight (Fast 1, larger
+ * models more). Checked only after the caller proves wallet ownership, so
+ * nobody can spend another wallet's allowance.
+ */
 @Injectable()
 export class AgentUsageLimit {
-  private readonly daily = new SlidingWindowLimiter(200, 24 * 60 * MINUTE);
+  readonly limit = 200;
+  private readonly windowMs = 24 * 60 * MINUTE;
+  private readonly maxKeys = 50_000;
+  private readonly spends = new Map<string, { at: number; weight: number }[]>();
 
   assertAllowed(
     walletAddress: string,
     response?: { setHeader?: (name: string, value: string) => void },
+    weight = 1,
+    now = Date.now(),
   ) {
-    const retryAfter = this.daily.hit(walletAddress);
-    if (retryAfter) throw tooManyRequests(retryAfter, response);
+    const recent = this.recent(walletAddress, now);
+    const used = recent.reduce((sum, spend) => sum + spend.weight, 0);
+    if (used + weight > this.limit) {
+      // Wait until enough of the oldest spends leave the window to fit this one.
+      let freed = 0;
+      let until = now + this.windowMs;
+      for (const spend of recent) {
+        freed += spend.weight;
+        if (used - freed + weight <= this.limit) {
+          until = spend.at + this.windowMs;
+          break;
+        }
+      }
+      throw tooManyRequests(
+        Math.max(1, Math.ceil((until - now) / 1000)),
+        response,
+      );
+    }
+    recent.push({ at: now, weight });
+    this.spends.set(walletAddress, recent);
+    if (this.spends.size > this.maxKeys) this.sweep(now);
+  }
+
+  status(walletAddress: string, now = Date.now()): AgentAllowance {
+    const recent = this.recent(walletAddress, now);
+    const used = recent.reduce((sum, spend) => sum + spend.weight, 0);
+    return {
+      limit: this.limit,
+      used,
+      remaining: Math.max(0, this.limit - used),
+      resetsAt: recent[0] ? new Date(recent[0].at + this.windowMs) : null,
+    };
+  }
+
+  private recent(walletAddress: string, now: number) {
+    const since = now - this.windowMs;
+    return (this.spends.get(walletAddress) ?? []).filter(
+      (spend) => spend.at > since,
+    );
+  }
+
+  private sweep(now: number) {
+    const since = now - this.windowMs;
+    for (const [key, spends] of this.spends) {
+      if (!spends.length || spends[spends.length - 1].at <= since)
+        this.spends.delete(key);
+    }
+    for (const key of this.spends.keys()) {
+      if (this.spends.size <= this.maxKeys) break;
+      this.spends.delete(key);
+    }
   }
 }

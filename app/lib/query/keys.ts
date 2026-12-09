@@ -20,6 +20,8 @@ export const queryKeys = {
     research: (wallet: string, assetId: string) => ["wallet", wallet, "research", assetId] as const,
     newsForYou: (wallet: string, userId: string) => ["wallet", wallet, "news-for-you", userId] as const,
     feedback: (wallet: string) => ["wallet", wallet, "feedback"] as const,
+    /** Chat models and this wallet's daily allowance left. */
+    agentModels: (wallet: string) => ["wallet", wallet, "agent-models"] as const,
   },
   market: {
     all: ["market"] as const,
@@ -52,6 +54,18 @@ export const queryKeys = {
     all: ["account"] as const,
     priceAlerts: (userId: string, assetId: string) => ["account", userId, "price-alerts", assetId] as const,
     preferences: (userId: string) => ["account", userId, "preferences"] as const,
+    strategies: (userId: string) => ["account", userId, "strategies"] as const,
+    strategyAccess: (userId: string) => ["account", userId, "strategy-access"] as const,
+    strategyVersion: (userId: string, versionId: string) => ["account", userId, "strategy-version", versionId] as const,
+    strategyRuns: (userId: string) => ["account", userId, "strategy-runs"] as const,
+    strategyRun: (userId: string, runId: string) => ["account", userId, "strategy-run", runId] as const,
+    strategyDraft: (userId: string, draftId: string) => ["account", userId, "strategy-draft", draftId] as const,
+    strategyTests: (userId: string) => ["account", userId, "strategy-tests"] as const,
+    strategyTest: (userId: string, testId: string) => ["account", userId, "strategy-test", testId] as const,
+  },
+  /** The PR 142 preview's paper trading benchmark, the same for every viewer. */
+  paperLab: {
+    benchmark: () => ["paper-lab", "benchmark"] as const,
   },
   social: {
     leaderboard: (timeframe: SocialTimeframe) => ["social", "leaderboard", timeframe] as const,

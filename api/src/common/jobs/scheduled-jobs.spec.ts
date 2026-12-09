@@ -83,6 +83,34 @@ describe('ScheduledJobs', () => {
     }
   });
 
+  it('runs a paper job that opts into previews, and only there', async () => {
+    const saved = { ...process.env };
+    Object.assign(process.env, PREVIEW_ENV);
+    try {
+      const run = jest.fn(() => Promise.resolve());
+      const jobs = new ScheduledJobs();
+      const job = jobs.register({
+        name: 'preview-paper',
+        intervalMs: 1_000,
+        runInPreview: true,
+        run,
+      });
+      await expect(job.run()).resolves.toBe('ok');
+      const off = jobs.register({
+        name: 'preview-paper-off',
+        intervalMs: 1_000,
+        runInPreview: true,
+        enabled: () => false,
+        run,
+      });
+      await expect(off.run()).resolves.toBe('disabled');
+      expect(run).toHaveBeenCalledTimes(1);
+      jobs.onModuleDestroy();
+    } finally {
+      process.env = saved;
+    }
+  });
+
   it('logs a failure with the job name and error class, never the message, and keeps going', async () => {
     const jobs = new ScheduledJobs();
     class UpstreamDown extends Error {
