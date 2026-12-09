@@ -1743,6 +1743,8 @@
     "intro": "Uma estratégia é um conjunto de regras que o agente segue. Cada uma passou nas verificações da Oren com dados desde 2000. Comece com dinheiro simulado e seus próprios limites, e cada negociação vem com a regra por trás dela.",
     "signInTitle": "Entre para usar estratégias",
     "signInDescription": "As estratégias rodam primeiro com dinheiro simulado, dentro dos limites que você define.",
+    "unavailableTitle": "As estratégias ainda não estão abertas",
+    "unavailableDescription": "Elas estão sendo testadas primeiro com poucas contas.",
     "loadFailed": "Não foi possível carregar",
     "status": {
       "running": "Rodando",

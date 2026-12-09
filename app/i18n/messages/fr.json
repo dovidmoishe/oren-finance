@@ -1743,6 +1743,8 @@
     "intro": "Une stratégie est un ensemble de règles que l'agent suit. Chacune a passé les contrôles d'Oren sur l'historique depuis 2000. Lancez-la avec de l'argent fictif et vos propres limites, et chaque transaction est accompagnée de la règle qui l'explique.",
     "signInTitle": "Connectez-vous pour utiliser les stratégies",
     "signInDescription": "Les stratégies tournent d'abord avec de l'argent fictif, dans les limites que vous fixez.",
+    "unavailableTitle": "Les stratégies ne sont pas encore ouvertes",
+    "unavailableDescription": "Elles sont d'abord testées avec quelques comptes.",
     "loadFailed": "Chargement impossible",
     "status": {
       "running": "En cours",

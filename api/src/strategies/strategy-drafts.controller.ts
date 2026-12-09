@@ -12,7 +12,7 @@ import { CurrentUserId } from '../auth/current-session.decorator';
 import { SessionOnly } from '../auth/public.decorator';
 import { APP_ENV } from '../config/constants';
 import type { AppEnv } from '../config/env.schema';
-import { strategiesEnabled } from './enabled';
+import { strategiesEnabledFor } from './enabled';
 import { StrategyDraftService } from './strategy-drafts.service';
 
 /**
@@ -28,14 +28,15 @@ export class StrategyDraftsController {
     @Inject(APP_ENV) private readonly env: AppEnv,
   ) {}
 
-  private enabled() {
-    if (!strategiesEnabled(this.env)) throw new NotFoundException();
+  /** A 404 unless strategies are on for this user. */
+  private enabled(owner: string) {
+    if (!strategiesEnabledFor(this.env, owner)) throw new NotFoundException();
   }
 
   @Get()
   @Header('Cache-Control', 'private, no-store')
   async list(@CurrentUserId() owner: string) {
-    this.enabled();
+    this.enabled(owner);
     return { drafts: await this.drafts.list(owner) };
   }
 
@@ -45,7 +46,7 @@ export class StrategyDraftsController {
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUserId() owner: string,
   ) {
-    this.enabled();
+    this.enabled(owner);
     return this.drafts.get(id, owner);
   }
 
@@ -55,7 +56,7 @@ export class StrategyDraftsController {
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUserId() owner: string,
   ) {
-    this.enabled();
+    this.enabled(owner);
     return this.drafts.discard(id, owner);
   }
 }

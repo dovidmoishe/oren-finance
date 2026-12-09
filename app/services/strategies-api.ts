@@ -27,6 +27,12 @@ async function authenticated<T>(
   });
 }
 
+/** Whether strategies are open to this user; parsed, since the page hides itself on it. */
+export const getStrategyAccess = (t: AccessToken, signal?: AbortSignal) =>
+  authenticated<unknown>(t, "/strategy-access", { signal }).then((body) => ({
+    enabled: typeof body === "object" && body !== null && "enabled" in body && body.enabled === true,
+  }));
+
 export const listStrategies = (t: AccessToken, signal?: AbortSignal) =>
   authenticated<StrategiesResponse>(t, "/strategies", { signal });
 

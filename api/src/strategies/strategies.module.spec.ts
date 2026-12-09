@@ -22,6 +22,7 @@ jest.mock('@privy-io/node', () => ({ PrivyClient: jest.fn() }));
       provide: APP_ENV,
       useValue: {
         STRATEGY_PAPER_ENABLED: false,
+        STRATEGY_USERS: [],
         PRIVY_APP_ID: 'app',
         PRIVY_APP_SECRET: 'secret',
       },

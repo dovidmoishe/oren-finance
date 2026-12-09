@@ -5,6 +5,7 @@ import { queryKeys } from "@/lib/query/keys";
 import type { ParamValue, RunLimits } from "@/lib/strategies";
 import {
   getRun,
+  getStrategyAccess,
   getVersion,
   listRuns,
   listStrategies,
@@ -21,6 +22,16 @@ type TokenProvider = () => Promise<string | null>;
 
 /** Disabled until sign-in, so `queryFn` only runs with a user. */
 const SIGNED_OUT = ["account", "none", "strategies"] as const;
+
+/** Whether strategies are open to this user (everyone, or a listed tester). */
+export function useStrategyAccessQuery(userId: string | undefined, getAccessToken: TokenProvider) {
+  return useQuery({
+    queryKey: userId ? queryKeys.account.strategyAccess(userId) : SIGNED_OUT,
+    queryFn: ({ signal }) => getStrategyAccess(getAccessToken, signal),
+    enabled: Boolean(userId),
+    staleTime: 5 * 60_000,
+  });
+}
 
 /** The strategies a user can run, with the limit labels and cost budget the forms use. */
 export function useStrategiesQuery(userId: string | undefined, getAccessToken: TokenProvider) {

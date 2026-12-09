@@ -28,7 +28,10 @@ const view = (over: Partial<StrategyDraftView> = {}): StrategyDraftView => ({
 });
 
 function setup(
-  env: Record<string, unknown> = { STRATEGY_PAPER_ENABLED: true },
+  env: Record<string, unknown> = {
+    STRATEGY_PAPER_ENABLED: true,
+    STRATEGY_USERS: [],
+  },
 ) {
   const drafts = {
     create: jest.fn(() => Promise.resolve(view())),
@@ -124,9 +127,22 @@ describe('strategy chat tools', () => {
     expect(
       names(setup().registry, { walletAddress: 'wallet' } as never),
     ).toEqual([]);
-    expect(names(setup({ STRATEGY_PAPER_ENABLED: false }).registry)).toEqual(
-      [],
+    expect(
+      names(
+        setup({ STRATEGY_PAPER_ENABLED: false, STRATEGY_USERS: [] }).registry,
+      ),
+    ).toEqual([]);
+  });
+
+  it('offers the tools only to listed users while strategies are off for everyone', () => {
+    const { registry } = setup({
+      STRATEGY_PAPER_ENABLED: false,
+      STRATEGY_USERS: ['did:privy:owner'],
+    });
+    expect(names(registry, { userId: 'did:privy:owner' } as never)).toContain(
+      'draftStrategy',
     );
+    expect(names(registry, { userId: 'did:privy:other' } as never)).toEqual([]);
   });
 
   it('refuses dispatch for a caller without a session', async () => {

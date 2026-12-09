@@ -1743,6 +1743,8 @@
     "intro": "Eine Strategie ist ein Regelwerk, dem der Agent folgt. Jede hat Orens Prüfungen auf Daten seit 2000 bestanden. Starte sie mit Papiergeld und eigenen Limits, und zu jedem Trade gibt es die Regel dahinter.",
     "signInTitle": "Melde dich an, um Strategien zu nutzen",
     "signInDescription": "Strategien laufen zuerst mit Papiergeld, innerhalb der Limits, die du setzt.",
+    "unavailableTitle": "Strategien sind noch nicht freigegeben",
+    "unavailableDescription": "Sie werden zuerst mit wenigen Konten getestet.",
     "loadFailed": "Laden fehlgeschlagen",
     "status": {
       "running": "Läuft",

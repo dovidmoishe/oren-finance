@@ -26,7 +26,7 @@ import {
   type AuthorDeps,
   type StrategyAgentOutput,
 } from './author-agent';
-import { strategiesEnabled } from './enabled';
+import { strategyWorkersEnabled } from './enabled';
 import { startGateThread, type GateThread } from './gate-thread';
 import type { GateThreadInput } from './gate-thread.worker';
 import {
@@ -176,7 +176,7 @@ export class StrategyDraftWorker implements OnModuleInit, OnModuleDestroy {
       firstRunAfterMs: 0,
       // Drafts are paper only and never sign or move money; the preview runs the paper lab.
       runInPreview: true,
-      enabled: () => strategiesEnabled(env) && models !== null,
+      enabled: () => strategyWorkersEnabled(env) && models !== null,
       run: () => this.tick(),
     });
   }

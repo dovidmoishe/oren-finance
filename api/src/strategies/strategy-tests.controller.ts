@@ -14,7 +14,7 @@ import { CurrentUserId } from '../auth/current-session.decorator';
 import { SessionOnly } from '../auth/public.decorator';
 import { APP_ENV } from '../config/constants';
 import type { AppEnv } from '../config/env.schema';
-import { strategiesEnabled } from './enabled';
+import { strategiesEnabledFor } from './enabled';
 import {
   ListStrategyTestsQuery,
   StartStrategyTestDto,
@@ -33,8 +33,9 @@ export class StrategyTestsController {
     @Inject(APP_ENV) private readonly env: AppEnv,
   ) {}
 
-  private enabled() {
-    if (!strategiesEnabled(this.env)) throw new NotFoundException();
+  /** A 404 unless strategies are on for this user. */
+  private enabled(owner: string) {
+    if (!strategiesEnabledFor(this.env, owner)) throw new NotFoundException();
   }
 
   @Post('strategies/versions/:id/tests')
@@ -44,7 +45,7 @@ export class StrategyTestsController {
     @Body() body: StartStrategyTestDto,
     @CurrentUserId() owner: string,
   ) {
-    this.enabled();
+    this.enabled(owner);
     const { test } = await this.tests.start(owner, id, body);
     return test;
   }
@@ -55,7 +56,7 @@ export class StrategyTestsController {
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUserId() owner: string,
   ) {
-    this.enabled();
+    this.enabled(owner);
     return this.tests.get(id, owner);
   }
 
@@ -65,7 +66,7 @@ export class StrategyTestsController {
     @Query() query: ListStrategyTestsQuery,
     @CurrentUserId() owner: string,
   ) {
-    this.enabled();
+    this.enabled(owner);
     return { tests: await this.tests.list(owner, query.versionId) };
   }
 }

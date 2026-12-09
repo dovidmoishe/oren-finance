@@ -1743,6 +1743,8 @@
     "intro": "策略是代理遵循的一套规则。每个策略都通过了 Oren 基于 2000 年以来历史数据的检查。用模拟资金和你自己的限额启动它，每笔交易都附带其背后的规则。",
     "signInTitle": "登录以使用策略",
     "signInDescription": "策略先用模拟资金运行，并遵守你设定的限额。",
+    "unavailableTitle": "策略尚未开放",
+    "unavailableDescription": "目前先在少数账户上试用。",
     "loadFailed": "无法加载",
     "status": {
       "running": "运行中",

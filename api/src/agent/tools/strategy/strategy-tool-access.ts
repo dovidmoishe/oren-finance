@@ -2,12 +2,12 @@ import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import { APP_ENV } from '../../../config/constants';
 import type { AppEnv } from '../../../config/env.schema';
 import type { DripCaller } from '../../../drip/drip-access';
-import { strategiesEnabled } from '../../../strategies/enabled';
+import { strategiesEnabledFor } from '../../../strategies/enabled';
 import type { AgentToolContext } from '../agent-tool';
 
 /**
- * Strategy tools are offered only when strategies are on and the caller is
- * signed in. The owner is the verified user from the session, the same key
+ * Strategy tools are offered only when strategies are on for the signed-in
+ * caller. The owner is the verified user from the session, the same key
  * `/me/strategies` uses; model arguments never choose it.
  */
 @Injectable()
@@ -15,12 +15,12 @@ export class StrategyToolAccess {
   constructor(@Inject(APP_ENV) private readonly env: AppEnv) {}
 
   available(caller: DripCaller): boolean {
-    return strategiesEnabled(this.env) && Boolean(caller.userId?.trim());
+    return strategiesEnabledFor(this.env, caller.userId);
   }
 
   owner(context: AgentToolContext): string {
     const owner = context.userId?.trim();
-    if (!owner || !strategiesEnabled(this.env))
+    if (!owner || !strategiesEnabledFor(this.env, owner))
       throw new ForbiddenException('Sign in to use strategies.');
     return owner;
   }
