@@ -2,10 +2,9 @@
   "expo": {
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FEFBF5",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundColor": "#000000",
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "monochromeImage": "./assets/images/adaptive-icon-monochrome.png"
       },
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
       "package": "finance.oren.mobile",
@@ -15,9 +14,9 @@
       "reactCompiler": true,
       "typedRoutes": true
     },
-    "icon": "./assets/images/oren-mark.png",
+    "icon": "./assets/images/icon.png",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/images/icon.png",
       "bundleIdentifier": "finance.oren.mobile",
       "usesAppleSignIn": true
     },
