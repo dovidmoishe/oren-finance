@@ -3,6 +3,7 @@
  * sample data for UI work only and are labelled as demo data in the app.
  */
 import type {
+  StockCoinGeckoQuote,
   AgentArtifact,
   AgentDisplayMessage,
   AgentRequest,
@@ -245,4 +246,22 @@ export async function demoAgentStream(
     message: { ...assistant, content: reply.text, streaming: false, artifacts },
     artifacts,
   })
+}
+
+/** A labelled stand-in for CoinGecko's token price, a little above the demo stock price. */
+export function demoCoinGeckoQuote(assetId: string): StockCoinGeckoQuote {
+  const stock = demoStocks.find((s) => s.assetId === assetId) ?? demoStocks[0]
+  const stockPrice = stock.priceUsd ?? 100
+  const priceUsd = +(stockPrice * 1.004).toFixed(2)
+  return {
+    assetId: stock.assetId,
+    coinId: `${stock.assetId}-xstock`,
+    priceUsd,
+    change24hPct: stock.change24hPct,
+    volume24hUsd: 1_250_000,
+    stockPriceUsd: stockPrice,
+    gapPct: (priceUsd / stockPrice - 1) * 100,
+    updatedAt: new Date().toISOString(),
+    url: 'https://www.coingecko.com',
+  }
 }

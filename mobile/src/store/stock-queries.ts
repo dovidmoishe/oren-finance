@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { getStock, getStockChart, searchStocks } from '@/services/market-service'
+import { getStock, getStockChart, getStockCoinGecko, searchStocks } from '@/services/market-service'
 import { queryKeys } from './query-keys'
 import type { ChartRange } from '@/types'
 
@@ -21,6 +21,17 @@ export function useStockChart(assetId: string | undefined, range: ChartRange) {
     staleTime: range === '1D' ? 60_000 : 10 * 60_000,
     // Keep the old line on screen while another range loads.
     placeholderData: keepPreviousData,
+  })
+}
+
+/** CoinGecko's price for the stock's token. Not every stock is listed; a 404 means none (4xx is never retried). */
+export function useStockCoinGecko(assetId: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.coingecko(assetId ?? ''),
+    queryFn: ({ signal }) => getStockCoinGecko(assetId as string, signal),
+    enabled: Boolean(assetId),
+    staleTime: 60_000,
+    refetchInterval: 60_000,
   })
 }
 

@@ -1,7 +1,7 @@
 import { apiRequest } from './api-client'
 import { DEMO_MODE } from './config'
-import { demoCandles, demoStockDetail, demoStocks } from './demo-fixtures'
-import type { ChartRange, MarketCandle, StockCharts, StockDetail, StockSummary } from '@/types'
+import { demoCandles, demoCoinGeckoQuote, demoStockDetail, demoStocks } from './demo-fixtures'
+import type { ChartRange, MarketCandle, StockCharts, StockCoinGeckoQuote, StockDetail, StockSummary } from '@/types'
 
 interface ApiStockSummary {
   id?: string
@@ -51,6 +51,12 @@ export function getStockCharts(assetIds: string[], range: ChartRange, signal?: A
     )
   }
   return apiRequest<StockCharts>('/stocks/charts', { query: { ids: assetIds.join(','), range }, signal })
+}
+
+/** The stock's token as CoinGecko prices it, with its gap to the stock price. 404 when CoinGecko lists none. */
+export function getStockCoinGecko(assetId: string, signal?: AbortSignal): Promise<StockCoinGeckoQuote> {
+  if (DEMO_MODE) return Promise.resolve(demoCoinGeckoQuote(assetId))
+  return apiRequest<StockCoinGeckoQuote>(`/stocks/${encodeURIComponent(assetId)}/coingecko`, { signal })
 }
 
 export function searchStocks(query: string, signal?: AbortSignal): Promise<StockSummary[]> {

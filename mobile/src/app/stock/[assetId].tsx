@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native'
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, View } from 'react-native'
 import * as Haptics from 'expo-haptics'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -14,11 +14,11 @@ import { useGlassTint } from '@/components/ui/glass-theme'
 import { StockLogo } from '@/components/ui/stock-logo'
 import { Text } from '@/components/ui/text'
 import { useColors } from '@/components/ui/use-colors'
-import { formatCompactUsd, formatUsd } from '@/lib/format'
+import { formatCompactUsd, formatPct, formatUsd } from '@/lib/format'
 import { useAgentStore } from '@/store/agent-store'
 import { alertTarget } from '@/services/alerts-service'
 import { useCreatePriceAlert, usePriceAlerts } from '@/store/alerts-queries'
-import { useStock, useStockChart } from '@/store/stock-queries'
+import { useStock, useStockChart, useStockCoinGecko } from '@/store/stock-queries'
 import type { ChartRange, TokenizedEquityVariant } from '@/types'
 
 const RANGES: ChartRange[] = ['1D', '1W', '1M', '3M', '1Y']
@@ -40,6 +40,7 @@ export default function StockScreen() {
   const [scrubIndex, setScrubIndex] = useState<number | null>(null)
   const detail = useStock(assetId)
   const chart = useStockChart(assetId, range)
+  const { data: coingecko } = useStockCoinGecko(assetId)
   const newChat = useAgentStore((s) => s.newChat)
   const send = useAgentStore((s) => s.send)
   const alerts = usePriceAlerts(assetId)
@@ -175,13 +176,28 @@ export default function StockScreen() {
 
             <View className="mx-5 mt-7">
               <Text className="mb-1 text-[17px] font-semibold text-foreground">Token vs stock</Text>
-              <Row label="Token" value={variant ? variant.symbol : '—'} />
-              <Row label="Issuer" value={issuer ?? '—'} />
-              {/* TODO(coingecko): token price vs the stock's reference price, from the CoinGecko PR. */}
-              <Row label="Gap to stock" value="—" />
+              {/* Name the token CoinGecko priced when it matched one; otherwise the catalog's first token. */}
+              <Row label="Token" value={(coingecko?.mint ? coingecko.symbol : variant?.symbol) ?? '—'} />
+              <Row label="Issuer" value={(coingecko?.mint ? coingecko.issuer : issuer) ?? '—'} />
+              <Row label="Token price" value={formatUsd(coingecko?.priceUsd)} money />
+              <Row label="Gap to stock" value={formatGap(coingecko?.gapPct)} money />
+              <Row label="Token volume, 24h" value={formatCompactUsd(coingecko?.volume24hUsd)} money />
               <Row label="Pool liquidity" value={formatCompactUsd(stock.liquidityUsd ?? variant?.liquidity)} money />
-              <View className="pt-3">
+              <View className="flex-row flex-wrap items-center pt-3">
                 <CoinGeckoAttribution source={stock.marketData?.source} />
+                {coingecko ? (
+                  <Pressable
+                    accessibilityRole="link"
+                    accessibilityLabel="Open this token on CoinGecko"
+                    onPress={() => void Linking.openURL(coingecko.url)}
+                    hitSlop={8}
+                  >
+                    <Text className="text-xs text-muted">
+                      {' · Token from '}
+                      <Text className="text-xs font-semibold text-foreground">CoinGecko</Text>
+                    </Text>
+                  </Pressable>
+                ) : null}
               </View>
             </View>
           </ScrollView>
@@ -288,6 +304,13 @@ function Row({ label, value, money }: { label: string; value: string; money?: bo
       <Text className={cn('text-[15px] font-medium text-foreground', money && 'font-money tabular-nums')}>{value}</Text>
     </View>
   )
+}
+
+/** How far the token trades from the stock: "0.4% above", "1.2% below" or "—" when unknown. */
+function formatGap(gapPct?: number) {
+  if (gapPct === undefined) return '—'
+  if (Math.abs(gapPct) < 0.005) return 'Even'
+  return `${formatPct(Math.abs(gapPct), false)} ${gapPct > 0 ? 'above' : 'below'}`
 }
 
 /** Some feeds repeat the symbol as the issuer; the token name ("Nvidia - Backpack Securities") then carries it. */

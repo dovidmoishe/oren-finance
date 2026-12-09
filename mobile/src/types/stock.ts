@@ -175,3 +175,6 @@ export interface NewsItem {
   publishedAt: string
   imageUrl?: string
 }
+
+/** One definition with the API (type-only, so nothing from api/ is bundled). */
+export type { StockCoinGeckoQuote } from '../../../api/types/market'
