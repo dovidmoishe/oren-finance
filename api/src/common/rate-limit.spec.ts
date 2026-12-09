@@ -145,6 +145,31 @@ describe('AgentUsageLimit', () => {
     expect(() => limit.assertAllowed('wallet-a')).toThrow(HttpException);
     expect(() => limit.assertAllowed('wallet-b')).not.toThrow();
   });
+
+  it('spends the model weight of each message and reports what is left', () => {
+    const limit = new AgentUsageLimit();
+    const now = Date.parse('2026-12-09T00:00:00Z');
+    for (let i = 0; i < 32; i++)
+      limit.assertAllowed('wallet-a', undefined, 6, now + i);
+    expect(limit.status('wallet-a', now + 100)).toMatchObject({
+      limit: 200,
+      used: 192,
+      remaining: 8,
+    });
+    // A heavy model no longer fits; the default still does.
+    const response = { setHeader: jest.fn() };
+    expect(() =>
+      limit.assertAllowed('wallet-a', response, 10, now + 100),
+    ).toThrow(HttpException);
+    expect(response.setHeader).toHaveBeenCalledWith('Retry-After', '86400');
+    expect(() =>
+      limit.assertAllowed('wallet-a', undefined, 1, now + 100),
+    ).not.toThrow();
+    // A day later the window is clear.
+    expect(
+      limit.status('wallet-a', now + 24 * 60 * 60_000 + 100),
+    ).toMatchObject({ used: 0, remaining: 200, resetsAt: null });
+  });
 });
 
 describe('clientIp', () => {
