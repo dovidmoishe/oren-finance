@@ -344,6 +344,13 @@
       "when": 1796772081011,
       "tag": "0048_wrapped_address_lookups",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796772081012,
+      "tag": "0049_wrapped_lookup_cards",
+      "breakpoints": true
     }
   ]
 }

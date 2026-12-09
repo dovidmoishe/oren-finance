@@ -128,6 +128,23 @@ describe('RateLimitGuard', () => {
     );
   });
 
+  it('limits pasted-address scans separately from signed-in Wrapped', () => {
+    const guard = new RateLimitGuard();
+    for (let i = 0; i < 6; i++)
+      expect(
+        guard.canActivate(context('POST', '/api/wrapped/address').ctx),
+      ).toBe(true);
+    expect(() =>
+      guard.canActivate(context('POST', '/api/wrapped/address').ctx),
+    ).toThrow(HttpException);
+    expect(guard.canActivate(context('POST', '/api/wrapped').ctx)).toBe(true);
+    expect(
+      guard.canActivate(
+        context('GET', '/api/wrapped/address/abcdefghijkl').ctx,
+      ),
+    ).toBe(true);
+  });
+
   it('applies a generous default to ordinary reads', () => {
     const guard = new RateLimitGuard();
     for (let i = 0; i < 600; i++)

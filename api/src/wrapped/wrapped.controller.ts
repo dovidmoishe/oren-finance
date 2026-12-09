@@ -36,14 +36,6 @@ class LookupWrappedDto {
   /** Checked as a base58 public key by the service. Not required to be the caller's. */
   @IsString({ message: 'Enter a Solana address.' })
   wallet!: string;
-
-  @IsOptional()
-  @IsString()
-  timeZone?: string;
-
-  @IsOptional()
-  @IsIn(['stocks', 'crypto'], { message: 'kind must be stocks or crypto' })
-  kind?: WrappedKind;
 }
 
 class UpdateWrappedDto {
@@ -109,17 +101,15 @@ export class WrappedController {
     return this.wrapped.lookup(clientIp(request), body);
   }
 
-  /** Same lookup, for progress polling. Repeating an address does not take another slot. */
+  /**
+   * Read-only progress for a lookup token. The wallet is not in the path, and this
+   * does not claim a slot or start a scan.
+   */
   @Public()
-  @Get('address')
+  @Get('address/:token')
   @Header('Cache-Control', 'no-store')
-  lookupStatus(
-    @Req() request: Request,
-    @Query('wallet') wallet?: string,
-    @Query('timeZone') timeZone?: string,
-    @Query('kind') kind?: string,
-  ) {
-    return this.wrapped.lookup(clientIp(request), { wallet, timeZone, kind });
+  readLookup(@Param('token') token: string, @Query('kind') kind?: string) {
+    return this.wrapped.readLookup(token, kind);
   }
 
   // Public: the cards featured on the Wrapped page. Declared before `:id` on purpose.

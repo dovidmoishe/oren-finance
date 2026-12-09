@@ -11,7 +11,7 @@ import { browserHasPrivySession } from "@/components/auth/privy-session-hint";
 import { XLogo } from "./x-logo";
 import { kindWords, personaCopy, sceneImagePath, wrappedShareText, wrappedShareUrl, wrappedVideoPath } from "@/lib/wrapped";
 import { ApiError } from "@/services/api-client";
-import { getMyWrapped, lookupWrapped, setWrappedKind, startWrapped, startWrappedByAddress } from "@/services/wrapped-service";
+import { getMyWrapped, readWrappedByAddress, setWrappedKind, startWrapped, startWrappedByAddress } from "@/services/wrapped-service";
 import type { Wrapped, WrappedAddressResponse, WrappedChoices, WrappedKind, WrappedPrivateStats, WrappedStatusResponse } from "@/types/wrapped";
 import { WrappedAddressForm } from "./wrapped-address-form";
 import { createTrack, type Track } from "./track";
@@ -23,12 +23,12 @@ import { deliverFetched, deliverImage, fetchImage, preloadPaintings, WrappedStor
 
 type ViewSource = "owner" | "address";
 
-type Ready = { wrapped: Wrapped; amounts?: WrappedPrivateStats; choices: WrappedChoices; source: ViewSource; shareId?: string };
+type Ready = { wrapped: Wrapped; amounts?: WrappedPrivateStats; choices: WrappedChoices; source: ViewSource; shareId?: string; token?: string };
 
 type Phase =
   | { kind: "landing"; limit?: string }
   | { kind: "pick" }
-  | { kind: "building"; scanned: number; total: number | null; misses?: number; source: ViewSource }
+  | { kind: "building"; scanned: number; total: number | null; misses?: number; source: ViewSource; token?: string }
   | ({ kind: "ready" } & Ready)
   | { kind: "empty"; year: number; source: ViewSource }
   | { kind: "failed"; reason?: "slow" | "wallet" | "signin" | "limit"; message?: string; source: ViewSource };
@@ -72,7 +72,7 @@ const FAILURE_COPY = {
   slow: "The blockchain was slow to answer. Give it another go.",
   wallet: "That wallet isn't linked to your account. Pick one you signed in with.",
   signin: "Your sign-in ran out. Sign in again, then try once more.",
-  limit: "You've looked up 3 different wallets in the last 24 hours. You can open those again anytime. A new wallet opens up as each one passes a day.",
+  limit: "You've looked up enough wallets for now. You can open one you've already viewed, and another opens up as time passes.",
 } as const;
 
 /** Why a request failed, in terms the person can act on. */
@@ -97,6 +97,7 @@ function addressReady(status: Extract<WrappedAddressResponse, { status: "ready" 
   return {
     source: "address",
     shareId,
+    token: status.token,
     choices: status.choices,
     wrapped: {
       id: shareId ?? "address-preview",
@@ -174,7 +175,7 @@ export function WrappedExperience({ hero = DEFAULT_HERO }: { hero?: WrappedHero 
 
   const applyAddress = useCallback((status: WrappedAddressResponse) => {
     if (status.status === "ready") setPhase({ kind: "ready", ...addressReady(status) });
-    else if (status.status === "building") setPhase({ kind: "building", source: "address", scanned: status.scanned, total: status.total });
+    else if (status.status === "building") setPhase({ kind: "building", source: "address", token: status.token, scanned: status.scanned, total: status.total });
     else if (status.status === "empty") setPhase({ kind: "empty", source: "address", year: status.year });
     else setPhase({ kind: "failed", source: "address" });
   }, []);
@@ -219,11 +220,14 @@ export function WrappedExperience({ hero = DEFAULT_HERO }: { hero?: WrappedHero 
   // While the year is being read, check in every couple of seconds. Errors back off, and
   // after a run of them (or a sign-in problem) the build is reported as failed.
   useEffect(() => {
-    if (phase.kind !== "building" || !wallet) return;
+    if (phase.kind !== "building") return;
+    if (phase.source === "address" ? !phase.token : !wallet) return;
     const misses = phase.misses ?? 0;
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      const request = phase.source === "address" ? lookupWrapped(wallet, undefined, controller.signal) : getMyWrapped(getAccessToken, wallet, controller.signal);
+      const request = phase.source === "address" && phase.token
+        ? readWrappedByAddress(phase.token, undefined, controller.signal)
+        : getMyWrapped(getAccessToken, wallet ?? "", controller.signal);
       request
         .then((status) => (phase.source === "address" ? applyAddress(status as WrappedAddressResponse) : apply(status as WrappedStatusResponse)))
         .catch((error: unknown) => {
@@ -266,7 +270,7 @@ export function WrappedExperience({ hero = DEFAULT_HERO }: { hero?: WrappedHero 
     try {
       const next: Ready =
         ready.source === "address"
-          ? await lookupWrapped(wallet ?? "", kind).then((status) => {
+          ? await readWrappedByAddress(ready.token ?? "", kind).then((status) => {
               if (status.status !== "ready") throw new Error("not ready");
               return addressReady(status);
             })

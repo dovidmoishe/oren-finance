@@ -128,6 +128,18 @@ export function defaultRateRules(): RateRule[] {
       limiter: new SlidingWindowLimiter(10, 10 * MINUTE),
     },
     {
+      // Pasted-address scans. Not the signed-in POST /api/wrapped bucket.
+      name: 'wrapped-address',
+      matches: post(['/api/wrapped/address']),
+      limiter: new SlidingWindowLimiter(6, 10 * MINUTE),
+    },
+    {
+      // Status polls for a lookup token. The wallet is not in this path.
+      name: 'wrapped-address-read',
+      matches: getMatching(/^\/api\/wrapped\/address\/[^/]+$/),
+      limiter: new SlidingWindowLimiter(60, MINUTE),
+    },
+    {
       name: 'default',
       matches: (_method, path) => path.startsWith('/api/'),
       limiter: new SlidingWindowLimiter(600, MINUTE),

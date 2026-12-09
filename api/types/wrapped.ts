@@ -253,11 +253,12 @@ export interface WrappedAddressCard {
 }
 
 export type WrappedAddressResponse =
-  | { status: 'building'; scanned: number; total: number | null }
+  | { status: 'building'; token: string; scanned: number; total: number | null }
   | {
       status: 'ready';
+      token: string;
       wrapped: WrappedAddressCard;
       choices: WrappedChoices;
     }
-  | { status: 'empty'; year: number }
-  | { status: 'failed' };
+  | { status: 'empty'; token: string; year: number }
+  | { status: 'failed'; token: string };

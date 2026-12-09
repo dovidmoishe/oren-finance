@@ -3,18 +3,39 @@ import {
   ADDRESS_LOOKUP_WINDOW_MS,
   claimAddressLookup,
   hashLookupIp,
+  LOOKUP_IP_PEPPER,
+  lookupLimitKey,
   type AddressLookupEntry,
 } from './wrapped.address-limit';
 
 const DAY = ADDRESS_LOOKUP_WINDOW_MS;
 
+describe('lookupLimitKey', () => {
+  it('buckets an IPv6 address by its /64 and leaves IPv4 alone', () => {
+    expect(lookupLimitKey('2001:db8:1:2::1')).toBe(
+      lookupLimitKey('2001:db8:1:2::abcd'),
+    );
+    expect(lookupLimitKey('2001:db8:1:2::1')).toBe('2001:0db8:0001:0002::/64');
+    expect(lookupLimitKey('2001:db8:1:3::1')).not.toBe(
+      lookupLimitKey('2001:db8:1:2::1'),
+    );
+    expect(lookupLimitKey('203.0.113.8')).toBe('203.0.113.8');
+    expect(lookupLimitKey('::ffff:203.0.113.8')).toBe('203.0.113.8');
+    expect(
+      hashLookupIp(lookupLimitKey('2001:db8:1:2::1'), LOOKUP_IP_PEPPER),
+    ).toBe(
+      hashLookupIp(lookupLimitKey('2001:DB8:1:2::abcd'), LOOKUP_IP_PEPPER),
+    );
+  });
+});
+
 describe('hashLookupIp', () => {
   it('stores a stable hash, not the address', () => {
-    const hash = hashLookupIp('203.0.113.8');
+    const hash = hashLookupIp('203.0.113.8', LOOKUP_IP_PEPPER);
     expect(hash).toMatch(/^[0-9a-f]{64}$/);
     expect(hash).not.toBe('203.0.113.8');
-    expect(hash).toBe(hashLookupIp('203.0.113.8'));
-    expect(hash).not.toBe(hashLookupIp('203.0.113.9'));
+    expect(hash).toBe(hashLookupIp('203.0.113.8', LOOKUP_IP_PEPPER));
+    expect(hash).not.toBe(hashLookupIp('203.0.113.9', LOOKUP_IP_PEPPER));
     expect(hash).not.toBe(hashLookupIp('203.0.113.8', 'other-pepper'));
   });
 });

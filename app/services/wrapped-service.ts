@@ -36,21 +36,21 @@ export async function getMyWrapped(getAccessToken: TokenGetter, wallet: string, 
   });
 }
 
-/** Starts Wrapped for a pasted address. No wallet connection. */
+/** Starts Wrapped for a pasted address. The wallet stays in the JSON body. */
 export async function startWrappedByAddress(wallet: string) {
   return apiRequest<WrappedAddressResponse>("wrapped/address", {
     method: "POST",
     cache: "no-store",
-    body: { wallet, timeZone: timeZone() },
+    body: { wallet },
   });
 }
 
-/** Progress, or one kind, for an address already counted against this network's limit. */
-export async function lookupWrapped(wallet: string, kind?: WrappedKind, signal?: AbortSignal) {
-  return apiRequest<WrappedAddressResponse>("wrapped/address", {
+/** Read-only progress for a lookup token. Does not send the wallet. */
+export async function readWrappedByAddress(token: string, kind?: WrappedKind, signal?: AbortSignal) {
+  return apiRequest<WrappedAddressResponse>(`wrapped/address/${encodeURIComponent(token)}`, {
     cache: "no-store",
     signal,
-    query: { wallet, timeZone: timeZone(), kind },
+    query: { kind },
   });
 }
 

@@ -1445,9 +1445,16 @@ export const wrappedCards = pgTable(
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
   },
   (table) => [
-    uniqueIndex('wrapped_cards_active_wallet_year_idx')
+    uniqueIndex('wrapped_cards_active_owner_wallet_year_idx')
       .on(table.wallet, table.year)
-      .where(sql`${table.deletedAt} IS NULL`),
+      .where(
+        sql`${table.deletedAt} IS NULL AND ${table.privyUserId} <> 'did:oren:wrapped-lookup'`,
+      ),
+    uniqueIndex('wrapped_cards_active_lookup_wallet_year_idx')
+      .on(table.wallet, table.year)
+      .where(
+        sql`${table.deletedAt} IS NULL AND ${table.privyUserId} = 'did:oren:wrapped-lookup'`,
+      ),
     index('wrapped_cards_privy_user_idx').on(
       table.privyUserId,
       table.createdAt,
@@ -1518,6 +1525,18 @@ export const wrappedAddressLookups = pgTable(
     primaryKey({ columns: [table.ipHash, table.wallet] }),
     index('wrapped_address_lookups_seen_idx').on(table.seenAt),
   ],
+);
+
+/** One row per pasted-address scan, so the hourly budget survives a restart. */
+export const wrappedLookupScans = pgTable(
+  'wrapped_lookup_scans',
+  {
+    id: integer('id').generatedAlwaysAsIdentity().primaryKey(),
+    startedAt: timestamp('started_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index('wrapped_lookup_scans_started_idx').on(table.startedAt)],
 );
 
 export * from './paper.schema';

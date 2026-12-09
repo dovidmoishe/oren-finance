@@ -31,6 +31,7 @@ import {
   PrivyWalletAuth,
   type AuthCredentials,
 } from '../auth/privy-wallet-auth';
+import { InvalidWalletAddressError } from '../common/errors/provider.errors';
 import { WalletAddressPipe } from '../common/pipes/wallet-address.pipe';
 import { PortfolioService } from '../portfolio/portfolio.service';
 import {
@@ -56,6 +57,10 @@ import {
 import {
   ADDRESS_LOOKUP_LIMIT_MESSAGE,
   hashLookupIp,
+  LOOKUP_FAIL_COOLDOWN_MS,
+  LOOKUP_IP_PEPPER,
+  LOOKUP_MAX_ACTIVE_BUILDS,
+  lookupLimitKey,
   WRAPPED_LOOKUP_OWNER,
 } from './wrapped.address-limit';
 import { WSOL_MINT } from './wrapped.trades';
@@ -85,6 +90,9 @@ export class WrappedService {
    * mid-build leaves its build running out, and must not block a new card for the wallet.
    */
   private readonly inFlight = new Map<string, Promise<void>>();
+  /** Pasted-address builds. Counted apart from signed-in builds. */
+  private readonly lookupInFlight = new Map<string, Promise<void>>();
+  private lookupReserved = 0;
   /**
    * Builds that passed the capacity check and are still writing their card. Counted
    * before the write is awaited, so a burst of requests can't all pass the check at once.
@@ -121,7 +129,11 @@ export class WrappedService {
     );
     const year = currentYear(timeZone);
 
-    const existing = await this.cards.findActiveByWallet(wallet, year);
+    const found = await this.cards.findActiveByWallet(wallet, year, 'owner');
+    // A pasted-address card is a different row. Reusing it would publish this
+    // account's name on the link that was already handed out.
+    const existing =
+      found && found.privyUserId !== WRAPPED_LOOKUP_OWNER ? found : undefined;
     if (
       existing &&
       (this.inFlight.has(existing.id) || !canStart(existing, userId))
@@ -156,7 +168,9 @@ export class WrappedService {
     }
     // Another request or replica started it first.
     if (!row || this.inFlight.has(row.id))
-      return this.status(await this.cards.findActiveByWallet(wallet, year));
+      return this.status(
+        await this.cards.findActiveByWallet(wallet, year, 'owner'),
+      );
 
     const started = row;
     const build = this.build(started, timeZone).finally(() =>
@@ -167,58 +181,54 @@ export class WrappedService {
   }
 
   /**
-   * Public Wrapped for a pasted address. On-chain stats only: no dollar amounts, no
-   * linked X profile, and no Oren account id. Does not sign in and does not change
-   * an existing owner's card.
+   * Public Wrapped for a pasted address. On-chain stats only, from a lookup card
+   * that is never an owner's card. Days are UTC. Claiming and scanning happen
+   * here, on POST, and never on the status read.
    */
   async lookup(ip: string, body: unknown): Promise<WrappedAddressResponse> {
-    const input = (body ?? {}) as {
-      wallet?: unknown;
-      timeZone?: unknown;
-      kind?: unknown;
-    };
-    if (typeof input.wallet !== 'string')
-      throw new BadRequestException('Enter a Solana address.');
-    if (
-      input.kind !== undefined &&
-      input.kind !== 'stocks' &&
-      input.kind !== 'crypto'
-    )
-      throw new BadRequestException('kind must be stocks or crypto');
-    const wallet = walletPipe.transform(input.wallet);
-    const kind = input.kind;
-    const timeZone = safeTimeZone(input.timeZone);
-    const claim = await this.cards.claimAddressLookup(
-      hashLookupIp(ip, this.env?.GROWTH_HASH_KEY || undefined),
-      wallet,
-    );
-    if (!claim.allowed)
-      throw new HttpException(
-        {
-          statusCode: HttpStatus.TOO_MANY_REQUESTS,
-          message: ADDRESS_LOOKUP_LIMIT_MESSAGE,
-          error: 'ADDRESS_LOOKUP_LIMIT',
-        },
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-
-    const year = currentYear(timeZone);
-    const existing = await this.cards.findActiveByWallet(wallet, year);
-    if (
-      existing &&
-      (this.inFlight.has(existing.id) || !canRestartLookup(existing))
-    )
-      return this.addressStatus(existing, kind);
-    if (this.inFlight.size + this.reserved >= MAX_ACTIVE_BUILDS)
+    const wallet = this.lookupWallet(body);
+    const kind = this.lookupKind(body);
+    const pepper = this.lookupPepper();
+    const year = currentYear('UTC');
+    const found = await this.cards.findActiveByWallet(wallet, year, 'lookup');
+    const existing =
+      found?.privyUserId === WRAPPED_LOOKUP_OWNER ? found : undefined;
+    const restart =
+      !!existing &&
+      !this.lookupInFlight.has(existing.id) &&
+      canRestartLookup(existing);
+    const start = !existing || restart;
+    if (start && !this.reserveLookup())
       throw new ServiceUnavailableException(
         'Wrapped is busy. Try again shortly.',
       );
-
-    this.reserved += 1;
-    let row: WrappedRow | undefined;
+    let startedBuild = false;
     try {
+      const gate = await this.cards.beginAddressLookup({
+        ipHash: hashLookupIp(lookupLimitKey(ip), pepper),
+        wallet,
+        scan: start,
+        budget: this.env?.WRAPPED_LOOKUP_SCANS_PER_HOUR ?? 30,
+      });
+      if (gate === 'limited')
+        throw new HttpException(
+          {
+            statusCode: HttpStatus.TOO_MANY_REQUESTS,
+            message: ADDRESS_LOOKUP_LIMIT_MESSAGE,
+            error: 'ADDRESS_LOOKUP_LIMIT',
+          },
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      if (gate === 'busy')
+        throw new ServiceUnavailableException(
+          'Wrapped is busy. Try again shortly.',
+        );
+      await this.cards.pruneAddressLookups().catch((error: unknown) => {
+        this.logger.warn(`Wrapped lookup prune skipped: ${message(error)}`);
+      });
+      if (existing && !restart) return this.addressStatus(existing, kind);
       const identity = { name: null, username: null, avatarUrl: null };
-      row = existing
+      const row = existing
         ? await this.cards.restart(
             existing.id,
             existing.updatedAt,
@@ -232,21 +242,37 @@ export class WrappedService {
             year,
             ...identity,
           });
-    } finally {
-      this.reserved -= 1;
-    }
-    if (!row || this.inFlight.has(row.id))
-      return this.addressStatus(
-        await this.cards.findActiveByWallet(wallet, year),
-        kind,
+      if (!row || this.lookupInFlight.has(row.id)) {
+        const current =
+          row ?? (await this.cards.findActiveByWallet(wallet, year, 'lookup'));
+        if (!current || current.privyUserId !== WRAPPED_LOOKUP_OWNER)
+          throw new ServiceUnavailableException(
+            'Wrapped is busy. Try again shortly.',
+          );
+        return this.addressStatus(current, kind);
+      }
+      const build = this.build(row, 'UTC').finally(() =>
+        this.lookupInFlight.delete(row.id),
       );
+      this.lookupInFlight.set(row.id, build);
+      startedBuild = true;
+      return { status: 'building', token: row.id, scanned: 0, total: null };
+    } finally {
+      if (start && !startedBuild) this.lookupReserved -= 1;
+    }
+  }
 
-    const started = row;
-    const build = this.build(started, timeZone).finally(() =>
-      this.inFlight.delete(started.id),
-    );
-    this.inFlight.set(started.id, build);
-    return { status: 'building', scanned: 0, total: null };
+  /** Status of a lookup card. No claim, no scan, and no owner card. */
+  async readLookup(
+    id: string,
+    kind?: unknown,
+  ): Promise<WrappedAddressResponse> {
+    const wanted = this.lookupKind({ kind });
+    if (!ID_PATTERN.test(id)) throw new NotFoundException('Wrapped not found');
+    const row = await this.cards.findActive(id);
+    if (!row || row.privyUserId !== WRAPPED_LOOKUP_OWNER)
+      throw new NotFoundException('Wrapped not found');
+    return this.addressStatus(row, wanted);
   }
 
   /** The signed-in owner's view of a wallet's card for this year. */
@@ -260,6 +286,7 @@ export class WrappedService {
       await this.cards.findActiveByWallet(
         wallet,
         currentYear(safeTimeZone(timeZone)),
+        'owner',
       ),
     );
   }
@@ -365,17 +392,18 @@ export class WrappedService {
 
   /** Public-safe status. Dollar figures, X identity and the account id stay off it. */
   private async addressStatus(
-    row: WrappedRow | undefined,
+    row: WrappedRow,
     kind?: WrappedKind,
   ): Promise<WrappedAddressResponse> {
-    if (!row) return { status: 'failed' };
+    const token = row.id;
     if (row.status === 'building') {
       return isStale(row)
-        ? { status: 'failed' }
-        : { status: 'building', scanned: row.scanned, total: row.total };
+        ? { status: 'failed', token }
+        : { status: 'building', token, scanned: row.scanned, total: row.total };
     }
-    if (row.status === 'empty') return { status: 'empty', year: row.year };
-    if (row.status !== 'ready') return { status: 'failed' };
+    if (row.status === 'empty')
+      return { status: 'empty', token, year: row.year };
+    if (row.status !== 'ready') return { status: 'failed', token };
     const view = kind ? views(row)[kind] : chosenView(row);
     if (!view) {
       throw new BadRequestException(
@@ -388,6 +416,7 @@ export class WrappedService {
     const shareId = lookupShareId(row);
     return {
       status: 'ready',
+      token,
       choices: choices(row),
       wrapped: {
         walletShort: `${row.wallet.slice(0, 4)}…${row.wallet.slice(-4)}`,
@@ -451,7 +480,52 @@ export class WrappedService {
 
   /** Resolves when every build started by this process has finished. */
   async drain(): Promise<void> {
-    while (this.inFlight.size) await Promise.all(this.inFlight.values());
+    while (this.inFlight.size || this.lookupInFlight.size)
+      await Promise.all([
+        ...this.inFlight.values(),
+        ...this.lookupInFlight.values(),
+      ]);
+  }
+
+  /** A slot for one anonymous scan. Signed-in builds do not use this counter. */
+  private reserveLookup(): boolean {
+    if (
+      this.lookupInFlight.size + this.lookupReserved >=
+      LOOKUP_MAX_ACTIVE_BUILDS
+    )
+      return false;
+    this.lookupReserved += 1;
+    return true;
+  }
+
+  /** Production without a hash key refuses the path. Other environments use a dev pepper. */
+  private lookupPepper(): string {
+    const key = this.env?.GROWTH_HASH_KEY?.trim();
+    if (key) return key;
+    if (this.env?.DEPLOYMENT_ENV === 'production')
+      throw new ServiceUnavailableException('Wrapped lookup is unavailable.');
+    return LOOKUP_IP_PEPPER;
+  }
+
+  private lookupWallet(body: unknown): string {
+    const wallet = (body as { wallet?: unknown } | null)?.wallet;
+    if (typeof wallet !== 'string')
+      throw new BadRequestException('Enter a Solana address.');
+    try {
+      return walletPipe.transform(wallet);
+    } catch (error) {
+      if (error instanceof InvalidWalletAddressError)
+        throw new BadRequestException('Enter a Solana address.');
+      throw error;
+    }
+  }
+
+  private lookupKind(body: unknown): WrappedKind | undefined {
+    const kind = (body as { kind?: unknown } | null)?.kind;
+    if (kind === undefined) return undefined;
+    if (kind !== 'stocks' && kind !== 'crypto')
+      throw new BadRequestException('kind must be stocks or crypto');
+    return kind;
   }
 
   private async build(row: WrappedRow, timeZone: string): Promise<void> {
@@ -711,10 +785,13 @@ function isStale(row: WrappedRow, now = Date.now()): boolean {
 
 /** A pasted-address card may be rebuilt. An owner's card may not. */
 export function canRestartLookup(row: WrappedRow, now = Date.now()): boolean {
-  return (
-    row.privyUserId === WRAPPED_LOOKUP_OWNER &&
-    canStart(row, WRAPPED_LOOKUP_OWNER, now)
-  );
+  if (row.privyUserId !== WRAPPED_LOOKUP_OWNER) return false;
+  if (
+    row.status === 'failed' &&
+    now - row.updatedAt.getTime() < LOOKUP_FAIL_COOLDOWN_MS
+  )
+    return false;
+  return canStart(row, WRAPPED_LOOKUP_OWNER, now);
 }
 
 /**

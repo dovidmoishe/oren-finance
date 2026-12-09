@@ -25,12 +25,20 @@ import {
   wrappedAddressLookups,
   wrappedCards,
   wrappedFeatured,
+  wrappedLookupScans,
 } from '../database/schema';
 import {
   ADDRESS_LOOKUP_WINDOW_MS,
   claimAddressLookup,
   WRAPPED_LOOKUP_OWNER,
 } from './wrapped.address-limit';
+
+class LookupLimited extends Error {
+  constructor() {
+    super('limited');
+    this.name = 'LookupLimited';
+  }
+}
 
 export type WrappedRow = typeof wrappedCards.$inferSelect;
 export type NewWrappedRow = typeof wrappedCards.$inferInsert;
@@ -125,7 +133,14 @@ export class WrappedRepository {
   async findActiveByWallet(
     wallet: string,
     year: number,
+    scope: 'any' | 'owner' | 'lookup' = 'any',
   ): Promise<WrappedRow | undefined> {
+    const whose =
+      scope === 'lookup'
+        ? eq(wrappedCards.privyUserId, WRAPPED_LOOKUP_OWNER)
+        : scope === 'owner'
+          ? ne(wrappedCards.privyUserId, WRAPPED_LOOKUP_OWNER)
+          : undefined;
     const [row] = await this.db
       .select()
       .from(wrappedCards)
@@ -134,6 +149,7 @@ export class WrappedRepository {
           eq(wrappedCards.wallet, wallet),
           eq(wrappedCards.year, year),
           isNull(wrappedCards.deletedAt),
+          whose,
         ),
       )
       .limit(1);
@@ -338,51 +354,93 @@ export class WrappedRepository {
   }
 
   /**
-   * Records one pasted address for this client hash. Repeating an address already
-   * inside the day does not take a slot. Expired rows are deleted here, so a hash
-   * is not kept once its day has passed.
+   * Records one pasted address, and a scan when one is starting. The budget lock is
+   * taken before the address lock. A refusal or a full hour rolls the transaction
+   * back, so neither path leaves a row behind. Expired rows for this hash are
+   * removed only when the claim is allowed.
    */
-  async claimAddressLookup(
-    ipHash: string,
-    wallet: string,
-    now = Date.now(),
-  ): Promise<{ allowed: boolean }> {
+  async beginAddressLookup(input: {
+    ipHash: string;
+    wallet: string;
+    scan: boolean;
+    budget: number;
+    now?: number;
+  }): Promise<'ok' | 'limited' | 'busy'> {
+    const now = input.now ?? Date.now();
     const cutoff = new Date(now - ADDRESS_LOOKUP_WINDOW_MS);
-    return this.db.transaction(async (tx) => {
-      await tx
-        .delete(wrappedAddressLookups)
-        .where(lt(wrappedAddressLookups.seenAt, cutoff));
-      // One lookup per client hash at a time, so two new addresses can't both pass.
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${ipHash}))`);
-      const rows = await tx
-        .select({
-          wallet: wrappedAddressLookups.wallet,
-          seenAt: wrappedAddressLookups.seenAt,
-        })
-        .from(wrappedAddressLookups)
-        .where(eq(wrappedAddressLookups.ipHash, ipHash));
-      const decision = claimAddressLookup(
-        rows.map((row) => ({
-          wallet: row.wallet,
-          seenAt: row.seenAt.getTime(),
-        })),
-        wallet,
-        now,
-      );
-      await tx
-        .delete(wrappedAddressLookups)
-        .where(eq(wrappedAddressLookups.ipHash, ipHash));
-      if (decision.entries.length) {
-        await tx.insert(wrappedAddressLookups).values(
-          decision.entries.map((entry) => ({
-            ipHash,
-            wallet: entry.wallet,
-            seenAt: new Date(entry.seenAt),
-          })),
+    try {
+      return await this.db.transaction(async (tx) => {
+        if (input.scan) {
+          await tx.execute(
+            sql`select pg_advisory_xact_lock(hashtext('wrapped-lookup-budget'))`,
+          );
+          const [countRow] = await tx
+            .select({
+              n: sql<number>`count(*)::int`,
+            })
+            .from(wrappedLookupScans)
+            .where(
+              gt(wrappedLookupScans.startedAt, new Date(now - 60 * 60_000)),
+            );
+          if (Number(countRow?.n ?? 0) >= input.budget) return 'busy';
+        }
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtext(${input.ipHash}))`,
         );
-      }
-      return { allowed: decision.allowed };
-    });
+        await tx
+          .delete(wrappedAddressLookups)
+          .where(
+            and(
+              eq(wrappedAddressLookups.ipHash, input.ipHash),
+              lt(wrappedAddressLookups.seenAt, cutoff),
+            ),
+          );
+        const rows = await tx
+          .select({
+            wallet: wrappedAddressLookups.wallet,
+            seenAt: wrappedAddressLookups.seenAt,
+          })
+          .from(wrappedAddressLookups)
+          .where(eq(wrappedAddressLookups.ipHash, input.ipHash));
+        const decision = claimAddressLookup(
+          rows.map((row) => ({
+            wallet: row.wallet,
+            seenAt: row.seenAt.getTime(),
+          })),
+          input.wallet,
+          now,
+        );
+        if (!decision.allowed) throw new LookupLimited();
+        const seenAt = new Date(now);
+        await tx
+          .insert(wrappedAddressLookups)
+          .values({ ipHash: input.ipHash, wallet: input.wallet, seenAt })
+          .onConflictDoUpdate({
+            target: [
+              wrappedAddressLookups.ipHash,
+              wrappedAddressLookups.wallet,
+            ],
+            set: { seenAt },
+          });
+        if (input.scan)
+          await tx.insert(wrappedLookupScans).values({ startedAt: seenAt });
+        return 'ok';
+      });
+    } catch (error) {
+      if (error instanceof LookupLimited) return 'limited';
+      throw error;
+    }
+  }
+
+  /** Drops expired address rows and old scan markers. Not part of a claim. */
+  async pruneAddressLookups(now = Date.now()): Promise<void> {
+    const cutoff = new Date(now - ADDRESS_LOOKUP_WINDOW_MS);
+    await this.db
+      .delete(wrappedAddressLookups)
+      .where(lt(wrappedAddressLookups.seenAt, cutoff));
+    await this.db
+      .delete(wrappedLookupScans)
+      .where(lt(wrappedLookupScans.startedAt, new Date(now - 2 * 60 * 60_000)));
   }
 
   /** Soft-deletes the card if it belongs to this Oren account. */

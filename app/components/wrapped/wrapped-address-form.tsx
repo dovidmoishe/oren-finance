@@ -57,7 +57,7 @@ export function WrappedAddressForm({
         </Button>
       </div>
       <p className="mt-2 text-[12.5px] leading-[1.5] text-valley-muted">
-        No wallet to connect. Three different addresses a day from this network. Opening one again doesn&apos;t use another.
+        No wallet to connect. A few addresses a day from this network. Opening one again doesn&apos;t use another.
       </p>
       {message ? (
         <p className="mt-2 text-[13.5px] leading-[1.5] text-[#9a3b2f]" role="alert">
