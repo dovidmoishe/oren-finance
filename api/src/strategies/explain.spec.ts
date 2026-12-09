@@ -2,6 +2,7 @@ import {
   dailySummary,
   explainChange,
   explainFill,
+  explainHold,
   explainLimitStop,
   explainSkip,
   nextChange,
@@ -99,6 +100,26 @@ describe('explanations', () => {
       }),
     ).toBe(
       '2026-12-01: worth $10,050 (+0.50% on the day), holding QQQ 98%, rest in cash. 1 trade.',
+    );
+  });
+
+  it('explains a quiet day from holdings, flipped checks and the band', () => {
+    expect(explainHold(off, on, { QQQ: 1 }, ['QQQ'], 2)).toBe(
+      'Held QQQ 100%. Met: QQQ above its 200-day average (690.12 vs 682.56). Since the last session: QQQ above its 200-day average is now met. It sells if QQQ above its 200-day average stops being true.',
+    );
+    expect(
+      explainHold(
+        on,
+        { targets: { QQQ: 1 }, checks: on.checks },
+        { QQQ: 0.99 },
+        ['QQQ'],
+        2,
+      ),
+    ).toBe(
+      'Held QQQ 99%, rest in cash. Met: QQQ above its 200-day average (690.12 vs 682.56). It targets QQQ 100%; the gap was under 2% of the money, so it did not trade. It sells if QQQ above its 200-day average stops being true.',
+    );
+    expect(explainHold(null, off, {}, ['QQQ'], 2)).toBe(
+      'Stayed in cash. Not met: QQQ above its 200-day average (650.99 vs 682.56). It buys back once QQQ above its 200-day average is met.',
     );
   });
 });
