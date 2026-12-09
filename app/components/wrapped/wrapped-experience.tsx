@@ -4,15 +4,13 @@ import { MotionConfig, motion, useReducedMotion } from "motion/react";
 import "@fontsource-variable/inter/opsz.css";
 import { ArrowRight, Check, Copy, Download, Film, LoaderCircle, Play, RotateCcw, Share2, Wallet } from "lucide-react";
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useOrenAuth } from "@/components/auth/auth-context";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { browserHasPrivySession } from "@/components/auth/privy-session-hint";
 import { XLogo } from "./x-logo";
 import { kindWords, personaCopy, sceneImagePath, wrappedShareText, wrappedShareUrl, wrappedVideoPath } from "@/lib/wrapped";
 import { ApiError } from "@/services/api-client";
-import { getMyWrapped, readWrappedByAddress, setWrappedKind, startWrapped, startWrappedByAddress } from "@/services/wrapped-service";
-import type { Wrapped, WrappedAddressResponse, WrappedChoices, WrappedKind, WrappedPrivateStats, WrappedStatusResponse } from "@/types/wrapped";
+import { readWrappedByAddress, startWrappedByAddress } from "@/services/wrapped-service";
+import type { Wrapped, WrappedAddressResponse, WrappedChoices, WrappedKind, WrappedPrivateStats } from "@/types/wrapped";
 import { WrappedAddressForm } from "./wrapped-address-form";
 import { createTrack, type Track } from "./track";
 import { WrappedCard } from "./wrapped-card";
@@ -21,69 +19,25 @@ import { useDialog } from "./use-dialog";
 import { AllCards } from "./all-cards";
 import { deliverFetched, deliverImage, fetchImage, preloadPaintings, WrappedStory } from "./wrapped-story";
 
-type ViewSource = "owner" | "address";
-
-type Ready = { wrapped: Wrapped; amounts?: WrappedPrivateStats; choices: WrappedChoices; source: ViewSource; shareId?: string; token?: string };
+type Ready = { wrapped: Wrapped; choices: WrappedChoices; shareId?: string; token: string };
 
 type Phase =
-  | { kind: "landing"; limit?: string }
-  | { kind: "pick" }
-  | { kind: "building"; scanned: number; total: number | null; misses?: number; source: ViewSource; token?: string }
+  | { kind: "landing" }
+  | { kind: "building"; scanned: number; total: number | null; misses?: number; token?: string }
   | ({ kind: "ready" } & Ready)
-  | { kind: "empty"; year: number; source: ViewSource }
-  | { kind: "failed"; reason?: "slow" | "wallet" | "signin" | "limit"; message?: string; source: ViewSource };
-
-const noop = () => () => {};
-const INTENT_KEY = "oren.wrapped.intent";
-/** A "wrap my year" tap waits this long for sign-in and the wallet, then is forgotten. */
-const INTENT_TTL_MS = 10 * 60_000;
-
-function rememberIntent() {
-  try {
-    window.sessionStorage.setItem(INTENT_KEY, String(Date.now()));
-  } catch {
-    /* Optional storage. */
-  }
-}
-
-/** True when a recent tap is waiting; a stale one is cleared. */
-function pendingIntent() {
-  try {
-    const at = Number(window.sessionStorage.getItem(INTENT_KEY));
-    if (at && Date.now() - at < INTENT_TTL_MS) return true;
-    window.sessionStorage.removeItem(INTENT_KEY);
-  } catch {
-    /* Optional storage. */
-  }
-  return false;
-}
-
-function clearIntent() {
-  try {
-    window.sessionStorage.removeItem(INTENT_KEY);
-  } catch {
-    /* Optional storage. */
-  }
-}
+  | { kind: "empty"; year: number }
+  | { kind: "failed"; reason?: "slow" | "limit"; message?: string };
 
 const MAX_POLL_MISSES = 6;
 
 const FAILURE_COPY = {
   slow: "The blockchain was slow to answer. Give it another go.",
-  wallet: "That wallet isn't linked to your account. Pick one you signed in with.",
-  signin: "Your sign-in ran out. Sign in again, then try once more.",
   limit: "You've looked up enough wallets for now. You can open one you've already viewed, and another opens up as time passes.",
 } as const;
 
 /** Why a request failed, in terms the person can act on. */
 function failureReason(error: unknown): keyof typeof FAILURE_COPY {
-  if (error instanceof ApiError) {
-    if (error.status === 429) return "limit";
-    if (error.status === 401) return "signin";
-    if (error.status === 400 || error.status === 403 || error.status === 404) return "wallet";
-    return "slow";
-  }
-  if (error instanceof Error && /sign in/i.test(error.message)) return "signin";
+  if (error instanceof ApiError && error.status === 429) return "limit";
   return "slow";
 }
 
@@ -95,7 +49,6 @@ function failureMessage(error: unknown, reason: keyof typeof FAILURE_COPY) {
 function addressReady(status: Extract<WrappedAddressResponse, { status: "ready" }>): Ready {
   const shareId = status.wrapped.shareId;
   return {
-    source: "address",
     shareId,
     token: status.token,
     choices: status.choices,
@@ -133,8 +86,6 @@ const DEFAULT_HERO: WrappedHero = {
 };
 
 export function WrappedExperience({ hero = DEFAULT_HERO }: { hero?: WrappedHero }) {
-  const auth = useOrenAuth();
-  const sessionHint = useSyncExternalStore(noop, browserHasPrivySession, () => false);
   const [phase, setPhase] = useState<Phase>({ kind: "landing" });
   const [wallet, setWallet] = useState<string>();
   const [story, setStory] = useState<Ready | null>(null);
@@ -142,7 +93,6 @@ export function WrappedExperience({ hero = DEFAULT_HERO }: { hero?: WrappedHero 
   const [replays, setReplays] = useState(0);
   const track = useRef<Track | null>(null);
   const [trackReady, setTrackReady] = useState<Track | null>(null);
-  const { getAccessToken } = auth;
 
   // Audio may only start from a tap, so every button that opens the story calls this first.
   const startTrack = useCallback(() => {
@@ -164,76 +114,38 @@ export function WrappedExperience({ hero = DEFAULT_HERO }: { hero?: WrappedHero 
     preloadPaintings(readyWrapped);
   }, [readyWrapped]);
 
-  const apply = useCallback((status: WrappedStatusResponse) => {
-    if (status.status === "ready")
-      setPhase({ kind: "ready", source: "owner", wrapped: status.wrapped, amounts: status.private, choices: status.choices, shareId: status.wrapped.id });
-    else if (status.status === "building") setPhase({ kind: "building", source: "owner", scanned: status.scanned, total: status.total });
-    else if (status.status === "empty") setPhase({ kind: "empty", source: "owner", year: status.year });
-    else if (status.status === "failed") setPhase({ kind: "failed", source: "owner" });
-    else setPhase({ kind: "landing" });
-  }, []);
-
   const applyAddress = useCallback((status: WrappedAddressResponse) => {
     if (status.status === "ready") setPhase({ kind: "ready", ...addressReady(status) });
-    else if (status.status === "building") setPhase({ kind: "building", source: "address", token: status.token, scanned: status.scanned, total: status.total });
-    else if (status.status === "empty") setPhase({ kind: "empty", source: "address", year: status.year });
-    else setPhase({ kind: "failed", source: "address" });
+    else if (status.status === "building") setPhase({ kind: "building", token: status.token, scanned: status.scanned, total: status.total });
+    else if (status.status === "empty") setPhase({ kind: "empty", year: status.year });
+    else setPhase({ kind: "failed" });
   }, []);
-
-  const build = useCallback(
-    async (address: string) => {
-      setWallet(address);
-      setPhase({ kind: "building", source: "owner", scanned: 0, total: null });
-      try {
-        apply(await startWrapped(getAccessToken, address));
-      } catch (error) {
-        setPhase({ kind: "failed", source: "owner", reason: failureReason(error) });
-      }
-    },
-    [apply, getAccessToken],
-  );
 
   const lookup = useCallback(async (address: string) => {
     setWallet(address);
-    setPhase({ kind: "building", source: "address", scanned: 0, total: null });
+    setPhase({ kind: "building", scanned: 0, total: null });
     try {
       applyAddress(await startWrappedByAddress(address));
     } catch (error) {
       const reason = failureReason(error);
-      setPhase({ kind: "failed", source: "address", reason, message: failureMessage(error, reason) });
+      setPhase({ kind: "failed", reason, message: failureMessage(error, reason) });
     }
   }, [applyAddress]);
 
-  // After signing in (or coming back signed in), carry on to the right wallet. A new
-  // email account gets its wallet a moment after sign-in, so wait for it.
-  useEffect(() => {
-    if (!auth.authenticated || phase.kind !== "landing") return;
-    if (!pendingIntent()) return;
-    if (!auth.address && !auth.wallets.length) return;
-    clearIntent();
-    queueMicrotask(() => {
-      if (auth.wallets.length > 1) setPhase({ kind: "pick" });
-      else if (auth.address) void build(auth.address);
-    });
-  }, [auth.authenticated, auth.address, auth.wallets.length, phase.kind, build]);
-
   // While the year is being read, check in every couple of seconds. Errors back off, and
-  // after a run of them (or a sign-in problem) the build is reported as failed.
+  // after a run of them the build is reported as failed.
   useEffect(() => {
-    if (phase.kind !== "building") return;
-    if (phase.source === "address" ? !phase.token : !wallet) return;
+    if (phase.kind !== "building" || !phase.token) return;
     const misses = phase.misses ?? 0;
+    const token = phase.token;
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      const request = phase.source === "address" && phase.token
-        ? readWrappedByAddress(phase.token, undefined, controller.signal)
-        : getMyWrapped(getAccessToken, wallet ?? "", controller.signal);
-      request
-        .then((status) => (phase.source === "address" ? applyAddress(status as WrappedAddressResponse) : apply(status as WrappedStatusResponse)))
+      readWrappedByAddress(token, undefined, controller.signal)
+        .then(applyAddress)
         .catch((error: unknown) => {
           if (controller.signal.aborted) return;
           const reason = failureReason(error);
-          if (reason !== "slow" || misses + 1 >= MAX_POLL_MISSES) setPhase({ kind: "failed", source: phase.source, reason, message: failureMessage(error, reason) });
+          if (reason !== "slow" || misses + 1 >= MAX_POLL_MISSES) setPhase({ kind: "failed", reason, message: failureMessage(error, reason) });
           else setPhase((current) => (current.kind === "building" ? { ...current, misses: misses + 1 } : current));
         });
     }, Math.min(2_000 * 2 ** misses, 15_000));
@@ -241,21 +153,9 @@ export function WrappedExperience({ hero = DEFAULT_HERO }: { hero?: WrappedHero 
       clearTimeout(timer);
       controller.abort();
     };
-  }, [phase, wallet, getAccessToken, apply, applyAddress]);
+  }, [phase, applyAddress]);
 
-  const begin = () => {
-    if (!auth.authenticated) {
-      rememberIntent();
-      auth.signInWithWallet();
-      return;
-    }
-    if (auth.wallets.length > 1) setPhase({ kind: "pick" });
-    else if (auth.address) void build(auth.address);
-    // Signed in but the wallet isn't ready yet: carry on as soon as it is.
-    else rememberIntent();
-  };
-
-  /** Plays the chosen kind, switching the saved Wrapped first when it's the other one. */
+  /** Plays the chosen kind, reading that view of the pasted address first when it's the other one. */
   const play = async (ready: Ready, kind: WrappedKind) => {
     if (ready.wrapped.stats.kind === kind) {
       startTrack();
@@ -268,16 +168,9 @@ export function WrappedExperience({ hero = DEFAULT_HERO }: { hero?: WrappedHero 
     track.current.unlock();
     setSwitching(kind);
     try {
-      const next: Ready =
-        ready.source === "address"
-          ? await readWrappedByAddress(ready.token ?? "", kind).then((status) => {
-              if (status.status !== "ready") throw new Error("not ready");
-              return addressReady(status);
-            })
-          : await setWrappedKind(getAccessToken, ready.wrapped.id, kind).then((status) => {
-              if (status.status !== "ready") throw new Error("not ready");
-              return { source: "owner" as const, shareId: status.wrapped.id, wrapped: status.wrapped, amounts: status.private, choices: status.choices };
-            });
+      const status = await readWrappedByAddress(ready.token, kind);
+      if (status.status !== "ready") throw new Error("not ready");
+      const next = addressReady(status);
       setPhase({ kind: "ready", ...next });
       startTrack();
       setStory(next);
@@ -288,17 +181,10 @@ export function WrappedExperience({ hero = DEFAULT_HERO }: { hero?: WrappedHero 
     }
   };
 
-  const ownerHeaders = useCallback(async (): Promise<HeadersInit | undefined> => {
-    const token = await getAccessToken();
-    return token ? { Authorization: `Bearer ${token}` } : undefined;
-  }, [getAccessToken]);
-
   const closeStory = () => {
     track.current?.pause();
     setStory(null);
   };
-
-  const restoring = (!auth.authenticated && sessionHint && !auth.ready && !auth.restoreTimedOut) || (auth.authenticated && !auth.address && auth.walletPreparing);
 
   return (
     <>
@@ -311,23 +197,12 @@ export function WrappedExperience({ hero = DEFAULT_HERO }: { hero?: WrappedHero 
           <p className="mt-6 max-w-[440px] text-pretty text-[17px] leading-[1.6] text-[#474139] at-most-1023:mx-auto">{hero.lead}</p>
 
           <div aria-live="polite" className="mt-9">
-            {phase.kind === "landing" ? (
-              <>
-                <div className="flex flex-wrap items-center gap-3 at-most-1023:justify-center">
-                  <Button disabled={restoring} onClick={begin} size="xl" variant="primary">
-                    {restoring ? <LoaderCircle aria-hidden className="size-4 animate-spin" /> : <Wallet aria-hidden className="size-4" strokeWidth={1.75} />}
-                    {auth.authenticated ? "Wrap my year" : "Connect wallet"}
-                  </Button>
-                </div>
-                <WrappedAddressForm disabled={restoring} error={phase.limit} onLookup={(address) => void lookup(address)} />
-              </>
-            ) : null}
-            {phase.kind === "pick" ? <WalletPicker onPick={(address) => void build(address)} wallets={auth.wallets} /> : null}
+            {phase.kind === "landing" ? <WrappedAddressForm onLookup={(address) => void lookup(address)} /> : null}
             {phase.kind === "building" ? <Building scanned={phase.scanned} total={phase.total} /> : null}
             {phase.kind === "empty" ? (
               <>
-                <Note title={`No trades in ${phase.year} yet.`} body="This wallet hasn't traded stocks or crypto this year. Try another wallet, or come back after your first trade." action={phase.source === "owner" && auth.wallets.length > 1 ? { label: "Pick another wallet", onClick: () => setPhase({ kind: "pick" }) } : undefined} />
-                {phase.source === "address" ? <WrappedAddressForm onLookup={(address) => void lookup(address)} /> : null}
+                <Note title={`No trades in ${phase.year} yet.`} body="This address hasn't traded stocks or crypto this year. Try another address, or come back after a trade." />
+                <WrappedAddressForm onLookup={(address) => void lookup(address)} />
               </>
             ) : null}
             {phase.kind === "failed" ? (
@@ -335,9 +210,9 @@ export function WrappedExperience({ hero = DEFAULT_HERO }: { hero?: WrappedHero 
                 <Note
                   title={phase.reason === "limit" ? "That's the day's lookups." : "We couldn't read your year."}
                   body={phase.message ?? FAILURE_COPY[phase.reason ?? "slow"]}
-                  action={phase.reason === "limit" || !wallet ? undefined : { label: "Try again", onClick: () => void (phase.source === "address" ? lookup(wallet) : build(wallet)) }}
+                  action={phase.reason === "limit" || !wallet ? undefined : { label: "Try again", onClick: () => void lookup(wallet) }}
                 />
-                {phase.source === "address" ? <WrappedAddressForm error={phase.reason === "limit" ? phase.message : undefined} onLookup={(address) => void lookup(address)} /> : null}
+                <WrappedAddressForm error={phase.reason === "limit" ? phase.message : undefined} onLookup={(address) => void lookup(address)} />
               </>
             ) : null}
           </div>
@@ -350,7 +225,6 @@ export function WrappedExperience({ hero = DEFAULT_HERO }: { hero?: WrappedHero 
 
       {story && trackReady ? (
         <WrappedStory
-          amounts={story.amounts}
           finale={
             <Finale
               choices={story.choices}
@@ -363,18 +237,15 @@ export function WrappedExperience({ hero = DEFAULT_HERO }: { hero?: WrappedHero 
                 setStory(null);
                 void play(story, kind);
               }}
-              amounts={story.amounts}
-              authHeaders={story.source === "owner" ? ownerHeaders : undefined}
-              canShare={story.source === "owner" || !!story.shareId}
-              owner={story.source === "owner"}
+              canShare={!!story.shareId}
+              owner={false}
               wrapped={story.wrapped}
             />
           }
           key={`${story.wrapped.stats.kind}-${story.wrapped.id}-${replays}`}
           onClose={closeStory}
-          owner={story.source === "owner"}
-          authHeaders={story.source === "owner" ? ownerHeaders : undefined}
-          shareId={story.source === "owner" ? story.wrapped.id : story.shareId}
+          owner={false}
+          shareId={story.shareId}
           timeZone={timeZone()}
           track={trackReady}
           wrapped={story.wrapped}
@@ -495,22 +366,6 @@ function HandOfScenes({ cards = HAND }: { cards?: HandCard[] }) {
       ))}
     </div>
     </MotionConfig>
-  );
-}
-
-function WalletPicker({ wallets, onPick }: { wallets: { address: string; label: string }[]; onPick: (address: string) => void }) {
-  return (
-    <div className="max-w-[440px]">
-      <p className="text-[15px] font-medium text-valley-ink">Which wallet should we wrap?</p>
-      <div className="mt-3 grid gap-2">
-        {wallets.map((wallet) => (
-          <button className="flex min-h-[52px] items-center justify-between gap-3 rounded-2xl bg-white/85 px-4 text-left text-valley-ink shadow-[0_0_0_1px_rgb(40_30_20/.1)] backdrop-blur-md transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-focus" key={wallet.address} onClick={() => onPick(wallet.address)} type="button">
-            <span className="font-mono text-[14px]">{wallet.address.slice(0, 4)}…{wallet.address.slice(-4)}</span>
-            <span className="text-[13px] text-valley-muted">{wallet.label}</span>
-          </button>
-        ))}
-      </div>
-    </div>
   );
 }
 
@@ -685,7 +540,7 @@ export function Finale({
         <FadeUp className="mt-8 flex flex-wrap items-center gap-3" delay={0.6}>
           {!owner ? (
             <ButtonLink href="/wrapped" size="xl" variant="white">
-              <Wallet aria-hidden className="size-4" strokeWidth={1.75} /> Wrap my own year
+              <Wallet aria-hidden className="size-4" strokeWidth={1.75} /> Paste an address
             </ButtonLink>
           ) : (
             <Button onClick={share} size="xl" variant="white">

@@ -1,40 +1,5 @@
-import type { WrappedAddressResponse, WrappedKind, WrappedStatusResponse } from "@/types/wrapped";
+import type { WrappedAddressResponse, WrappedKind } from "@/types/wrapped";
 import { apiRequest } from "./api-client";
-
-type TokenGetter = () => Promise<string | null>;
-
-async function authorization(getAccessToken: TokenGetter) {
-  const token = await getAccessToken();
-  if (!token) throw new Error("Sign in with your wallet first.");
-  return { Authorization: `Bearer ${token}` };
-}
-
-function timeZone() {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone;
-  } catch {
-    return "UTC";
-  }
-}
-
-/** Starts reading the wallet's year, or returns the Wrapped it already has. */
-export async function startWrapped(getAccessToken: TokenGetter, wallet: string) {
-  return apiRequest<WrappedStatusResponse>("wrapped", {
-    method: "POST",
-    cache: "no-store",
-    body: { wallet, timeZone: timeZone() },
-    headers: await authorization(getAccessToken),
-  });
-}
-
-export async function getMyWrapped(getAccessToken: TokenGetter, wallet: string, signal?: AbortSignal) {
-  return apiRequest<WrappedStatusResponse>("wrapped/me", {
-    cache: "no-store",
-    signal,
-    query: { wallet, timeZone: timeZone() },
-    headers: await authorization(getAccessToken),
-  });
-}
 
 /** Starts Wrapped for a pasted address. The wallet stays in the JSON body. */
 export async function startWrappedByAddress(wallet: string) {
@@ -51,16 +16,6 @@ export async function readWrappedByAddress(token: string, kind?: WrappedKind, si
     cache: "no-store",
     signal,
     query: { kind },
-  });
-}
-
-/** Switches the Wrapped between stocks and crypto; returns it ready to play. */
-export async function setWrappedKind(getAccessToken: TokenGetter, id: string, kind: WrappedKind) {
-  return apiRequest<WrappedStatusResponse>(`wrapped/${encodeURIComponent(id)}`, {
-    method: "PATCH",
-    cache: "no-store",
-    body: { kind },
-    headers: await authorization(getAccessToken),
   });
 }
 
