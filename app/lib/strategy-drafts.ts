@@ -1,19 +1,31 @@
 import type { RulesCard, RunLimits } from "./strategies";
 
 /**
- * Strategy drafts from chat. Mirrors `api/types/strategy-drafts.ts` and
- * `api/src/strategies/strategy-drafts.controller.ts`.
+ * Strategy drafts from chat. A copy of `api/types/strategy-drafts.ts`, since
+ * the app image builds without `api/`; `tests/unit/strategy-drafts-contract.test.ts`
+ * fails the typecheck if the two ever differ.
  */
 
 export type DraftStatus = "drafting" | "gated" | "declined" | "failed";
+
+/** A strategy's or buy-and-hold's numbers over one window. */
+export interface WindowStats {
+  returnPct: number;
+  cagrPct: number;
+  maxDrawdownPct: number;
+  investedPct: number;
+  changesPerYear?: number;
+}
 
 export interface DraftPeriod {
   label: string;
   from: string;
   to: string;
-  strategy: { cagrPct: number; maxDrawdownPct: number; investedPct: number } | null;
-  buyAndHold: { cagrPct: number; maxDrawdownPct: number } | null;
+  strategy: WindowStats | null;
+  buyAndHold: WindowStats | null;
 }
+
+export type DraftStep = "queued" | "writing" | "testing" | "fixing" | "saving" | "done";
 
 export interface StrategyDraftView {
   id: string;
@@ -23,7 +35,7 @@ export interface StrategyDraftView {
   cadence: string | null;
   revisesVersionId: string | null;
   reason: string | null;
-  progress: { step: string; draft: number; turn: number; label: string; updatedAt: string } | null;
+  progress: { step: DraftStep; draft: number; turn: number; label: string; updatedAt: string } | null;
   versionId: string | null;
   authorModel: string;
   discarded: boolean;

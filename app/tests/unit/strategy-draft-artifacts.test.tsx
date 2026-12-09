@@ -79,7 +79,7 @@ const gated = () =>
         gatesPassed: true,
       },
       periods: [
-        { label: "2008–2016", from: "2008-01-01", to: "2017-01-01", strategy: { cagrPct: 2.5, maxDrawdownPct: 30.7, investedPct: 70 }, buyAndHold: { cagrPct: 11, maxDrawdownPct: 49.4 } },
+        { label: "2008–2016", from: "2008-01-01", to: "2017-01-01", strategy: { returnPct: 24.7, cagrPct: 2.5, maxDrawdownPct: 30.7, investedPct: 70 }, buyAndHold: { returnPct: 155.8, cagrPct: 11, maxDrawdownPct: 49.4, investedPct: 100 } },
       ],
       stressYears: [],
       defaultLimits: { version: 1, allowedAssets: ["QQQ"], maxPositionPct: 100, maxOrderUsd: 10000, maxDrawdownPct: 25, maxDailyLossPct: null, maxCostPctPerYear: 1, maxRoundTripBps: 100 },
