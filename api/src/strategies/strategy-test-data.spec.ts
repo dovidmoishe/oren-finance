@@ -1,0 +1,96 @@
+import type { CoinGeckoClient } from '../coingecko/coingecko.client';
+import type { TokensService } from '../tokens/tokens.service';
+import type { TokensStrategyMarket } from './market';
+import { StrategyTestData, TestDataError } from './strategy-test-data';
+
+describe('StrategyTestData', () => {
+  const coins: Record<string, string> = {
+    'nvda-on': 'nvidia-ondo',
+    'xs-nvda': 'nvidia-xstock',
+    'aapl-on': 'apple-ondo',
+  };
+  const lookups: string[] = [];
+  const coingecko = {
+    configured: true,
+    coinIdByContract: (_: string, mint: string) => {
+      lookups.push(mint);
+      return Promise.resolve(coins[mint] ?? null);
+    },
+  };
+  const market = {
+    resolve: (tickers: string[]) =>
+      Promise.resolve(
+        Object.fromEntries(
+          tickers
+            .filter((t) => t !== 'NOPE')
+            .map((t) => [
+              t,
+              { assetId: t.toLowerCase(), mint: `${t.toLowerCase()}-on` },
+            ]),
+        ),
+      ),
+    sessionCloses: () => Promise.resolve([{ session: 0, close: 1 }]),
+  };
+  const tokens = {
+    getVariants: (id: string) =>
+      Promise.resolve([
+        { tradable: true, mint: `${id}-on`, liquidity: 9 },
+        { tradable: true, mint: `xs-${id}`, liquidity: 5 },
+        { tradable: false, mint: `dead-${id}`, liquidity: 1 },
+      ]),
+  };
+  // Fakes for the network edges; each implements only what the loader calls.
+  const data = new StrategyTestData(
+    market as unknown as TokensStrategyMarket,
+    tokens as unknown as TokensService,
+    coingecko as unknown as CoinGeckoClient,
+  );
+
+  it('uses the reviewed list for ETFs and contract lookups for stocks', async () => {
+    const { sources } = await data.resolve(['QQQ', 'NVDA', 'AAPL', 'AMD']);
+    expect(sources.QQQ).toEqual({
+      asset: 'QQQ',
+      source: 'coingecko',
+      coingeckoId: 'nasdaq-xstock',
+      mint: null,
+    });
+    // The traded token is listed too, but the xStock is preferred.
+    expect(sources.NVDA).toEqual({
+      asset: 'NVDA',
+      source: 'coingecko',
+      coingeckoId: 'nvidia-xstock',
+      mint: 'xs-nvda',
+    });
+    // Without an xStock, the first coin found.
+    expect(sources.AAPL).toMatchObject({
+      coingeckoId: 'apple-ondo',
+      mint: 'aapl-on',
+    });
+    expect(lookups).toEqual([
+      'nvda-on',
+      'xs-nvda',
+      'aapl-on',
+      'xs-aapl',
+      'amd-on',
+      'xs-amd',
+    ]);
+    // No coin anywhere: the stock feed, labelled.
+    expect(sources.AMD).toMatchObject({ source: 'tokens', coingeckoId: null });
+  });
+
+  it('labels the fallback and counts warm-up sessions', async () => {
+    const out = await data.load(['AMD'], 10, new Date());
+    expect(out.warnings).toEqual([
+      "CoinGecko lists no coin for AMD's tokens, so its prices come from the Tokens stock feed instead.",
+    ]);
+    expect(out.sources[0].sessionsBefore).toBe(1);
+    expect(out.indexSource).toMatchObject({
+      asset: 'QQQ',
+      source: 'coingecko',
+    });
+  });
+
+  it('refuses an unknown ticker', async () => {
+    await expect(data.resolve(['NOPE'])).rejects.toBeInstanceOf(TestDataError);
+  });
+});

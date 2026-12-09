@@ -1,4 +1,5 @@
 import type { Metadata, MetadataRoute } from "next";
+import { isNonEquityListing, isRawCode, publicStockSlug } from "./seo-slug";
 import { isPreListing, stockDescription, stockDisplayName, stockLabel, stockTitle } from "./seo-stock";
 
 // Search and social metadata shared by the marketing pages and the public market pages.
@@ -161,7 +162,7 @@ const BLOG_POST_PATHS = [
 export const WRAPPED_PATHS = ["/wrapped", "/wrapped/crypto", "/wrapped/stocks"];
 
 /** Catalog stock with the market numbers that decide whether it belongs in search. */
-export type CatalogStock = SeoStock & { liquidityUsd?: number; priceUsd?: number };
+export type CatalogStock = SeoStock & { liquidityUsd?: number; priceUsd?: number; volumeUsd?: number; logo?: string };
 
 /**
  * A pool this deep is a market on its own. Thinner pools used to be noindex too,
@@ -196,63 +197,73 @@ function primaryByTicker(catalog: CatalogStock[]) {
   return primary;
 }
 
-/** One stock per ticker with a real market, deepest first. These go in the sitemap. */
+/** One stock per ticker with a real market, deepest first. These are sitemap candidates. */
 export function indexedStocks(catalog: CatalogStock[]): CatalogStock[] {
   return [...primaryByTicker(catalog).values()]
-    .filter((stock) => !isPreListing(stock.id))
+    .filter((stock) => !isNonEquityListing(stock))
     .filter((stock) => stockHasMarket(stock))
     .sort((a, b) => (b.liquidityUsd ?? 0) - (a.liquidityUsd ?? 0));
+}
+
+function indexableIdentity(stock: CatalogStock, catalog: CatalogStock[]) {
+  const slug = publicStockSlug(stock, catalog);
+  const named = !isRawCode(slug) && !isRawCode(stockDisplayName(stock.name));
+  return { slug, named };
 }
 
 /**
  * Canonical id and robots for one stock page. Another listing of the same ticker points
  * at the primary one; a primary without a real market is kept out of results.
- * An empty catalog (API unreachable) leaves the page indexable under its own id.
+ * An empty catalog (API unreachable) leaves a named page indexable under its own slug.
+ * A raw code with no company name stays out of the index.
  */
 export function stockIndexing(page: CatalogStock, catalog: CatalogStock[]): { canonicalId: string; robots: Metadata["robots"] } {
   // The detail endpoint can name a different ticker than the catalog list (CORZON vs CORZ),
   // so the catalog's own entry decides when it has one.
   const stock = catalog.find((entry) => entry.id === page.id) ?? page;
-  // pre-* ids mix private companies with venues that are not stocks. Keep them out of search.
-  if (isPreListing(page.id) || isPreListing(stock.id)) return { canonicalId: stock.id, robots: PRIVATE_ROBOTS };
+  if (isNonEquityListing(stock) || isNonEquityListing(page)) return { canonicalId: stock.id, robots: PRIVATE_ROBOTS };
+  const identity = indexableIdentity(stock, catalog);
   const primary = primaryByTicker(catalog).get(tickerKey(stock));
-  if (!primary) return { canonicalId: stock.id, robots: INDEX };
-  if (primary.id !== stock.id) return { canonicalId: primary.id, robots: INDEX };
-  return { canonicalId: stock.id, robots: stockHasMarket(stock) ? INDEX : PRIVATE_ROBOTS };
+  if (!primary) return { canonicalId: identity.slug, robots: identity.named ? INDEX : PRIVATE_ROBOTS };
+  if (primary.id !== stock.id) {
+    const target = indexableIdentity(primary, catalog);
+    // A duplicate keeps the canonical of the deeper listing. A raw target is not a page to index.
+    return { canonicalId: target.slug, robots: target.named ? INDEX : PRIVATE_ROBOTS };
+  }
+  return { canonicalId: identity.slug, robots: identity.named && stockHasMarket(stock) ? INDEX : PRIVATE_ROBOTS };
 }
 
 function blocksIndex(robots: Metadata["robots"]) {
   return Boolean(robots && typeof robots === "object" && !Array.isArray(robots) && robots.index === false);
 }
 
+export type ListedStock = { slug: string; stock: CatalogStock };
+
 /**
- * Stock ids whose pages name themselves as the canonical URL.
+ * Stocks whose pages name themselves as the canonical URL.
  * `resolve` is the identity the stock page reads from the detail endpoint.
  * When that id differs from the catalog row (a mint address that resolves to
- * cloudflare), the catalog id is dropped and the page's canonical id is kept
- * if that page also names itself.
+ * cloudflare), the catalog id is dropped and the page's canonical slug is kept
+ * if that page also names itself. Raw codes that never gain a company name are left out.
  */
-export function canonicalStockIds(catalog: CatalogStock[], resolve: (stock: CatalogStock) => CatalogStock | undefined): string[] {
+export function listedStocks(catalog: CatalogStock[], resolve: (stock: CatalogStock) => CatalogStock | undefined): ListedStock[] {
   const seen = new Set<string>();
-  const ids: string[] = [];
-  const add = (id: string, page: CatalogStock) => {
-    if (seen.has(id) || isPreListing(id)) return;
-    const decision = stockIndexing(page, catalog);
-    if (decision.canonicalId !== id || blocksIndex(decision.robots)) return;
-    seen.add(id);
-    ids.push(id);
-  };
+  const listed: ListedStock[] = [];
   for (const stock of indexedStocks(catalog)) {
     const page = resolve(stock) ?? stock;
-    const { canonicalId } = stockIndexing(page, catalog);
-    if (canonicalId === stock.id) {
-      add(stock.id, page);
-      continue;
-    }
-    const target = page.id === canonicalId ? page : catalog.find((entry) => entry.id === canonicalId);
-    if (target) add(canonicalId, target);
+    const identity = catalog.find((entry) => entry.id === page.id) ?? page;
+    const decision = stockIndexing(page, catalog);
+    const slug = decision.canonicalId;
+    const owns = slug === identity.id || slug === publicStockSlug(identity, catalog);
+    if (!owns || seen.has(slug) || isRawCode(slug) || blocksIndex(decision.robots)) continue;
+    seen.add(slug);
+    listed.push({ slug, stock: page });
   }
-  return ids;
+  return listed;
+}
+
+export function canonicalStockIds(catalog: CatalogStock[], resolve: (stock: CatalogStock) => CatalogStock | undefined): string[] {
+  return listedStocks(catalog, resolve).map((entry) => entry.slug);
 }
 
 /** Indexed stocks to link from a stock page: its neighbours by liquidity, so links spread across the directory. */

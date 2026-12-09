@@ -1156,7 +1156,21 @@
     "reviewPaused": "Examen en pause",
     "basketComplete": "Examen du panier terminé",
     "preparing": "Préparation…",
-    "reviewFirst": "Examiner la première action"
+    "reviewFirst": "Examiner la première action",
+    "modelPicker": {
+      "writtenBy": "Rédigé par {model}",
+      "label": "Modèle",
+      "change": "Modèle de chat : {model}",
+      "weight": "Utilise {weight}× le quota",
+      "remaining": "{remaining} sur {limit} restants aujourd’hui",
+      "saveError": "Impossible d’enregistrer votre choix de modèle.",
+      "models": {
+        "fast": "Rapide",
+        "gpt55": "GPT-5.5",
+        "claudeSonnet": "Claude Sonnet",
+        "claudeOpus": "Claude Opus"
+      }
+    }
   },
   "calendar": {
     "title": "Calendrier",
@@ -1479,7 +1493,73 @@
     "chipLimitOrders": "{count, plural, one {# ordre limite} other {# ordres limites}}",
     "chipBasket": "Panier {value}",
     "chipCopy": "Copier {name}",
-    "vaultPositions": "Positions du coffre"
+    "vaultPositions": "Positions du coffre",
+    "strategyDraft": {
+      "label": "Brouillon de stratégie · fictif",
+      "chip": "Brouillon de stratégie",
+      "drafting": "Rédaction de votre stratégie",
+      "step": {
+        "queued": "En attente de démarrage"
+      },
+      "timing": "En général 1 à 5 minutes, plus avec davantage d’actifs. Vous pouvez continuer à discuter ; cette carte se met à jour toute seule. Papier uniquement : rien n’est acheté ni vendu.",
+      "yourIdea": "Votre idée",
+      "limitsTitle": "Limites de départ d'une exécution fictive",
+      "stopsAt": "Cette exécution s'arrête à {pct} % sous son plus haut.",
+      "positionOrder": "Jusqu'à {pct} % dans un actif · achat maximal {usd}",
+      "noChanges": "Elle fait ce que vous avez demandé.",
+      "params": "Réglages modifiables",
+      "paramAllowed": "autorisé : {allowed}",
+      "backtest": "Backtest comparé à la simple détention",
+      "period": "Période",
+      "rules": "Ces règles",
+      "holding": "Détention",
+      "perYear": "{pct} par an",
+      "worstDrop": "pire baisse {pct}",
+      "noData": "aucune donnée",
+      "writtenBy": "Écrite par {model}. Tous les contrôles réussis.",
+      "start": "Lancer en fictif",
+      "change": "Modifier quelque chose",
+      "discard": "Écarter",
+      "discarded": "Écarté. La stratégie reste dans votre liste, non lancée.",
+      "declined": "Oren ne peut pas écrire celle-ci",
+      "failed": "Rédaction interrompue",
+      "declinedInstead": "Les stratégies ne lisent que les cours de clôture quotidiens de leurs actifs et de QQQ. Essayez une idée fondée sur les prix : une tendance, une moyenne mobile ou l'actif le plus fort.",
+      "failedInstead": "Réessayez ou simplifiez l'idée : moins d'actifs, ou une seule condition.",
+      "tryAnother": "Essayer autrement",
+      "changePrompt": "J'aimerais modifier quelque chose dans la stratégie « {name} » (version {versionId}).",
+      "reshapePrompt": "Aide-moi à en faire une idée qu'Oren peut tester : {thesis}",
+      "signIn": "Connectez-vous pour voir ce brouillon de stratégie.",
+      "loadFailed": "Ce brouillon n'a pas pu être chargé.",
+      "discardFailed": "Impossible d'écarter le brouillon.",
+      "elapsed": "{time} écoulé",
+      "stage": {
+        "write": "Écrire les règles en code",
+        "test": "Les tester sur les cours depuis 2000",
+        "save": "L’enregistrer pour votre relecture"
+      },
+      "detail": {
+        "testing": "Brouillon {draft} · backtest, rejeu et chaque réglage autorisé",
+        "fixing": "Le brouillon {draft} a échoué à un contrôle · réécriture"
+      },
+      "stageState": {
+        "done": "(terminé)",
+        "active": "(en cours)",
+        "waiting": "(pas commencé)"
+      }
+    },
+    "runProposal": {
+      "label": "Modification proposée",
+      "chip": "Modification pour {name}",
+      "settings": "Réglages",
+      "limits": "Limites",
+      "change": "{from} → {to}",
+      "pending": "Rien ne change tant que vous ne l'appliquez pas.",
+      "apply": "Appliquer",
+      "applying": "Application…",
+      "applied": "Appliqué à l'exécution.",
+      "applyFailed": "Impossible d'appliquer la modification.",
+      "openRun": "Ouvrir l'exécution"
+    }
   },
   "tradeReview": {
     "titleBuy": "Examiner la demande d’achat de l’agent",
@@ -1674,6 +1754,8 @@
     "intro": "Une stratégie est un ensemble de règles que l'agent suit. Chacune a passé les contrôles d'Oren sur l'historique depuis 2000. Lancez-la avec de l'argent fictif et vos propres limites, et chaque transaction est accompagnée de la règle qui l'explique.",
     "signInTitle": "Connectez-vous pour utiliser les stratégies",
     "signInDescription": "Les stratégies tournent d'abord avec de l'argent fictif, dans les limites que vous fixez.",
+    "unavailableTitle": "Les stratégies ne sont pas encore ouvertes",
+    "unavailableDescription": "Elles sont d'abord testées avec quelques comptes.",
     "loadFailed": "Chargement impossible",
     "status": {
       "running": "En cours",
@@ -1732,7 +1814,14 @@
       "available": "Stratégies disponibles",
       "costsPill": "{pct} % de frais par an",
       "changesPill": "{count, plural, one {# modification de l'idée} other {# modifications de l'idée}}",
-      "notCheckedYet": "Pas encore contrôlée"
+      "notCheckedYet": "Pas encore contrôlée",
+      "mine": "Mes stratégies",
+      "mineEmpty": "Les stratégies que l'agent écrit pour vous apparaissent ici, avec leurs tests et leurs exécutions.",
+      "latestTest": "Dernier test {date} : {end}, conserver {hold}",
+      "testRunning": "Test en cours…",
+      "testFailed": "Le dernier test ne s'est pas terminé",
+      "noTests": "Pas encore testée",
+      "runs": "{count, plural, one {# exécution sur papier} other {# exécutions sur papier}}"
     },
     "detail": {
       "rulesCard": "Fiche de règles",
@@ -1749,7 +1838,16 @@
       "notRunnable": "Cette version n'a pas passé les contrôles, elle ne peut donc pas s'exécuter.",
       "starting": "Lancement…",
       "start": "Lancer avec {amount} d'argent fictif",
-      "paperNote": "Les exécutions fictives utilisent de vraies cotations et ne touchent jamais votre portefeuille. Elles décident une fois par jour de bourse."
+      "paperNote": "Les exécutions fictives utilisent de vraies cotations et ne touchent jamais votre portefeuille. Elles décident une fois par jour de bourse.",
+      "testTitle": "Tester sur les 2 dernières semaines",
+      "testIntro": "Rejoue les réglages ci-dessus sur les 10 derniers jours de marché avec les prix passés de CoinGecko, en argent fictif. L'agent joue chaque coup selon ces règles et rédige un résumé à la fin. Un test sur des données passées n'est pas une prédiction.",
+      "testFunds": "Argent fictif de départ",
+      "testFundsError": "L'argent fictif de départ doit être compris entre {min} et {max}",
+      "testStart": "Tester sur les 2 dernières semaines",
+      "testStarting": "Démarrage…",
+      "testFailed": "Impossible de lancer le test",
+      "testsPerDay": "Jusqu'à 10 tests par jour. Rien ne touche votre portefeuille.",
+      "recentTests": "Tests récents"
     },
     "run": {
       "refresh": "Actualiser",
@@ -1797,6 +1895,49 @@
       "skip": "Ignorée",
       "summary": "Jour",
       "ended": "Terminée"
+    },
+    "versionStatus": {
+      "draft": "Brouillon",
+      "gated": "Vérifiée",
+      "paper": "Sur papier",
+      "approved": "Approuvée",
+      "live": "En direct",
+      "retired": "Retirée"
+    },
+    "test": {
+      "title": "Test sur données passées",
+      "running": "Test sur les 2 dernières semaines…",
+      "runningNote": "Récupération des prix et rejeu de chaque jour de marché. Cela prend généralement quelques secondes.",
+      "failed": "Le test ne s'est pas terminé",
+      "summary": "Résumé",
+      "summaryBy": "Rédigé par {model} uniquement à partir des coups et chiffres enregistrés",
+      "summaryTemplate": "Construit à partir des coups et chiffres enregistrés",
+      "notPrediction": "Un test sur deux semaines de données passées. Ce n'est pas une prédiction.",
+      "window": "Du {from} au {to} · {sessions} jours de marché · {funds} d'argent fictif",
+      "chart": "Valeur à côté de l'achat-conservation",
+      "rulesLine": "Les règles : {value}",
+      "holdLine": "Conserver {assets} : {value}",
+      "trades": "{fills, plural, =0 {Aucune transaction} one {# transaction} other {# transactions}} · {skips, plural, =0 {aucune ignorée} other {# ignorées}} · {cost} de frais de transaction",
+      "costModel": "Exécutions à la clôture de chaque jour avec un aller-retour de {pct} % et {fee} par exécution, dans les limites d'une exécution sur papier.",
+      "timeline": "Jour par jour",
+      "prices": "Prix : {sources}",
+      "sourceCoingecko": "CoinGecko",
+      "sourceTokens": "{asset} depuis le flux boursier Tokens (absent de CoinGecko)",
+      "notes": "Remarques",
+      "startOnPaper": "Démarrer sur papier avec ces réglages",
+      "testAgain": "Tester à nouveau",
+      "status": {
+        "running": "En cours",
+        "done": "Terminé",
+        "failed": "Non terminé"
+      },
+      "play": {
+        "buy": "Acheté",
+        "sell": "Vendu",
+        "skip": "Ignoré",
+        "hold": "Conservé",
+        "error": "Erreur"
+      }
     }
   }
 }

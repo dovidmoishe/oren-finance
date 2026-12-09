@@ -11,6 +11,7 @@ import { TradePath } from "@/components/landing/trade-path";
 import { LandingFaqCta } from "@/components/landing/landing-faq-cta";
 import { LANDING_FAQ } from "@/components/landing/landing-faq-data";
 import { LandingFooter } from "@/components/landing/landing-footer";
+import { PopularStocks } from "@/components/seo/popular-stocks";
 import { EdgeBlur } from "@/components/landing/edge-blur";
 import { JsonLd } from "@/components/seo/json-ld";
 import { DEFAULT_DESCRIPTION, HOME_TITLE, faqJsonLd, pageMetadata, siteJsonLd } from "@/lib/seo";
@@ -76,6 +77,7 @@ export default async function Home() {
         <ProductFoundations />
         <TradePath />
         <LandingFaqCta />
+        <PopularStocks />
       </main>
       <LandingFooter />
       <EdgeBlur />

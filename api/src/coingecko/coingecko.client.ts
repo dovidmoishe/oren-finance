@@ -6,6 +6,8 @@ import { isNyseTradingDay } from '../paper/market-data';
 const DAY = 86_400_000;
 /** CoinGecko's daily points sit on 00:00 UTC; allow a little clock skew. */
 const MIDNIGHT_SLACK = 60_000;
+/** How long a contract with no CoinGecko coin stays cached as missing. */
+const MISS_TTL = 3_600_000;
 
 /**
  * CoinGecko coins that stand in for ETFs Tokens has no stock-market feed for.
@@ -53,6 +55,10 @@ export function sessionCloses(prices: [number, number][]): SessionClose[] {
 export class CoinGeckoClient {
   private readonly baseUrl: string;
   private readonly apiKey?: string;
+  private readonly contractIds = new Map<
+    string,
+    { id: string | null; until: number }
+  >();
 
   constructor(@Inject(APP_ENV) env: AppEnv) {
     this.baseUrl = env.COINGECKO_BASE_URL;
@@ -69,14 +75,65 @@ export class CoinGeckoClient {
     from: Date,
     to: Date,
   ): Promise<[number, number][]> {
+    const body = await this.get<{ prices?: unknown }>(
+      `/coins/${encodeURIComponent(coinId)}/market_chart/range`,
+      {
+        vs_currency: 'usd',
+        from: String(Math.floor(+from / 1000)),
+        to: String(Math.floor(+to / 1000)),
+      },
+    );
+    if (!body || !Array.isArray(body.prices))
+      throw new CoinGeckoUnavailableError('CoinGecko returned no prices');
+    return body.prices.filter(
+      (p): p is [number, number] =>
+        Array.isArray(p) &&
+        typeof p[0] === 'number' &&
+        typeof p[1] === 'number',
+    );
+  }
+
+  /**
+   * The CoinGecko coin for a token contract, such as a tokenized stock's
+   * Solana mint (`/coins/solana/contract/{mint}`), or null when CoinGecko
+   * lists none. Answers are cached: found ids for the process, misses for an
+   * hour, so a stock listed later is picked up.
+   */
+  async coinIdByContract(
+    platform: string,
+    address: string,
+  ): Promise<string | null> {
+    const key = `${platform}:${address}`;
+    const cached = this.contractIds.get(key);
+    if (cached && (cached.id !== null || Date.now() < cached.until))
+      return cached.id;
+    const body = await this.get<{ id?: unknown }>(
+      `/coins/${encodeURIComponent(platform)}/contract/${encodeURIComponent(address)}`,
+      {
+        localization: 'false',
+        tickers: 'false',
+        market_data: 'false',
+        community_data: 'false',
+        developer_data: 'false',
+        sparkline: 'false',
+      },
+      true,
+    );
+    const id = body && typeof body.id === 'string' && body.id ? body.id : null;
+    this.contractIds.set(key, { id, until: Date.now() + MISS_TTL });
+    return id;
+  }
+
+  /** A GET against the API; null on 404 when `missingIsNull`. */
+  private async get<T>(
+    path: string,
+    query: Record<string, string>,
+    missingIsNull = false,
+  ): Promise<T | null> {
     if (!this.apiKey)
       throw new CoinGeckoUnavailableError('COINGECKO_API_KEY is not set');
-    const url = new URL(
-      `${this.baseUrl}/coins/${encodeURIComponent(coinId)}/market_chart/range`,
-    );
-    url.searchParams.set('vs_currency', 'usd');
-    url.searchParams.set('from', String(Math.floor(+from / 1000)));
-    url.searchParams.set('to', String(Math.floor(+to / 1000)));
+    const url = new URL(`${this.baseUrl}${path}`);
+    for (const [k, v] of Object.entries(query)) url.searchParams.set(k, v);
     const header = this.baseUrl.includes('pro-api')
       ? 'x-cg-pro-api-key'
       : 'x-cg-demo-api-key';
@@ -89,16 +146,9 @@ export class CoinGeckoClient {
     } catch {
       throw new CoinGeckoUnavailableError('CoinGecko did not respond');
     }
+    if (missingIsNull && res.status === 404) return null;
     if (!res.ok)
       throw new CoinGeckoUnavailableError(`CoinGecko returned ${res.status}`);
-    const body = (await res.json()) as { prices?: unknown };
-    if (!Array.isArray(body.prices))
-      throw new CoinGeckoUnavailableError('CoinGecko returned no prices');
-    return body.prices.filter(
-      (p): p is [number, number] =>
-        Array.isArray(p) &&
-        typeof p[0] === 'number' &&
-        typeof p[1] === 'number',
-    );
+    return (await res.json()) as T;
   }
 }

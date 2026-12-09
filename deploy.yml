@@ -65,6 +65,10 @@ services:
       timeout: 5s
       retries: 8
       start_period: 20s
+    # Daily price history the strategy gates read when drafting from chat
+    # (STRATEGY_HISTORY_DIR). Read-only; empty means drafting stays off.
+    volumes:
+      - ./strategy-history:/app/.cache/paper-backtest:ro
     networks: [oren, signer-api, signer-db]
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]

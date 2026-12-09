@@ -1,15 +1,125 @@
 'use client';
 
-import type { RefObject } from 'react';
-import { ArrowUp as ArrowUpIcon, CircleStop as CircleStopIcon } from "lucide-react";
+import { useId, type RefObject } from 'react';
+import {
+  ArrowUp as ArrowUpIcon,
+  Check as CheckIcon,
+  ChevronDown as ChevronDownIcon,
+  CircleStop as CircleStopIcon,
+} from "lucide-react";
 
-import { Button } from '@/components/ui';
+import { Button, cn } from '@/components/ui';
+import { useAnchoredPopover } from '@/hooks/use-anchored-popover';
 import { useT } from "@/i18n/i18n";
+import type { AgentModelOption } from '@/types';
+import { useAgentModelLabel } from './agent-model-info';
+import { ModelMark } from './model-mark';
 
 export function resizeAgentComposer(textarea: HTMLTextAreaElement) {
   textarea.style.height = 'auto';
   const maxHeight = Number.parseFloat(window.getComputedStyle(textarea).maxHeight) || 112;
   textarea.style.height = `${Math.min(textarea.scrollHeight, maxHeight)}px`;
+}
+
+/** The chat model choice shown in the composer; left out when only one model is offered. */
+export interface AgentModelPickerProps {
+  models: AgentModelOption[];
+  selected: string;
+  onSelect: (id: string) => void;
+  /** Called as the menu opens, to refresh the allowance left. */
+  onOpen?: () => void;
+  allowance?: { remaining: number; limit: number } | null;
+  saveFailed?: boolean;
+}
+
+export function AgentModelPicker({ models, selected, onSelect, onOpen, allowance, saveFailed }: AgentModelPickerProps) {
+  const t = useT();
+  const id = useId();
+  const { trigger, menu, onBeforeToggle, onToggle } = useAnchoredPopover();
+  const label = useAgentModelLabel();
+  const current = models.find((model) => model.id === selected) ?? models[0];
+  if (models.length < 2 || !current) return null;
+
+  function choose(modelId: string) {
+    onSelect(modelId);
+    menu.current?.hidePopover();
+    trigger.current?.focus();
+  }
+
+  return (
+    <>
+      <button
+        aria-label={t("agent.modelPicker.change", { model: label(current) })}
+        className="inline-flex h-6 items-center gap-1 rounded-full px-2 text-[11px] font-medium leading-4 text-muted transition-colors hover:bg-panel-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus pointer-coarse:h-9"
+        popoverTarget={id}
+        ref={trigger}
+        title={t("agent.modelPicker.label")}
+        type="button"
+      >
+        <ModelMark className="size-3" provider={current.provider} />
+        {label(current)}
+        <ChevronDownIcon aria-hidden="true" size={12} strokeWidth={1.5} />
+      </button>
+      <div
+        className="oren-account-menu"
+        id={id}
+        onBeforeToggle={onBeforeToggle}
+        onToggle={(event) => {
+          onToggle(event);
+          if (event.newState === "open") onOpen?.();
+        }}
+        popover="auto"
+        ref={menu}
+      >
+        <div
+          aria-label={t("agent.modelPicker.label")}
+          className="oren-account-menu-surface w-60 overflow-hidden rounded-2xl border border-border bg-panel p-1.5 text-foreground shadow-xl"
+          role="group"
+        >
+          {models.map((model) => {
+            const isSelected = model.id === current.id;
+            return (
+              <button
+                aria-pressed={isSelected}
+                className={cn(
+                  "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start hover:bg-panel-subtle focus-visible:outline-2 focus-visible:outline-focus",
+                  isSelected ? "text-foreground" : "text-muted",
+                )}
+                key={model.id}
+                onClick={() => choose(model.id)}
+                onPointerDown={(event) => {
+                  // Safari can light-dismiss a native popover before dispatching a touch click.
+                  if (event.pointerType !== "touch") return;
+                  event.preventDefault();
+                  choose(model.id);
+                }}
+                type="button"
+              >
+                <ModelMark className="size-4" provider={model.provider} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium">{label(model)}</span>
+                  <span className="block text-[11px] leading-4 text-muted tabular-nums">
+                    {t("agent.modelPicker.weight", { weight: model.weight })}
+                  </span>
+                </span>
+                {isSelected ? <CheckIcon aria-hidden="true" size={16} strokeWidth={2} /> : null}
+              </button>
+            );
+          })}
+          {allowance ? (
+            <p className="border-t border-border px-3 pb-1 pt-2 text-[11px] leading-4 text-muted tabular-nums">
+              {t("agent.modelPicker.remaining", { remaining: allowance.remaining, limit: allowance.limit })}
+            </p>
+          ) : null}
+          {saveFailed ? (
+            <p className="px-3 pb-1 pt-1 text-[11px] leading-4 text-error" role="alert">
+              {t("agent.modelPicker.saveError")}
+            </p>
+          ) : null}
+        </div>
+      </div>
+    </>
+  );
 }
 
 export function AgentComposerView({
@@ -21,6 +131,7 @@ export function AgentComposerView({
   onComposerChange,
   onSubmit,
   onStop,
+  modelPicker,
 }: {
   placeholder: string;
   connected: boolean;
@@ -30,8 +141,10 @@ export function AgentComposerView({
   onComposerChange: (value: string) => void;
   onSubmit: () => void;
   onStop: () => void;
+  modelPicker?: AgentModelPickerProps;
 }) {
   const t = useT();
+  const showPicker = Boolean(modelPicker && modelPicker.models.length > 1);
   return (
     <footer className="min-w-0 shrink-0 border-t border-border bg-panel px-3 py-2.5 sm:px-4">
       <div className="flex min-w-0 items-end gap-2 rounded-2xl border border-border-strong bg-panel-subtle p-1.5 focus-within:border-foreground">
@@ -75,7 +188,14 @@ export function AgentComposerView({
           </Button>
         )}
       </div>
-      <p className="mt-1.5 px-1 text-[10px] leading-4 text-muted">{t("agent.proposes")}</p>
+      {showPicker && modelPicker ? (
+        <div className="mt-1 flex min-w-0 items-center justify-between gap-2">
+          <AgentModelPicker {...modelPicker} />
+          <p className="min-w-0 truncate px-1 text-[10px] leading-4 text-muted">{t("agent.proposes")}</p>
+        </div>
+      ) : (
+        <p className="mt-1.5 px-1 text-[10px] leading-4 text-muted">{t("agent.proposes")}</p>
+      )}
     </footer>
   );
 }

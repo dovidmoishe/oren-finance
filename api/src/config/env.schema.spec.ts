@@ -336,3 +336,33 @@ describe('validateEnv — Senviok', () => {
     expect(env.SENVIOK_FROM).toBe('updates@example.com');
   });
 });
+
+describe('validateEnv — chat models', () => {
+  it('defaults to fast on OpenAI with a $1 message cap', () => {
+    const env = validateEnv(required);
+    expect(env.AGENT_MODELS).toEqual(['fast']);
+    expect(env.AGENT_CHAT_GATEWAY).toBe('openai');
+    expect(env.AGENT_MESSAGE_MAX_USD).toBe(1);
+  });
+
+  it('reads the enabled list, gateway and cap', () => {
+    const env = validateEnv({
+      ...required,
+      AGENT_MODELS: 'fast, claude-opus,claude-opus',
+      AGENT_CHAT_GATEWAY: 'Cencori',
+      AGENT_MESSAGE_MAX_USD: '0.4',
+    });
+    expect(env.AGENT_MODELS).toEqual(['fast', 'claude-opus']);
+    expect(env.AGENT_CHAT_GATEWAY).toBe('cencori');
+    expect(env.AGENT_MESSAGE_MAX_USD).toBe(0.4);
+  });
+
+  it('refuses unknown model ids and gateways', () => {
+    expect(() =>
+      validateEnv({ ...required, AGENT_MODELS: 'fast,gpt-4o' }),
+    ).toThrow(/AGENT_MODELS has unknown model ids: gpt-4o/);
+    expect(() =>
+      validateEnv({ ...required, AGENT_CHAT_GATEWAY: 'anthropic' }),
+    ).toThrow(/AGENT_CHAT_GATEWAY/);
+  });
+});

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { JsonLd } from "@/components/seo/json-ld";
 import { formatCompactCurrency, formatCurrency, formatPercent } from "@/components/ui/utils";
 import { indexedStocks, relatedStocks, stockFaq, stockJsonLd, stockSeo, variantIssuer, type CatalogStock, type SeoStock } from "@/lib/seo";
+import { publicStockSlug } from "@/lib/seo-slug";
 import { isPreListing, stockDisplayName, stockLabel } from "@/lib/seo-stock";
 import type { StockDetail } from "@/types";
 
@@ -77,10 +78,10 @@ export function StockAbout({ stock, catalog }: { stock: SeoStock & { detail: Sto
       <h3 className="font-display text-base font-medium">{pre ? "More on Oren" : "More tokenized stocks"}</h3>
       <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {related.map(other => <li key={other.id}>
-          <Link className="text-brand-text underline underline-offset-4" prefetch={false} href={stockSeo(other).path}>{stockLabel(other.name, other.ticker)}</Link>
+          <Link className="text-brand-text underline underline-offset-4" prefetch={false} href={stockSeo({ ...other, id: publicStockSlug(other, catalog) }).path}>{stockLabel(other.name, other.ticker)}</Link>
         </li>)}
-        <li><Link className="underline underline-offset-4" prefetch={false} href="/app/markets#stock-directory">All tokenized stocks</Link></li>
       </ul>
     </nav>}
+    <p className="text-sm"><a className="underline underline-offset-4" href="/app/markets">All tokenized stocks</a></p>
   </>;
 }

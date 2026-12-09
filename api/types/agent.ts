@@ -39,6 +39,8 @@ export interface AgentMessage {
   content: string;
   toolName?: string;
   toolPayload?: unknown;
+  /** Catalog id of the model that wrote an assistant message. */
+  model?: string;
   createdAt: Date;
 }
 
@@ -47,6 +49,8 @@ export interface AgentChatRequest {
   threadId?: string;
   message: string;
   context?: AgentPageContext;
+  /** Chat model catalog id (`GET /agent/models`). Unset uses the saved choice, then the default. */
+  model?: string;
 }
 
 export interface AgentChatResponse {
@@ -111,7 +115,15 @@ export type AgentArtifact =
   | { type: 'trading_calendar'; data: TradingCalendarResponse }
   | { type: 'trading_calendar_day'; data: TradingCalendarDayResponse }
   | { type: 'opportunities'; data: StockOpportunity[] }
-  | { type: 'vaults'; data: VaultSummary };
+  | { type: 'vaults'; data: VaultSummary }
+  | {
+      type: 'strategy_draft';
+      data: import('./strategy-drafts').StrategyDraftArtifact;
+    }
+  | {
+      type: 'strategy_run_proposal';
+      data: import('./strategy-drafts').StrategyRunProposal;
+    };
 
 export type AgentToolStatus = 'running' | 'completed' | 'failed';
 
@@ -130,6 +142,8 @@ export interface AgentDisplayMessage {
   activities?: AgentToolActivity[];
   artifacts?: AgentArtifact[];
   interrupted?: boolean;
+  /** Catalog id of the model that wrote an assistant reply; absent on older replies. */
+  model?: string;
 }
 
 export interface AgentThreadMessagesResponse {

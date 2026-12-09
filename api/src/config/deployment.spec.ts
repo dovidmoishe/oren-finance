@@ -50,6 +50,25 @@ describe('preview capabilities', () => {
       ForbiddenException,
     );
   });
+  it('allows saving the chat model, which moves no money', () => {
+    const guard = new PreviewGuard(preview);
+    const context = (method: string, path: string) =>
+      ({
+        switchToHttp: () => ({ getRequest: () => ({ method, path }) }),
+        getHandler: () => () => undefined,
+        getClass: () => class {},
+      }) as unknown as ExecutionContext;
+    expect(guard.canActivate(context('PUT', '/api/me/agent-model'))).toBe(true);
+    expect(guard.canActivate(context('GET', '/api/agent/models'))).toBe(true);
+    for (const [method, path] of [
+      ['POST', '/api/me/agent-model'],
+      ['PUT', '/api/me/agent-model/../../execution/prepare'],
+    ])
+      expect(() => guard.canActivate(context(method, path))).toThrow(
+        ForbiddenException,
+      );
+  });
+
   it('allows research but rejects new write routes and authorization requests', () => {
     const guard = new PreviewGuard(preview);
     const context = (method: string, path: string) =>
@@ -101,6 +120,33 @@ describe('preview capabilities', () => {
       ['POST', `${run}/live`],
       ['POST', '/api/me/strategy-runs/x/../../execution/prepare'],
       ['PUT', `${run}/grant`],
+    ])
+      expect(() => guard.canActivate(context(method, path))).toThrow(
+        ForbiddenException,
+      );
+    const draft =
+      '/api/me/strategy-drafts/00000000-0000-4000-8000-000000000000';
+    expect(guard.canActivate(context('GET', draft))).toBe(true);
+    expect(guard.canActivate(context('POST', `${draft}/discard`))).toBe(true);
+    for (const [method, path] of [
+      ['POST', '/api/me/strategy-drafts'],
+      ['POST', `${draft}/start`],
+      ['POST', '/api/me/strategy-drafts/x/../../execution/discard'],
+    ])
+      expect(() => guard.canActivate(context(method, path))).toThrow(
+        ForbiddenException,
+      );
+    const version =
+      '/api/me/strategies/versions/00000000-0000-4000-8000-000000000000';
+    expect(guard.canActivate(context('POST', `${version}/tests`))).toBe(true);
+    for (const [method, path] of [
+      ['PUT', `${version}/tests`],
+      ['POST', `${version}/tests/live`],
+      ['POST', '/api/me/strategies/versions/x/tests'],
+      [
+        'POST',
+        '/api/me/strategies/versions/x/../../../execution/prepare/tests',
+      ],
     ])
       expect(() => guard.canActivate(context(method, path))).toThrow(
         ForbiddenException,
