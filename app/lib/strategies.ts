@@ -96,6 +96,8 @@ export interface VersionView {
   card: RulesCard;
   defaultAssets: string[];
   defaultLimits: RunLimits;
+  /** From the version's gate report; null before it was gated. */
+  history: VersionHistory | null;
 }
 
 export interface RunSummary {
@@ -343,4 +345,45 @@ export function decodeTestParams(value: string | undefined): Record<string, Para
   } catch {
     return null;
   }
+}
+
+export interface PeriodStats {
+  cagrPct: number;
+  maxDrawdownPct: number;
+}
+
+export interface HistoryPeriod {
+  label: string;
+  from: string;
+  to: string;
+  strategy: PeriodStats | null;
+  buyAndHold: PeriodStats | null;
+}
+
+/** What a version's checks found on history: each period next to holding, and its latest targets. */
+export interface VersionHistory {
+  periods: HistoryPeriod[];
+  latest: { at: string; targets: Record<string, number> } | null;
+}
+
+const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+function periodStats(v: unknown): PeriodStats | null {
+  return isRecord(v) && isNum(v.cagrPct) && isNum(v.maxDrawdownPct) ? { cagrPct: v.cagrPct, maxDrawdownPct: v.maxDrawdownPct } : null;
+}
+
+/** The parts of a gate report the strategy page shows, skipping anything malformed. */
+export function parseVersionHistory(report: unknown): VersionHistory | null {
+  if (!isRecord(report)) return null;
+  const periods = (Array.isArray(report.periods) ? report.periods : []).flatMap((p): HistoryPeriod[] =>
+    isRecord(p) && typeof p.label === "string" && typeof p.from === "string" && typeof p.to === "string"
+      ? [{ label: p.label, from: p.from, to: p.to, strategy: periodStats(p.strategy), buyAndHold: periodStats(p.buyAndHold) }]
+      : [],
+  );
+  const raw = isRecord(report.latest) ? report.latest : null;
+  const targets = raw && isRecord(raw.targets)
+    ? Object.fromEntries(Object.entries(raw.targets).filter((e): e is [string, number] => isNum(e[1]) && e[1] > 0))
+    : null;
+  const latest = raw && typeof raw.at === "string" && targets ? { at: raw.at, targets } : null;
+  return { periods, latest };
 }
