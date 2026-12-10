@@ -72,7 +72,6 @@ export const TERMINAL_TOOLS = new Set([
   'getMarketCalendar',
   'getMarketDayRecap',
   'getStock',
-  'getBitgetMarketContext',
   'getStockChart',
   'getStockNews',
   'analyzeStock',
@@ -783,8 +782,6 @@ function artifactFromToolOutput(
       return { type: 'trading_calendar_day', data: data as never };
     case 'getStock':
       return { type: 'stock', data: data as never };
-    case 'getBitgetMarketContext':
-      return { type: 'bitget_market', data: data as never };
     case 'analyzeStock':
       return { type: 'analysis', data: data as never };
     case 'findOpportunities':

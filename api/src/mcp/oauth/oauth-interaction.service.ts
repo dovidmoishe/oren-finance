@@ -31,6 +31,15 @@ import {
 } from '../repositories/mcp-connection.repository';
 import { McpGrantRepository } from '../repositories/mcp-grant.repository';
 
+/** What a successful consent check grants, and what it declines. */
+interface ConsentGrant {
+  owner: McpOwner;
+  clientId: string;
+  resourceScopes: string[];
+  oidcScopes: string[];
+  declinedScopes: string[];
+}
+
 type Interaction = Awaited<
   ReturnType<McpOAuthRuntime['provider']['interactionDetails']>
 >;
@@ -196,32 +205,22 @@ export class OAuthInteractionService {
   private async checkConsent(
     req: Request,
     details: Interaction,
-  ): Promise<
-    | RouteReply
-    | {
-        owner: McpOwner;
-        clientId: string;
-        resourceScopes: string[];
-        oidcScopes: string[];
-      }
-  > {
+  ): Promise<RouteReply | ConsentGrant> {
     if (typeof details.params.scope !== 'string') return status(403);
-    const scopes = mcpConsentScopes(
-      details.params.scope,
-      this.settings.tradesEnabled,
-    );
-    if (!scopes) return status(403);
-    const { requested, resourceScopes, oidcScopes } = scopes;
     const clientId = String(details.params.client_id);
     const client = await this.oauth.provider.Client.find(clientId);
+    if (!client) return status(403);
+    const scopes = mcpConsentScopes(details.params.scope, {
+      executeEnabled: this.settings.tradesEnabled,
+      agentAllowed: clientMayUseAgent(client.redirectUris),
+    });
+    if (!scopes) return status(403);
+    const { requested, resourceScopes, oidcScopes, declinedScopes } = scopes;
     if (
-      !client ||
       (requested.includes('oren.trade.prepare') &&
         !clientMayPrepareTrades(client.redirectUris)) ||
       (requested.includes('oren.trade.execute') &&
-        !clientMayExecuteTrades(client.redirectUris)) ||
-      (requested.includes('oren.agent') &&
-        !clientMayUseAgent(client.redirectUris))
+        !clientMayExecuteTrades(client.redirectUris))
     )
       return status(403);
     const consentClient = describeMcpConsentClient(
@@ -244,7 +243,7 @@ export class OAuthInteractionService {
       !(await this.executeConsentAllowed(req, owner))
     )
       return status(403);
-    return { owner, clientId, resourceScopes, oidcScopes };
+    return { owner, clientId, resourceScopes, oidcScopes, declinedScopes };
   }
 
   /** Execution needs explicit consent and the owner's active signing grant. */
@@ -271,14 +270,10 @@ export class OAuthInteractionService {
   private async saveGrant(
     req: Request,
     res: Response,
-    consent: {
-      owner: McpOwner;
-      clientId: string;
-      resourceScopes: string[];
-      oidcScopes: string[];
-    },
+    consent: ConsentGrant,
   ): Promise<{ url: string; grantId: string }> {
-    const { owner, clientId, resourceScopes, oidcScopes } = consent;
+    const { owner, clientId, resourceScopes, oidcScopes, declinedScopes } =
+      consent;
     const grant = new this.oauth.provider.Grant({
       accountId: owner.userId,
       clientId,
@@ -287,6 +282,12 @@ export class OAuthInteractionService {
     // oidc-provider also checks configured scopes against the OP grant.
     // Keep that check satisfied while the resource grant remains required.
     grant.addOIDCScope(oidcScopes);
+    // Declined scopes count as answered, so oidc-provider finishes the
+    // authorization instead of asking for consent again.
+    if (declinedScopes.length) {
+      grant.rejectResourceScope(this.oauth.resource, declinedScopes);
+      grant.rejectOIDCScope(declinedScopes);
+    }
     const grantId = await grant.save();
     await this.connections.create({
       grantId,

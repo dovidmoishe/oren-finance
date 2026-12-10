@@ -9,7 +9,7 @@ export const tradingSkills = {
   'data-validation': {
     guidance:
       'Check the instrument, timestamp, sample coverage and missing sessions before interpreting a signal. Use only data available at decision time. Record uncertainty when the evidence is sparse.',
-    chatTools: ['getStock', 'getStockChart', 'getBitgetMarketContext'],
+    chatTools: ['getStock', 'getStockChart'],
     paperTools: ['inspectBars'],
   },
   'risk-journal': {

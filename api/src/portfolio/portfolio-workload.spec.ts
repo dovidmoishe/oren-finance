@@ -65,6 +65,18 @@ describe('portfolio provider workload', () => {
     await expect(f.service.getPortfolio('wallet')).resolves.toBeDefined();
   });
 
+  it('reads chain token accounts only when asked, skipping vault rows and snapshot writes', async () => {
+    const f = fixture();
+    f.repository.listVaultPositions.mockResolvedValue([
+      { mint: 'stock', amount: '5' },
+    ]);
+    await f.service.getPortfolio('wallet', { chainBalancesOnly: true });
+    expect(f.alchemy.getTokenBalances).toHaveBeenCalledWith('wallet');
+    expect(f.repository.listVaultPositions).not.toHaveBeenCalled();
+    expect(f.repository.getLatestSnapshot).not.toHaveBeenCalled();
+    expect(f.repository.insertSnapshot).not.toHaveBeenCalled();
+  });
+
   it('coalesces overlapping same-wallet reads and writes one snapshot', async () => {
     const f = fixture();
     const [a, b] = await Promise.all([

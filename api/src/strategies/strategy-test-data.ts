@@ -9,7 +9,7 @@ import { coinForStock } from '../coingecko/stock-coins';
 import { TokensService } from '../tokens/tokens.service';
 import { TokensStrategyMarket } from './market';
 import { INDEX_REF } from './runner';
-import { TEST_HISTORY, TEST_SESSIONS } from './strategy-test';
+import { TEST_HISTORY } from './strategy-test';
 
 /** A test cannot get prices for an asset; the message is safe to show. */
 export class TestDataError extends Error {
@@ -18,6 +18,10 @@ export class TestDataError extends Error {
     this.name = 'TestDataError';
   }
 }
+
+const DAY = 86_400_000;
+const HOUR = 3_600_000;
+const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
 
 export interface TestData {
   series: Record<string, SessionClose[]>;
@@ -28,7 +32,7 @@ export interface TestData {
 }
 
 /**
- * Daily closes for a two-week test, from CoinGecko. ETFs use the reviewed
+ * Daily closes for a strategy test, from CoinGecko. ETFs use the reviewed
  * coin list; a stock is found by looking up its tokens' Solana mints (from
  * the Tokens catalog the paper runner trades) with CoinGecko's contract
  * endpoint, most liquid token first. A stock CoinGecko does not list falls
@@ -105,20 +109,30 @@ export class StrategyTestData {
     );
   }
 
-  /** Closes for every asset and the index, with the warm-up before `firstSession`. */
+  /**
+   * Closes for every asset and the index over `sessions`, with the warm-up
+   * before them. Fails, naming the first date, when a series starts after
+   * the window does.
+   */
   async load(
     tickers: string[],
-    firstSession: number,
+    sessions: number[],
     now: Date,
   ): Promise<TestData> {
+    const firstSession = sessions[0];
+    const lastSession = sessions[sessions.length - 1];
     const { refs, sources } = await this.resolve(tickers);
-    const sessions = TEST_HISTORY + TEST_SESSIONS + 5;
+    const count = TEST_HISTORY + sessions.length + 5;
+    // Read as of the last session's published close, so a past window
+    // ends where it should.
+    const asOf = new Date(Math.min(+now, lastSession + DAY + HOUR));
     const read = async (
       label: string,
       ref: { assetId: string; mint?: string; coingeckoId?: string },
     ) => {
+      let closes: SessionClose[];
       try {
-        return await this.market.sessionCloses(ref, now, sessions);
+        closes = await this.market.sessionCloses(ref, asOf, count);
       } catch (e) {
         this.log.warn({
           msg: 'Strategy test prices unavailable',
@@ -127,6 +141,14 @@ export class StrategyTestData {
         });
         throw new TestDataError(`Prices for ${label} are unavailable`);
       }
+      const first = closes[0]?.session;
+      if (first === undefined || first > firstSession)
+        throw new TestDataError(
+          first === undefined
+            ? `Prices for ${label} are unavailable for these dates`
+            : `Prices for ${label} start on ${iso(first)}. Pick a window from then on.`,
+        );
+      return closes;
     };
     const series: Record<string, SessionClose[]> = {};
     for (const t of tickers) series[t] = await read(t, refs[t]);

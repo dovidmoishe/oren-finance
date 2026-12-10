@@ -13,7 +13,6 @@ import type {
   TradingCalendarDayResponse,
   TradingCalendarResponse,
 } from "./calendar";
-import type { BitgetMarketContext } from "./bitget";
 
 export type AgentPage =
   | "dashboard"
@@ -71,7 +70,6 @@ export type AgentArtifact =
   | { type: "research"; data: import("./research").StockResearch }
   | { type: "portfolio"; data: PortfolioSummary }
   | { type: "stock"; data: StockDetail }
-  | { type: "bitget_market"; data: BitgetMarketContext }
   | { type: "analysis"; data: StockAnalysis }
   | { type: "opportunities"; data: StockSummary[] }
   | { type: "quote"; data: QuoteResponse }

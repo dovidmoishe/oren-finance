@@ -2,6 +2,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsIn,
   IsNumber,
   IsOptional,
   IsString,
@@ -12,11 +13,13 @@ import {
   ValidateBy,
 } from 'class-validator';
 import type { Params } from '../../types/strategies';
+import { TEST_PERIODS, type TestPeriod } from './test-window';
 
 const MESSAGE =
-  'Expected optional startingUsd (100 to 100000), params, assets and model';
+  'Expected optional startingUsd (100 to 100000), params, assets, period, from, to and model';
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Starts a two-week test. Params are bounded by the version's schema in the service. */
+/** Starts a strategy test over a preset or custom window. Params are bounded by the version's schema in the service. */
 export class StartStrategyTestDto {
   @IsOptional()
   @IsNumber({ allowNaN: false, allowInfinity: false }, { message: MESSAGE })
@@ -49,6 +52,20 @@ export class StartStrategyTestDto {
   @IsString({ each: true, message: MESSAGE })
   @Matches(/^[A-Za-z][A-Za-z0-9.]{0,9}$/, { each: true, message: MESSAGE })
   assets?: string[];
+
+  /** A preset window back from the last close: 2w, 1m, 3m, 6m or 1y. */
+  @IsOptional()
+  @IsIn(Object.keys(TEST_PERIODS), { message: MESSAGE })
+  period?: TestPeriod;
+
+  /** A custom window's first and last days, YYYY-MM-DD; both or neither. */
+  @IsOptional()
+  @Matches(DATE, { message: MESSAGE })
+  from?: string;
+
+  @IsOptional()
+  @Matches(DATE, { message: MESSAGE })
+  to?: string;
 
   /** A gateway model id for the summary, for a later model picker. */
   @IsOptional()

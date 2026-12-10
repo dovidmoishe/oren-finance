@@ -127,7 +127,7 @@ export function useStrategyTestQuery(userId: string | undefined, testId: string,
 
 export type StartTestInput = Parameters<typeof startTest>[2];
 
-/** Starts a two-week test once (never retried) and refreshes the test list. */
+/** Starts a strategy test once (never retried) and refreshes the test list. */
 export function useStartStrategyTest(userId: string | undefined, versionId: string, getAccessToken: TokenProvider) {
   const client = useQueryClient();
   return useMutation({

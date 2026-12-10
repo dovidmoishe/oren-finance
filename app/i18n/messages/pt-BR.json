@@ -765,7 +765,11 @@
     "chartPro": "Pro",
     "volume24h": "Volume em 24h",
     "yourPosition": "Sua posição",
-    "priceTitle": "Preço"
+    "priceTitle": "Preço",
+    "tokenSymbols": "Símbolos do token: {symbols}",
+    "relatedStocks": "Ações tokenizadas relacionadas",
+    "relatedListings": "Listagens relacionadas",
+    "allMarkets": "Todos os mercados"
   },
   "research": {
     "signInToLoad": "Entre para carregar a pesquisa.",
@@ -1290,6 +1294,19 @@
     },
     "summary": {
       "pnl": "Seu P&L {value}"
+    },
+    "guide": {
+      "heading": "Calendário do mercado dos EUA",
+      "intro": "Este calendário mostra quando a bolsa dos EUA está aberta, com feriados da NYSE, fechamentos antecipados e horários de pregão. Ele também lista as divulgações econômicas oficiais dos EUA, como as decisões do FOMC, o CPI, o relatório de emprego, o PIB, o PCE e os pedidos semanais de seguro-desemprego, com as datas e horários publicados pelas agências. Ações tokenizadas podem ser negociadas na Solana enquanto o pregão à vista dos EUA está fechado.",
+      "releasesHeading": "Divulgações oficiais dos EUA nos próximos {days} dias",
+      "closuresHeading": "Feriados e fechamentos antecipados da NYSE",
+      "marketClosed": "Mercado fechado",
+      "earlyCloseAt": "Fechamento antecipado às {time}",
+      "provisional": "{detail} (provisório)",
+      "usualTime": "{time}, horário habitual",
+      "sourcesFrom": "Datas e horários de <links>{agencies}</links>.",
+      "tokenizedStocksHeading": "Ações tokenizadas na Oren",
+      "allTokenizedStocks": "Todas as ações tokenizadas"
     }
   },
   "theme": {
@@ -1424,19 +1441,6 @@
     "signals": "Sinais e pontos fortes",
     "riskNote": "Risco: {risk}. As pontuações são sinais determinísticos, não uma garantia de retorno.",
     "unclassified": "não classificado",
-    "bitget": "Bitget Reality",
-    "bitgetLive": "Mercado de ações tokenizadas ao vivo · {range}",
-    "bitgetNoMarket": "Nenhum mercado Bitget Reality correspondente",
-    "bitgetUnavailable": "Contexto ao vivo da Bitget indisponível",
-    "change24hMissing": "24h —",
-    "turnover24h": "Volume em 24h",
-    "spread": "Spread de compra / venda",
-    "bps": "{value} bps",
-    "vsReference": "vs referência da Oren",
-    "weekendTradable": "Negociação no fim de semana disponível",
-    "standardSessions": "Sessões padrão disponíveis",
-    "bitgetCached": "Bitget Reality · cache de reserva {time}",
-    "bitgetObserved": "Bitget Reality · observado {time}",
     "topOpportunities": "Principais oportunidades",
     "limitProposal": "Proposta de ordem limitada",
     "buyLimit": "Compra limitada",
@@ -1484,7 +1488,6 @@
     "chipResearch": "Pesquisa de {ticker}",
     "chipPortfolio": "Carteira {value}",
     "chipAnalysis": "Análise de {ticker}",
-    "chipBitget": "Bitget {symbol}",
     "chipOpportunities": "{count, plural, one {# oportunidade} other {# oportunidades}}",
     "chipBuy": "Comprar {ticker}",
     "chipSell": "Vender {ticker}",
@@ -1503,21 +1506,10 @@
       },
       "timing": "Geralmente de 1 a 5 minutos, mais com mais ativos. Você pode continuar conversando; este cartão se atualiza sozinho. Só no papel: nada é comprado ou vendido.",
       "yourIdea": "Sua ideia",
-      "limitsTitle": "Limites com que uma execução simulada começa",
-      "stopsAt": "Esta execução para ao cair {pct}% do pico.",
-      "positionOrder": "Até {pct}% em um ativo · maior compra {usd}",
-      "noChanges": "Ela faz o que você pediu.",
-      "params": "Ajustes que você pode mudar",
-      "paramAllowed": "permitido: {allowed}",
-      "backtest": "Backtest ao lado de manter os ativos",
       "period": "Período",
-      "rules": "Estas regras",
-      "holding": "Manter",
       "perYear": "{pct} ao ano",
-      "worstDrop": "pior queda {pct}",
       "noData": "sem dados",
-      "writtenBy": "Escrita por {model}. Passou em todas as verificações.",
-      "start": "Iniciar no simulado",
+      "writtenBy": "Escrita por {model}",
       "change": "Mudar algo",
       "discard": "Descartar",
       "discarded": "Descartado. A estratégia continua na sua lista, sem iniciar.",
@@ -1545,7 +1537,10 @@
         "done": "(concluído)",
         "active": "(em andamento)",
         "waiting": "(não iniciado)"
-      }
+      },
+      "ready": "Pronta · passou em todas as verificações",
+      "moreAssets": "+{count} a mais",
+      "open": "Abrir estratégia"
     },
     "runProposal": {
       "label": "Mudança proposta na execução",
@@ -1772,7 +1767,6 @@
       "notChecked": "Não verificada",
       "assets": "Ativos: {assets}",
       "changed": "O que ela mudou na sua ideia",
-      "conditions": "Toda decisão informa estas condições",
       "worstDrop": "Pior queda desde 2000",
       "holdingInstead": "Mantendo os ativos em vez disso",
       "invested": "Investida",
@@ -1812,8 +1806,6 @@
       "waiting": "Aguarda a próxima sessão do mercado",
       "changeOnPaper": "{change} no simulado",
       "available": "Estratégias que você pode rodar",
-      "costsPill": "{pct}% ao ano em custos",
-      "changesPill": "{count, plural, one {# mudança na ideia} other {# mudanças na ideia}}",
       "notCheckedYet": "Ainda não verificada",
       "mine": "Minhas estratégias",
       "mineEmpty": "As estratégias que o agente escreve para você aparecem aqui, com seus testes e execuções.",
@@ -1824,29 +1816,32 @@
       "runs": "{count, plural, one {# execução no papel} other {# execuções no papel}}"
     },
     "detail": {
-      "rulesCard": "Cartão de regras",
       "settings": "Configurações",
       "settingsAside": "Apenas dentro das faixas que a estratégia permite",
       "yourLimits": "Seus limites",
       "limitsAside": "A Oren aplica estes limites, não a estratégia",
       "sellsNeverBlocked": "Uma venda nunca é bloqueada por um limite. Romper os limites de queda vende tudo e para a execução até você definir novos limites.",
       "code": "O código",
-      "hideCode": "Ocultar",
-      "showCode": "Mostrar",
       "versionNote": "Versão {version}. Este código exato é o que foi verificado e o que roda. Ele nunca muda; edições viram novas versões.",
       "startFailed": "Não foi possível iniciar a execução",
       "notRunnable": "Esta versão não passou nas verificações, então não pode rodar.",
       "starting": "Iniciando…",
       "start": "Começar com {amount} em dinheiro simulado",
-      "paperNote": "Execuções simuladas usam cotações reais e nunca tocam sua carteira. Elas decidem uma vez por pregão.",
-      "testTitle": "Testar nas últimas 2 semanas",
-      "testIntro": "Repete as configurações acima nos últimos 10 dias de mercado com preços passados do CoinGecko, com dinheiro fictício. O agente faz cada jogada por estas regras e escreve um resumo no fim. Um teste com dados passados não é uma previsão.",
       "testFunds": "Dinheiro fictício inicial",
       "testFundsError": "O dinheiro fictício inicial deve estar entre {min} e {max}",
-      "testStart": "Testar nas últimas 2 semanas",
+      "testPeriod": "Período do teste",
+      "testPeriodUnit": {
+        "week": "{count} sem",
+        "month": "{count} m",
+        "year": "{count} a"
+      },
+      "testPeriodCustom": "Personalizado",
+      "testFrom": "De",
+      "testTo": "Até",
+      "testDatesError": "Escolha uma data de início e uma data final depois dela",
+      "testStart": "Testar com preços passados",
       "testStarting": "Iniciando…",
       "testFailed": "Não foi possível iniciar o teste",
-      "testsPerDay": "Até 10 testes por dia. Nada toca sua carteira.",
       "recentTests": "Testes recentes"
     },
     "run": {
@@ -1881,7 +1876,8 @@
       "whatHappened": "O que aconteceu",
       "nothingYet": "Nada ainda.",
       "limits": "Limites",
-      "reading": "{value} vs {threshold}"
+      "reading": "{value} vs {threshold}",
+      "howItWorks": "Como as regras funcionam"
     },
     "event": {
       "created": "Iniciada",
@@ -1906,7 +1902,7 @@
     },
     "test": {
       "title": "Teste com dados passados",
-      "running": "Testando nas últimas 2 semanas…",
+      "running": "Testando com preços passados…",
       "runningNote": "Buscando preços e repetindo cada dia de mercado. Normalmente leva poucos segundos.",
       "failed": "O teste não terminou",
       "summary": "Resumo",
@@ -1938,6 +1934,36 @@
         "hold": "Manteve",
         "error": "Erro"
       }
+    },
+    "page": {
+      "theseRules": "Estas regras",
+      "justHolding": "Só manter",
+      "worstDrop": "Pior queda {pct}",
+      "cash": "Caixa",
+      "holdsAsOf": "Do fechamento de {date}. Muda com os preços.",
+      "assets": "Ativos",
+      "actionsNote": "Só dinheiro de teste: sua carteira não é tocada. Uma simulação decide uma vez por pregão; um teste repete as últimas 2 semanas.",
+      "history": "Como foi desde 2000",
+      "holdsNow": "O que teria hoje",
+      "details": "Detalhes",
+      "changesSummary": "{count, plural, one {# mudança} other {# mudanças}}",
+      "settingsChanged": "{count, plural, one {# ajuste alterado} other {# ajustes alterados}}",
+      "settingsDefault": "Usando os padrões testados",
+      "limitsSummary": "Para com {drop}% de queda · até {position}% em um ativo",
+      "conditions": "O que verifica todo dia",
+      "conditionsSummary": "{count, plural, one {# condição} other {# condições}}",
+      "codeSummary": "Versão {version}",
+      "testsSummary": "Testes de 2 semanas desta versão",
+      "noTests": "Nenhum teste ainda.",
+      "testedSetup": "O histórico e as posições abaixo usam os ajustes padrão testados em {assets}.",
+      "notYourSetup": "Você mudou os ajustes ou os ativos, então os resultados abaixo não os refletem. Teste nas últimas 2 semanas para ver seus ajustes."
     }
+  },
+  "wrapped": {
+    "addressLabel": "Cole o endereço da sua carteira Solana",
+    "addressPlaceholder": "Cole o endereço da sua carteira Solana",
+    "submit": "Ver Wrapped",
+    "quota": "Alguns endereços por dia nesta rede. Abrir de novo um já visto não usa outro.",
+    "invalidAddress": "Isso não parece um endereço Solana."
   }
 }

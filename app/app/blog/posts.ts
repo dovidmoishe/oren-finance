@@ -2,6 +2,57 @@ export const postDate = "2026-11-30";
 
 export const posts = [
   {
+    slug: "claude-stock-research-oren",
+    title: "Claude for stock research and trading inside your limits",
+    metaTitle: "Claude stock research and MCP trading with Oren",
+    summary:
+      "Connect Claude to Oren over MCP for stock research, then let it place the trades you ask for within limits you sign with your wallet.",
+    date: "2026-12-11",
+    stocks: [
+      { slug: "nvidia", label: "Nvidia" },
+      { slug: "tesla", label: "Tesla" },
+      { slug: "apple", label: "Apple" },
+      { slug: "microsoft", label: "Microsoft" },
+    ],
+  },
+  {
+    slug: "how-to-buy-tokenized-stocks",
+    title: "How to buy tokenized stocks on Solana, step by step",
+    metaTitle: "How to buy tokenized stocks on Solana, step by step",
+    summary:
+      "How to buy tokenized stocks on Solana with Oren: sign in, add USDC, research a stock, review the quote and fees, and what pre-IPO tokens are.",
+    date: "2026-12-11",
+    stocks: [
+      { slug: "nvidia", label: "Nvidia" },
+      { slug: "tesla", label: "Tesla" },
+      { slug: "apple", label: "Apple" },
+      { slug: "openai", label: "OpenAI" },
+      { slug: "spacex", label: "SpaceX" },
+    ],
+  },
+  {
+    slug: "what-is-an-ai-trading-agent",
+    title: "What is an AI trading agent? How limits keep it in check",
+    metaTitle: "What is an AI trading agent? How limits keep it in check",
+    summary:
+      "What an AI trading agent does, how it differs from a trading bot, where it goes wrong, and how limits you set keep its trades in check.",
+    date: "2026-12-10",
+    stocks: [
+      { slug: "nvidia", label: "Nvidia" },
+      { slug: "tesla", label: "Tesla" },
+      { slug: "apple", label: "Apple" },
+    ],
+  },
+  {
+    slug: "what-are-tokenized-stocks",
+    title: "What are tokenized stocks? How they work on Solana",
+    metaTitle: "What are tokenized stocks? How they work on Solana",
+    summary:
+      "Tokenized stocks are tokens that track a real share. See how issuers back them, who can buy, how they differ from owning shares, and the risks.",
+    date: "2026-12-09",
+    stocks: [{ slug: "nvidia", label: "Nvidia" }],
+  },
+  {
     slug: "buy-sp500-on-weekend",
     title: "We tried to buy $100 of the S&P 500 on a Sunday",
     metaTitle: "Can You Buy the S&P 500 on a Sunday?",

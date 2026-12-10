@@ -5,13 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronRightIcon, FlaskConicalIcon } from "lucide-react";
 import { useOrenAuth } from "@/components/auth/auth-context";
-import { Button, cn, formatDate } from "@/components/ui";
+import { Button, formatDate } from "@/components/ui";
+import { PillSwitch } from "@/components/ui/pill-switch";
 import { useStartStrategyTest, useStrategyTestsQuery } from "@/hooks/queries/strategies";
 import { useI18n } from "@/i18n/i18n";
-import { TEST_FUNDS, TEST_STATUS_LABEL, formatUsd, type ParamValue } from "@/lib/strategies";
-import { FormErrors, Pill, Section } from "./parts";
-
-const field = "w-full rounded-xl border border-border bg-panel px-3 py-2 text-sm tabular-nums outline-none focus-visible:border-foreground/40";
+import { CUSTOM_PERIOD, TEST_FUNDS, TEST_STATUS_LABEL, formatUsd, testWindowBody, type ParamValue, type TestPeriodOption, type TestWindow } from "@/lib/strategies";
+import { Pill } from "./parts";
 
 /** Errors for the starting paper money of a test. */
 export function fundsErrors(funds: number, message: string) {
@@ -19,98 +18,106 @@ export function fundsErrors(funds: number, message: string) {
 }
 
 /**
- * "Test on the last 2 weeks": the starting paper money, then a test of the
- * settings chosen above. Opens the test's page, which follows it to the end.
+ * Starts a test of the chosen settings over the chosen window and opens its
+ * page, which follows it to the end.
  */
-export function TestLauncher({ versionId, params, assets, paramErrors }: {
-  versionId: string;
-  params: Record<string, ParamValue>;
-  assets: string[];
-  paramErrors: string[];
-}) {
+export function useTestLauncher(versionId: string) {
   const router = useRouter();
-  const { locale, t } = useI18n();
   const auth = useOrenAuth();
   const userId = auth.authenticated ? auth.userId : undefined;
   const start = useStartStrategyTest(userId, versionId, auth.getAccessToken);
-  const tests = useStrategyTestsQuery(userId, auth.getAccessToken);
-  const [funds, setFunds] = useState<number>(TEST_FUNDS.default);
   const [opening, setOpening] = useState(false);
-
-  const errors = [
-    ...paramErrors,
-    ...fundsErrors(funds, t("strategies.detail.testFundsError", { min: formatUsd(TEST_FUNDS.min, locale), max: formatUsd(TEST_FUNDS.max, locale) })),
-  ];
-  const busy = start.isPending || opening;
-  const failed = start.error ? start.error.message || t("strategies.detail.testFailed") : null;
-  const recent = (tests.data ?? []).filter((x) => x.versionId === versionId).slice(0, 5);
-
-  function run() {
-    if (errors.length || busy) return;
-    start.mutate(
-      { startingUsd: funds, params, assets },
-      {
+  return {
+    busy: start.isPending || opening,
+    error: start.error,
+    run(body: { startingUsd: number; params: Record<string, ParamValue>; assets: string[] }, window: TestWindow) {
+      const range = testWindowBody(window);
+      if (!range) return;
+      start.mutate({ ...body, ...range }, {
         onSuccess: (test) => {
           setOpening(true);
           router.push(`/app/strategies/tests/${test.id}`);
         },
-      },
-    );
-  }
+      });
+    },
+  };
+}
 
+/** Errors for the chosen window: custom dates need a start on or before the end. */
+export function windowErrors(window: TestWindow, message: string) {
+  return testWindowBody(window) ? [] : [message];
+}
+
+/** The test window: the periods the API serves, or two dates when Custom is chosen. */
+export function TestPeriodPicker({ periods, value, onChange }: { periods: TestPeriodOption[]; value: TestWindow; onChange: (next: TestWindow) => void }) {
+  const { t } = useI18n();
+  const today = new Date().toISOString().slice(0, 10);
+  const input = "h-9 w-full min-w-0 rounded-lg border border-border bg-panel px-3 text-sm outline-none focus-visible:outline-2 focus-visible:outline-focus";
   return (
-    <Section title={t("strategies.detail.testTitle")}>
-      <p className="text-sm text-muted">{t("strategies.detail.testIntro")}</p>
-      <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
-        <label className="block sm:w-56" htmlFor="test-funds">
-          <span className="text-xs text-muted">{t("strategies.detail.testFunds")}</span>
-          <div className="mt-1 flex items-center gap-2">
-            <input
-              id="test-funds"
-              className={field}
-              disabled={busy}
-              inputMode="decimal"
-              max={TEST_FUNDS.max}
-              min={TEST_FUNDS.min}
-              step={100}
-              type="number"
-              value={Number.isFinite(funds) ? funds : ""}
-              onChange={(e) => setFunds(e.target.value === "" ? Number.NaN : Number(e.target.value))}
-            />
-            <span className="shrink-0 text-xs text-muted">USD</span>
-          </div>
-        </label>
-        <Button disabled={busy || errors.length > 0} onClick={run} variant="secondary">
-          <FlaskConicalIcon className="size-4" aria-hidden />
-          {busy ? t("strategies.detail.testStarting") : t("strategies.detail.testStart")}
-        </Button>
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs text-muted">{t("strategies.detail.testPeriod")}</span>
+        <PillSwitch
+          id="strategy-test-period"
+          label={t("strategies.detail.testPeriod")}
+          onChange={(period) => onChange({ ...value, period })}
+          options={[
+            ...periods.map((p) => ({ id: p.id, label: t(`strategies.detail.testPeriodUnit.${p.unit}`, { count: p.count }) })),
+            { id: CUSTOM_PERIOD, label: t("strategies.detail.testPeriodCustom") },
+          ]}
+          size="sm"
+          value={value.period}
+        />
       </div>
-      <div className="mt-2 space-y-1">
-        <FormErrors errors={failed ? [...errors, failed] : errors} />
-        <p className="text-xs text-muted">{t("strategies.detail.testsPerDay")}</p>
-      </div>
-
-      {recent.length > 0 && (
-        <div className="mt-4">
-          <p className="text-xs font-semibold text-muted">{t("strategies.detail.recentTests")}</p>
-          <ul className="mt-1 divide-y divide-border">
-            {recent.map((x) => (
-              <li key={x.id}>
-                <Link href={`/app/strategies/tests/${x.id}`} className={cn("flex items-center gap-2 py-2 text-sm transition-colors hover:text-foreground/80", "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20")}>
-                  <span className="text-muted tabular-nums">{formatDate(x.createdAt, locale)}</span>
-                  <Pill tone={x.status === "failed" ? "warning" : "muted"}>{t(TEST_STATUS_LABEL[x.status])}</Pill>
-                  {x.endUsd !== null && x.buyAndHoldEndUsd !== null && (
-                    <span className="min-w-0 flex-1 truncate tabular-nums">
-                      {t("strategies.test.rulesLine", { value: formatUsd(x.endUsd, locale) })} · {t("strategies.test.holdLine", { assets: x.assets.join(", "), value: formatUsd(x.buyAndHoldEndUsd, locale) })}
-                    </span>
-                  )}
-                  <ChevronRightIcon className="ml-auto size-4 text-muted" aria-hidden />
-                </Link>
-              </li>
-            ))}
-          </ul>
+      {value.period === CUSTOM_PERIOD && (
+        <div className="grid grid-cols-2 gap-2 sm:max-w-sm">
+          <label className="space-y-1 text-xs text-muted">
+            <span>{t("strategies.detail.testFrom")}</span>
+            <input className={input} max={value.to || today} onChange={(e) => onChange({ ...value, from: e.target.value })} type="date" value={value.from} />
+          </label>
+          <label className="space-y-1 text-xs text-muted">
+            <span>{t("strategies.detail.testTo")}</span>
+            <input className={input} max={today} min={value.from || undefined} onChange={(e) => onChange({ ...value, to: e.target.value })} type="date" value={value.to} />
+          </label>
         </div>
       )}
-    </Section>
+    </div>
+  );
+}
+
+export function TestButton({ busy, disabled, onClick }: { busy: boolean; disabled: boolean; onClick: () => void }) {
+  const { t } = useI18n();
+  return (
+    <Button disabled={busy || disabled} onClick={onClick} variant="secondary">
+      <FlaskConicalIcon className="size-4" aria-hidden />
+      {busy ? t("strategies.detail.testStarting") : t("strategies.detail.testStart")}
+    </Button>
+  );
+}
+
+/** This version's last few tests, newest first; `empty` when it has none. */
+export function RecentTests({ versionId, empty = null }: { versionId: string; empty?: React.ReactNode }) {
+  const { locale, t } = useI18n();
+  const auth = useOrenAuth();
+  const tests = useStrategyTestsQuery(auth.authenticated ? auth.userId : undefined, auth.getAccessToken);
+  const recent = (tests.data ?? []).filter((x) => x.versionId === versionId).slice(0, 5);
+  if (!recent.length) return empty;
+  return (
+    <ul className="divide-y divide-border">
+      {recent.map((x) => (
+        <li key={x.id}>
+          <Link href={`/app/strategies/tests/${x.id}`} className="flex items-center gap-2 py-2.5 text-sm transition-colors hover:text-foreground/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20">
+            <span className="text-muted tabular-nums">{formatDate(x.createdAt, locale)}</span>
+            <Pill tone={x.status === "failed" ? "warning" : "muted"}>{t(TEST_STATUS_LABEL[x.status])}</Pill>
+            {x.endUsd !== null && x.buyAndHoldEndUsd !== null && (
+              <span className="min-w-0 flex-1 truncate tabular-nums">
+                {t("strategies.test.rulesLine", { value: formatUsd(x.endUsd, locale) })} · {t("strategies.test.holdLine", { assets: x.assets.join(", "), value: formatUsd(x.buyAndHoldEndUsd, locale) })}
+              </span>
+            )}
+            <ChevronRightIcon className="ml-auto size-4 shrink-0 text-muted" aria-hidden />
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

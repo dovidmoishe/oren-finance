@@ -7,7 +7,6 @@ import type { SessionClose } from '../coingecko/coingecko.client';
 import * as schema from '../database/schema';
 import { isNyseTradingDay } from '../paper/market-data';
 import { StrategySandbox } from './sandbox';
-import { completedSessions } from './strategy-test';
 import {
   StrategyTestData,
   TestDataError,
@@ -22,12 +21,11 @@ const url = process.env.PAPER_TEST_DATABASE_URL;
 const DAY = 86_400_000;
 
 /** 300 warm-up sessions at 100, then the window above the average. */
-function closes(firstSession: number): SessionClose[] {
+function closes(sessions: number[]): SessionClose[] {
   const out: SessionClose[] = [];
-  for (let d = firstSession - DAY; out.length < 300; d -= DAY)
+  for (let d = sessions[0] - DAY; out.length < 300; d -= DAY)
     if (isNyseTradingDay(d)) out.unshift({ session: d, close: 100 });
-  for (const s of completedSessions(Date.now()))
-    out.push({ session: s, close: 105 });
+  for (const s of sessions) out.push({ session: s, close: 105 });
   return out;
 }
 
@@ -35,13 +33,13 @@ function closes(firstSession: number): SessionClose[] {
 class FixtureData {
   fail = false;
   calls: string[][] = [];
-  load(tickers: string[], firstSession: number): Promise<TestData> {
+  load(tickers: string[], sessions: number[]): Promise<TestData> {
     this.calls.push(tickers);
     if (this.fail)
       return Promise.reject(
         new TestDataError('Prices for NVDA are unavailable'),
       );
-    const s = closes(firstSession);
+    const s = closes(sessions);
     const src = (asset: string) => ({
       asset,
       source: 'coingecko' as const,
@@ -166,6 +164,41 @@ class FixtureData {
       await done;
       expect(data.calls.at(-1)).toEqual(['NVDA']);
       expect((await service.get(test.id, 'alice')).status).toBe('done');
+    });
+
+    it('tests a preset or custom window and stores its dates', async () => {
+      const month = await service.start('alice', versionId, { period: '1m' });
+      await month.done;
+      const m = await service.get(month.test.id, 'alice');
+      expect(m.result!.days).toHaveLength(21);
+      await client`delete from strategy_tests`;
+
+      const custom = await service.start('alice', versionId, {
+        from: '2026-03-02',
+        to: '2026-03-13',
+      });
+      expect(custom.test).toMatchObject({
+        windowStart: '2026-03-02',
+        windowEnd: '2026-03-13',
+      });
+      await custom.done;
+      const c = await service.get(custom.test.id, 'alice');
+      expect(c.status).toBe('done');
+      expect(c.result!.window).toMatchObject({
+        from: '2026-03-02',
+        to: '2026-03-13',
+        sessions: 10,
+      });
+    });
+
+    it('refuses a window it cannot test before storing anything', async () => {
+      await expect(
+        service.start('alice', versionId, {
+          from: '2026-03-12',
+          to: '2026-03-13',
+        }),
+      ).rejects.toThrow(/at least 5 trading days/);
+      expect(await service.list('alice')).toEqual([]);
     });
 
     it('refuses params outside the schema before storing anything', async () => {

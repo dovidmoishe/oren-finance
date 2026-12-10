@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangleIcon, CheckIcon, PencilLineIcon, XIcon } from "lucide-react";
+import { AlertTriangleIcon, CheckIcon, ChevronDownIcon, XIcon } from "lucide-react";
 import type { OrenAuth } from "@/components/auth/auth-context";
 import { Button, EmptyState, ErrorState, LoadingState, cn } from "@/components/ui";
 import { useT, type Translate } from "@/i18n/i18n";
@@ -42,6 +42,22 @@ export function Section({ title, aside, children, className }: { title: string; 
   );
 }
 
+/** A closed-by-default row that opens to show more: its title, a one-line summary and the content. */
+export function Disclosure({ title, summary, children }: { title: string; summary?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <details className="group border-t border-border first:border-t-0">
+      <summary className="flex cursor-pointer list-none items-center gap-3 py-3.5 focus-visible:outline-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium">{title}</span>
+          {summary ? <span className="mt-0.5 block truncate text-xs text-muted">{summary}</span> : null}
+        </span>
+        <ChevronDownIcon aria-hidden className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+      </summary>
+      <div className="pb-4">{children}</div>
+    </details>
+  );
+}
+
 /** Sign-in, loading and error states shared by the strategy pages. Returns null when the page can render. */
 export function Gate({ auth, loading, error, hasData, onRetry }: {
   auth: Pick<OrenAuth, "ready" | "authenticated" | "open">;
@@ -67,59 +83,68 @@ export function Gate({ auth, loading, error, hasData, onRetry }: {
 
 const pct = (v: number | null, digits = 0) => (v === null ? "—" : `${v.toFixed(digits)}%`);
 
-/** The card a user approves: what it holds, every condition, the settings, the trade-offs and what changed from the idea. */
+/**
+ * The rules behind a run, kept short: what it does and trades, how it behaved
+ * since 2000 next to holding, one cost note, then the changes from the idea
+ * and the daily conditions in closed rows. The run page shows the name above.
+ */
 export function RulesCardView({ card, costBudgetPct }: { card: RulesCard; costBudgetPct?: number }) {
   const t = useT();
   const b = card.behaviour;
   const overBudget = costBudgetPct !== undefined && b.costPctPerYear !== null && b.costPctPerYear > costBudgetPct;
+  const stats = [
+    { label: t("strategies.card.worstDrop"), value: pct(b.worstDropPct) },
+    { label: t("strategies.card.holdingInstead"), value: pct(b.buyAndHoldWorstDropPct) },
+    { label: t("strategies.card.invested"), value: t("strategies.card.investedShare", { pct: pct(b.investedPct) }) },
+    { label: t("strategies.card.costs"), value: t("strategies.card.costsPerYear", { pct: pct(b.costPctPerYear, 2) }), warn: overBudget },
+  ];
   return (
     <div className="space-y-4">
       <div>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="font-display text-2xl font-medium">{card.name}</h1>
           {card.gatesPassed ? <Pill tone="positive"><CheckIcon className="size-3" aria-hidden />{t("strategies.card.passed")}</Pill> : <Pill tone="warning">{t("strategies.card.notChecked")}</Pill>}
         </div>
-        <p className="mt-2 max-w-2xl text-sm text-muted">{card.summary}</p>
-        <p className="mt-1 text-xs text-muted">{t("strategies.card.assets", { assets: card.assets.join(", ") })}</p>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">{card.summary}</p>
+        <ul aria-label={t("strategies.page.assets")} className="mt-3 flex flex-wrap gap-1.5">
+          {card.assets.map((a) => <li className="rounded-full bg-panel-subtle px-2.5 py-1 text-xs font-medium" key={a}>{a}</li>)}
+        </ul>
       </div>
 
-      {card.changesFromThesis.length > 0 && (
-        <div className="rounded-xl border border-warning-border bg-warning-surface p-3">
-          <p className="flex items-center gap-1.5 text-xs font-semibold text-warning"><PencilLineIcon className="size-3.5" aria-hidden />{t("strategies.card.changed")}</p>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-            {card.changesFromThesis.map((c) => <li key={c}>{c}</li>)}
-          </ul>
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {stats.map((s) => (
+          <div className="rounded-xl bg-panel-subtle p-3" key={s.label}>
+            <dt className="text-xs text-muted">{s.label}</dt>
+            <dd className={cn("mt-1 font-display text-lg font-medium tabular-nums", s.warn && "text-warning")}>{s.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {(overBudget || card.warnings.length > 0) && (
+        <div className="flex gap-2 rounded-xl border border-warning-border bg-warning-surface px-3 py-2 text-sm text-warning">
+          <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <div className="space-y-1">
+            {card.warnings.map((w) => <p key={w}>{w}</p>)}
+            {overBudget && <p>{t("strategies.card.overBudget", { budget: costBudgetPct })}</p>}
+          </div>
         </div>
       )}
 
       <div>
-        <p className="text-xs font-semibold text-muted">{t("strategies.card.conditions")}</p>
-        <ul className="mt-1.5 space-y-1 text-sm">
-          {card.checks.map((c) => <li key={c} className="flex gap-2"><span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-foreground/40" />{c}</li>)}
-        </ul>
+        {card.changesFromThesis.length > 0 && (
+          <Disclosure title={t("strategies.card.changed")} summary={t("strategies.page.changesSummary", { count: card.changesFromThesis.length })}>
+            <ul className="list-disc space-y-1.5 pl-5 text-sm">
+              {card.changesFromThesis.map((c) => <li key={c}>{c}</li>)}
+            </ul>
+          </Disclosure>
+        )}
+        <Disclosure title={t("strategies.page.conditions")} summary={t("strategies.page.conditionsSummary", { count: card.checks.length })}>
+          <ul className="space-y-1.5 text-sm">
+            {card.checks.map((c) => <li key={c} className="flex gap-2"><span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-foreground/40" />{c}</li>)}
+          </ul>
+        </Disclosure>
       </div>
 
-      <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-        <div><dt className="text-xs text-muted">{t("strategies.card.worstDrop")}</dt><dd className="font-medium tabular-nums">{pct(b.worstDropPct)}</dd></div>
-        <div><dt className="text-xs text-muted">{t("strategies.card.holdingInstead")}</dt><dd className="font-medium tabular-nums">{pct(b.buyAndHoldWorstDropPct)}</dd></div>
-        <div><dt className="text-xs text-muted">{t("strategies.card.invested")}</dt><dd className="font-medium tabular-nums">{t("strategies.card.investedShare", { pct: pct(b.investedPct) })}</dd></div>
-        <div>
-          <dt className="text-xs text-muted">{t("strategies.card.costs")}</dt>
-          <dd className={cn("font-medium tabular-nums", overBudget && "text-warning")}>{t("strategies.card.costsPerYear", { pct: pct(b.costPctPerYear, 2) })}</dd>
-        </div>
-      </dl>
-      {overBudget && (
-        <p className="text-xs text-warning">{t("strategies.card.overBudget", { budget: costBudgetPct })}</p>
-      )}
       <p className="text-xs text-muted">{t("strategies.card.disclaimer")}</p>
-
-      {card.warnings.length > 0 && (
-        <ul className="space-y-1">
-          {card.warnings.map((w) => (
-            <li key={w} className="flex gap-2 text-xs text-warning"><AlertTriangleIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />{w}</li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }

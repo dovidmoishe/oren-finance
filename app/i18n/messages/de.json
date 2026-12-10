@@ -765,7 +765,11 @@
     "chartPro": "Pro",
     "volume24h": "24-Std.-Volumen",
     "yourPosition": "Deine Position",
-    "priceTitle": "Kurs"
+    "priceTitle": "Kurs",
+    "tokenSymbols": "Token-Symbole: {symbols}",
+    "relatedStocks": "Ähnliche tokenisierte Aktien",
+    "relatedListings": "Ähnliche Einträge",
+    "allMarkets": "Alle Märkte"
   },
   "research": {
     "signInToLoad": "Melde dich an, um die Recherche zu laden.",
@@ -1290,6 +1294,19 @@
     },
     "summary": {
       "pnl": "Deine G&V {value}"
+    },
+    "guide": {
+      "heading": "US-Marktkalender",
+      "intro": "Dieser Kalender zeigt, wann die US-Börse geöffnet ist, mit NYSE-Feiertagen, verkürzten Handelstagen und Handelszeiten. Außerdem listet er offizielle US-Wirtschaftsdaten wie FOMC-Zinsentscheide, CPI, den Arbeitsmarktbericht, BIP, PCE und die wöchentlichen Erstanträge auf Arbeitslosenhilfe, mit den Terminen und Uhrzeiten, die die Behörden veröffentlichen. Tokenisierte Aktien können auf Solana gehandelt werden, während der US-Kassahandel geschlossen ist.",
+      "releasesHeading": "Offizielle US-Veröffentlichungen in den nächsten {days} Tagen",
+      "closuresHeading": "NYSE-Feiertage und verkürzte Handelstage",
+      "marketClosed": "Markt geschlossen",
+      "earlyCloseAt": "Vorzeitiger Handelsschluss um {time}",
+      "provisional": "{detail} (vorläufig)",
+      "usualTime": "{time}, übliche Zeit",
+      "sourcesFrom": "Termine und Uhrzeiten von <links>{agencies}</links>.",
+      "tokenizedStocksHeading": "Tokenisierte Aktien bei Oren",
+      "allTokenizedStocks": "Alle tokenisierten Aktien"
     }
   },
   "theme": {
@@ -1424,19 +1441,6 @@
     "signals": "Signale & Stärken",
     "riskNote": "Risiko: {risk}. Scores sind deterministische Signale, keine Garantie für Renditen.",
     "unclassified": "nicht eingestuft",
-    "bitget": "Bitget Reality",
-    "bitgetLive": "Live-Handelsplatz für tokenisierte Aktien · {range}",
-    "bitgetNoMarket": "Kein passender Bitget-Reality-Markt",
-    "bitgetUnavailable": "Live-Daten von Bitget nicht verfügbar",
-    "change24hMissing": "24 h —",
-    "turnover24h": "24-h-Umsatz",
-    "spread": "Geld-Brief-Spanne",
-    "bps": "{value} Bp.",
-    "vsReference": "vs. Oren-Referenz",
-    "weekendTradable": "Wochenendhandel unterstützt",
-    "standardSessions": "Standard-Handelszeiten",
-    "bitgetCached": "Bitget Reality · zwischengespeichert {time}",
-    "bitgetObserved": "Bitget Reality · beobachtet {time}",
     "topOpportunities": "Top-Chancen",
     "limitProposal": "Limit-Order-Vorschlag",
     "buyLimit": "Kauflimit",
@@ -1484,7 +1488,6 @@
     "chipResearch": "{ticker}-Analyse",
     "chipPortfolio": "Portfolio {value}",
     "chipAnalysis": "{ticker}-Analyse",
-    "chipBitget": "Bitget {symbol}",
     "chipOpportunities": "{count, plural, one {# Chance} other {# Chancen}}",
     "chipBuy": "{ticker} kaufen",
     "chipSell": "{ticker} verkaufen",
@@ -1503,21 +1506,10 @@
       },
       "timing": "Meist 1 bis 5 Minuten, mit mehr Werten länger. Du kannst weiterchatten; diese Karte aktualisiert sich selbst. Nur Papierhandel: Nichts wird gekauft oder verkauft.",
       "yourIdea": "Deine Idee",
-      "limitsTitle": "Limits, mit denen ein Papier-Lauf startet",
-      "stopsAt": "Dieser Lauf stoppt bei {pct} % unter seinem Höchststand.",
-      "positionOrder": "Bis zu {pct} % in einem Wert · größter Kauf {usd}",
-      "noChanges": "Sie tut, worum du gebeten hast.",
-      "params": "Einstellungen, die du ändern kannst",
-      "paramAllowed": "erlaubt: {allowed}",
-      "backtest": "Backtest neben dem Halten der Werte",
       "period": "Zeitraum",
-      "rules": "Diese Regeln",
-      "holding": "Halten",
       "perYear": "{pct} pro Jahr",
-      "worstDrop": "größter Rückgang {pct}",
       "noData": "keine Daten",
-      "writtenBy": "Geschrieben von {model}. Alle Prüfungen bestanden.",
-      "start": "Auf Papier starten",
+      "writtenBy": "Geschrieben von {model}",
       "change": "Etwas ändern",
       "discard": "Verwerfen",
       "discarded": "Verworfen. Die Strategie bleibt ungestartet in deiner Liste.",
@@ -1545,7 +1537,10 @@
         "done": "(erledigt)",
         "active": "(läuft)",
         "waiting": "(noch nicht gestartet)"
-      }
+      },
+      "ready": "Fertig · alle Prüfungen bestanden",
+      "moreAssets": "+{count} weitere",
+      "open": "Strategie öffnen"
     },
     "runProposal": {
       "label": "Vorgeschlagene Laufänderung",
@@ -1772,7 +1767,6 @@
       "notChecked": "Nicht geprüft",
       "assets": "Werte: {assets}",
       "changed": "Was sie an deiner Idee geändert hat",
-      "conditions": "Jede Entscheidung meldet diese Bedingungen",
       "worstDrop": "Größter Rückgang seit 2000",
       "holdingInstead": "Stattdessen die Werte halten",
       "invested": "Investiert",
@@ -1812,8 +1806,6 @@
       "waiting": "Wartet auf die nächste Handelssitzung",
       "changeOnPaper": "{change} auf Papier",
       "available": "Strategien, die du ausführen kannst",
-      "costsPill": "{pct} % Kosten pro Jahr",
-      "changesPill": "{count, plural, one {# Änderung an der Idee} other {# Änderungen an der Idee}}",
       "notCheckedYet": "Noch nicht geprüft",
       "mine": "Meine Strategien",
       "mineEmpty": "Strategien, die der Agent für dich schreibt, erscheinen hier mit ihren Tests und Läufen.",
@@ -1824,29 +1816,32 @@
       "runs": "{count, plural, one {# Papierlauf} other {# Papierläufe}}"
     },
     "detail": {
-      "rulesCard": "Regelkarte",
       "settings": "Einstellungen",
       "settingsAside": "Nur innerhalb der Bereiche, die die Strategie erlaubt",
       "yourLimits": "Deine Limits",
       "limitsAside": "Oren setzt diese durch, nicht die Strategie",
       "sellsNeverBlocked": "Ein Verkauf wird nie durch ein Limit blockiert. Wird ein Rückgangslimit verletzt, wird alles verkauft und der Lauf gestoppt, bis du neue Limits setzt.",
       "code": "Der Code",
-      "hideCode": "Ausblenden",
-      "showCode": "Anzeigen",
       "versionNote": "Version {version}. Genau dieser Code wurde geprüft und läuft. Er ändert sich nie; Änderungen werden zu neuen Versionen.",
       "startFailed": "Der Lauf konnte nicht gestartet werden",
       "notRunnable": "Diese Version hat die Prüfungen nicht bestanden und kann daher nicht laufen.",
       "starting": "Wird gestartet…",
       "start": "Mit {amount} Papiergeld starten",
-      "paperNote": "Papierläufe nutzen echte Kurse und berühren nie deine Wallet. Sie entscheiden einmal pro Handelstag.",
-      "testTitle": "Auf den letzten 2 Wochen testen",
-      "testIntro": "Spielt die Einstellungen oben auf den letzten 10 Handelstagen mit vergangenen Kursen von CoinGecko und Papiergeld durch. Der Agent macht jeden Zug nach diesen Regeln und schreibt am Ende eine Zusammenfassung. Ein Test auf vergangenen Daten ist keine Vorhersage.",
       "testFunds": "Startkapital (Papiergeld)",
       "testFundsError": "Das Startkapital muss zwischen {min} und {max} liegen",
-      "testStart": "Auf den letzten 2 Wochen testen",
+      "testPeriod": "Testzeitraum",
+      "testPeriodUnit": {
+        "week": "{count}W",
+        "month": "{count}M",
+        "year": "{count}J"
+      },
+      "testPeriodCustom": "Eigener",
+      "testFrom": "Von",
+      "testTo": "Bis",
+      "testDatesError": "Wähle ein Startdatum und ein späteres Enddatum",
+      "testStart": "Mit früheren Kursen testen",
       "testStarting": "Wird gestartet…",
       "testFailed": "Der Test konnte nicht gestartet werden",
-      "testsPerDay": "Bis zu 10 Tests pro Tag. Deine Wallet wird nicht berührt.",
       "recentTests": "Letzte Tests"
     },
     "run": {
@@ -1881,7 +1876,8 @@
       "whatHappened": "Was passiert ist",
       "nothingYet": "Noch nichts.",
       "limits": "Limits",
-      "reading": "{value} gegenüber {threshold}"
+      "reading": "{value} gegenüber {threshold}",
+      "howItWorks": "So funktionieren die Regeln"
     },
     "event": {
       "created": "Gestartet",
@@ -1906,7 +1902,7 @@
     },
     "test": {
       "title": "Test auf vergangenen Daten",
-      "running": "Test auf den letzten 2 Wochen läuft…",
+      "running": "Test mit früheren Kursen läuft…",
       "runningNote": "Kurse werden geladen und jeder Handelstag wird durchgespielt. Das dauert meist nur wenige Sekunden.",
       "failed": "Der Test wurde nicht abgeschlossen",
       "summary": "Zusammenfassung",
@@ -1938,6 +1934,36 @@
         "hold": "Gehalten",
         "error": "Fehler"
       }
+    },
+    "page": {
+      "theseRules": "Diese Regeln",
+      "justHolding": "Einfach halten",
+      "worstDrop": "Größter Verlust {pct}",
+      "cash": "Bargeld",
+      "holdsAsOf": "Stand Schlusskurs vom {date}. Ändert sich mit den Kursen.",
+      "assets": "Werte",
+      "actionsNote": "Nur Spielgeld: Deine Wallet bleibt unberührt. Ein Papierlauf entscheidet einmal pro Handelstag; ein Test spielt die letzten 2 Wochen nach.",
+      "history": "So lief es seit 2000",
+      "holdsNow": "Was es heute halten würde",
+      "details": "Details",
+      "changesSummary": "{count, plural, one {# Änderung} other {# Änderungen}}",
+      "settingsChanged": "{count, plural, one {# Einstellung geändert} other {# Einstellungen geändert}}",
+      "settingsDefault": "Getestete Standardwerte",
+      "limitsSummary": "Stoppt bei {drop} % Verlust · bis zu {position} % in einem Wert",
+      "conditions": "Was es täglich prüft",
+      "conditionsSummary": "{count, plural, one {# Bedingung} other {# Bedingungen}}",
+      "codeSummary": "Version {version}",
+      "testsSummary": "2-Wochen-Tests dieser Version",
+      "noTests": "Noch keine Tests.",
+      "testedSetup": "Verlauf und Bestände unten nutzen die getesteten Standardeinstellungen mit {assets}.",
+      "notYourSetup": "Du hast Einstellungen oder Werte geändert, deshalb zeigen die Ergebnisse unten sie nicht. Teste die letzten 2 Wochen, um deine Einstellungen zu sehen."
     }
+  },
+  "wrapped": {
+    "addressLabel": "Solana-Wallet-Adresse einfügen",
+    "addressPlaceholder": "Solana-Wallet-Adresse einfügen",
+    "submit": "Wrapped ansehen",
+    "quota": "Ein paar Adressen pro Tag aus diesem Netz. Dieselbe noch einmal zu öffnen verbraucht keine weitere.",
+    "invalidAddress": "Das sieht nicht nach einer Solana-Adresse aus."
   }
 }

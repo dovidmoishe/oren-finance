@@ -1,11 +1,13 @@
 import {
   parseStrategyTest,
   type ParamValue,
+  parseTestPeriods,
   type RunLimits,
   type RunSummary,
   type RunView,
   type StrategiesResponse,
   type VersionView,
+  parseVersionHistory,
 } from "../lib/strategies";
 import { parseDraftView, type StrategyDraftView } from "../lib/strategy-drafts";
 import { apiRequest } from "./api-client";
@@ -34,10 +36,14 @@ export const getStrategyAccess = (t: AccessToken, signal?: AbortSignal) =>
   }));
 
 export const listStrategies = (t: AccessToken, signal?: AbortSignal) =>
-  authenticated<StrategiesResponse>(t, "/strategies", { signal });
+  authenticated<Omit<StrategiesResponse, "testPeriods"> & { testPeriods?: unknown }>(t, "/strategies", { signal }).then(
+    (r): StrategiesResponse => ({ ...r, testPeriods: parseTestPeriods(r.testPeriods) }),
+  );
 
 export const getVersion = (t: AccessToken, id: string, signal?: AbortSignal) =>
-  authenticated<VersionView>(t, `/strategies/versions/${encodeURIComponent(id)}`, { signal });
+  authenticated<Omit<VersionView, "history"> & { report?: unknown }>(t, `/strategies/versions/${encodeURIComponent(id)}`, { signal }).then(
+    ({ report, ...view }): VersionView => ({ ...view, history: parseVersionHistory(report) }),
+  );
 
 export const listRuns = (t: AccessToken, signal?: AbortSignal) =>
   authenticated<{ runs: RunSummary[] }>(t, "/strategy-runs", { signal });
@@ -65,11 +71,19 @@ export const getDraft = (t: AccessToken, id: string, signal?: AbortSignal) =>
 export const discardDraft = (t: AccessToken, id: string): Promise<StrategyDraftView> =>
   authenticated<unknown>(t, `/strategy-drafts/${encodeURIComponent(id)}/discard`, { method: "POST" }).then(parseDraftView);
 
-/** Starts a two-week test of a version on paper money. It runs in the background; poll `getTest`. */
+/** Starts a test of a version on paper money over a preset or custom window. It runs in the background; poll `getTest`. */
 export const startTest = (
   t: AccessToken,
   versionId: string,
-  body: { startingUsd: number; params: Record<string, ParamValue>; assets?: string[] },
+  body: {
+    startingUsd: number;
+    params: Record<string, ParamValue>;
+    assets?: string[];
+    /** An id from the served `testPeriods`. */
+    period?: string;
+    from?: string;
+    to?: string;
+  },
 ) =>
   authenticated<unknown>(t, `/strategies/versions/${encodeURIComponent(versionId)}/tests`, { method: "POST", body }).then(parseStrategyTest);
 

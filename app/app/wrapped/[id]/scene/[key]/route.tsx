@@ -18,21 +18,24 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (url.search !== canonical) return Response.redirect(new URL(`${url.pathname}${canonical}`, url), 308);
   if (!allowRender(visitorOf(request))) return new Response("Slow down", { status: 429, headers: { "Retry-After": "60" } });
 
-  const kind = asked === "crypto" ? "crypto" : "stocks";
+  const kind = asked === "crypto" ? "crypto" : asked === "stocks" ? "stocks" : undefined;
   const authorization = request.headers.get("authorization");
-  let wrapped = await fetchWrapped(id);
+  // Lookup cards publish either kind they have. An owner card's other kind, and
+  // any scene with dollar figures, still requires that card's signed-in owner.
+  let wrapped = await fetchWrapped(id, kind ? { kind } : {});
+  if (wrapped === undefined) return new Response("Wrapped unavailable", { status: 503, headers: { "Retry-After": "30" } });
   let owner = false;
-  // Just switched between stocks and crypto: the cached copy may still be the other one.
-  // Only the signed-in owner can have switched, so only their request skips the cache.
-  if (wrapped && asked && wrapped.stats.kind !== kind && authorization) wrapped = await fetchWrapped(id, { fresh: true });
-  const needsOwner = !!wrapped && ((asked && wrapped.stats.kind !== kind) || (PRIVATE_SCENES.includes(key) && !wrapped.amounts));
-  if (wrapped && needsOwner) {
-    // The other kind, or figures that aren't public: only the signed-in owner gets them.
-    if (!authorization) return new Response("Scene not found", { status: 404 });
-    const mine = await fetchOwnerWrapped(id, authorization, asked ? kind : wrapped.stats.kind);
+  const publicKind = wrapped != null && (!kind || wrapped.stats.kind === kind);
+  const privateScene = wrapped != null && publicKind && PRIVATE_SCENES.includes(key) && !wrapped.amounts;
+  if (!publicKind || privateScene) {
+    if (!authorization) return new Response(wrapped === null && !kind ? "Wrapped not found" : "Scene not found", { status: 404 });
+    const shell = wrapped ?? (await fetchWrapped(id, { fresh: true }));
+    if (shell === undefined) return new Response("Wrapped unavailable", { status: 503, headers: { "Retry-After": "30" } });
+    if (!shell) return new Response("Wrapped not found", { status: 404 });
+    const mine = await fetchOwnerWrapped(id, authorization, kind ?? shell.stats.kind);
     if (mine === "unavailable") return new Response("Wrapped unavailable", { status: 503, headers: { "Retry-After": "10" } });
     if (mine === "missing") return new Response("Not your Wrapped", { status: 404 });
-    wrapped = { ...wrapped, ...mine };
+    wrapped = { ...shell, ...mine };
     owner = true;
   }
   if (wrapped === null) return new Response("Wrapped not found", { status: 404 });

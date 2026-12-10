@@ -765,7 +765,11 @@
     "chartPro": "Pro",
     "volume24h": "24h volume",
     "yourPosition": "Your position",
-    "priceTitle": "Price"
+    "priceTitle": "Price",
+    "tokenSymbols": "Token symbols: {symbols}",
+    "relatedStocks": "Related tokenized stocks",
+    "relatedListings": "Related listings",
+    "allMarkets": "All markets"
   },
   "research": {
     "signInToLoad": "Sign in to load research.",
@@ -1290,6 +1294,19 @@
     },
     "summary": {
       "pnl": "Your P&L {value}"
+    },
+    "guide": {
+      "heading": "US market calendar",
+      "intro": "This calendar shows when the US stock market is open, with NYSE holidays, early closes and session hours. It also lists official US economic releases, such as FOMC decisions, CPI, the jobs report, GDP, PCE and weekly jobless claims, with the dates and times the agencies publish. Tokenized stocks can trade on Solana while the US cash session is closed.",
+      "releasesHeading": "Official US releases in the next {days} days",
+      "closuresHeading": "NYSE holidays and early closes",
+      "marketClosed": "Market closed",
+      "earlyCloseAt": "Early close at {time}",
+      "provisional": "{detail} (provisional)",
+      "usualTime": "{time}, usual time",
+      "sourcesFrom": "Dates and times from <links>{agencies}</links>.",
+      "tokenizedStocksHeading": "Tokenized stocks on Oren",
+      "allTokenizedStocks": "All tokenized stocks"
     }
   },
   "theme": {
@@ -1424,19 +1441,6 @@
     "signals": "Signals & strengths",
     "riskNote": "Risk: {risk}. Scores are deterministic signals, not a guarantee of returns.",
     "unclassified": "unclassified",
-    "bitget": "Bitget Reality",
-    "bitgetLive": "Live tokenized-stock venue · {range}",
-    "bitgetNoMarket": "No matching Bitget Reality market",
-    "bitgetUnavailable": "Live Bitget context unavailable",
-    "change24hMissing": "24h —",
-    "turnover24h": "24h turnover",
-    "spread": "Bid / ask spread",
-    "bps": "{value} bps",
-    "vsReference": "vs Oren reference",
-    "weekendTradable": "Weekend trading supported",
-    "standardSessions": "Standard supported sessions",
-    "bitgetCached": "Bitget Reality · cached fallback {time}",
-    "bitgetObserved": "Bitget Reality · observed {time}",
     "topOpportunities": "Top opportunities",
     "limitProposal": "Limit order proposal",
     "buyLimit": "Buy limit",
@@ -1484,7 +1488,6 @@
     "chipResearch": "{ticker} research",
     "chipPortfolio": "Portfolio {value}",
     "chipAnalysis": "{ticker} analysis",
-    "chipBitget": "Bitget {symbol}",
     "chipOpportunities": "{count, plural, one {# opportunity} other {# opportunities}}",
     "chipBuy": "Buy {ticker}",
     "chipSell": "Sell {ticker}",
@@ -1503,21 +1506,10 @@
       },
       "timing": "Usually 1 to 5 minutes, longer with more assets. You can keep chatting; this card updates by itself. Paper only: nothing is bought or sold.",
       "yourIdea": "Your idea",
-      "limitsTitle": "Limits a paper run starts with",
-      "stopsAt": "This run stops at {pct}% down from its peak.",
-      "positionOrder": "Up to {pct}% in one asset · largest buy {usd}",
-      "noChanges": "It does what you asked.",
-      "params": "Settings you can change",
-      "paramAllowed": "allowed: {allowed}",
-      "backtest": "Backtest next to holding the assets",
       "period": "Period",
-      "rules": "These rules",
-      "holding": "Holding",
       "perYear": "{pct} a year",
-      "worstDrop": "worst drop {pct}",
       "noData": "no data",
-      "writtenBy": "Written by {model}. Passed every gate.",
-      "start": "Start on paper",
+      "writtenBy": "Written by {model}",
       "change": "Change something",
       "discard": "Discard",
       "discarded": "Discarded. The strategy stays in your list, unstarted.",
@@ -1545,7 +1537,10 @@
         "done": "(done)",
         "active": "(in progress)",
         "waiting": "(not started)"
-      }
+      },
+      "ready": "Ready · passed every check",
+      "moreAssets": "+{count} more",
+      "open": "Open strategy"
     },
     "runProposal": {
       "label": "Proposed run change",
@@ -1772,7 +1767,6 @@
       "notChecked": "Not checked",
       "assets": "Assets: {assets}",
       "changed": "What it changed from your idea",
-      "conditions": "Every decision reports these conditions",
       "worstDrop": "Worst drop since 2000",
       "holdingInstead": "Holding the assets instead",
       "invested": "Invested",
@@ -1812,8 +1806,6 @@
       "waiting": "Waits for the next market session",
       "changeOnPaper": "{change} on paper",
       "available": "Strategies you can run",
-      "costsPill": "{pct}% a year in costs",
-      "changesPill": "{count, plural, one {# change from the idea} other {# changes from the idea}}",
       "notCheckedYet": "Not checked yet",
       "mine": "My strategies",
       "mineEmpty": "Strategies the agent writes for you appear here, with their tests and runs.",
@@ -1824,29 +1816,32 @@
       "runs": "{count, plural, one {# paper run} other {# paper runs}}"
     },
     "detail": {
-      "rulesCard": "Rules card",
       "settings": "Settings",
       "settingsAside": "Only within the ranges the strategy allows",
       "yourLimits": "Your limits",
       "limitsAside": "Oren enforces these, not the strategy",
       "sellsNeverBlocked": "A sell is never blocked by a limit. Breaking the fall limits sells everything and stops the run until you set new limits.",
       "code": "The code",
-      "hideCode": "Hide",
-      "showCode": "Show",
       "versionNote": "Version {version}. This exact code is what was checked, and what runs. It never changes; edits become new versions.",
       "startFailed": "Could not start the run",
       "notRunnable": "This version has not passed the checks, so it cannot run.",
       "starting": "Starting…",
       "start": "Start on {amount} of paper money",
-      "paperNote": "Paper runs use real quotes and never touch your wallet. They decide once each trading day.",
-      "testTitle": "Test on the last 2 weeks",
-      "testIntro": "Replays the settings above on the last 10 market days of past prices from CoinGecko, with paper money. The agent makes every play by these rules and writes a summary at the end. A test on past data is not a prediction.",
       "testFunds": "Starting paper money",
       "testFundsError": "Starting paper money must be between {min} and {max}",
-      "testStart": "Test on the last 2 weeks",
+      "testPeriod": "Test period",
+      "testPeriodUnit": {
+        "week": "{count}W",
+        "month": "{count}M",
+        "year": "{count}Y"
+      },
+      "testPeriodCustom": "Custom",
+      "testFrom": "From",
+      "testTo": "To",
+      "testDatesError": "Pick a start date and an end date after it",
+      "testStart": "Test on past prices",
       "testStarting": "Starting…",
       "testFailed": "Could not start the test",
-      "testsPerDay": "Up to 10 tests a day. Nothing touches your wallet.",
       "recentTests": "Recent tests"
     },
     "run": {
@@ -1881,7 +1876,8 @@
       "whatHappened": "What happened",
       "nothingYet": "Nothing yet.",
       "limits": "Limits",
-      "reading": "{value} vs {threshold}"
+      "reading": "{value} vs {threshold}",
+      "howItWorks": "How the rules work"
     },
     "event": {
       "created": "Started",
@@ -1906,7 +1902,7 @@
     },
     "test": {
       "title": "Test on past data",
-      "running": "Testing on the last 2 weeks…",
+      "running": "Testing on past prices…",
       "runningNote": "Fetching prices and replaying each market day. This usually takes a few seconds.",
       "failed": "The test did not finish",
       "summary": "Summary",
@@ -1938,6 +1934,36 @@
         "hold": "Held",
         "error": "Error"
       }
+    },
+    "page": {
+      "theseRules": "These rules",
+      "justHolding": "Just holding them",
+      "worstDrop": "Worst drop {pct}",
+      "cash": "Cash",
+      "holdsAsOf": "From the close on {date}. It changes as prices move.",
+      "assets": "Assets",
+      "actionsNote": "Paper money only: nothing touches your wallet. A paper run decides once each trading day; a test replays the last 2 weeks.",
+      "history": "How it did since 2000",
+      "holdsNow": "What it would hold today",
+      "details": "Details",
+      "changesSummary": "{count, plural, one {# change} other {# changes}}",
+      "settingsChanged": "{count, plural, one {# setting changed} other {# settings changed}}",
+      "settingsDefault": "Using the tested defaults",
+      "limitsSummary": "Stops at {drop}% down · up to {position}% in one asset",
+      "conditions": "What it checks each day",
+      "conditionsSummary": "{count, plural, one {# condition} other {# conditions}}",
+      "codeSummary": "Version {version}",
+      "testsSummary": "2-week tests of this version",
+      "noTests": "No tests yet.",
+      "testedSetup": "The history and holdings below use the tested default settings on {assets}.",
+      "notYourSetup": "You changed the settings or assets, so the results below don't show them. Test on the last 2 weeks to see your settings."
     }
+  },
+  "wrapped": {
+    "addressLabel": "Paste your Solana wallet address",
+    "addressPlaceholder": "Paste your Solana wallet address",
+    "submit": "View Wrapped",
+    "quota": "A few addresses a day from this network. Opening one again doesn't use another.",
+    "invalidAddress": "That doesn't look like a Solana address."
   }
 }

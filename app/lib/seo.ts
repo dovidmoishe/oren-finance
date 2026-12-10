@@ -1,4 +1,5 @@
 import type { Metadata, MetadataRoute } from "next";
+import { usdcOrSolFaq } from "./seo-stock-facts";
 import { isNonEquityListing, isRawCode, publicStockSlug } from "./seo-slug";
 import { isPreListing, stockDescription, stockDisplayName, stockLabel, stockTitle } from "./seo-stock";
 
@@ -8,11 +9,39 @@ import { isPreListing, stockDescription, stockDisplayName, stockLabel, stockTitl
 export const SITE_URL = "https://oren.finance";
 export const SITE_NAME = "Oren";
 export const X_HANDLE = "@orenfinance_";
+/**
+ * Public profiles linked from the site. The source repository is private and
+ * is not linked anywhere on the site, so it is not listed here.
+ */
 export const SOCIAL_PROFILES = ["https://x.com/orenfinance_", "https://t.me/orendotfinance"];
 
-export const HOME_TITLE = "Oren | Trade tokenized stocks on Solana with an AI agent";
+/** Root layout title template. Absolute titles opt out. */
+export const TITLE_TEMPLATE = `%s | ${SITE_NAME}`;
+
+/** The title a child page shows in the document and, when passed as socialTitle, on social cards. */
+export function withSiteName(title: string) {
+  return TITLE_TEMPLATE.replace("%s", title);
+}
+
+export const HOME_TITLE = "Oren Finance: AI research for tokenized stocks on Solana";
 export const DEFAULT_DESCRIPTION =
-  "Trade tokenized stocks like Tesla, NVIDIA and Apple with an AI agent. Review orders in your Solana wallet or let your connected agent trade within limits you set.";
+  "Oren is an AI terminal for tokenized stocks on Solana. Research stocks with AI, and connect an agent that trades inside limits you set.";
+
+export const AGENTS_TITLE = "Connect Claude or Cursor to tokenized stock research";
+export const AGENTS_DESCRIPTION =
+  "Connect Claude, Cursor, Codex or Grok Bot to research tokenized stocks on Solana. Agent trading inside limits you set is rolling out with a waitlist.";
+
+export const AUTONOMOUS_TITLE = "AI trading agent for tokenized stocks on Solana";
+export const AUTONOMOUS_DESCRIPTION =
+  "Research tokenized stocks on Solana, then let an AI trading agent trade inside limits you set. Agent trading on rules is rolling out. Join the waitlist.";
+
+export const TOKEN_TITLE = "$OREN token: holder access and utility";
+export const TOKEN_DESCRIPTION =
+  "$OREN is Oren's token on Solana. Holdings will set membership access and usage allowances, which are not available yet. The address is on this page.";
+
+export const ROADMAP_TITLE = "Oren roadmap: what shipped and what is next";
+export const ROADMAP_DESCRIPTION =
+  "What Oren has shipped and what comes next, including autonomous trading on a waitlist, subscription tiers, and the Oren app on Seeker and the App Store.";
 
 export type SocialImage = { url: string; alt: string; width?: number; height?: number };
 
@@ -68,8 +97,9 @@ type PageSeo = {
 };
 
 /**
- * Metadata for a page that should appear in search results. Social titles and
- * descriptions fall back to the page title and description when Next renders them.
+ * Metadata for a page that should appear in search results. When social copy is
+ * set, Open Graph and Twitter use it. Otherwise Next fills those cards from the
+ * page title (including the layout suffix) and description.
  */
 export function pageMetadata({
   title,
@@ -97,7 +127,12 @@ export function pageMetadata({
     description,
     ...(path ? { alternates: { canonical: path } } : {}),
     openGraph,
-    twitter: { card: "summary_large_image", site: X_HANDLE },
+    twitter: {
+      card: "summary_large_image",
+      site: X_HANDLE,
+      ...(socialTitle ? { title: socialTitle } : {}),
+      ...(socialDescription ? { description: socialDescription } : {}),
+    },
     robots: isIndexable() ? robots : PREVIEW_ROBOTS,
   };
 }
@@ -116,6 +151,10 @@ export function stockSeo(stock: SeoStock) {
 export const NVIDIA_GUIDE_PATH = "/blog/trade-tokenized-stocks-on-solana";
 
 const BLOG_POST_PATHS = [
+  "/blog/claude-stock-research-oren",
+  "/blog/how-to-buy-tokenized-stocks",
+  "/blog/what-is-an-ai-trading-agent",
+  "/blog/what-are-tokenized-stocks",
   "/blog/buy-sp500-on-weekend",
   "/blog/tokenized-stock-split",
   "/blog/sell-if-nvidia-crashes",
@@ -128,7 +167,13 @@ const BLOG_POST_PATHS = [
 export const WRAPPED_PATHS = ["/wrapped", "/wrapped/crypto", "/wrapped/stocks"];
 
 /** Catalog stock with the market numbers that decide whether it belongs in search. */
-export type CatalogStock = SeoStock & { liquidityUsd?: number; priceUsd?: number; volumeUsd?: number; logo?: string };
+export type CatalogStock = SeoStock & {
+  liquidityUsd?: number;
+  priceUsd?: number;
+  volumeUsd?: number;
+  sectorId?: string;
+  logo?: string;
+};
 
 /**
  * A pool this deep is a market on its own. Thinner pools used to be noindex too,
@@ -232,13 +277,7 @@ export function canonicalStockIds(catalog: CatalogStock[], resolve: (stock: Cata
   return listedStocks(catalog, resolve).map((entry) => entry.slug);
 }
 
-/** Indexed stocks to link from a stock page: its neighbours by liquidity, so links spread across the directory. */
-export function relatedStocks(stockId: string, indexed: CatalogStock[], count = 6): CatalogStock[] {
-  const others = indexed.filter((stock) => stock.id !== stockId);
-  const at = indexed.findIndex((stock) => stock.id === stockId);
-  const start = at < 0 ? 0 : Math.max(0, Math.min(at - Math.floor(count / 2), others.length - count));
-  return others.slice(start, start + count);
-}
+export { relatedStocks } from "./seo-related";
 
 export type StockFacts = {
   id?: string;
@@ -248,6 +287,8 @@ export type StockFacts = {
   priceUsd?: number;
   change24hPct?: number;
   retrievedAt?: string;
+  /** Server platform fee in basis points. Omitted or 0 when the fee is off. */
+  platformFeeBps?: number;
   /** Issuer names of the tokenized versions, deduplicated by the caller. */
   issuers: string[];
 };
@@ -292,6 +333,7 @@ export function stockFaq(stock: StockFacts): { question: string; answer: string 
           question: `How do I buy ${stock.ticker} on Solana?`,
           answer: `Sign in to Oren with a Solana wallet, open ${name} and choose an amount in USDC. Review the route and fees, then sign the swap in your wallet.`,
         },
+        usdcOrSolFaq(name, stock.platformFeeBps),
       ]
     : [
         {
@@ -302,6 +344,7 @@ export function stockFaq(stock: StockFacts): { question: string; answer: string 
           question: `How do I buy ${stock.ticker} on Solana?`,
           answer: `Sign in to Oren with a Solana wallet, open ${name} and choose an amount in USDC. Review the route and fees, then sign the swap in your wallet. You can also ask Oren's agent to prepare the order for you to review.`,
         },
+        usdcOrSolFaq(name, stock.platformFeeBps),
       ];
   const at = stock.retrievedAt ? new Date(stock.retrievedAt) : undefined;
   if (typeof stock.priceUsd === "number" && stock.priceUsd > 0 && at && Number.isFinite(at.getTime())) {
@@ -338,7 +381,7 @@ export function stockJsonLd({ path, name, faq }: { path: string; name: string; f
   };
 }
 
-const STATIC_ROUTES =["/", "/agents", "/autonomous", "/token", "/roadmap", "/brand", "/changelog", "/blog", NVIDIA_GUIDE_PATH, ...BLOG_POST_PATHS, "/app/markets", ...WRAPPED_PATHS];
+const STATIC_ROUTES =["/", "/agents", "/autonomous", "/token", "/roadmap", "/brand", "/changelog", "/blog", NVIDIA_GUIDE_PATH, ...BLOG_POST_PATHS, "/app/markets", "/app/calendar", ...WRAPPED_PATHS];
 
 export function sitemapEntries({
   changelog,
@@ -366,7 +409,8 @@ export function robotsRules(deploymentEnv?: string): MetadataRoute.Robots {
   };
 }
 
-const ORGANIZATION_ID = `${SITE_URL}/#organization`;
+export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
+export const WEBSITE_ID = `${SITE_URL}/#website`;
 
 const ALTERNATE_SITE_NAME = "Oren Finance";
 
@@ -424,7 +468,7 @@ export function siteJsonLd() {
       { ...publisher, sameAs: SOCIAL_PROFILES },
       {
         "@type": "WebSite",
-        "@id": `${SITE_URL}/#website`,
+        "@id": WEBSITE_ID,
         url: absoluteUrl("/"),
         name: SITE_NAME,
         alternateName: ALTERNATE_SITE_NAME,
@@ -433,6 +477,20 @@ export function siteJsonLd() {
         publisher: { "@id": ORGANIZATION_ID },
       },
     ],
+  };
+}
+
+/** Visible trail, in order: Home, section, page. */
+export function breadcrumbJsonLd(crumbs: { name: string; path: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: crumbs.map((crumb, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: crumb.name,
+      item: absoluteUrl(crumb.path),
+    })),
   };
 }
 

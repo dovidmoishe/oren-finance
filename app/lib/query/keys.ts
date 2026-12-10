@@ -67,6 +67,10 @@ export const queryKeys = {
   paperLab: {
     benchmark: () => ["paper-lab", "benchmark"] as const,
   },
+  /** Public Wrapped lookup progress, keyed by the opaque token. */
+  wrapped: {
+    address: (token: string) => ["wrapped", "address", token] as const,
+  },
   social: {
     leaderboard: (timeframe: SocialTimeframe) => ["social", "leaderboard", timeframe] as const,
     trader: (slug: string, timeframe: SocialTimeframe) => ["social", "trader", slug, timeframe] as const,

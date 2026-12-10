@@ -69,7 +69,7 @@ describe('StrategyDraftService assets', () => {
     });
     await expect(attempt).rejects.toBeInstanceOf(InvalidDraftError);
     await expect(attempt).rejects.toThrow(
-      "Oren can't trade XLK as a tokenized stock, so a strategy can't hold it. Pick from: NVDA, QQQ.",
+      "Oren can't trade XLK as a tokenized stock, so a strategy can't hold it. Call listStrategyAssets for the ones it can.",
     );
     expect(created).toHaveLength(0);
   });
@@ -82,6 +82,13 @@ describe('StrategyDraftService assets', () => {
     });
     expect(created).toEqual([
       expect.objectContaining({ assets: ['QQQ', 'NVDA'] }),
+    ]);
+  });
+
+  it('lists only stocks a strategy can hold, not reference-only benchmarks', () => {
+    expect(service.assetUniverse().map((e) => e.ticker)).toEqual([
+      'NVDA',
+      'QQQ',
     ]);
   });
 });

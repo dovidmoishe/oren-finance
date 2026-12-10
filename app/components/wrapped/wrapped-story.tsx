@@ -32,8 +32,8 @@ export type StoryProps = {
   timeZone?: string;
   /** The last scene: the share card and actions. */
   finale: ReactNode;
-  /** The Wrapped whose scene images are shared. */
-  shareId: string;
+  /** The Wrapped whose scene images are shared. Omitted when there is no public share link. */
+  shareId?: string;
   shareKind?: "stocks" | "crypto";
   /** The owner's sign-in, so their private scenes (profit, amounts) can be saved as images. */
   authHeaders?: () => Promise<HeadersInit | undefined>;
@@ -736,14 +736,14 @@ export function WrappedStory({ wrapped, amounts, owner, track, timeZone, finale,
   // Private scenes are public images only once the owner shares amounts; until then only
   // the owner can save them, signed in.
   const privateScene = PRIVATE_SCENES.includes(sceneKey) && !wrapped.amounts;
-  const shareable = !privateScene || (owner && !!authHeaders);
+  const shareable = !!shareId && (!privateScene || (owner && !!authHeaders));
   const painting = scene?.painting ?? "finale";
 
   const shareLabel = sharing === "failed" ? "Couldn't make the image. Try again" : sharing === "again" ? "Tap again to share" : sharing === "saved" ? "Saved" : "Share this scene";
   const shareText = `My ${wrapped.stats.year} in ${kindWords(wrapped.stats.kind).market}, wrapped by Oren.`;
   const fileName = `oren-wrapped-${wrapped.stats.year}-${sceneKey}.png`;
   // The kind is always in the URL, so a switch between stocks and crypto can't serve the other's image.
-  const imageUrl = sceneImagePath(shareId, sceneKey, shareKind ?? wrapped.stats.kind);
+  const imageUrl = shareId ? sceneImagePath(shareId, sceneKey, shareKind ?? wrapped.stats.kind) : "";
 
   // Fetch this scene's image while it's on screen, so a tap can share it at once.
   // Who's asking is part of the key: the owner's copy of a private scene carries their figures.

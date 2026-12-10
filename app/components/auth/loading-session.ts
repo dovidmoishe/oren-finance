@@ -44,7 +44,7 @@ export function createLoadingSession(start: (request: AuthRequest) => void) {
     start("signIn");
     queued.signIn = true;
   };
-  // Wrapped asks for the wallet-only sign-in; remember that, not just "sign in".
+  // Wallet-only sign-in is remembered apart from the email sign-in.
   const walletSignIn = () => {
     signIn();
     queued.walletSignIn = true;

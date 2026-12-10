@@ -3,7 +3,7 @@ import type { AgentMessage, ChatModel } from '../agent-loop/types';
 import { checkLine, describeTargets, nextChange, usd } from './explain';
 
 /**
- * The plain summary at the end of a two-week test. A small model writes it
+ * The plain summary at the end of a strategy test. A small model writes it
  * from facts Oren computed (the recorded plays, checks and numbers) and
  * nothing else. Every number it writes must appear in those facts: a simple
  * guard rejects any other number and asks once more, then falls back to a
@@ -186,7 +186,7 @@ export function templateSummary(f: TestFacts): string {
     ? ` On the last day it held ${f.held}${aimed}: ${f.lastDecision.checks.join('; ')}. ${f.lastDecision.wouldChange.join(' ')}`
     : ` On the last day it held ${f.held}.`;
   return (
-    `This is a test of ${f.strategy.name} on the last ${f.test.sessions} sessions of past prices (${f.test.from} to ${f.test.to}, ${f.test.prices}), not a prediction. ` +
+    `This is a test of ${f.strategy.name} on ${f.test.sessions} sessions of past prices (${f.test.from} to ${f.test.to}, ${f.test.prices}), not a prediction. ` +
     `${trades}, and ended at ${ended}. ${hold}.${stopped}${latest}`
   )
     .replace(/\s+/g, ' ')
@@ -195,10 +195,10 @@ export function templateSummary(f: TestFacts): string {
 
 const SYSTEM = `You write a short summary of a strategy test for someone who is not a trader.
 
-The facts are a JSON object Oren computed: a rules-based strategy was run on paper money over two weeks of past daily closes. You explain; you do not judge or predict.
+The facts are a JSON object Oren computed: a rules-based strategy was run on paper money over a window of past daily closes, given in the facts. You explain; you do not judge or predict.
 
 Write 3 to 5 plain sentences, under 120 words, no headings, no lists:
-1. Say it is a test on two weeks of past data, not a prediction.
+1. Say it is a test on past data over the facts' dates, not a prediction.
 2. What the rules did and why, using the recorded checks and plays.
 3. What would have changed a decision, from the checks' values and thresholds.
 4. How it compared with simply buying and holding the same assets.

@@ -74,7 +74,6 @@ const TOOL_LABELS: Record<string, string> = {
   getMarketCalendar: 'Read the market calendar',
   getMarketDayRecap: 'Read the market recap',
   getStock: 'Look up the stock',
-  getBitgetMarketContext: 'Read Bitget Reality',
   getStockChart: 'Read the chart',
   getStockNews: 'Read the news',
   analyzeStock: 'Analyze the stock',
