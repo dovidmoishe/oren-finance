@@ -106,7 +106,7 @@ export default function WhatIsAnAiTradingAgent() {
 
       <h2 id="claude">Using Claude or another AI trading agent</h2>
       <p>You do not need a new app to try this. Oren connects to agents you may already use, including Claude, Cursor, Codex, and Grok Bot. Your agent app opens Oren’s sign-in page, you sign in and approve what it can do, and Oren never asks for your seed phrase or private key. <Link href="/agents">Connect an agent</Link> to see the steps.</p>
-      <p>With Claude as your AI trading agent, it works like this. Without a trading grant, Claude can read your portfolio, look up stocks, read research, and prepare a buy or a sell. You review and confirm each one in Oren before anything is sent. With a trading grant, Claude can place the trades you ask for, inside the limits you signed. Anything over those limits comes back to you for review.</p>
+      <p>With Claude as your AI trading agent, it works like this. Without a trading grant, Claude can read your portfolio, look up stocks, read research, and prepare a buy or a sell. You review and confirm each one in Oren before anything is sent. With a trading grant, Claude can place the trades you ask for, inside the limits you signed. Anything over those limits comes back to you for review. <Link href="/blog/claude-stock-research-oren">Claude for stock research and trading</Link> covers the setup, the tools Claude gets, and example prompts.</p>
       <p>The same rules apply whichever agent you connect. The limits belong to the grant, not to the model.</p>
 
       <h2 id="on-oren">How Oren does it</h2>

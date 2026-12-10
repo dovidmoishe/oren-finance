@@ -151,6 +151,7 @@ export function stockSeo(stock: SeoStock) {
 export const NVIDIA_GUIDE_PATH = "/blog/trade-tokenized-stocks-on-solana";
 
 const BLOG_POST_PATHS = [
+  "/blog/claude-stock-research-oren",
   "/blog/how-to-buy-tokenized-stocks",
   "/blog/what-is-an-ai-trading-agent",
   "/blog/what-are-tokenized-stocks",
