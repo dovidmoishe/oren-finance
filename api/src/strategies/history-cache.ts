@@ -35,7 +35,11 @@ export function cachedTickers(dir: string): string[] {
 function cacheFile(ticker: string, dir: string) {
   const files = existsSync(dir)
     ? readdirSync(dir)
-        .filter((f) => f.startsWith(`tiingo-${ticker}-1998-01-01-`))
+        .filter(
+          (f) =>
+            f.startsWith(`tiingo-${ticker}-1998-01-01-`) &&
+            /-\d{4}-\d{2}-\d{2}\.json$/.test(f),
+        )
         .sort()
     : [];
   if (!files.length) throw new MissingHistoryError(ticker, cachedTickers(dir));

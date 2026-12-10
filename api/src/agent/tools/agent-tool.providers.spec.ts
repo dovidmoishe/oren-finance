@@ -26,7 +26,7 @@ describe('agent tool providers', () => {
   it('wires every tool under the token in the order the test registry uses', async () => {
     const drip = { enabledFor: () => true };
     const env = { STRATEGY_PAPER_ENABLED: true };
-    const drafts = { draftableTickers: () => ['QQQ'] };
+    const drafts = { assetUniverse: () => [] };
     const services = [
       BitgetService,
       ExecutionService,
@@ -67,6 +67,6 @@ describe('agent tool providers', () => {
       strategies: { env, drafts },
     }).getSchemas(caller);
     expect(fromNest).toEqual(fromTest);
-    expect(fromNest).toHaveLength(33);
+    expect(fromNest).toHaveLength(34);
   });
 });
