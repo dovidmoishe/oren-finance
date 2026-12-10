@@ -41,8 +41,6 @@ export interface ProvidersEnv {
   /** CoinGecko key: daily prices for ETFs Tokens has no stock-market feed for (`src/coingecko`). */
   COINGECKO_API_KEY?: string;
   COINGECKO_BASE_URL: string;
-  BITGET_API_BASE_URL: string;
-  BITGET_REQUEST_TIMEOUT_MS: number;
   /** Server-side Drip integration switch. */
   DRIP_ENABLED: boolean;
   /** Signed-in app access; keep separate from the provider integration switch. */
@@ -108,8 +106,6 @@ export const providerFields = {
   AGENT_MESSAGE_MAX_USD: positiveNumber(1),
   COINGECKO_API_KEY: text(),
   COINGECKO_BASE_URL: baseUrl('https://pro-api.coingecko.com/api/v3'),
-  BITGET_API_BASE_URL: baseUrl('https://api.bitget.com'),
-  BITGET_REQUEST_TIMEOUT_MS: integerAtLeast(1, 8000),
   DRIP_ENABLED: flag(false),
   DRIP_PUBLIC_RESEARCH_ENABLED: flag(false),
   DRIP_API_KEY: text(),

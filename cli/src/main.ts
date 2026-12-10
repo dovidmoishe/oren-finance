@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs';
 import { runApp } from 'tui';
 import { createOrenApp } from './app.ts';
 import { login, loginFromShell, signedIn } from './auth.ts';
@@ -10,6 +9,7 @@ import { copyImage, postUrl, saveCard } from './stack/card.ts';
 import { readStack } from './stack/stack.ts';
 import { clearCredentials } from './store.ts';
 import { printable } from './format.ts';
+import { VERSION } from './version.ts';
 
 const HELP = `oren — your stocks in the terminal
 
@@ -26,15 +26,18 @@ Trades open a review you sign in your own Oren wallet.`;
 
 async function main(argv: string[]): Promise<number> {
   const [command] = argv;
-  if (command === '--version' || command === '-v') {
-    const manifest: unknown = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-    if (!manifest || typeof manifest !== 'object' || !('version' in manifest) || typeof manifest.version !== 'string') {
-      throw new Error('Missing package version in package.json');
-    }
-    console.log(manifest.version);
+  const separator = argv.indexOf('--');
+  const beforeSeparator = separator === -1 ? argv : argv.slice(0, separator);
+  const firstOperand = beforeSeparator.findIndex((arg) => !arg.startsWith('-'));
+  const subcommands = ['ask', 'chat', 'login', 'logout', 'stack', 'help'];
+  const flagArgs = subcommands.includes(beforeSeparator[firstOperand])
+    ? beforeSeparator.slice(0, firstOperand)
+    : beforeSeparator;
+  if (flagArgs.includes('--version') || flagArgs.includes('-v')) {
+    console.log(VERSION);
     return 0;
   }
-  if (command === '--help' || command === '-h' || command === 'help') {
+  if (flagArgs.includes('--help') || flagArgs.includes('-h') || command === 'help') {
     console.log(HELP);
     return 0;
   }

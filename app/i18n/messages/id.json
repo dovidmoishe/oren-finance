@@ -1294,6 +1294,19 @@
     },
     "summary": {
       "pnl": "P&L Anda {value}"
+    },
+    "guide": {
+      "heading": "Kalender pasar AS",
+      "intro": "Kalender ini menunjukkan kapan pasar saham AS buka, dengan hari libur NYSE, penutupan lebih awal, dan jam sesi. Kalender ini juga mencantumkan rilis ekonomi resmi AS, seperti keputusan FOMC, CPI, laporan ketenagakerjaan, PDB, PCE, dan klaim pengangguran mingguan, beserta tanggal dan waktu yang dipublikasikan oleh lembaga terkait. Saham tertokenisasi dapat diperdagangkan di Solana saat sesi pasar tunai AS tutup.",
+      "releasesHeading": "Rilis resmi AS dalam {days} hari ke depan",
+      "closuresHeading": "Hari libur dan penutupan lebih awal NYSE",
+      "marketClosed": "Pasar tutup",
+      "earlyCloseAt": "Tutup lebih awal pukul {time}",
+      "provisional": "{detail} (sementara)",
+      "usualTime": "{time}, waktu biasa",
+      "sourcesFrom": "Tanggal dan waktu dari <links>{agencies}</links>.",
+      "tokenizedStocksHeading": "Saham tertokenisasi di Oren",
+      "allTokenizedStocks": "Semua saham tertokenisasi"
     }
   },
   "theme": {
@@ -1428,19 +1441,6 @@
     "signals": "Sinyal & kekuatan",
     "riskNote": "Risiko: {risk}. Skor adalah sinyal deterministik, bukan jaminan imbal hasil.",
     "unclassified": "belum diklasifikasikan",
-    "bitget": "Bitget Reality",
-    "bitgetLive": "Pasar saham tertokenisasi langsung · {range}",
-    "bitgetNoMarket": "Tidak ada pasar Bitget Reality yang cocok",
-    "bitgetUnavailable": "Konteks Bitget langsung tidak tersedia",
-    "change24hMissing": "24j —",
-    "turnover24h": "Perputaran 24j",
-    "spread": "Selisih bid / ask",
-    "bps": "{value} bps",
-    "vsReference": "vs referensi Oren",
-    "weekendTradable": "Mendukung perdagangan akhir pekan",
-    "standardSessions": "Sesi standar yang didukung",
-    "bitgetCached": "Bitget Reality · cadangan tersimpan {time}",
-    "bitgetObserved": "Bitget Reality · diamati {time}",
     "topOpportunities": "Peluang teratas",
     "limitProposal": "Usulan limit order",
     "buyLimit": "Limit beli",
@@ -1488,7 +1488,6 @@
     "chipResearch": "Riset {ticker}",
     "chipPortfolio": "Portofolio {value}",
     "chipAnalysis": "Analisis {ticker}",
-    "chipBitget": "Bitget {symbol}",
     "chipOpportunities": "{count, plural, other {# peluang}}",
     "chipBuy": "Beli {ticker}",
     "chipSell": "Jual {ticker}",

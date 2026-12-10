@@ -1294,6 +1294,19 @@
     },
     "summary": {
       "pnl": "Ваш P&L {value}"
+    },
+    "guide": {
+      "heading": "Календар ринку США",
+      "intro": "Цей календар показує, коли працює фондовий ринок США: святкові дні NYSE, скорочені сесії та години торгів. Також тут є офіційні економічні публікації США, як-от рішення FOMC, CPI, звіт про зайнятість, ВВП, PCE і щотижневі заявки на допомогу з безробіття, з датами й часом, які оприлюднюють відомства. Токенізовані акції можуть торгуватися в Solana, коли основна сесія в США закрита.",
+      "releasesHeading": "Офіційні публікації США на найближчі {days} днів",
+      "closuresHeading": "Святкові дні та скорочені сесії NYSE",
+      "marketClosed": "Ринок закрито",
+      "earlyCloseAt": "Раннє закриття о {time}",
+      "provisional": "{detail} (попередньо)",
+      "usualTime": "{time}, звичний час",
+      "sourcesFrom": "Дати й час від <links>{agencies}</links>.",
+      "tokenizedStocksHeading": "Токенізовані акції в Oren",
+      "allTokenizedStocks": "Усі токенізовані акції"
     }
   },
   "theme": {
@@ -1428,19 +1441,6 @@
     "signals": "Сигнали та сильні сторони",
     "riskNote": "Ризик: {risk}. Оцінки — це детерміновані сигнали, а не гарантія прибутку.",
     "unclassified": "не класифіковано",
-    "bitget": "Bitget Reality",
-    "bitgetLive": "Майданчик токенізованих акцій наживо · {range}",
-    "bitgetNoMarket": "Немає відповідного ринку Bitget Reality",
-    "bitgetUnavailable": "Дані Bitget наживо недоступні",
-    "change24hMissing": "24 год —",
-    "turnover24h": "Оборот за 24 год",
-    "spread": "Спред купівлі / продажу",
-    "bps": "{value} б. п.",
-    "vsReference": "порівняно з еталоном Oren",
-    "weekendTradable": "Підтримується торгівля у вихідні",
-    "standardSessions": "Стандартні торгові сесії",
-    "bitgetCached": "Bitget Reality · резервний кеш {time}",
-    "bitgetObserved": "Bitget Reality · спостереження {time}",
     "topOpportunities": "Найкращі можливості",
     "limitProposal": "Пропозиція лімітного ордера",
     "buyLimit": "Ліміт на купівлю",
@@ -1488,7 +1488,6 @@
     "chipResearch": "Дослідження {ticker}",
     "chipPortfolio": "Портфель {value}",
     "chipAnalysis": "Аналіз {ticker}",
-    "chipBitget": "Bitget {symbol}",
     "chipOpportunities": "{count, plural, one {# можливість} few {# можливості} many {# можливостей} other {# можливості}}",
     "chipBuy": "Купити {ticker}",
     "chipSell": "Продати {ticker}",

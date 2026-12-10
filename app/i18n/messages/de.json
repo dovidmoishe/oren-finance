@@ -1294,6 +1294,19 @@
     },
     "summary": {
       "pnl": "Deine G&V {value}"
+    },
+    "guide": {
+      "heading": "US-Marktkalender",
+      "intro": "Dieser Kalender zeigt, wann die US-Börse geöffnet ist, mit NYSE-Feiertagen, verkürzten Handelstagen und Handelszeiten. Außerdem listet er offizielle US-Wirtschaftsdaten wie FOMC-Zinsentscheide, CPI, den Arbeitsmarktbericht, BIP, PCE und die wöchentlichen Erstanträge auf Arbeitslosenhilfe, mit den Terminen und Uhrzeiten, die die Behörden veröffentlichen. Tokenisierte Aktien können auf Solana gehandelt werden, während der US-Kassahandel geschlossen ist.",
+      "releasesHeading": "Offizielle US-Veröffentlichungen in den nächsten {days} Tagen",
+      "closuresHeading": "NYSE-Feiertage und verkürzte Handelstage",
+      "marketClosed": "Markt geschlossen",
+      "earlyCloseAt": "Vorzeitiger Handelsschluss um {time}",
+      "provisional": "{detail} (vorläufig)",
+      "usualTime": "{time}, übliche Zeit",
+      "sourcesFrom": "Termine und Uhrzeiten von <links>{agencies}</links>.",
+      "tokenizedStocksHeading": "Tokenisierte Aktien bei Oren",
+      "allTokenizedStocks": "Alle tokenisierten Aktien"
     }
   },
   "theme": {
@@ -1428,19 +1441,6 @@
     "signals": "Signale & Stärken",
     "riskNote": "Risiko: {risk}. Scores sind deterministische Signale, keine Garantie für Renditen.",
     "unclassified": "nicht eingestuft",
-    "bitget": "Bitget Reality",
-    "bitgetLive": "Live-Handelsplatz für tokenisierte Aktien · {range}",
-    "bitgetNoMarket": "Kein passender Bitget-Reality-Markt",
-    "bitgetUnavailable": "Live-Daten von Bitget nicht verfügbar",
-    "change24hMissing": "24 h —",
-    "turnover24h": "24-h-Umsatz",
-    "spread": "Geld-Brief-Spanne",
-    "bps": "{value} Bp.",
-    "vsReference": "vs. Oren-Referenz",
-    "weekendTradable": "Wochenendhandel unterstützt",
-    "standardSessions": "Standard-Handelszeiten",
-    "bitgetCached": "Bitget Reality · zwischengespeichert {time}",
-    "bitgetObserved": "Bitget Reality · beobachtet {time}",
     "topOpportunities": "Top-Chancen",
     "limitProposal": "Limit-Order-Vorschlag",
     "buyLimit": "Kauflimit",
@@ -1488,7 +1488,6 @@
     "chipResearch": "{ticker}-Analyse",
     "chipPortfolio": "Portfolio {value}",
     "chipAnalysis": "{ticker}-Analyse",
-    "chipBitget": "Bitget {symbol}",
     "chipOpportunities": "{count, plural, one {# Chance} other {# Chancen}}",
     "chipBuy": "{ticker} kaufen",
     "chipSell": "{ticker} verkaufen",

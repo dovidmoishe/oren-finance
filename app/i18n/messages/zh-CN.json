@@ -1294,6 +1294,19 @@
     },
     "summary": {
       "pnl": "你的盈亏 {value}"
+    },
+    "guide": {
+      "heading": "美国股市日历",
+      "intro": "本日历显示美国股市的开市时间，包括纽约证券交易所的假期、提前收盘和交易时段。它还列出美国官方经济数据发布，例如 FOMC 利率决议、CPI、就业报告、GDP、PCE 和每周初请失业金人数，并附上各机构公布的日期和时间。美国现货交易时段休市时，代币化股票仍可在 Solana 上交易。",
+      "releasesHeading": "未来 {days} 天的美国官方数据发布",
+      "closuresHeading": "纽约证券交易所假期与提前收盘",
+      "marketClosed": "休市",
+      "earlyCloseAt": "{time} 提前收盘",
+      "provisional": "{detail}（暂定）",
+      "usualTime": "{time}，惯常时间",
+      "sourcesFrom": "日期和时间来自<links>{agencies}</links>。",
+      "tokenizedStocksHeading": "Oren 上的代币化股票",
+      "allTokenizedStocks": "所有代币化股票"
     }
   },
   "theme": {
@@ -1428,19 +1441,6 @@
     "signals": "信号与优势",
     "riskNote": "风险：{risk}。评分是确定性信号，不代表收益保证。",
     "unclassified": "未分类",
-    "bitget": "Bitget Reality",
-    "bitgetLive": "代币化股票实时交易场所 · {range}",
-    "bitgetNoMarket": "没有匹配的 Bitget Reality 市场",
-    "bitgetUnavailable": "暂无 Bitget 实时数据",
-    "change24hMissing": "24 小时 —",
-    "turnover24h": "24 小时成交额",
-    "spread": "买卖价差",
-    "bps": "{value} 个基点",
-    "vsReference": "相对 Oren 参考价",
-    "weekendTradable": "支持周末交易",
-    "standardSessions": "标准交易时段",
-    "bitgetCached": "Bitget Reality · 缓存备用数据 {time}",
-    "bitgetObserved": "Bitget Reality · 观测于 {time}",
     "topOpportunities": "热门机会",
     "limitProposal": "限价单提议",
     "buyLimit": "限价买入",
@@ -1488,7 +1488,6 @@
     "chipResearch": "{ticker} 研究",
     "chipPortfolio": "投资组合 {value}",
     "chipAnalysis": "{ticker} 分析",
-    "chipBitget": "Bitget {symbol}",
     "chipOpportunities": "{count, plural, other {# 个机会}}",
     "chipBuy": "买入 {ticker}",
     "chipSell": "卖出 {ticker}",

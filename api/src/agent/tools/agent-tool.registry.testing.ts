@@ -19,7 +19,6 @@ import { GetTradingSkillTool } from './research/get-trading-skill.tool';
 import { GetLeaderboardTool } from './social/get-leaderboard.tool';
 import { GetTraderProfileTool } from './social/get-trader-profile.tool';
 import { PrepareCopyPortfolioTool } from './social/prepare-copy-portfolio.tool';
-import { GetBitgetMarketContextTool } from './stock/get-bitget-market-context.tool';
 import { GetStockChartTool } from './stock/get-stock-chart.tool';
 import { GetStockNewsTool } from './stock/get-stock-news.tool';
 import { GetStockTool } from './stock/get-stock.tool';
@@ -44,7 +43,6 @@ import { PrepareUnlockTool } from './vault/prepare-unlock.tool';
 
 /** Service fakes for a test registry; each is a partial jest double. */
 export interface AgentToolFakes {
-  bitget?: unknown;
   portfolio?: unknown;
   market?: unknown;
   news?: unknown;
@@ -96,7 +94,6 @@ export function agentToolRegistryForTest(
     new GetTradingCalendarTool(calendar),
     new GetTradingCalendarDayTool(calendar),
     new GetStockTool(stocks),
-    new GetBitgetMarketContextTool(stocks, fake(fakes.bitget)),
     new GetStockChartTool(stocks, fake(fakes.market)),
     new GetStockNewsTool(stocks, fake(fakes.news)),
     new AnalyzeStockTool(stocks, intelligence),

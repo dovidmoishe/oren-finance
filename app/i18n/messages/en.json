@@ -1294,6 +1294,19 @@
     },
     "summary": {
       "pnl": "Your P&L {value}"
+    },
+    "guide": {
+      "heading": "US market calendar",
+      "intro": "This calendar shows when the US stock market is open, with NYSE holidays, early closes and session hours. It also lists official US economic releases, such as FOMC decisions, CPI, the jobs report, GDP, PCE and weekly jobless claims, with the dates and times the agencies publish. Tokenized stocks can trade on Solana while the US cash session is closed.",
+      "releasesHeading": "Official US releases in the next {days} days",
+      "closuresHeading": "NYSE holidays and early closes",
+      "marketClosed": "Market closed",
+      "earlyCloseAt": "Early close at {time}",
+      "provisional": "{detail} (provisional)",
+      "usualTime": "{time}, usual time",
+      "sourcesFrom": "Dates and times from <links>{agencies}</links>.",
+      "tokenizedStocksHeading": "Tokenized stocks on Oren",
+      "allTokenizedStocks": "All tokenized stocks"
     }
   },
   "theme": {
@@ -1428,19 +1441,6 @@
     "signals": "Signals & strengths",
     "riskNote": "Risk: {risk}. Scores are deterministic signals, not a guarantee of returns.",
     "unclassified": "unclassified",
-    "bitget": "Bitget Reality",
-    "bitgetLive": "Live tokenized-stock venue · {range}",
-    "bitgetNoMarket": "No matching Bitget Reality market",
-    "bitgetUnavailable": "Live Bitget context unavailable",
-    "change24hMissing": "24h —",
-    "turnover24h": "24h turnover",
-    "spread": "Bid / ask spread",
-    "bps": "{value} bps",
-    "vsReference": "vs Oren reference",
-    "weekendTradable": "Weekend trading supported",
-    "standardSessions": "Standard supported sessions",
-    "bitgetCached": "Bitget Reality · cached fallback {time}",
-    "bitgetObserved": "Bitget Reality · observed {time}",
     "topOpportunities": "Top opportunities",
     "limitProposal": "Limit order proposal",
     "buyLimit": "Buy limit",
@@ -1488,7 +1488,6 @@
     "chipResearch": "{ticker} research",
     "chipPortfolio": "Portfolio {value}",
     "chipAnalysis": "{ticker} analysis",
-    "chipBitget": "Bitget {symbol}",
     "chipOpportunities": "{count, plural, one {# opportunity} other {# opportunities}}",
     "chipBuy": "Buy {ticker}",
     "chipSell": "Sell {ticker}",

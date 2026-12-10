@@ -1294,6 +1294,19 @@
     },
     "summary": {
       "pnl": "Lãi/lỗ của bạn {value}"
+    },
+    "guide": {
+      "heading": "Lịch thị trường Mỹ",
+      "intro": "Lịch này cho biết khi nào thị trường chứng khoán Mỹ mở cửa, với các ngày nghỉ lễ của NYSE, các phiên đóng cửa sớm và giờ giao dịch. Lịch cũng liệt kê các dữ liệu kinh tế chính thức của Mỹ, như quyết định của FOMC, CPI, báo cáo việc làm, GDP, PCE và số đơn xin trợ cấp thất nghiệp hằng tuần, kèm ngày giờ do các cơ quan công bố. Cổ phiếu được mã hóa có thể giao dịch trên Solana khi phiên giao dịch tiền mặt của Mỹ đóng cửa.",
+      "releasesHeading": "Dữ liệu chính thức của Mỹ trong {days} ngày tới",
+      "closuresHeading": "Ngày nghỉ lễ và đóng cửa sớm của NYSE",
+      "marketClosed": "Thị trường đóng cửa",
+      "earlyCloseAt": "Đóng cửa sớm lúc {time}",
+      "provisional": "{detail} (tạm thời)",
+      "usualTime": "{time}, giờ thường lệ",
+      "sourcesFrom": "Ngày và giờ từ <links>{agencies}</links>.",
+      "tokenizedStocksHeading": "Cổ phiếu được mã hóa trên Oren",
+      "allTokenizedStocks": "Tất cả cổ phiếu được mã hóa"
     }
   },
   "theme": {
@@ -1428,19 +1441,6 @@
     "signals": "Tín hiệu & điểm mạnh",
     "riskNote": "Rủi ro: {risk}. Điểm số là tín hiệu xác định, không phải cam kết lợi nhuận.",
     "unclassified": "chưa phân loại",
-    "bitget": "Bitget Reality",
-    "bitgetLive": "Sàn cổ phiếu token hóa trực tiếp · {range}",
-    "bitgetNoMarket": "Không có thị trường Bitget Reality phù hợp",
-    "bitgetUnavailable": "Không có dữ liệu Bitget trực tiếp",
-    "change24hMissing": "24 giờ —",
-    "turnover24h": "Doanh số 24 giờ",
-    "spread": "Chênh lệch mua / bán",
-    "bps": "{value} bps",
-    "vsReference": "so với tham chiếu Oren",
-    "weekendTradable": "Hỗ trợ giao dịch cuối tuần",
-    "standardSessions": "Phiên giao dịch tiêu chuẩn",
-    "bitgetCached": "Bitget Reality · bộ nhớ đệm dự phòng {time}",
-    "bitgetObserved": "Bitget Reality · ghi nhận {time}",
     "topOpportunities": "Cơ hội hàng đầu",
     "limitProposal": "Đề xuất lệnh giới hạn",
     "buyLimit": "Giới hạn mua",
@@ -1488,7 +1488,6 @@
     "chipResearch": "Nghiên cứu {ticker}",
     "chipPortfolio": "Danh mục {value}",
     "chipAnalysis": "Phân tích {ticker}",
-    "chipBitget": "Bitget {symbol}",
     "chipOpportunities": "{count, plural, other {# cơ hội}}",
     "chipBuy": "Mua {ticker}",
     "chipSell": "Bán {ticker}",

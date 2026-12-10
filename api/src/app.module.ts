@@ -9,7 +9,6 @@ import { StrategiesModule } from './strategies/strategies.module';
 import { AlchemyModule } from './alchemy/alchemy.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { AgentModule } from './agent/agent.module';
-import { BitgetModule } from './bitget/bitget.module';
 import { CommonModule } from './common/common.module';
 import { JobsModule } from './common/jobs/jobs.module';
 import { ConfigModule } from './config/config.module';
@@ -51,7 +50,6 @@ import { WrappedModule } from './wrapped/wrapped.module';
     CommonModule,
     JobsModule,
     AuthModule,
-    BitgetModule,
     TokensModule,
     AlchemyModule,
     AnalyticsModule,

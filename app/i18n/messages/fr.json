@@ -1294,6 +1294,19 @@
     },
     "summary": {
       "pnl": "Votre P&L {value}"
+    },
+    "guide": {
+      "heading": "Calendrier du marché américain",
+      "intro": "Ce calendrier indique quand la Bourse américaine est ouverte, avec les jours fériés du NYSE, les clôtures anticipées et les horaires de séance. Il liste aussi les publications économiques officielles américaines, comme les décisions du FOMC, le CPI, le rapport sur l’emploi, le PIB, le PCE et les inscriptions hebdomadaires au chômage, avec les dates et heures publiées par les agences. Les actions tokenisées peuvent s’échanger sur Solana pendant la fermeture de la séance au comptant américaine.",
+      "releasesHeading": "Publications officielles américaines des {days} prochains jours",
+      "closuresHeading": "Jours fériés et clôtures anticipées du NYSE",
+      "marketClosed": "Marché fermé",
+      "earlyCloseAt": "Clôture anticipée à {time}",
+      "provisional": "{detail} (provisoire)",
+      "usualTime": "{time}, heure habituelle",
+      "sourcesFrom": "Dates et heures fournies par <links>{agencies}</links>.",
+      "tokenizedStocksHeading": "Actions tokenisées sur Oren",
+      "allTokenizedStocks": "Toutes les actions tokenisées"
     }
   },
   "theme": {
@@ -1428,19 +1441,6 @@
     "signals": "Signaux et points forts",
     "riskNote": "Risque : {risk}. Les scores sont des signaux déterministes, pas une garantie de rendement.",
     "unclassified": "non classé",
-    "bitget": "Bitget Reality",
-    "bitgetLive": "Plateforme d’actions tokenisées en direct · {range}",
-    "bitgetNoMarket": "Aucun marché Bitget Reality correspondant",
-    "bitgetUnavailable": "Contexte Bitget en direct indisponible",
-    "change24hMissing": "24 h —",
-    "turnover24h": "Volume 24 h",
-    "spread": "Écart achat / vente",
-    "bps": "{value} pb",
-    "vsReference": "vs référence Oren",
-    "weekendTradable": "Trading le week-end pris en charge",
-    "standardSessions": "Séances standard prises en charge",
-    "bitgetCached": "Bitget Reality · cache de secours {time}",
-    "bitgetObserved": "Bitget Reality · observé {time}",
     "topOpportunities": "Meilleures opportunités",
     "limitProposal": "Proposition d’ordre limite",
     "buyLimit": "Achat limite",
@@ -1488,7 +1488,6 @@
     "chipResearch": "Analyse {ticker}",
     "chipPortfolio": "Portefeuille {value}",
     "chipAnalysis": "Analyse {ticker}",
-    "chipBitget": "Bitget {symbol}",
     "chipOpportunities": "{count, plural, one {# opportunité} other {# opportunités}}",
     "chipBuy": "Acheter {ticker}",
     "chipSell": "Vendre {ticker}",
