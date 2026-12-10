@@ -1294,6 +1294,19 @@
     },
     "summary": {
       "pnl": "P&L Anda {value}"
+    },
+    "guide": {
+      "heading": "Kalender pasar AS",
+      "intro": "Kalender ini menunjukkan kapan pasar saham AS buka, dengan hari libur NYSE, penutupan lebih awal, dan jam sesi. Kalender ini juga mencantumkan rilis ekonomi resmi AS, seperti keputusan FOMC, CPI, laporan ketenagakerjaan, PDB, PCE, dan klaim pengangguran mingguan, beserta tanggal dan waktu yang dipublikasikan oleh lembaga terkait. Saham tertokenisasi dapat diperdagangkan di Solana saat sesi pasar tunai AS tutup.",
+      "releasesHeading": "Rilis resmi AS dalam {days} hari ke depan",
+      "closuresHeading": "Hari libur dan penutupan lebih awal NYSE",
+      "marketClosed": "Pasar tutup",
+      "earlyCloseAt": "Tutup lebih awal pukul {time}",
+      "provisional": "{detail} (sementara)",
+      "usualTime": "{time}, waktu biasa",
+      "sourcesFrom": "Tanggal dan waktu dari <links>{agencies}</links>.",
+      "tokenizedStocksHeading": "Saham tertokenisasi di Oren",
+      "allTokenizedStocks": "Semua saham tertokenisasi"
     }
   },
   "theme": {
@@ -1428,19 +1441,6 @@
     "signals": "Sinyal & kekuatan",
     "riskNote": "Risiko: {risk}. Skor adalah sinyal deterministik, bukan jaminan imbal hasil.",
     "unclassified": "belum diklasifikasikan",
-    "bitget": "Bitget Reality",
-    "bitgetLive": "Pasar saham tertokenisasi langsung · {range}",
-    "bitgetNoMarket": "Tidak ada pasar Bitget Reality yang cocok",
-    "bitgetUnavailable": "Konteks Bitget langsung tidak tersedia",
-    "change24hMissing": "24j —",
-    "turnover24h": "Perputaran 24j",
-    "spread": "Selisih bid / ask",
-    "bps": "{value} bps",
-    "vsReference": "vs referensi Oren",
-    "weekendTradable": "Mendukung perdagangan akhir pekan",
-    "standardSessions": "Sesi standar yang didukung",
-    "bitgetCached": "Bitget Reality · cadangan tersimpan {time}",
-    "bitgetObserved": "Bitget Reality · diamati {time}",
     "topOpportunities": "Peluang teratas",
     "limitProposal": "Usulan limit order",
     "buyLimit": "Limit beli",
@@ -1488,7 +1488,6 @@
     "chipResearch": "Riset {ticker}",
     "chipPortfolio": "Portofolio {value}",
     "chipAnalysis": "Analisis {ticker}",
-    "chipBitget": "Bitget {symbol}",
     "chipOpportunities": "{count, plural, other {# peluang}}",
     "chipBuy": "Beli {ticker}",
     "chipSell": "Jual {ticker}",
@@ -1768,7 +1767,6 @@
       "notChecked": "Belum diperiksa",
       "assets": "Aset: {assets}",
       "changed": "Apa yang diubah dari ide Anda",
-      "conditions": "Setiap keputusan melaporkan syarat ini",
       "worstDrop": "Penurunan terburuk sejak 2000",
       "holdingInstead": "Jika memegang asetnya saja",
       "invested": "Berinvestasi",
@@ -1818,7 +1816,6 @@
       "runs": "{count, plural, other {# jalan kertas}}"
     },
     "detail": {
-      "rulesCard": "Kartu aturan",
       "settings": "Pengaturan",
       "settingsAside": "Hanya dalam rentang yang diizinkan strategi",
       "yourLimits": "Batas Anda",
@@ -1832,7 +1829,17 @@
       "start": "Mulai dengan uang simulasi {amount}",
       "testFunds": "Uang kertas awal",
       "testFundsError": "Uang kertas awal harus antara {min} dan {max}",
-      "testStart": "Tes pada 2 minggu terakhir",
+      "testPeriod": "Periode tes",
+      "testPeriodUnit": {
+        "week": "{count}M",
+        "month": "{count}B",
+        "year": "{count}T"
+      },
+      "testPeriodCustom": "Kustom",
+      "testFrom": "Dari",
+      "testTo": "Sampai",
+      "testDatesError": "Pilih tanggal mulai dan tanggal akhir setelahnya",
+      "testStart": "Tes dengan harga lalu",
       "testStarting": "Memulai…",
       "testFailed": "Tes tidak dapat dimulai",
       "recentTests": "Tes terbaru"
@@ -1869,7 +1876,8 @@
       "whatHappened": "Apa yang terjadi",
       "nothingYet": "Belum ada.",
       "limits": "Batas",
-      "reading": "{value} vs {threshold}"
+      "reading": "{value} vs {threshold}",
+      "howItWorks": "Cara kerja aturannya"
     },
     "event": {
       "created": "Dimulai",
@@ -1894,7 +1902,7 @@
     },
     "test": {
       "title": "Tes pada data lampau",
-      "running": "Mengetes pada 2 minggu terakhir…",
+      "running": "Mengetes dengan harga lalu…",
       "runningNote": "Mengambil harga dan memutar ulang setiap hari pasar. Biasanya hanya beberapa detik.",
       "failed": "Tes tidak selesai",
       "summary": "Ringkasan",
@@ -1950,5 +1958,12 @@
       "testedSetup": "Riwayat dan kepemilikan di bawah memakai pengaturan default yang diuji pada {assets}.",
       "notYourSetup": "Anda mengubah pengaturan atau aset, jadi hasil di bawah tidak mencerminkannya. Uji pada 2 minggu terakhir untuk melihat pengaturan Anda."
     }
+  },
+  "wrapped": {
+    "addressLabel": "Tempel alamat dompet Solana Anda",
+    "addressPlaceholder": "Tempel alamat dompet Solana Anda",
+    "submit": "Lihat Wrapped",
+    "quota": "Beberapa alamat sehari dari jaringan ini. Membuka yang sama lagi tidak memakai jatah lain.",
+    "invalidAddress": "Ini tidak terlihat seperti alamat Solana."
   }
 }

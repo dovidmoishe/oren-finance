@@ -1294,6 +1294,19 @@
     },
     "summary": {
       "pnl": "你的盈亏 {value}"
+    },
+    "guide": {
+      "heading": "美国股市日历",
+      "intro": "本日历显示美国股市的开市时间，包括纽约证券交易所的假期、提前收盘和交易时段。它还列出美国官方经济数据发布，例如 FOMC 利率决议、CPI、就业报告、GDP、PCE 和每周初请失业金人数，并附上各机构公布的日期和时间。美国现货交易时段休市时，代币化股票仍可在 Solana 上交易。",
+      "releasesHeading": "未来 {days} 天的美国官方数据发布",
+      "closuresHeading": "纽约证券交易所假期与提前收盘",
+      "marketClosed": "休市",
+      "earlyCloseAt": "{time} 提前收盘",
+      "provisional": "{detail}（暂定）",
+      "usualTime": "{time}，惯常时间",
+      "sourcesFrom": "日期和时间来自<links>{agencies}</links>。",
+      "tokenizedStocksHeading": "Oren 上的代币化股票",
+      "allTokenizedStocks": "所有代币化股票"
     }
   },
   "theme": {
@@ -1428,19 +1441,6 @@
     "signals": "信号与优势",
     "riskNote": "风险：{risk}。评分是确定性信号，不代表收益保证。",
     "unclassified": "未分类",
-    "bitget": "Bitget Reality",
-    "bitgetLive": "代币化股票实时交易场所 · {range}",
-    "bitgetNoMarket": "没有匹配的 Bitget Reality 市场",
-    "bitgetUnavailable": "暂无 Bitget 实时数据",
-    "change24hMissing": "24 小时 —",
-    "turnover24h": "24 小时成交额",
-    "spread": "买卖价差",
-    "bps": "{value} 个基点",
-    "vsReference": "相对 Oren 参考价",
-    "weekendTradable": "支持周末交易",
-    "standardSessions": "标准交易时段",
-    "bitgetCached": "Bitget Reality · 缓存备用数据 {time}",
-    "bitgetObserved": "Bitget Reality · 观测于 {time}",
     "topOpportunities": "热门机会",
     "limitProposal": "限价单提议",
     "buyLimit": "限价买入",
@@ -1488,7 +1488,6 @@
     "chipResearch": "{ticker} 研究",
     "chipPortfolio": "投资组合 {value}",
     "chipAnalysis": "{ticker} 分析",
-    "chipBitget": "Bitget {symbol}",
     "chipOpportunities": "{count, plural, other {# 个机会}}",
     "chipBuy": "买入 {ticker}",
     "chipSell": "卖出 {ticker}",
@@ -1768,7 +1767,6 @@
       "notChecked": "未检查",
       "assets": "资产：{assets}",
       "changed": "相对你的想法做了哪些改动",
-      "conditions": "每个决策都会报告这些条件",
       "worstDrop": "2000 年以来最大跌幅",
       "holdingInstead": "若直接持有这些资产",
       "invested": "投资时间",
@@ -1818,7 +1816,6 @@
       "runs": "{count, plural, other {# 次模拟运行}}"
     },
     "detail": {
-      "rulesCard": "规则卡",
       "settings": "设置",
       "settingsAside": "仅限策略允许的范围",
       "yourLimits": "你的限额",
@@ -1832,7 +1829,17 @@
       "start": "用 {amount} 模拟资金开始",
       "testFunds": "初始模拟资金",
       "testFundsError": "初始模拟资金必须在 {min} 到 {max} 之间",
-      "testStart": "用最近 2 周测试",
+      "testPeriod": "测试区间",
+      "testPeriodUnit": {
+        "week": "{count}周",
+        "month": "{count}个月",
+        "year": "{count}年"
+      },
+      "testPeriodCustom": "自定义",
+      "testFrom": "开始",
+      "testTo": "结束",
+      "testDatesError": "请选择开始日期和在其之后的结束日期",
+      "testStart": "用过去的价格测试",
       "testStarting": "正在开始…",
       "testFailed": "无法开始测试",
       "recentTests": "最近的测试"
@@ -1869,7 +1876,8 @@
       "whatHappened": "发生了什么",
       "nothingYet": "暂无。",
       "limits": "限额",
-      "reading": "{value} 对比 {threshold}"
+      "reading": "{value} 对比 {threshold}",
+      "howItWorks": "规则如何运作"
     },
     "event": {
       "created": "已开始",
@@ -1894,7 +1902,7 @@
     },
     "test": {
       "title": "历史数据测试",
-      "running": "正在用最近 2 周测试…",
+      "running": "正在用过去的价格测试…",
       "runningNote": "正在获取价格并重放每个交易日，通常只需几秒。",
       "failed": "测试未完成",
       "summary": "总结",
@@ -1950,5 +1958,12 @@
       "testedSetup": "下方的历史和持仓使用已测试的默认设置，资产为 {assets}。",
       "notYourSetup": "你改了设置或资产，所以下方结果并未反映它们。在最近 2 周上测试即可查看你的设置。"
     }
+  },
+  "wrapped": {
+    "addressLabel": "粘贴你的 Solana 钱包地址",
+    "addressPlaceholder": "粘贴你的 Solana 钱包地址",
+    "submit": "查看 Wrapped",
+    "quota": "此网络每天可查看几个地址。再次打开同一个不会另计一次。",
+    "invalidAddress": "这看起来不像 Solana 地址。"
   }
 }

@@ -381,7 +381,7 @@ export function stockJsonLd({ path, name, faq }: { path: string; name: string; f
   };
 }
 
-const STATIC_ROUTES =["/", "/agents", "/autonomous", "/token", "/roadmap", "/brand", "/changelog", "/blog", NVIDIA_GUIDE_PATH, ...BLOG_POST_PATHS, "/app/markets", ...WRAPPED_PATHS];
+const STATIC_ROUTES =["/", "/agents", "/autonomous", "/token", "/roadmap", "/brand", "/changelog", "/blog", NVIDIA_GUIDE_PATH, ...BLOG_POST_PATHS, "/app/markets", "/app/calendar", ...WRAPPED_PATHS];
 
 export function sitemapEntries({
   changelog,
@@ -409,7 +409,8 @@ export function robotsRules(deploymentEnv?: string): MetadataRoute.Robots {
   };
 }
 
-const ORGANIZATION_ID = `${SITE_URL}/#organization`;
+export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
+export const WEBSITE_ID = `${SITE_URL}/#website`;
 
 const ALTERNATE_SITE_NAME = "Oren Finance";
 
@@ -467,7 +468,7 @@ export function siteJsonLd() {
       { ...publisher, sameAs: SOCIAL_PROFILES },
       {
         "@type": "WebSite",
-        "@id": `${SITE_URL}/#website`,
+        "@id": WEBSITE_ID,
         url: absoluteUrl("/"),
         name: SITE_NAME,
         alternateName: ALTERNATE_SITE_NAME,

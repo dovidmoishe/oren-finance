@@ -67,7 +67,7 @@ describe("strategy test page", () => {
   it("shows progress while the test runs", async () => {
     getTest.mockResolvedValue({ ...done, status: "running", result: null, summary: null, finishedAt: null });
     renderWithProviders(<StrategyTest testId={done.id} />);
-    expect(await screen.findByText("Testing on the last 2 weeks…")).toBeTruthy();
+    expect(await screen.findByText("Testing on past prices…")).toBeTruthy();
     expect(screen.getByRole("status")).toBeTruthy();
   });
 

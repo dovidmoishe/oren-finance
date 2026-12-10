@@ -1294,6 +1294,19 @@
     },
     "summary": {
       "pnl": "Seu P&L {value}"
+    },
+    "guide": {
+      "heading": "Calendário do mercado dos EUA",
+      "intro": "Este calendário mostra quando a bolsa dos EUA está aberta, com feriados da NYSE, fechamentos antecipados e horários de pregão. Ele também lista as divulgações econômicas oficiais dos EUA, como as decisões do FOMC, o CPI, o relatório de emprego, o PIB, o PCE e os pedidos semanais de seguro-desemprego, com as datas e horários publicados pelas agências. Ações tokenizadas podem ser negociadas na Solana enquanto o pregão à vista dos EUA está fechado.",
+      "releasesHeading": "Divulgações oficiais dos EUA nos próximos {days} dias",
+      "closuresHeading": "Feriados e fechamentos antecipados da NYSE",
+      "marketClosed": "Mercado fechado",
+      "earlyCloseAt": "Fechamento antecipado às {time}",
+      "provisional": "{detail} (provisório)",
+      "usualTime": "{time}, horário habitual",
+      "sourcesFrom": "Datas e horários de <links>{agencies}</links>.",
+      "tokenizedStocksHeading": "Ações tokenizadas na Oren",
+      "allTokenizedStocks": "Todas as ações tokenizadas"
     }
   },
   "theme": {
@@ -1428,19 +1441,6 @@
     "signals": "Sinais e pontos fortes",
     "riskNote": "Risco: {risk}. As pontuações são sinais determinísticos, não uma garantia de retorno.",
     "unclassified": "não classificado",
-    "bitget": "Bitget Reality",
-    "bitgetLive": "Mercado de ações tokenizadas ao vivo · {range}",
-    "bitgetNoMarket": "Nenhum mercado Bitget Reality correspondente",
-    "bitgetUnavailable": "Contexto ao vivo da Bitget indisponível",
-    "change24hMissing": "24h —",
-    "turnover24h": "Volume em 24h",
-    "spread": "Spread de compra / venda",
-    "bps": "{value} bps",
-    "vsReference": "vs referência da Oren",
-    "weekendTradable": "Negociação no fim de semana disponível",
-    "standardSessions": "Sessões padrão disponíveis",
-    "bitgetCached": "Bitget Reality · cache de reserva {time}",
-    "bitgetObserved": "Bitget Reality · observado {time}",
     "topOpportunities": "Principais oportunidades",
     "limitProposal": "Proposta de ordem limitada",
     "buyLimit": "Compra limitada",
@@ -1488,7 +1488,6 @@
     "chipResearch": "Pesquisa de {ticker}",
     "chipPortfolio": "Carteira {value}",
     "chipAnalysis": "Análise de {ticker}",
-    "chipBitget": "Bitget {symbol}",
     "chipOpportunities": "{count, plural, one {# oportunidade} other {# oportunidades}}",
     "chipBuy": "Comprar {ticker}",
     "chipSell": "Vender {ticker}",
@@ -1768,7 +1767,6 @@
       "notChecked": "Não verificada",
       "assets": "Ativos: {assets}",
       "changed": "O que ela mudou na sua ideia",
-      "conditions": "Toda decisão informa estas condições",
       "worstDrop": "Pior queda desde 2000",
       "holdingInstead": "Mantendo os ativos em vez disso",
       "invested": "Investida",
@@ -1818,7 +1816,6 @@
       "runs": "{count, plural, one {# execução no papel} other {# execuções no papel}}"
     },
     "detail": {
-      "rulesCard": "Cartão de regras",
       "settings": "Configurações",
       "settingsAside": "Apenas dentro das faixas que a estratégia permite",
       "yourLimits": "Seus limites",
@@ -1832,7 +1829,17 @@
       "start": "Começar com {amount} em dinheiro simulado",
       "testFunds": "Dinheiro fictício inicial",
       "testFundsError": "O dinheiro fictício inicial deve estar entre {min} e {max}",
-      "testStart": "Testar nas últimas 2 semanas",
+      "testPeriod": "Período do teste",
+      "testPeriodUnit": {
+        "week": "{count} sem",
+        "month": "{count} m",
+        "year": "{count} a"
+      },
+      "testPeriodCustom": "Personalizado",
+      "testFrom": "De",
+      "testTo": "Até",
+      "testDatesError": "Escolha uma data de início e uma data final depois dela",
+      "testStart": "Testar com preços passados",
       "testStarting": "Iniciando…",
       "testFailed": "Não foi possível iniciar o teste",
       "recentTests": "Testes recentes"
@@ -1869,7 +1876,8 @@
       "whatHappened": "O que aconteceu",
       "nothingYet": "Nada ainda.",
       "limits": "Limites",
-      "reading": "{value} vs {threshold}"
+      "reading": "{value} vs {threshold}",
+      "howItWorks": "Como as regras funcionam"
     },
     "event": {
       "created": "Iniciada",
@@ -1894,7 +1902,7 @@
     },
     "test": {
       "title": "Teste com dados passados",
-      "running": "Testando nas últimas 2 semanas…",
+      "running": "Testando com preços passados…",
       "runningNote": "Buscando preços e repetindo cada dia de mercado. Normalmente leva poucos segundos.",
       "failed": "O teste não terminou",
       "summary": "Resumo",
@@ -1950,5 +1958,12 @@
       "testedSetup": "O histórico e as posições abaixo usam os ajustes padrão testados em {assets}.",
       "notYourSetup": "Você mudou os ajustes ou os ativos, então os resultados abaixo não os refletem. Teste nas últimas 2 semanas para ver seus ajustes."
     }
+  },
+  "wrapped": {
+    "addressLabel": "Cole o endereço da sua carteira Solana",
+    "addressPlaceholder": "Cole o endereço da sua carteira Solana",
+    "submit": "Ver Wrapped",
+    "quota": "Alguns endereços por dia nesta rede. Abrir de novo um já visto não usa outro.",
+    "invalidAddress": "Isso não parece um endereço Solana."
   }
 }

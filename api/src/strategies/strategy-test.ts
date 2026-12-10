@@ -7,7 +7,6 @@ import type {
 } from '../../types/strategies';
 import { PAPER_MODEL } from '../../types/paper';
 import type { SessionClose } from '../coingecko/coingecko.client';
-import { isNyseTradingDay } from '../paper/market-data';
 import { modeledTerms } from '../paper/backtest';
 import { settle } from '../paper/strategy';
 import { aboveAverage } from '../paper/swing';
@@ -24,8 +23,8 @@ import { checkBuy, checkRun, type RunLimits } from './limits';
 import type { LoadedStrategy } from './sandbox';
 
 /**
- * The two-week test: a strategy version replayed on paper money over the
- * last ten completed NYSE sessions. Each session the strategy decides in the
+ * The strategy test: a strategy version replayed on paper money over a
+ * window of completed NYSE sessions, two weeks to a year or custom dates. Each session the strategy decides in the
  * sandbox at the close (through the engine's `strategyTargets`, the same
  * adapter backtests use), and the book moves toward its targets at that
  * close with the backtest's cost model: half the measured round trip on each
@@ -34,10 +33,7 @@ import type { LoadedStrategy } from './sandbox';
  * explained from the recorded checks.
  */
 
-const DAY = 86_400_000;
 const HOUR = 3_600_000;
-/** Sessions in the test window: about two weeks. */
-export const TEST_SESSIONS = 10;
 /** Completed closes handed to each decision, as in the paper runner. */
 export const TEST_HISTORY = 300;
 /**
@@ -67,24 +63,6 @@ export function sessionCloseAt(session: number): number {
     if (Number(nyHour.format(at)) === 16) return at;
   }
   return session + 21 * HOUR;
-}
-
-/**
- * The last `count` NYSE sessions whose daily close is published by `now`:
- * CoinGecko's close for session D is its 00:00 UTC point on D+1, so a
- * session counts once that point is an hour old.
- */
-export function completedSessions(
-  now: number,
-  count = TEST_SESSIONS,
-): number[] {
-  const out: number[] = [];
-  let day = Math.floor(now / DAY) * DAY;
-  while (out.length < count) {
-    if (isNyseTradingDay(day) && day + DAY + HOUR <= now) out.unshift(day);
-    day -= DAY;
-  }
-  return out;
 }
 
 /**

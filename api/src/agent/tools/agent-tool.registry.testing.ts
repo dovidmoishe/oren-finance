@@ -19,7 +19,6 @@ import { GetTradingSkillTool } from './research/get-trading-skill.tool';
 import { GetLeaderboardTool } from './social/get-leaderboard.tool';
 import { GetTraderProfileTool } from './social/get-trader-profile.tool';
 import { PrepareCopyPortfolioTool } from './social/prepare-copy-portfolio.tool';
-import { GetBitgetMarketContextTool } from './stock/get-bitget-market-context.tool';
 import { GetStockChartTool } from './stock/get-stock-chart.tool';
 import { GetStockNewsTool } from './stock/get-stock-news.tool';
 import { GetStockTool } from './stock/get-stock.tool';
@@ -28,6 +27,7 @@ import { AgentStockResolver } from './stock-resolver';
 import { DraftStrategyTool } from './strategy/draft-strategy.tool';
 import { GetStrategyRunTool } from './strategy/get-strategy-run.tool';
 import { ListMyStrategiesTool } from './strategy/list-my-strategies.tool';
+import { ListStrategyAssetsTool } from './strategy/list-strategy-assets.tool';
 import { ProposeRunChangeTool } from './strategy/propose-run-change.tool';
 import { ReviseStrategyTool } from './strategy/revise-strategy.tool';
 import { StrategyToolAccess } from './strategy/strategy-tool-access';
@@ -43,7 +43,6 @@ import { PrepareUnlockTool } from './vault/prepare-unlock.tool';
 
 /** Service fakes for a test registry; each is a partial jest double. */
 export interface AgentToolFakes {
-  bitget?: unknown;
   portfolio?: unknown;
   market?: unknown;
   news?: unknown;
@@ -95,7 +94,6 @@ export function agentToolRegistryForTest(
     new GetTradingCalendarTool(calendar),
     new GetTradingCalendarDayTool(calendar),
     new GetStockTool(stocks),
-    new GetBitgetMarketContextTool(stocks, fake(fakes.bitget)),
     new GetStockChartTool(stocks, fake(fakes.market)),
     new GetStockNewsTool(stocks, fake(fakes.news)),
     new AnalyzeStockTool(stocks, intelligence),
@@ -147,6 +145,7 @@ export function agentToolRegistryForTest(
           fake(s.runs),
           fake(s.drafts),
         ),
+        new ListStrategyAssetsTool(access, fake(s.drafts)),
         new GetStrategyRunTool(access, fake(s.runs), fake(s.versions)),
         new ProposeRunChangeTool(access, fake(s.runs), fake(s.versions)),
       ];

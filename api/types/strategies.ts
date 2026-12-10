@@ -246,7 +246,7 @@ export interface RulesCard {
   gatesPassed: boolean;
 }
 
-/** Two-week tests on paper money (`src/strategies/strategy-tests.*`). */
+/** Strategy tests on paper money (`src/strategies/strategy-tests.*`). */
 export type StrategyTestStatus = 'running' | 'done' | 'failed';
 
 /** Where a test's daily closes for one asset came from. */

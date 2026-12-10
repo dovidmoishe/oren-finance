@@ -121,13 +121,13 @@ it("the sitemap lists public pages, published releases and each catalog stock on
     stockIds: ["tesla", "nvidia", "tesla"],
   }));
   const urls = entries.map((entry) => entry.url);
-  for (const path of ["/", "/agents", "/autonomous", "/token", "/roadmap", "/changelog", "/blog", "/blog/trade-tokenized-stocks-on-solana", "/blog/claude-stock-research-oren", "/blog/how-to-buy-tokenized-stocks", "/blog/what-is-an-ai-trading-agent", "/blog/what-are-tokenized-stocks", "/blog/buy-sp500-on-weekend", "/blog/tokenized-stock-split", "/blog/sell-if-nvidia-crashes", "/blog/nvidia-390-billion-supply-commitments", "/blog/send-tokenized-stock-solana", "/blog/jupiter-vs-titan-stock-swap", "/app/markets", "/wrapped", "/wrapped/crypto", "/wrapped/stocks"]) {
+  for (const path of ["/", "/agents", "/autonomous", "/token", "/roadmap", "/changelog", "/blog", "/blog/trade-tokenized-stocks-on-solana", "/blog/claude-stock-research-oren", "/blog/how-to-buy-tokenized-stocks", "/blog/what-is-an-ai-trading-agent", "/blog/what-are-tokenized-stocks", "/blog/buy-sp500-on-weekend", "/blog/tokenized-stock-split", "/blog/sell-if-nvidia-crashes", "/blog/nvidia-390-billion-supply-commitments", "/blog/send-tokenized-stock-solana", "/blog/jupiter-vs-titan-stock-swap", "/app/markets", "/app/calendar", "/wrapped", "/wrapped/crypto", "/wrapped/stocks"]) {
     expect(urls.includes(`https://oren.finance${path}`), path).toBeTruthy();
   }
   expect(entries.find((entry) => entry.url === "https://oren.finance/changelog")).toHaveProperty("lastModified", "2026-11-20");
   expect(entries.find((entry) => entry.url.endsWith("/changelog/first"))).toEqual({ url: "https://oren.finance/changelog/first", lastModified: "2026-11-01" });
   expect(urls.filter((url) => url.includes("/app/stocks/"))).toEqual(["https://oren.finance/app/stocks/tesla", "https://oren.finance/app/stocks/nvidia"]);
-  expect(urls.some((url) => /\/app\/(settings|portfolio|vault|calendar)|\/connect\/|\/settings\//.test(url))).toBe(false);
+  expect(urls.some((url) => /\/app\/(settings|portfolio|vault)|\/connect\/|\/settings\//.test(url))).toBe(false);
   expect(new Set(urls).size).toBe(urls.length);
 });
 

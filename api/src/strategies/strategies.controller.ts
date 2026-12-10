@@ -14,6 +14,7 @@ import { CurrentUserId } from '../auth/current-session.decorator';
 import { SessionOnly } from '../auth/public.decorator';
 import { APP_ENV } from '../config/constants';
 import type { AppEnv } from '../config/env.schema';
+import { testPeriodOptions } from './test-window';
 import {
   describeLimits,
   defaultLimits,
@@ -66,6 +67,7 @@ export class StrategiesController {
       strategies: await this.versions.listStrategies(owner),
       limitLabels: LIMIT_LABELS,
       maxCostBudgetPct: MAX_COST_BUDGET_PCT,
+      testPeriods: testPeriodOptions(),
     };
   }
 
