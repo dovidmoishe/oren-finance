@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangleIcon, CheckIcon, PencilLineIcon, XIcon } from "lucide-react";
+import { AlertTriangleIcon, CheckIcon, ChevronDownIcon, PencilLineIcon, XIcon } from "lucide-react";
 import type { OrenAuth } from "@/components/auth/auth-context";
 import { Button, EmptyState, ErrorState, LoadingState, cn } from "@/components/ui";
 import { useT, type Translate } from "@/i18n/i18n";
@@ -39,6 +39,22 @@ export function Section({ title, aside, children, className }: { title: string; 
       </div>
       {children}
     </section>
+  );
+}
+
+/** A closed-by-default row that opens to show more: its title, a one-line summary and the content. */
+export function Disclosure({ title, summary, children }: { title: string; summary?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <details className="group border-t border-border first:border-t-0">
+      <summary className="flex cursor-pointer list-none items-center gap-3 py-3.5 focus-visible:outline-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium">{title}</span>
+          {summary ? <span className="mt-0.5 block truncate text-xs text-muted">{summary}</span> : null}
+        </span>
+        <ChevronDownIcon aria-hidden className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+      </summary>
+      <div className="pb-4">{children}</div>
+    </details>
   );
 }
 

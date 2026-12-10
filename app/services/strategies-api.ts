@@ -6,6 +6,7 @@ import {
   type RunView,
   type StrategiesResponse,
   type VersionView,
+  parseVersionHistory,
 } from "../lib/strategies";
 import { parseDraftView, type StrategyDraftView } from "../lib/strategy-drafts";
 import { apiRequest } from "./api-client";
@@ -37,7 +38,9 @@ export const listStrategies = (t: AccessToken, signal?: AbortSignal) =>
   authenticated<StrategiesResponse>(t, "/strategies", { signal });
 
 export const getVersion = (t: AccessToken, id: string, signal?: AbortSignal) =>
-  authenticated<VersionView>(t, `/strategies/versions/${encodeURIComponent(id)}`, { signal });
+  authenticated<Omit<VersionView, "history"> & { report?: unknown }>(t, `/strategies/versions/${encodeURIComponent(id)}`, { signal }).then(
+    ({ report, ...view }): VersionView => ({ ...view, history: parseVersionHistory(report) }),
+  );
 
 export const listRuns = (t: AccessToken, signal?: AbortSignal) =>
   authenticated<{ runs: RunSummary[] }>(t, "/strategy-runs", { signal });
