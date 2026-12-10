@@ -13,6 +13,7 @@ import { APP_ENV } from '../config/constants';
 import type { AppEnv } from '../config/env.schema';
 import { authorModelFor } from './author-model';
 import { cachedTickers } from './history-cache';
+import { readUniverse, type UniverseEntry } from './history-refresh';
 import { defaultLimits, describeLimits } from './limits';
 import { StrategyDraftStore, type DraftRow } from './strategy-drafts.store';
 import { StrategyDraftWorker } from './strategy-drafts.worker';
@@ -56,6 +57,27 @@ export class StrategyDraftService {
   /** Tickers the gates have history for: the only assets a draft may use. */
   draftableTickers(): string[] {
     return cachedTickers(resolve(this.env.STRATEGY_HISTORY_DIR));
+  }
+
+  /**
+   * Every draftable ticker with its name, liquidity and span of history,
+   * from the index the history refresh writes. A ticker the index does not
+   * cover yet is listed by its ticker alone.
+   */
+  assetUniverse(): UniverseEntry[] {
+    const dir = resolve(this.env.STRATEGY_HISTORY_DIR);
+    const index = readUniverse(dir);
+    return this.draftableTickers().map(
+      (ticker) =>
+        index.get(ticker) ?? {
+          ticker,
+          name: ticker,
+          liquidityUsd: null,
+          from: '',
+          to: '',
+          sessions: 0,
+        },
+    );
   }
 
   async create(request: DraftRequest): Promise<StrategyDraftView> {
@@ -140,7 +162,7 @@ export class StrategyDraftService {
     const missing = assets.filter((a) => !known.has(a));
     if (missing.length)
       throw new InvalidDraftError(
-        `Strategies can't be tested on ${missing.join(', ')} yet: Oren has no long price history for ${missing.length > 1 ? 'them' : 'it'}. Available: ${[...known].join(', ')}.`,
+        `Strategies can't be tested on ${missing.join(', ')} yet: Oren has no long price history for ${missing.length > 1 ? 'them' : 'it'}. Call listStrategyAssets for the stocks that have it.`,
       );
     return assets;
   }

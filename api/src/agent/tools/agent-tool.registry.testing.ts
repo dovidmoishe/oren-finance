@@ -28,6 +28,7 @@ import { AgentStockResolver } from './stock-resolver';
 import { DraftStrategyTool } from './strategy/draft-strategy.tool';
 import { GetStrategyRunTool } from './strategy/get-strategy-run.tool';
 import { ListMyStrategiesTool } from './strategy/list-my-strategies.tool';
+import { ListStrategyAssetsTool } from './strategy/list-strategy-assets.tool';
 import { ProposeRunChangeTool } from './strategy/propose-run-change.tool';
 import { ReviseStrategyTool } from './strategy/revise-strategy.tool';
 import { StrategyToolAccess } from './strategy/strategy-tool-access';
@@ -147,6 +148,7 @@ export function agentToolRegistryForTest(
           fake(s.runs),
           fake(s.drafts),
         ),
+        new ListStrategyAssetsTool(access, fake(s.drafts)),
         new GetStrategyRunTool(access, fake(s.runs), fake(s.versions)),
         new ProposeRunChangeTool(access, fake(s.runs), fake(s.versions)),
       ];
