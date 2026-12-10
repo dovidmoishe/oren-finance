@@ -8,9 +8,13 @@ import { Stack } from 'expo-router/stack'
 import { useEffect, useRef } from 'react'
 import { AppProviders } from '@/features/core/data-access/app-providers'
 import { WalletBridge } from '@/components/wallet-bridge'
+import { AppError } from '@/components/app-error'
 import { useColors } from '@/components/ui/use-colors'
 import { useThemeStore } from '@/store/theme-store'
 import { useWalletStore } from '@/store/wallet-store'
+
+/** Any screen that throws while rendering shows this instead of a blank app. */
+export { AppError as ErrorBoundary }
 
 // Keep the splash up while Privy restores a saved session, so nobody sees the welcome screen flash.
 SplashScreen.preventAutoHideAsync().catch(() => undefined)
