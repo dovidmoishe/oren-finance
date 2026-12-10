@@ -2,23 +2,17 @@ import { useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ChevronRight, Code } from 'lucide-react-native'
+import { BadgeCheck, ChevronRight } from 'lucide-react-native'
 import { Button } from '@/components/ui/button'
 import { Text } from '@/components/ui/text'
 import { useColors } from '@/components/ui/use-colors'
+import { Disclosure, DisclosureGroup } from '@/components/strategies/disclosure'
 import { LimitsEditor } from '@/components/strategies/limits-editor'
-import { NumberField } from '@/components/strategies/number-field'
 import { ParamsEditor } from '@/components/strategies/params-editor'
-import { Loading, Notice, Pill, RulesCardView, Section, StrategyGate } from '@/components/strategies/parts'
-import { formatUsd, relativeTime } from '@/lib/format'
-import {
-  TEST_FUNDS,
-  TEST_STATUS_LABEL,
-  VERSION_STATUS_LABEL,
-  initialParams,
-  limitErrors,
-  paramErrors,
-} from '@/lib/strategies'
+import { KeyNumbers, Lines, Loading, Notice, StrategyGate, cardWarnings } from '@/components/strategies/parts'
+import { TickerStack } from '@/components/strategies/ticker-stack'
+import { formatUsd } from '@/lib/format'
+import { TEST_FUNDS, changePct, initialParams, limitErrors, paramErrors } from '@/lib/strategies'
 import { haptic } from '@/services/haptics'
 import {
   useStartRun,
@@ -27,10 +21,7 @@ import {
   useStrategyTests,
   useStrategyVersion,
 } from '@/store/strategies-queries'
-import type { Params, RunLimitsDoc, StrategyVersionView } from '@/types/strategies'
-
-/** Paper money a run starts with, as on the web. */
-const PAPER_STARTING_USD = 10_000
+import type { Params, RunLimitsDoc, StrategyTestView, StrategyVersionView } from '@/types/strategies'
 
 export default function StrategyVersionScreen() {
   return (
@@ -88,21 +79,22 @@ function VersionPlan({
 }) {
   const router = useRouter()
   const insets = useSafeAreaInsets()
-  const assets = testedAssets?.length
-    ? testedAssets
-    : version.card.assets.length
-      ? version.card.assets
-      : version.defaultAssets
+  const colors = useColors()
+  const card = version.card
+  const assets = testedAssets?.length ? testedAssets : card.assets.length ? card.assets : version.defaultAssets
   const [params, setParams] = useState<Params>(() => initialParams(version.paramsSchema, testedParams))
   // The default limits follow the assets the run trades, which a test may have changed.
   const [limits, setLimits] = useState<RunLimitsDoc>(() =>
     testedAssets?.length ? { ...version.defaultLimits, allowedAssets: assets } : version.defaultLimits,
   )
+  const [expanded, setExpanded] = useState(false)
   const start = useStartRun()
   const runnable = version.status !== 'draft' && version.status !== 'retired'
   const errors = [...paramErrors(version.paramsSchema, params), ...limitErrors(limits, maxCostBudgetPct)]
+  const warnings = cardWarnings(card, maxCostBudgetPct)
+  const settingCount = Object.keys(version.paramsSchema).length
 
-  const startRun = () => {
+  const startRun = () =>
     start.mutate(
       { versionId: version.id, assets, params, limits },
       {
@@ -113,67 +105,93 @@ function VersionPlan({
         onError: () => haptic.error(),
       },
     )
-  }
 
   return (
     <View className="flex-1 bg-background">
       <ScrollView
         className="flex-1"
-        contentContainerClassName="gap-5 px-5 pt-4"
-        contentContainerStyle={{ paddingBottom: 140 + insets.bottom }}
+        contentContainerClassName="gap-6 px-5 pt-2"
+        contentContainerStyle={{ paddingBottom: 120 + insets.bottom }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        <View className="gap-2">
-          <Text className="font-display text-[28px] font-bold leading-[32px] tracking-tight text-foreground">
-            {version.card.name}
+        <View className="gap-3">
+          <TickerStack tickers={assets} size={40} max={5} />
+          <Text className="font-display text-[30px] font-bold leading-[34px] tracking-tight text-foreground">
+            {card.name}
           </Text>
-          <View className="flex-row flex-wrap gap-1.5">
-            <Pill tone={runnable ? 'positive' : 'neutral'}>{VERSION_STATUS_LABEL[version.status]}</Pill>
-            <Pill>{assets.join(' · ')}</Pill>
-            <Pill>{`Version ${version.version}`}</Pill>
-          </View>
+          {card.gatesPassed ? (
+            <View className="flex-row items-center gap-1.5">
+              <BadgeCheck size={16} color={colors.positive} />
+              <Text className="text-[14px] font-medium text-positive">Checked on prices since 2000</Text>
+            </View>
+          ) : null}
+          <Pressable onPress={() => setExpanded((value) => !value)} accessibilityRole="button">
+            <Text numberOfLines={expanded ? undefined : 3} className="text-[16px] leading-[23px] text-muted">
+              {card.summary}
+            </Text>
+          </Pressable>
         </View>
 
-        <RulesCardView card={version.card} maxCostBudgetPct={maxCostBudgetPct} />
+        <KeyNumbers card={card} />
 
-        <Section title="Settings" aside="Only within the ranges the strategy allows">
-          <ParamsEditor schema={version.paramsSchema} value={params} onChange={setParams} />
-        </Section>
+        {warnings.map((warning) => (
+          <Notice key={warning}>
+            <Text className="text-[14px] leading-[20px] text-foreground">{warning}</Text>
+          </Notice>
+        ))}
 
-        <Section title="Your limits" aside="Oren enforces these, not the strategy">
-          <LimitsEditor value={limits} maxCostBudgetPct={maxCostBudgetPct} onChange={setLimits} />
-        </Section>
+        <LastTest versionId={version.id} params={params} assets={assets} disabled={errors.length > 0} />
 
-        <TestLauncher versionId={version.id} params={params} assets={assets} disabled={errors.length > 0} />
+        <DisclosureGroup>
+          {card.changesFromThesis.length ? (
+            <Disclosure first title="Changed from your idea" detail={String(card.changesFromThesis.length)}>
+              <Lines items={card.changesFromThesis} />
+            </Disclosure>
+          ) : null}
+          <Disclosure first={!card.changesFromThesis.length} title="What it checks" detail={String(card.checks.length)}>
+            <Lines items={card.checks} />
+          </Disclosure>
+          <Disclosure title="Settings" detail={settingCount ? String(settingCount) : 'None'}>
+            <ParamsEditor schema={version.paramsSchema} value={params} onChange={setParams} />
+          </Disclosure>
+          <Disclosure title="Your limits" detail={`Stop at −${limits.maxDrawdownPct}%`}>
+            <LimitsEditor value={limits} maxCostBudgetPct={maxCostBudgetPct} onChange={setLimits} />
+          </Disclosure>
+          <Disclosure title="The code" detail={`v${version.version}`}>
+            <ScrollView horizontal className="rounded-[14px] bg-panel" contentContainerClassName="p-3">
+              <Text selectable className="font-mono text-[12px] leading-[17px] text-foreground">
+                {version.source}
+              </Text>
+            </ScrollView>
+          </Disclosure>
+        </DisclosureGroup>
 
-        <CodeSection source={version.source} version={version.version} />
+        <Text className="text-[12px] leading-[17px] text-muted">
+          Backtests show how the rules behaved in the past, not what they will return.
+        </Text>
       </ScrollView>
 
       <View
-        className="absolute inset-x-0 bottom-0 gap-2 border-t border-border bg-background px-5 pt-3"
+        className="absolute inset-x-0 bottom-0 gap-2 bg-background px-5 pt-3"
         style={{ paddingBottom: insets.bottom + 10 }}
       >
-        {errors.length ? (
-          <Text className="text-[13px] text-negative">{errors[0]}</Text>
-        ) : start.error ? (
-          <Text className="text-[13px] text-negative">Could not start the run: {start.error.message}</Text>
-        ) : !runnable ? (
-          <Text className="text-[13px] text-muted">This version has not passed the checks, so it cannot run.</Text>
-        ) : (
-          <Text className="text-[13px] text-muted">
-            Paper runs use real quotes and never touch your wallet. They decide once each trading day.
+        {errors.length || start.error || !runnable ? (
+          <Text className="text-center text-[13px] text-negative">
+            {errors[0] ??
+              (start.error ? start.error.message : 'This version has not passed the checks, so it cannot run.')}
           </Text>
-        )}
+        ) : null}
         <Button disabled={!runnable || errors.length > 0} loading={start.isPending} onPress={startRun}>
-          {`Start on ${formatUsd(PAPER_STARTING_USD).replace('.00', '')} of paper money`}
+          Start with $10,000 paper money
         </Button>
       </View>
     </View>
   )
 }
 
-function TestLauncher({
+/** The latest two-week test as one row, and a button for a fresh one. */
+function LastTest({
   versionId,
   params,
   assets,
@@ -185,101 +203,66 @@ function TestLauncher({
   disabled: boolean
 }) {
   const router = useRouter()
-  const colors = useColors()
-  const [funds, setFunds] = useState<number>(TEST_FUNDS.default)
   const tests = useStrategyTests(versionId)
   const start = useStartTest(versionId)
-  const fundsOk = funds >= TEST_FUNDS.min && funds <= TEST_FUNDS.max
+  const latest = tests.data?.[0]
+  const open = (test: StrategyTestView) =>
+    router.push({ pathname: '/strategy/test/[testId]', params: { testId: test.id } })
 
   const run = () =>
     start.mutate(
-      { startingUsd: funds, params, assets },
-      {
-        onSuccess: (test) => router.push({ pathname: '/strategy/test/[testId]', params: { testId: test.id } }),
-        onError: () => haptic.error(),
-      },
+      { startingUsd: TEST_FUNDS.default, params, assets },
+      { onSuccess: open, onError: () => haptic.error() },
     )
 
   return (
-    <Section
-      title="Test on the last 2 weeks"
-      aside="Replays these settings on the last 10 market days with paper money. A test on past data is not a prediction."
-    >
-      <NumberField
-        label="Starting paper money"
-        value={funds}
-        min={TEST_FUNDS.min}
-        max={TEST_FUNDS.max}
-        step={1_000}
-        unit="USD"
-        onChange={setFunds}
-      />
-      {start.error ? (
-        <Notice tone="negative">
-          <Text className="text-[14px] text-foreground">{start.error.message}</Text>
-        </Notice>
-      ) : null}
-      <Button variant="secondary" disabled={disabled || !fundsOk} loading={start.isPending} onPress={run}>
-        Test on the last 2 weeks
+    <View className="gap-2">
+      {latest ? <TestRow test={latest} onPress={() => open(latest)} /> : null}
+      <Button variant="secondary" size="sm" disabled={disabled} loading={start.isPending} onPress={run}>
+        {latest ? 'Test again on the last 2 weeks' : 'Test on the last 2 weeks'}
       </Button>
-      <Text className="text-[12px] text-muted">Up to 10 tests a day. Nothing touches your wallet.</Text>
-
-      {tests.data?.length ? (
-        <View className="gap-0.5 pt-1">
-          <Text className="text-[13px] font-semibold uppercase tracking-wider text-muted">Recent tests</Text>
-          {tests.data.slice(0, 5).map((test) => (
-            <Pressable
-              key={test.id}
-              accessibilityRole="button"
-              onPressIn={haptic.tap}
-              onPress={() => router.push({ pathname: '/strategy/test/[testId]', params: { testId: test.id } })}
-              className="-mx-2 flex-row items-center gap-3 rounded-[12px] px-2 py-2.5 active:bg-default"
-            >
-              <View className="flex-1">
-                <Text className="font-money text-[15px] font-semibold tabular-nums text-foreground">
-                  {test.endUsd !== null ? formatUsd(test.endUsd) : TEST_STATUS_LABEL[test.status]}
-                </Text>
-                <Text className="text-[13px] text-muted">
-                  {test.buyAndHoldEndUsd !== null ? `Holding: ${formatUsd(test.buyAndHoldEndUsd)} · ` : ''}
-                  {relativeTime(test.createdAt)} ago
-                </Text>
-              </View>
-              <ChevronRight size={16} color={colors.muted} />
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
-    </Section>
+      {start.error ? <Text className="text-[13px] text-negative">{start.error.message}</Text> : null}
+    </View>
   )
 }
 
-function CodeSection({ source, version }: { source: string; version: number }) {
+function TestRow({ test, onPress }: { test: StrategyTestView; onPress: () => void }) {
   const colors = useColors()
-  const [open, setOpen] = useState(false)
+  const change = changePct(test.endUsd, test.startingUsd)
+  const hold = changePct(test.buyAndHoldEndUsd, test.startingUsd)
+  const signed = (v: number) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}%`
   return (
-    <View className="gap-3 rounded-[22px] bg-panel-subtle p-4">
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        onPressIn={haptic.tap}
-        onPress={() => setOpen((value) => !value)}
-        className="flex-row items-center gap-2.5"
-      >
-        <Code size={17} color={colors.foreground} />
-        <Text className="flex-1 font-display text-[17px] font-bold tracking-tight text-foreground">The code</Text>
-        <Text className="text-[14px] font-medium text-link">{open ? 'Hide' : 'Show'}</Text>
-      </Pressable>
-      <Text className="text-[13px] leading-[18px] text-muted">
-        Version {version}. This exact code is what was checked, and what runs. It never changes; edits become new
-        versions.
-      </Text>
-      {open ? (
-        <ScrollView horizontal className="rounded-[14px] bg-panel" contentContainerClassName="p-3">
-          <Text selectable className="font-mono text-[12px] leading-[17px] text-foreground">
-            {source}
+    <Pressable
+      accessibilityRole="button"
+      onPressIn={haptic.tap}
+      onPress={onPress}
+      className="flex-row items-center gap-3 rounded-[18px] border border-border bg-panel px-4 py-3.5 active:opacity-70"
+    >
+      <View className="flex-1 gap-0.5">
+        <Text className="text-[13px] text-muted">Last 2 weeks</Text>
+        <Text className="font-money text-[17px] font-semibold tabular-nums text-foreground">
+          {test.status === 'done'
+            ? formatUsd(test.endUsd ?? undefined)
+            : test.status === 'running'
+              ? 'Testing…'
+              : 'Did not finish'}
+        </Text>
+      </View>
+      {change !== null ? (
+        <View className="items-end gap-0.5">
+          <Text
+            className={
+              change >= 0
+                ? 'font-money text-[15px] font-semibold text-positive'
+                : 'font-money text-[15px] font-semibold text-negative'
+            }
+          >
+            {signed(change)}
           </Text>
-        </ScrollView>
+          {hold !== null ? <Text className="text-[12px] text-muted">Hold {signed(hold)}</Text> : null}
+        </View>
       ) : null}
-    </View>
+      <ChevronRight size={16} color={colors.muted} />
+    </Pressable>
   )
 }

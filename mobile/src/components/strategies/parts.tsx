@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { ActivityIndicator, View } from 'react-native'
-import { Check as CheckIcon, Sparkles, TriangleAlert } from 'lucide-react-native'
+import { Sparkles, TriangleAlert } from 'lucide-react-native'
 import { cn } from 'heroui-native/utils'
 import { Text } from '@/components/ui/text'
 import { useColors } from '@/components/ui/use-colors'
@@ -122,89 +122,54 @@ export function StrategyGate({ children }: { children: ReactNode }) {
 
 const pct = (value: number | null, digits = 0) => (value === null ? '—' : `${value.toFixed(digits)}%`)
 
-/**
- * What a user reads and approves before a strategy runs: what it does, how it departs from
- * the idea, the conditions every decision reports, and how it behaved since 2000.
- */
-export function RulesCardView({ card, maxCostBudgetPct }: { card: RulesCard; maxCostBudgetPct?: number }) {
-  const colors = useColors()
+/** The three numbers that say how a strategy behaved since 2000, side by side. */
+export function KeyNumbers({ card }: { card: RulesCard }) {
   const b = card.behaviour
-  const overBudget = maxCostBudgetPct !== undefined && b.costPctPerYear !== null && b.costPctPerYear > maxCostBudgetPct
   return (
-    <View className="gap-4 rounded-[24px] border border-border bg-panel p-5">
-      <View className="gap-2">
-        <Pill tone={card.gatesPassed ? 'positive' : 'neutral'}>
-          {card.gatesPassed ? 'Passed every check' : 'Not checked'}
-        </Pill>
-        <Text className="text-[16px] leading-[23px] text-foreground">{card.summary}</Text>
-      </View>
-
-      {card.changesFromThesis.length ? (
-        <View className="gap-1.5">
-          <Text className="text-[13px] font-semibold uppercase tracking-wider text-muted">
-            What it changed from your idea
-          </Text>
-          {card.changesFromThesis.map((change) => (
-            <Text key={change} className="text-[15px] leading-[21px] text-foreground">
-              · {change}
-            </Text>
-          ))}
-        </View>
-      ) : null}
-
-      {card.checks.length ? (
-        <View className="gap-1.5">
-          <Text className="text-[13px] font-semibold uppercase tracking-wider text-muted">Every decision reports</Text>
-          {card.checks.map((check) => (
-            <View key={check} className="flex-row items-start gap-2">
-              <View className="mt-0.5">
-                <CheckIcon size={14} color={colors.brand} strokeWidth={2.5} />
-              </View>
-              <Text className="flex-1 text-[15px] leading-[21px] text-foreground">{check}</Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
-
-      <View className="flex-row gap-2">
-        <Metric
-          label="Worst drop since 2000"
-          value={pct(b.worstDropPct)}
-          note={`Holding: ${pct(b.buyAndHoldWorstDropPct)}`}
-        />
-        <Metric label="Invested" value={pct(b.investedPct)} note="of the time" />
-      </View>
-      <View className="flex-row gap-2">
-        <Metric label="Trades a year" value={b.changesPerYear === null ? '—' : b.changesPerYear.toFixed(0)} />
-        <Metric label="Trading costs" value={pct(b.costPctPerYear, 2)} note="a year" />
-      </View>
-
-      {overBudget ? (
-        <Notice>
-          <Text className="text-[14px] text-foreground">
-            Its backtest spent more on trading than your {maxCostBudgetPct}% budget, so it will skip buys once the
-            budget is used.
-          </Text>
-        </Notice>
-      ) : null}
-      {card.warnings.map((warning) => (
-        <Notice key={warning}>
-          <Text className="text-[14px] text-foreground">{warning}</Text>
-        </Notice>
-      ))}
-      <Text className="text-[12px] leading-[17px] text-muted">
-        Backtests describe how the rules behaved in the past. They are not a promise of returns.
-      </Text>
+    <View className="flex-row gap-2">
+      <Metric
+        label="Worst drop"
+        value={b.worstDropPct === null ? '—' : `−${Math.abs(b.worstDropPct).toFixed(0)}%`}
+        note={b.buyAndHoldWorstDropPct === null ? undefined : `Hold −${Math.abs(b.buyAndHoldWorstDropPct).toFixed(0)}%`}
+      />
+      <Metric label="Invested" value={pct(b.investedPct)} note="of the time" />
+      <Metric label="Costs" value={pct(b.costPctPerYear, 2)} note="a year" />
     </View>
   )
 }
 
-function Metric({ label, value, note }: { label: string; value: string; note?: string }) {
+export function Metric({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <View className="flex-1 gap-1 rounded-[16px] bg-panel-subtle p-3">
+    <View className="flex-1 gap-0.5 rounded-[18px] bg-panel-subtle px-3 py-3">
       <Text className="text-[12px] text-muted">{label}</Text>
       <Text className="font-money text-[20px] font-semibold tabular-nums tracking-tight text-foreground">{value}</Text>
       {note ? <Text className="text-[12px] text-muted">{note}</Text> : null}
     </View>
   )
+}
+
+/** A short list, one line each, used inside a disclosure. */
+export function Lines({ items }: { items: string[] }) {
+  return (
+    <View className="gap-2">
+      {items.map((item) => (
+        <View key={item} className="flex-row gap-2.5">
+          <View className="mt-[9px] size-1 rounded-full bg-muted" />
+          <Text className="flex-1 text-[15px] leading-[21px] text-foreground">{item}</Text>
+        </View>
+      ))}
+    </View>
+  )
+}
+
+/** Cautions worth seeing before starting: over the cost budget, or the card's own warnings. */
+export function cardWarnings(card: RulesCard, maxCostBudgetPct?: number) {
+  const cost = card.behaviour.costPctPerYear
+  const over =
+    maxCostBudgetPct !== undefined && cost !== null && cost > maxCostBudgetPct
+      ? [
+          `Its backtest spent more on trading than your ${maxCostBudgetPct}% budget, so it skips buys once that is used.`,
+        ]
+      : []
+  return [...over, ...card.warnings]
 }
