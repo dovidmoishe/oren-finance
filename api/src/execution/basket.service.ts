@@ -114,7 +114,10 @@ export class BasketService {
     allocations: Basket['allocations'];
     thesis: string;
     riskLabel?: Basket['riskLabel'];
-    featureSource?: Extract<ExecutionFeature, 'basket' | 'copy_trade'>;
+    featureSource?: Extract<
+      ExecutionFeature,
+      'basket' | 'copy_trade' | 'x_card'
+    >;
   }): Basket {
     const totalAmountUsd = Number(input.totalAmountUsd);
     if (!Number.isFinite(totalAmountUsd) || totalAmountUsd <= 0) {

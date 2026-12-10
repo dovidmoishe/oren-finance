@@ -21,6 +21,7 @@ import type {
   WrappedPrivateStats,
   WrappedStats,
 } from '../../types/wrapped';
+import type { XCardBasketPlan } from '../../types/x-card';
 
 /** Retired manual ATA subsidy audit history. Preserve existing rows; no runtime writes. */
 export const ataRentSponsorships = pgTable(
@@ -445,6 +446,7 @@ export const executionFeatureEnum = pgEnum('execution_feature', [
   'basket',
   'copy_trade',
   'limit_order',
+  'x_card',
 ]);
 
 export const tradeSideEnum = pgEnum('trade_side', ['buy', 'sell']);
@@ -1544,3 +1546,131 @@ export const wrappedLookupScans = pgTable(
 export * from './paper.schema';
 export * from './strategies.schema';
 export * from './strategy-tests.schema';
+
+/** One stock in an X card: a tradable stock and the theme from the posts behind it. */
+export interface XCardPickRow {
+  assetId: string;
+  ticker: string;
+  name: string;
+  logo?: string;
+  /** Short phrase about what the person posts, never about the stock. */
+  theme?: string;
+  posts: number;
+}
+
+/**
+ * Shareable "your timeline in stocks" cards. Posts are read once and never stored;
+ * only the X identity shown on the card and the picks are kept.
+ */
+export const xCards = pgTable(
+  'x_cards',
+  {
+    id: text('id').primaryKey(),
+    /** The card's collector number, in the order cards were made (deleted ones keep theirs). */
+    serial: integer('serial').generatedAlwaysAsIdentity().notNull().unique(),
+    privyUserId: text('privy_user_id').notNull(),
+    xUserId: text('x_user_id').notNull(),
+    xUsername: text('x_username').notNull(),
+    xName: text('x_name').notNull(),
+    avatarUrl: text('avatar_url'),
+    label: text('label'),
+    picks: jsonb('picks').$type<XCardPickRow[]>().notNull(),
+    /** How the picks split into a basket, chosen once when the card is made. Null on older cards. */
+    basket: jsonb('basket').$type<XCardBasketPlan>(),
+    postsRead: integer('posts_read').notNull(),
+    /** "posts" when read from X, "interests" when the person picked three interests instead. */
+    source: text('source')
+      .$type<'posts' | 'interests'>()
+      .notNull()
+      .default('posts'),
+    /** The card whose link this person came from, for referral counts. */
+    referredBy: text('referred_by'),
+    postClicks: integer('post_clicks').notNull().default(0),
+    shareClicks: integer('share_clicks').notNull().default(0),
+    downloads: integer('downloads').notNull().default(0),
+    linkCopies: integer('link_copies').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  },
+  (table) => [
+    index('x_cards_referred_by_idx')
+      .on(table.referredBy)
+      .where(sql`${table.referredBy} IS NOT NULL`),
+    uniqueIndex('x_cards_active_x_user_idx')
+      .on(table.xUserId)
+      .where(sql`${table.deletedAt} IS NULL`),
+    index('x_cards_privy_user_idx').on(table.privyUserId, table.createdAt),
+    index('x_cards_x_user_idx').on(table.xUserId, table.createdAt),
+    index('x_cards_created_idx').on(table.createdAt),
+  ],
+);
+
+/**
+ * One paid X read attempt and its estimated spend. The row is written before X is
+ * called, so it also counts the Oren account's paid reads for the day; it is removed
+ * only when X refused the read without billing it.
+ */
+export const xApiReads = pgTable(
+  'x_api_reads',
+  {
+    id: integer('id').generatedAlwaysAsIdentity().primaryKey(),
+    privyUserId: text('privy_user_id').notNull(),
+    xUserId: text('x_user_id').notNull(),
+    profiles: integer('profiles').notNull(),
+    posts: integer('posts').notNull(),
+    usd: numeric('usd', { precision: 10, scale: 4 }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index('x_api_reads_created_idx').on(table.createdAt),
+    index('x_api_reads_privy_user_idx').on(table.privyUserId, table.createdAt),
+    index('x_api_reads_x_user_idx').on(table.xUserId, table.createdAt),
+  ],
+);
+
+/**
+ * X accounts that have ever made a card, written with their first card. Its primary
+ * key is why a referral counts at most once per X account, however often it remakes.
+ */
+export const xCardAccounts = pgTable('x_card_accounts', {
+  xUserId: text('x_user_id').primaryKey(),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+/** Operator alerts already sent, so each one goes out once. */
+export const xCardAlerts = pgTable('x_card_alerts', {
+  key: text('key').primaryKey(),
+  sentAt: timestamp('sent_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+/**
+ * Baskets built from an X card, for campaign attribution. The basket id matches the
+ * proposal returned to the person; trades prepared from it carry feature source
+ * 'x_card'. Aggregated in the admin report without account ids.
+ */
+export const xCardBaskets = pgTable(
+  'x_card_baskets',
+  {
+    id: integer('id').generatedAlwaysAsIdentity().primaryKey(),
+    basketId: uuid('basket_id').notNull().unique(),
+    cardId: text('card_id').notNull(),
+    /** Who built the basket (signed-in session), not necessarily the card's owner. */
+    privyUserId: text('privy_user_id').notNull(),
+    /** True when the builder owns the card (made it, or it is their linked X account's). */
+    ownCard: boolean('own_card').notNull(),
+    amountUsd: numeric('amount_usd', { precision: 20, scale: 2 }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index('x_card_baskets_created_idx').on(table.createdAt),
+    index('x_card_baskets_card_idx').on(table.cardId, table.createdAt),
+  ],
+);

@@ -27,7 +27,7 @@ export interface StockVolume extends VolumeTotals {
 }
 
 export interface FeatureVolume extends VolumeTotals {
-  feature: "direct" | "agent" | "basket" | "copy_trade" | "limit_order";
+  feature: "direct" | "agent" | "basket" | "copy_trade" | "limit_order" | "x_card";
 }
 
 export interface StockVolumeResponse extends VolumeTotals {

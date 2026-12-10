@@ -12,7 +12,8 @@
     "reconnectDetail": "重新連接所選錢包，然後再次核對交易。",
     "approvalDetail": "交易需要在此錢包中批准。",
     "linkError": "無法連結此帳戶。它可能已屬於另一個 Oren 帳戶。請登入該帳戶後再連結您的錢包。",
-    "manualTrading": "請在錢包中批准每筆交易。聊天自動交易需要 Oren 內嵌錢包。"
+    "manualTrading": "請在錢包中批准每筆交易。聊天自動交易需要 Oren 內嵌錢包。",
+    "xSignInError": "無法透過 X 登入，請再試一次。"
   },
   "news": {
     "nav": "探索",
@@ -446,7 +447,8 @@
     "copy": "複製地址",
     "copyManually": "請選取並複製上方地址。",
     "warning": "僅傳送 Solana 上的原生 USDC。需要少量 SOL 支付網路手續費。透過其他網路轉帳可能會遺失資金。",
-    "received": "已收到資金。"
+    "received": "已收到資金。",
+    "emailNeeded": "新增電子郵件以設定你的 Oren 錢包。用 X 登入不會建立錢包。"
   },
   "transfer": {
     "title": "轉帳",
@@ -1554,7 +1556,21 @@
       "applied": "已套用到執行。",
       "applyFailed": "無法套用修改。",
       "openRun": "開啟執行"
-    }
+    },
+    "bitget": "Bitget Reality",
+    "bitgetLive": "代幣化股票即時交易場所 · {range}",
+    "bitgetNoMarket": "沒有相符的 Bitget Reality 市場",
+    "bitgetUnavailable": "暫無 Bitget 即時資料",
+    "change24hMissing": "24 小時 —",
+    "turnover24h": "24 小時成交額",
+    "spread": "買賣價差",
+    "bps": "{value} 個基點",
+    "vsReference": "相對 Oren 參考價",
+    "weekendTradable": "支援週末交易",
+    "standardSessions": "標準交易時段",
+    "bitgetCached": "Bitget Reality · 快取備援資料 {time}",
+    "bitgetObserved": "Bitget Reality · 觀測於 {time}",
+    "chipBitget": "Bitget {symbol}"
   },
   "tradeReview": {
     "titleBuy": "審核代理的買入請求",
@@ -1774,7 +1790,8 @@
       "costs": "交易成本",
       "costsPerYear": "每年 {pct}",
       "overBudget": "其回測的交易花費超過你 {budget}% 的預算，因此預算用完後它會略過買進。",
-      "disclaimer": "回測描述的是規則過去的表現，並非報酬承諾。"
+      "disclaimer": "回測描述的是規則過去的表現，並非報酬承諾。",
+      "conditions": "每個決策都會回報這些條件"
     },
     "params": {
       "none": "此策略沒有可變更的設定。",
@@ -1842,7 +1859,8 @@
       "testStart": "用過去的價格測試",
       "testStarting": "正在開始…",
       "testFailed": "無法開始測試",
-      "recentTests": "最近的測試"
+      "recentTests": "最近的測試",
+      "rulesCard": "規則卡"
     },
     "run": {
       "refresh": "重新整理",
@@ -1965,5 +1983,191 @@
     "submit": "查看 Wrapped",
     "quota": "此網路每天可查看幾個地址。再次開啟同一個不會另計一次。",
     "invalidAddress": "這看起來不像 Solana 地址。"
+  },
+  "card": {
+    "basket": {
+      "open": "用這些股票組一個籃子",
+      "title": "組一個籃子",
+      "close": "關閉",
+      "splitByYourPosts": "依你的貼文分配",
+      "splitByPosts": "依 @{username} 的貼文分配",
+      "splitEvenly": "平均分配",
+      "stocks": "保留的股票",
+      "weight": "佔籃子的 {percent}%",
+      "leftOut": "已移除",
+      "amount": "總金額（USD）",
+      "presets": "預設金額",
+      "minimum": "請至少輸入 {amount}：每檔保留的股票 {perStock}。",
+      "keepOne": "請至少保留一檔股票。",
+      "previewNote": "這是預覽。繼續後由 Oren 計算最終分配。",
+      "continue": "繼續",
+      "building": "正在組建你的籃子",
+      "signIn": "登入後繼續",
+      "walletPreparing": "正在設定你的錢包",
+      "walletFailed": "你的錢包還沒準備好。",
+      "retryWallet": "重試",
+      "previewDisabled": "預覽版中已關閉買入。",
+      "failed": "無法組建你的籃子，請重試。",
+      "dropped": "目前無法交易，已移除：{tickers}",
+      "change": "更改股票或金額",
+      "notRecommendation": "僅供娛樂，不構成推薦。",
+      "emailNeeded": "用 X 登入不會建立錢包。新增電子郵件後，Oren 會為你建立錢包。",
+      "addEmail": "新增電子郵件",
+      "addMoney": "加入資金",
+      "addMoneyNote": "買入會使用你錢包中的 USDC。",
+      "amountInvalid": "請輸入美元金額，例如 25。",
+      "amountAmbiguous": "請用小數點表示美分，例如 12.50。",
+      "errors": {
+        "tooSmall": "金額太小：每檔股票至少需要 {perStock}。",
+        "notOnCard": "這張卡已更新。請重新整理頁面後再試。",
+        "noneTradable": "這張卡上的股票目前都無法交易。",
+        "signIn": "你的登入已過期。請重新登入以繼續。",
+        "rateLimited": "嘗試次數過多。請稍後再試。",
+        "cardGone": "這張卡已無法使用。"
+      },
+      "thesis": {
+        "ai": "@{username} 的 X 卡上的股票，依貼文提及各檔股票的程度分配。",
+        "equal": "@{username} 的 X 卡上的股票，平均分配。",
+        "interests": "@{username} 的 X 卡上的股票，來自所選興趣，平均分配。"
+      }
+    },
+    "heading": "你的 X 時間軸，",
+    "headingAccent": "變成股票。",
+    "intro": "連結 X，Oren 會把你最近的貼文變成一張收藏卡：它們指向的三檔股票、你的稀有度和編號。",
+    "connectX": "連結 X",
+    "restoring": "正在恢復登入",
+    "checking": "正在檢查你的帳戶",
+    "make": "產生我的卡片",
+    "makeAs": "以 @{username} 產生卡片",
+    "readOnly": "唯讀。Oren 只讀取一次最多 {posts} 則最近的公開貼文，並且只保留卡片。僅供娛樂，不構成推薦。",
+    "exampleCard": "範例卡片",
+    "openingPack": "正在打開你的卡包",
+    "makingLabel": "正在產生你的卡片",
+    "steps": {
+      "readPosts": "正在讀取你最近的貼文",
+      "matchPosts": "正在配對股票",
+      "matchInterests": "正在配對你的興趣",
+      "draw": "正在繪製你的卡片"
+    },
+    "stepDone": "（已完成）",
+    "stepActive": "（進行中）",
+    "fallback": {
+      "busyTitle": "讀取 X 暫時暫停。",
+      "busyBody": "選三樣你感興趣的東西，立即取得你的卡片。",
+      "noPostsTitle": "我們無法讀取你的貼文。",
+      "noPostsBody": "受保護的帳戶和新帳戶無法讀取。請改為選擇三樣你感興趣的東西。",
+      "noMatchTitle": "你的貼文還沒有指向任何股票。",
+      "noMatchBody": "選三樣你感興趣的東西，Oren 會找到背後的股票。",
+      "unavailableTitle": "讀取 X 目前已關閉。",
+      "unavailableBody": "選三樣你感興趣的東西，立即取得你的卡片。"
+    },
+    "interests": {
+      "group": "興趣",
+      "picked": "已選 {count}/{total}",
+      "ai": "AI",
+      "gaming": "遊戲",
+      "coffee": "咖啡",
+      "evs": "汽車和電動車",
+      "music": "音樂",
+      "movies": "電影和影集",
+      "travel": "旅行",
+      "fitness": "健身",
+      "food": "美食",
+      "crypto": "加密貨幣",
+      "space": "太空",
+      "shopping": "購物",
+      "gadgets": "手機和 3C",
+      "sports": "運動",
+      "social": "社群媒體",
+      "chips": "晶片和硬體"
+    },
+    "error": {
+      "title": "發生了一些問題。",
+      "body": "你的卡片沒有產生。請重試。",
+      "retry": "重試"
+    },
+    "result": {
+      "pulled": "你抽到了一張 {rarity} 卡。",
+      "shareOnX": "分享到 X。",
+      "format": "卡片格式",
+      "image": "圖片",
+      "video": "揭曉影片 · 6 秒",
+      "videoLabel": "@{username} 的開包影片",
+      "videoFailed": "無法準備你的影片。",
+      "preparingVideo": "正在準備你的影片",
+      "videoLimited": "目前影片請求過多。請在 {minutes, plural, other {# 分鐘}}後再試。"
+    },
+    "share": {
+      "shareCard": "分享卡片",
+      "postOnX": "發布到 X",
+      "downloadImage": "下載圖片",
+      "copyLink": "複製連結",
+      "linkCopied": "連結已複製",
+      "more": "更多分享選項",
+      "options": "分享選項",
+      "shareVideo": "分享影片",
+      "downloadVideo": "下載影片",
+      "copyCaption": "複製文案",
+      "captionCopied": "文案已複製",
+      "attachHint": "把下載的 MP4 附加到你的 X 貼文中，並貼上文案。",
+      "captionLabel": "要複製的文案"
+    },
+    "footer": {
+      "lookCloser": "在 Oren 中細看：",
+      "deleteFailed": "無法刪除，請重試。",
+      "readPosts": "改為讀取我的貼文",
+      "delete": "刪除我的卡片",
+      "confirmDelete": "確定永久刪除？"
+    },
+    "how": {
+      "kicker": "運作方式",
+      "title": "三個步驟。",
+      "subtitle": "大約一分鐘。",
+      "connectTitle": "連結 X。",
+      "connect": "用 X 登入，不必先註冊帳戶。Oren 只會讀取。",
+      "readTitle": "Oren 讀取你的貼文。",
+      "read": "它會查看最多 30 則最近的貼文和你的簡介，並把你談論的內容與背後的公司連結起來。",
+      "shareTitle": "分享你的卡片。",
+      "share": "用預填文案發布，或下載圖片。你的卡片會連回這裡，方便朋友產生自己的卡片。"
+    },
+    "faq": {
+      "title": "須知。",
+      "adviceQuestion": "這是投資建議嗎？",
+      "adviceAnswer": "不是。卡片描述的是你發文的內容。它不會告訴你買什麼，也不顯示價格或報酬。",
+      "readQuestion": "Oren 讀取什麼？",
+      "readAnswer": "你的簡介和最多 30 則最新的公開貼文，不含回覆和轉發。Oren 只讀取一次，只保留卡片：你的名字、帳號、大頭貼和三檔股票。",
+      "deleteQuestion": "我可以刪除卡片嗎？",
+      "deleteAnswer": "可以。在本頁刪除後，它的連結就會失效。",
+      "noCardQuestion": "為什麼我沒有拿到卡片？",
+      "noCardAnswer": "受保護的帳戶和沒有近期貼文的帳戶無法讀取。Oren 每天產生的卡片數量也有限。"
+    },
+    "face": {
+      "label": "{name} 的 {rarity} 卡。時間軸裡的股票：{tickers}",
+      "timeline": "時間軸裡的股票",
+      "interests": "興趣裡的股票",
+      "posts": "貼文",
+      "footer": "oren.finance/card · 僅供娛樂，不構成推薦"
+    },
+    "nav": {
+      "main": "主導覽",
+      "home": "Oren 首頁",
+      "agents": "代理",
+      "card": "卡片"
+    },
+    "linkFailed": "未能連結 X。如果這個 X 帳號已屬於另一個 Oren 帳號，請登入那個帳號來製作你的卡片。",
+    "haveAccount": "已有 Oren 帳號？請先登入",
+    "xSignInFailed": "無法透過 X 登入，請再試一次。",
+    "shared": {
+      "heading": "@{username} 的時間軸，",
+      "headingAccent": "化成股票。",
+      "pulled": "第 {number} 張，一張 {rarity} 卡。",
+      "fromInterests": "選了三個興趣，Oren 找到了背後的股票。",
+      "fromPosts": "Oren 讀了最近的貼文，找到了它們指向的股票。",
+      "question": "你的會指向什麼？",
+      "make": "製作你的卡",
+      "disclaimer": "卡片描述的是某人常發的內容。僅供娛樂，不構成推薦。",
+      "pendingTitle": "這張卡還需要一點時間。",
+      "pendingBody": "Oren 暫時無法載入。請幾秒後重新整理。"
+    }
   }
 }

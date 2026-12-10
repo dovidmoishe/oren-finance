@@ -1,0 +1,42 @@
+import { Module } from '@nestjs/common';
+import { openAiClientProvider } from '../agent/openai.provider';
+import { APP_ENV } from '../config/constants';
+import type { AppEnv } from '../config/env.schema';
+import { ExecutionModule } from '../execution/execution.module';
+import { SenviokModule } from '../senviok/senviok.module';
+import { TokensModule } from '../tokens/tokens.module';
+import { XApiClient } from './x-api.client';
+import { XCardBasketController } from './x-card-basket.controller';
+import { XCardBasketRepository } from './x-card-basket.repository';
+import { XCardBasketService } from './x-card-basket.service';
+import { XCardController } from './x-card.controller';
+import { XCreditMonitor } from './x-card.credits';
+import { XCardRepository } from './x-card.repository';
+import { X_API_CLIENT, XCardService } from './x-card.service';
+import { XCardTagger } from './x-card.tagger';
+import { XCardWeigher } from './x-card.weigher';
+import { XCreditRepository } from './x-credit.repository';
+
+@Module({
+  imports: [TokensModule, SenviokModule, ExecutionModule],
+  controllers: [XCardController, XCardBasketController],
+  providers: [
+    openAiClientProvider,
+    {
+      provide: X_API_CLIENT,
+      inject: [APP_ENV],
+      useFactory: (env: AppEnv) =>
+        env.X_API_BEARER_TOKEN ? new XApiClient(env.X_API_BEARER_TOKEN) : null,
+    },
+    XCardRepository,
+    XCreditRepository,
+    XCreditMonitor,
+    XCardTagger,
+    XCardService,
+    XCardWeigher,
+    XCardBasketRepository,
+    XCardBasketService,
+  ],
+  exports: [XCardRepository, XCreditMonitor, XCardBasketRepository],
+})
+export class XCardModule {}

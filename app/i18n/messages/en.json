@@ -12,7 +12,8 @@
     "reconnectDetail": "Reconnect your selected wallet, then review the transaction again.",
     "approvalDetail": "Trades require approval in this wallet.",
     "linkError": "Could not link this account. It may already belong to another Oren account. Sign in to that account to link your wallet there.",
-    "manualTrading": "Approve each trade in your wallet. Automatic chat trading requires an Oren embedded wallet."
+    "manualTrading": "Approve each trade in your wallet. Automatic chat trading requires an Oren embedded wallet.",
+    "xSignInError": "Couldn’t sign in with X. Try again."
   },
   "news": {
     "nav": "Explore",
@@ -446,7 +447,8 @@
     "copy": "Copy address",
     "copyManually": "Select and copy the address above.",
     "warning": "Send only native USDC on the Solana network. Other assets or networks may result in lost funds. Keep a little SOL for transfer fees.",
-    "received": "Funds received."
+    "received": "Funds received.",
+    "emailNeeded": "Add an email to set up your Oren wallet. Signing in with X doesn’t create one."
   },
   "transfer": {
     "title": "Transfer",
@@ -1554,7 +1556,21 @@
       "applied": "Applied to the run.",
       "applyFailed": "Could not apply the change.",
       "openRun": "Open run"
-    }
+    },
+    "bitget": "Bitget Reality",
+    "bitgetLive": "Live tokenized-stock venue · {range}",
+    "bitgetNoMarket": "No matching Bitget Reality market",
+    "bitgetUnavailable": "Live Bitget context unavailable",
+    "change24hMissing": "24h —",
+    "turnover24h": "24h turnover",
+    "spread": "Bid / ask spread",
+    "bps": "{value} bps",
+    "vsReference": "vs Oren reference",
+    "weekendTradable": "Weekend trading supported",
+    "standardSessions": "Standard supported sessions",
+    "bitgetCached": "Bitget Reality · cached fallback {time}",
+    "bitgetObserved": "Bitget Reality · observed {time}",
+    "chipBitget": "Bitget {symbol}"
   },
   "tradeReview": {
     "titleBuy": "Review agent buy request",
@@ -1774,7 +1790,8 @@
       "costs": "Trading costs",
       "costsPerYear": "{pct} a year",
       "overBudget": "Its backtest spent more on trading than your {budget}% budget, so it will skip buys once the budget is used.",
-      "disclaimer": "Backtests describe how the rules behaved in the past. They are not a promise of returns."
+      "disclaimer": "Backtests describe how the rules behaved in the past. They are not a promise of returns.",
+      "conditions": "Every decision reports these conditions"
     },
     "params": {
       "none": "This strategy has no settings to change.",
@@ -1842,7 +1859,8 @@
       "testStart": "Test on past prices",
       "testStarting": "Starting…",
       "testFailed": "Could not start the test",
-      "recentTests": "Recent tests"
+      "recentTests": "Recent tests",
+      "rulesCard": "Rules card"
     },
     "run": {
       "refresh": "Refresh",
@@ -1965,5 +1983,191 @@
     "submit": "View Wrapped",
     "quota": "A few addresses a day from this network. Opening one again doesn't use another.",
     "invalidAddress": "That doesn't look like a Solana address."
+  },
+  "card": {
+    "basket": {
+      "open": "Build a basket from these stocks",
+      "title": "Build a basket",
+      "close": "Close",
+      "splitByYourPosts": "Split by your posts",
+      "splitByPosts": "Split by @{username}’s posts",
+      "splitEvenly": "Split evenly",
+      "stocks": "Stocks to keep",
+      "weight": "{percent}% of the basket",
+      "leftOut": "Left out",
+      "amount": "Total amount (USD)",
+      "presets": "Preset amounts",
+      "minimum": "Enter at least {amount}: {perStock} for each stock you keep.",
+      "keepOne": "Keep at least one stock.",
+      "previewNote": "A preview. Oren works out the final split when you continue.",
+      "continue": "Continue",
+      "building": "Building your basket",
+      "signIn": "Sign in to continue",
+      "walletPreparing": "Setting up your wallet",
+      "walletFailed": "Your wallet isn’t ready yet.",
+      "retryWallet": "Try again",
+      "previewDisabled": "Buying is turned off in previews.",
+      "failed": "Your basket couldn’t be built. Try again.",
+      "dropped": "Not available to trade right now, so left out: {tickers}",
+      "change": "Change stocks or amount",
+      "notRecommendation": "For fun, not a recommendation.",
+      "emailNeeded": "Signing in with X doesn’t set up a wallet. Add an email and Oren creates yours.",
+      "addEmail": "Add email",
+      "addMoney": "Add money",
+      "addMoneyNote": "Buying uses USDC in your wallet.",
+      "amountInvalid": "Enter an amount in dollars, like 25.",
+      "amountAmbiguous": "Use a dot for cents, like 12.50.",
+      "errors": {
+        "tooSmall": "That amount is too small: each stock needs at least {perStock}.",
+        "notOnCard": "This card has changed. Reload the page and try again.",
+        "noneTradable": "None of this card’s stocks can be traded right now.",
+        "signIn": "Your sign-in has expired. Sign in again to continue.",
+        "rateLimited": "Too many tries. Try again in a moment.",
+        "cardGone": "This card isn’t available anymore."
+      },
+      "thesis": {
+        "ai": "The stocks on @{username}’s X card, split by how much their posts point to each.",
+        "equal": "The stocks on @{username}’s X card, split equally.",
+        "interests": "The stocks on @{username}’s X card, from the interests they picked, split equally."
+      }
+    },
+    "heading": "Your X timeline,",
+    "headingAccent": "in stocks.",
+    "intro": "Connect X and Oren turns your recent posts into a collectible card: the three stocks they point to, your rarity and your number.",
+    "connectX": "Connect X",
+    "restoring": "Restoring your sign-in",
+    "checking": "Checking your account",
+    "make": "Make my card",
+    "makeAs": "Make my card as @{username}",
+    "readOnly": "Read-only. Oren reads up to {posts} recent public posts once and keeps only the card. For fun, not a recommendation.",
+    "exampleCard": "Example card",
+    "openingPack": "Opening your pack",
+    "makingLabel": "Making your card",
+    "steps": {
+      "readPosts": "Reading your recent posts",
+      "matchPosts": "Matching them to stocks",
+      "matchInterests": "Matching your interests",
+      "draw": "Drawing your card"
+    },
+    "stepDone": "(done)",
+    "stepActive": "(in progress)",
+    "fallback": {
+      "busyTitle": "Reading X is paused for a moment.",
+      "busyBody": "Pick three things you’re into and get your card now.",
+      "noPostsTitle": "We couldn’t read your posts.",
+      "noPostsBody": "Protected and brand-new accounts can’t be read. Pick three things you’re into instead.",
+      "noMatchTitle": "Your posts didn’t point to any stock yet.",
+      "noMatchBody": "Pick three things you’re into and Oren finds the stocks behind them.",
+      "unavailableTitle": "Reading X is off for now.",
+      "unavailableBody": "Pick three things you’re into and get your card now."
+    },
+    "interests": {
+      "group": "Interests",
+      "picked": "{count} of {total} picked",
+      "ai": "AI",
+      "gaming": "Gaming",
+      "coffee": "Coffee",
+      "evs": "Cars and EVs",
+      "music": "Music",
+      "movies": "Movies and TV",
+      "travel": "Travel",
+      "fitness": "Fitness",
+      "food": "Food",
+      "crypto": "Crypto",
+      "space": "Space",
+      "shopping": "Shopping",
+      "gadgets": "Phones and gadgets",
+      "sports": "Sports",
+      "social": "Social media",
+      "chips": "Chips and hardware"
+    },
+    "error": {
+      "title": "Something went wrong.",
+      "body": "Your card wasn’t made. Try again.",
+      "retry": "Try again"
+    },
+    "result": {
+      "pulled": "You pulled {rarity, select, Uncommon {an Uncommon} Epic {an Epic} Common {a Common} Rare {a Rare} other {a Legendary}}.",
+      "shareOnX": "Share it on X.",
+      "format": "Card format",
+      "image": "Image",
+      "video": "Reveal video · 6s",
+      "videoLabel": "Pack opening for @{username}",
+      "videoFailed": "Your video couldn’t be prepared.",
+      "preparingVideo": "Preparing your video",
+      "videoLimited": "Too many videos right now. Try again in {minutes, plural, one {# minute} other {# minutes}}."
+    },
+    "share": {
+      "shareCard": "Share card",
+      "postOnX": "Post on X",
+      "downloadImage": "Download image",
+      "copyLink": "Copy link",
+      "linkCopied": "Link copied",
+      "more": "More sharing options",
+      "options": "Sharing options",
+      "shareVideo": "Share video",
+      "downloadVideo": "Download video",
+      "copyCaption": "Copy caption",
+      "captionCopied": "Caption copied",
+      "attachHint": "Attach the downloaded MP4 to your X post and paste your caption.",
+      "captionLabel": "Caption to copy"
+    },
+    "footer": {
+      "lookCloser": "Look closer in Oren:",
+      "deleteFailed": "Couldn’t delete it. Try again.",
+      "readPosts": "Read my posts instead",
+      "delete": "Delete my card",
+      "confirmDelete": "Delete it for good?"
+    },
+    "how": {
+      "kicker": "How it works",
+      "title": "Three steps.",
+      "subtitle": "About a minute.",
+      "connectTitle": "Connect X.",
+      "connect": "Sign in with X. No separate account to make first. Oren only reads.",
+      "readTitle": "Oren reads your posts.",
+      "read": "It looks at up to 30 recent posts and your bio, and links what you talk about to the companies behind it.",
+      "shareTitle": "Share your card.",
+      "share": "Post it with prefilled text, or download the image. Your card links back here for friends to make theirs."
+    },
+    "faq": {
+      "title": "Good to know.",
+      "adviceQuestion": "Is this investment advice?",
+      "adviceAnswer": "No. The card describes what you post about. It doesn’t say what to buy, and it shows no prices or returns.",
+      "readQuestion": "What does Oren read?",
+      "readAnswer": "Your bio and up to 30 of your latest public posts, without replies or reposts. Oren reads them once and keeps only the card: your name, handle, picture and the three stocks.",
+      "deleteQuestion": "Can I delete my card?",
+      "deleteAnswer": "Yes. Delete it from this page and its link stops working.",
+      "noCardQuestion": "Why didn’t I get a card?",
+      "noCardAnswer": "Protected accounts and accounts without recent posts can’t be read. Oren also makes a limited number of cards each day."
+    },
+    "face": {
+      "label": "{name}’s {rarity} card. Timeline in stocks: {tickers}",
+      "timeline": "Timeline in stocks",
+      "interests": "Interests in stocks",
+      "posts": "Posts",
+      "footer": "oren.finance/card · For fun, not a recommendation"
+    },
+    "nav": {
+      "main": "Main navigation",
+      "home": "Oren home",
+      "agents": "Agents",
+      "card": "Card"
+    },
+    "linkFailed": "X wasn’t linked. If this X account already belongs to another Oren account, sign in to that one to make your card.",
+    "haveAccount": "Already have an Oren account? Sign in first",
+    "xSignInFailed": "Couldn’t sign in with X. Try again.",
+    "shared": {
+      "heading": "@{username}’s timeline,",
+      "headingAccent": "in stocks.",
+      "pulled": "Card {number}, {rarity, select, Uncommon {an Uncommon} Epic {an Epic} Common {a Common} Rare {a Rare} other {a Legendary}} pull.",
+      "fromInterests": "They picked three interests and Oren found the stocks behind them.",
+      "fromPosts": "Oren read their recent posts and found the stocks they point to.",
+      "question": "What does yours point to?",
+      "make": "Make your card",
+      "disclaimer": "Cards describe what someone posts about. For fun, not a recommendation.",
+      "pendingTitle": "This card is taking a moment.",
+      "pendingBody": "Oren couldn’t load it just now. Refresh in a few seconds."
+    }
   }
 }

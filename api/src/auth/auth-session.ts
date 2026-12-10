@@ -12,6 +12,15 @@ export interface SessionClaims {
   readonly token: string;
 }
 
+/** An X account linked to the Oren account through Privy. */
+export interface LinkedXAccount {
+  /** X's stable user id. */
+  subject: string;
+  username?: string;
+  name?: string;
+  pictureUrl?: string;
+}
+
 /**
  * The caller the global `SessionGuard` verified, with their Privy user loaded once
  * per request. Ownership checks read it instead of anything the client sent.
@@ -41,6 +50,23 @@ export class AuthSession implements SessionClaims {
     if (!this.ownsWallet(wallet))
       throw new ForbiddenException('Wallet is not linked to this account');
     return wallet;
+  }
+
+  /**
+   * The X account linked in Privy, read server-side so a client cannot claim someone
+   * else's handle. Undefined until X is linked.
+   */
+  get xAccount(): LinkedXAccount | undefined {
+    const account = this.user.linked_accounts.find(
+      (item) => item.type === 'twitter_oauth',
+    );
+    if (account?.type !== 'twitter_oauth' || !account.subject) return undefined;
+    return {
+      subject: account.subject,
+      username: account.username ?? undefined,
+      name: account.name ?? undefined,
+      pictureUrl: account.profile_picture_url ?? undefined,
+    };
   }
 
   get email(): string | undefined {

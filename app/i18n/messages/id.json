@@ -12,7 +12,8 @@
     "reconnectDetail": "Hubungkan ulang dompet pilihan Anda, lalu tinjau transaksi lagi.",
     "approvalDetail": "Transaksi memerlukan persetujuan di dompet ini.",
     "linkError": "Akun ini tidak dapat ditautkan. Mungkin sudah dimiliki akun Oren lain. Masuk ke akun tersebut untuk menautkan dompet Anda.",
-    "manualTrading": "Setujui setiap transaksi di dompet Anda. Trading otomatis lewat chat memerlukan dompet tertanam Oren."
+    "manualTrading": "Setujui setiap transaksi di dompet Anda. Trading otomatis lewat chat memerlukan dompet tertanam Oren.",
+    "xSignInError": "Gagal masuk dengan X. Coba lagi."
   },
   "news": {
     "nav": "Jelajahi",
@@ -446,7 +447,8 @@
     "copy": "Salin alamat",
     "copyManually": "Pilih dan salin alamat di atas.",
     "warning": "Kirim hanya USDC native di Solana. Diperlukan sedikit saldo SOL untuk biaya jaringan. Transfer di jaringan lain bisa hilang.",
-    "received": "Dana diterima."
+    "received": "Dana diterima.",
+    "emailNeeded": "Tambahkan email untuk menyiapkan dompet Oren-mu. Masuk dengan X tidak membuatnya."
   },
   "transfer": {
     "title": "Transfer",
@@ -1554,7 +1556,21 @@
       "applied": "Diterapkan ke simulasi.",
       "applyFailed": "Tidak dapat menerapkan perubahan.",
       "openRun": "Buka simulasi"
-    }
+    },
+    "bitget": "Bitget Reality",
+    "bitgetLive": "Pasar saham tertokenisasi langsung · {range}",
+    "bitgetNoMarket": "Tidak ada pasar Bitget Reality yang cocok",
+    "bitgetUnavailable": "Konteks Bitget langsung tidak tersedia",
+    "change24hMissing": "24j —",
+    "turnover24h": "Perputaran 24j",
+    "spread": "Selisih bid / ask",
+    "bps": "{value} bps",
+    "vsReference": "vs referensi Oren",
+    "weekendTradable": "Mendukung perdagangan akhir pekan",
+    "standardSessions": "Sesi standar yang didukung",
+    "bitgetCached": "Bitget Reality · cadangan tersimpan {time}",
+    "bitgetObserved": "Bitget Reality · diamati {time}",
+    "chipBitget": "Bitget {symbol}"
   },
   "tradeReview": {
     "titleBuy": "Tinjau permintaan beli agen",
@@ -1774,7 +1790,8 @@
       "costs": "Biaya trading",
       "costsPerYear": "{pct} per tahun",
       "overBudget": "Backtest-nya menghabiskan lebih banyak untuk trading daripada anggaran {budget}% Anda, jadi strategi ini akan melewati pembelian setelah anggaran habis.",
-      "disclaimer": "Backtest menggambarkan perilaku aturan di masa lalu. Itu bukan janji imbal hasil."
+      "disclaimer": "Backtest menggambarkan perilaku aturan di masa lalu. Itu bukan janji imbal hasil.",
+      "conditions": "Setiap keputusan melaporkan syarat ini"
     },
     "params": {
       "none": "Strategi ini tidak punya pengaturan yang bisa diubah.",
@@ -1842,7 +1859,8 @@
       "testStart": "Tes dengan harga lalu",
       "testStarting": "Memulai…",
       "testFailed": "Tes tidak dapat dimulai",
-      "recentTests": "Tes terbaru"
+      "recentTests": "Tes terbaru",
+      "rulesCard": "Kartu aturan"
     },
     "run": {
       "refresh": "Muat ulang",
@@ -1965,5 +1983,191 @@
     "submit": "Lihat Wrapped",
     "quota": "Beberapa alamat sehari dari jaringan ini. Membuka yang sama lagi tidak memakai jatah lain.",
     "invalidAddress": "Ini tidak terlihat seperti alamat Solana."
+  },
+  "card": {
+    "basket": {
+      "open": "Buat keranjang dari saham-saham ini",
+      "title": "Buat keranjang",
+      "close": "Tutup",
+      "splitByYourPosts": "Dibagi berdasarkan postinganmu",
+      "splitByPosts": "Dibagi berdasarkan postingan @{username}",
+      "splitEvenly": "Dibagi rata",
+      "stocks": "Saham yang disimpan",
+      "weight": "{percent}% dari keranjang",
+      "leftOut": "Tidak disertakan",
+      "amount": "Jumlah total (USD)",
+      "presets": "Pilihan jumlah",
+      "minimum": "Masukkan minimal {amount}: {perStock} untuk setiap saham yang kamu simpan.",
+      "keepOne": "Simpan minimal satu saham.",
+      "previewNote": "Ini pratinjau. Oren menghitung pembagian akhir saat kamu lanjut.",
+      "continue": "Lanjut",
+      "building": "Membuat keranjangmu",
+      "signIn": "Masuk untuk lanjut",
+      "walletPreparing": "Menyiapkan dompetmu",
+      "walletFailed": "Dompetmu belum siap.",
+      "retryWallet": "Coba lagi",
+      "previewDisabled": "Pembelian dinonaktifkan di versi pratinjau.",
+      "failed": "Keranjangmu tidak bisa dibuat. Coba lagi.",
+      "dropped": "Belum bisa diperdagangkan sekarang, jadi tidak disertakan: {tickers}",
+      "change": "Ubah saham atau jumlah",
+      "notRecommendation": "Untuk seru-seruan, bukan rekomendasi.",
+      "emailNeeded": "Masuk dengan X tidak menyiapkan dompet. Tambahkan email dan Oren akan membuatkan dompetmu.",
+      "addEmail": "Tambahkan email",
+      "addMoney": "Tambah dana",
+      "addMoneyNote": "Pembelian memakai USDC di dompetmu.",
+      "amountInvalid": "Masukkan jumlah dalam dolar, misalnya 25.",
+      "amountAmbiguous": "Pakai titik untuk sen, misalnya 12.50.",
+      "errors": {
+        "tooSmall": "Jumlahnya terlalu kecil: tiap saham butuh minimal {perStock}.",
+        "notOnCard": "Kartu ini sudah berubah. Muat ulang halaman lalu coba lagi.",
+        "noneTradable": "Tidak ada saham di kartu ini yang bisa diperdagangkan saat ini.",
+        "signIn": "Sesi masukmu sudah berakhir. Masuk lagi untuk melanjutkan.",
+        "rateLimited": "Terlalu banyak percobaan. Coba lagi sebentar lagi.",
+        "cardGone": "Kartu ini sudah tidak tersedia."
+      },
+      "thesis": {
+        "ai": "Saham di kartu X @{username}, dibagi menurut seberapa sering postingannya mengarah ke tiap saham.",
+        "equal": "Saham di kartu X @{username}, dibagi rata.",
+        "interests": "Saham di kartu X @{username}, dari minat yang dipilih, dibagi rata."
+      }
+    },
+    "heading": "Timeline X kamu,",
+    "headingAccent": "dalam saham.",
+    "intro": "Hubungkan X dan Oren mengubah postinganmu yang terbaru menjadi kartu koleksi: tiga saham yang mereka tunjuk, kelangkaanmu, dan nomormu.",
+    "connectX": "Hubungkan X",
+    "restoring": "Memulihkan login kamu",
+    "checking": "Memeriksa akun kamu",
+    "make": "Buat kartuku",
+    "makeAs": "Buat kartuku sebagai @{username}",
+    "readOnly": "Hanya membaca. Oren membaca hingga {posts} postingan publik terbaru sekali dan hanya menyimpan kartunya. Untuk seru-seruan, bukan rekomendasi.",
+    "exampleCard": "Contoh kartu",
+    "openingPack": "Membuka paketmu",
+    "makingLabel": "Membuat kartumu",
+    "steps": {
+      "readPosts": "Membaca postingan terbarumu",
+      "matchPosts": "Mencocokkannya dengan saham",
+      "matchInterests": "Mencocokkan minatmu",
+      "draw": "Menggambar kartumu"
+    },
+    "stepDone": "(selesai)",
+    "stepActive": "(sedang berjalan)",
+    "fallback": {
+      "busyTitle": "Pembacaan X dijeda sebentar.",
+      "busyBody": "Pilih tiga hal yang kamu sukai dan dapatkan kartumu sekarang.",
+      "noPostsTitle": "Kami tidak bisa membaca postinganmu.",
+      "noPostsBody": "Akun terproteksi dan akun yang sangat baru tidak bisa dibaca. Pilih tiga hal yang kamu sukai saja.",
+      "noMatchTitle": "Postinganmu belum menunjuk ke saham apa pun.",
+      "noMatchBody": "Pilih tiga hal yang kamu sukai dan Oren menemukan saham di baliknya.",
+      "unavailableTitle": "Pembacaan X sedang dimatikan.",
+      "unavailableBody": "Pilih tiga hal yang kamu sukai dan dapatkan kartumu sekarang."
+    },
+    "interests": {
+      "group": "Minat",
+      "picked": "{count} dari {total} dipilih",
+      "ai": "AI",
+      "gaming": "Game",
+      "coffee": "Kopi",
+      "evs": "Mobil dan EV",
+      "music": "Musik",
+      "movies": "Film dan TV",
+      "travel": "Traveling",
+      "fitness": "Kebugaran",
+      "food": "Makanan",
+      "crypto": "Kripto",
+      "space": "Antariksa",
+      "shopping": "Belanja",
+      "gadgets": "Ponsel dan gadget",
+      "sports": "Olahraga",
+      "social": "Media sosial",
+      "chips": "Chip dan perangkat keras"
+    },
+    "error": {
+      "title": "Terjadi kesalahan.",
+      "body": "Kartumu tidak dibuat. Coba lagi.",
+      "retry": "Coba lagi"
+    },
+    "result": {
+      "pulled": "Kamu mendapat kartu {rarity}.",
+      "shareOnX": "Bagikan di X.",
+      "format": "Format kartu",
+      "image": "Gambar",
+      "video": "Video pengungkapan · 6 dtk",
+      "videoLabel": "Pembukaan paket untuk @{username}",
+      "videoFailed": "Videomu tidak bisa disiapkan.",
+      "preparingVideo": "Menyiapkan videomu",
+      "videoLimited": "Terlalu banyak video saat ini. Coba lagi dalam {minutes, plural, other {# menit}}."
+    },
+    "share": {
+      "shareCard": "Bagikan kartu",
+      "postOnX": "Posting di X",
+      "downloadImage": "Unduh gambar",
+      "copyLink": "Salin tautan",
+      "linkCopied": "Tautan disalin",
+      "more": "Opsi berbagi lainnya",
+      "options": "Opsi berbagi",
+      "shareVideo": "Bagikan video",
+      "downloadVideo": "Unduh video",
+      "copyCaption": "Salin keterangan",
+      "captionCopied": "Keterangan disalin",
+      "attachHint": "Lampirkan MP4 yang diunduh ke postingan X kamu dan tempel keteranganmu.",
+      "captionLabel": "Keterangan untuk disalin"
+    },
+    "footer": {
+      "lookCloser": "Lihat lebih dekat di Oren:",
+      "deleteFailed": "Tidak bisa menghapus. Coba lagi.",
+      "readPosts": "Baca postinganku saja",
+      "delete": "Hapus kartuku",
+      "confirmDelete": "Hapus selamanya?"
+    },
+    "how": {
+      "kicker": "Cara kerjanya",
+      "title": "Tiga langkah.",
+      "subtitle": "Sekitar satu menit.",
+      "connectTitle": "Hubungkan X.",
+      "connect": "Masuk dengan X, tanpa perlu bikin akun dulu. Oren hanya membaca.",
+      "readTitle": "Oren membaca postinganmu.",
+      "read": "Oren melihat hingga 30 postingan terbaru dan bio kamu, lalu mengaitkan topikmu dengan perusahaan di baliknya.",
+      "shareTitle": "Bagikan kartumu.",
+      "share": "Posting dengan teks yang sudah diisi, atau unduh gambarnya. Kartumu menautkan kembali ke sini agar temanmu bisa membuat kartu mereka."
+    },
+    "faq": {
+      "title": "Perlu diketahui.",
+      "adviceQuestion": "Apakah ini saran investasi?",
+      "adviceAnswer": "Tidak. Kartu ini menggambarkan apa yang kamu posting. Kartu ini tidak menyarankan apa yang harus dibeli dan tidak menampilkan harga atau imbal hasil.",
+      "readQuestion": "Apa yang dibaca Oren?",
+      "readAnswer": "Bio kamu dan hingga 30 postingan publik terbarumu, tanpa balasan atau repost. Oren membacanya sekali dan hanya menyimpan kartunya: nama, handle, foto, dan tiga saham.",
+      "deleteQuestion": "Bisakah aku menghapus kartuku?",
+      "deleteAnswer": "Bisa. Hapus dari halaman ini dan tautannya berhenti berfungsi.",
+      "noCardQuestion": "Kenapa aku tidak mendapat kartu?",
+      "noCardAnswer": "Akun terproteksi dan akun tanpa postingan terbaru tidak bisa dibaca. Oren juga hanya membuat sejumlah kartu terbatas setiap hari."
+    },
+    "face": {
+      "label": "Kartu {rarity} milik {name}. Timeline dalam saham: {tickers}",
+      "timeline": "Timeline dalam saham",
+      "interests": "Minat dalam saham",
+      "posts": "Postingan",
+      "footer": "oren.finance/card · Untuk seru-seruan, bukan rekomendasi"
+    },
+    "nav": {
+      "main": "Navigasi utama",
+      "home": "Beranda Oren",
+      "agents": "Agen",
+      "card": "Kartu"
+    },
+    "linkFailed": "X belum tertaut. Jika akun X ini sudah milik akun Oren lain, masuk ke akun itu untuk membuat kartumu.",
+    "haveAccount": "Sudah punya akun Oren? Masuk dulu",
+    "xSignInFailed": "Gagal masuk dengan X. Coba lagi.",
+    "shared": {
+      "heading": "Timeline @{username},",
+      "headingAccent": "dalam saham.",
+      "pulled": "Kartu {number}, kartu {rarity}.",
+      "fromInterests": "Tiga minat dipilih dan Oren menemukan saham di baliknya.",
+      "fromPosts": "Oren membaca postingan terbaru dan menemukan saham yang dirujuknya.",
+      "question": "Punyamu mengarah ke mana?",
+      "make": "Buat kartumu",
+      "disclaimer": "Kartu menggambarkan apa yang sering diposting seseorang. Untuk seru-seruan, bukan rekomendasi.",
+      "pendingTitle": "Kartu ini butuh waktu sebentar.",
+      "pendingBody": "Oren belum bisa memuatnya. Muat ulang dalam beberapa detik."
+    }
   }
 }

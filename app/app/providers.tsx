@@ -10,7 +10,7 @@ import { AuthContext } from "@/components/auth/auth-context";
 import { createLoadingSession, signedOutWallet } from "@/components/auth/loading-session";
 import type { PublishedSession } from "@/components/auth/privy-auth";
 import { loadPrivyAuth, usePrivyModule } from "@/components/auth/privy-module";
-import { browserHasPrivySession, isPrivyTokenKey, PRIVY_ORIGIN } from "@/components/auth/privy-session-hint";
+import { isPrivyTokenKey, privyNeededOnLoad, PRIVY_ORIGIN } from "@/components/auth/privy-session-hint";
 import {
   WalletModalContext,
   type WalletModalContextState,
@@ -37,7 +37,7 @@ function hasDepositLink() {
 // A saved session or an Add money link needs Privy straight away. Start the
 // download while the page hydrates, instead of after it, and open Privy's
 // connection alongside.
-if (appId && typeof document !== "undefined" && (browserHasPrivySession() || hasDepositLink())) {
+if (appId && typeof document !== "undefined" && (privyNeededOnLoad() || hasDepositLink())) {
   preconnect(PRIVY_ORIGIN);
   void loadPrivyAuth();
 }
@@ -89,7 +89,7 @@ function subscribeSessionHint(onChange: () => void) {
  */
 let sessionSeen = false;
 function sessionHint() {
-  sessionSeen ||= browserHasPrivySession();
+  sessionSeen ||= privyNeededOnLoad();
   return sessionSeen;
 }
 

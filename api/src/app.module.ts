@@ -35,6 +35,7 @@ import { VaultModule } from './vault/vault.module';
 import { WaitlistModule } from './waitlist/waitlist.module';
 import { CommunityModule } from './community/community.module';
 import { WrappedModule } from './wrapped/wrapped.module';
+import { XCardModule } from './x-card/x-card.module';
 
 @Module({
   providers: [
@@ -76,6 +77,7 @@ import { WrappedModule } from './wrapped/wrapped.module';
     CommunityModule,
     WrappedModule,
     McpModule,
+    XCardModule,
   ],
 })
 export class AppModule {}

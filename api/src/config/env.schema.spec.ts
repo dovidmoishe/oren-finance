@@ -366,3 +366,56 @@ describe('validateEnv — chat models', () => {
     ).toThrow(/AGENT_CHAT_GATEWAY/);
   });
 });
+
+describe('validateEnv — X cards', () => {
+  it('defaults to cards off, 30 posts and no credit budget', () => {
+    const env = validateEnv(required);
+    expect(env.X_API_BEARER_TOKEN).toBeUndefined();
+    expect(env.X_CARD_POSTS).toBe(30);
+    expect(env.X_CARD_CREDITS_USD).toBe(0);
+    expect(env.X_CARD_CREDITS_SINCE).toBeUndefined();
+  });
+
+  it('caps daily X spend at $5 unless set, and 0 turns the cap off', () => {
+    expect(validateEnv(required).X_CARD_DAILY_USD_CAP).toBe(5);
+    expect(
+      validateEnv({ ...required, X_CARD_DAILY_USD_CAP: '0' })
+        .X_CARD_DAILY_USD_CAP,
+    ).toBe(0);
+    expect(
+      validateEnv({ ...required, X_CARD_DAILY_USD_CAP: '12.5' })
+        .X_CARD_DAILY_USD_CAP,
+    ).toBe(12.5);
+    expect(() =>
+      validateEnv({ ...required, X_CARD_DAILY_USD_CAP: '-1' }),
+    ).toThrow('X_CARD_DAILY_USD_CAP');
+  });
+
+  it('clamps posts to 5..100 and reads the credit settings', () => {
+    expect(validateEnv({ ...required, X_CARD_POSTS: '2' }).X_CARD_POSTS).toBe(
+      5,
+    );
+    expect(validateEnv({ ...required, X_CARD_POSTS: '500' }).X_CARD_POSTS).toBe(
+      100,
+    );
+    const env = validateEnv({
+      ...required,
+      X_CARD_CREDITS_USD: '25.5',
+      X_CARD_CREDITS_SINCE: '2026-12-01',
+    });
+    expect(env.X_CARD_CREDITS_USD).toBe(25.5);
+    expect(env.X_CARD_CREDITS_SINCE).toEqual(new Date('2026-12-01T00:00:00Z'));
+  });
+
+  it('fails at boot on a bad budget or day', () => {
+    expect(() =>
+      validateEnv({ ...required, X_CARD_CREDITS_USD: '-1' }),
+    ).toThrow('X_CARD_CREDITS_USD');
+    expect(() =>
+      validateEnv({ ...required, X_CARD_CREDITS_SINCE: 'yesterday' }),
+    ).toThrow('X_CARD_CREDITS_SINCE');
+    expect(() => validateEnv({ ...required, X_CARD_POSTS: 'lots' })).toThrow(
+      'X_CARD_POSTS',
+    );
+  });
+});

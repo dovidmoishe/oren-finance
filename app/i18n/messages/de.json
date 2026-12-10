@@ -12,7 +12,8 @@
     "reconnectDetail": "Verbinde deine ausgewählte Wallet erneut und prüfe die Transaktion noch einmal.",
     "approvalDetail": "Trades müssen in dieser Wallet bestätigt werden.",
     "linkError": "Dieses Konto konnte nicht verknüpft werden. Es gehört möglicherweise bereits zu einem anderen Oren-Konto. Melde dich dort an, um deine Wallet zu verknüpfen.",
-    "manualTrading": "Bestätige jeden Trade in deiner Wallet. Automatisches Chat-Trading erfordert eine eingebettete Oren-Wallet."
+    "manualTrading": "Bestätige jeden Trade in deiner Wallet. Automatisches Chat-Trading erfordert eine eingebettete Oren-Wallet.",
+    "xSignInError": "Anmeldung mit X fehlgeschlagen. Versuch es noch einmal."
   },
   "news": {
     "nav": "Entdecken",
@@ -446,7 +447,8 @@
     "copy": "Adresse kopieren",
     "copyManually": "Markiere und kopiere die Adresse oben.",
     "warning": "Sende nur natives USDC auf Solana. Für Netzwerkgebühren wird ein kleines SOL-Guthaben benötigt. Überweisungen über andere Netzwerke können verloren gehen.",
-    "received": "Geld eingegangen."
+    "received": "Geld eingegangen.",
+    "emailNeeded": "Füge eine E-Mail hinzu, um deine Oren-Wallet einzurichten. Die Anmeldung mit X erstellt keine."
   },
   "transfer": {
     "title": "Überweisen",
@@ -1554,7 +1556,21 @@
       "applied": "Für den Lauf übernommen.",
       "applyFailed": "Die Änderung konnte nicht übernommen werden.",
       "openRun": "Lauf öffnen"
-    }
+    },
+    "bitget": "Bitget Reality",
+    "bitgetLive": "Live-Handelsplatz für tokenisierte Aktien · {range}",
+    "bitgetNoMarket": "Kein passender Bitget-Reality-Markt",
+    "bitgetUnavailable": "Live-Daten von Bitget nicht verfügbar",
+    "change24hMissing": "24 h —",
+    "turnover24h": "24-h-Umsatz",
+    "spread": "Geld-Brief-Spanne",
+    "bps": "{value} Bp.",
+    "vsReference": "vs. Oren-Referenz",
+    "weekendTradable": "Wochenendhandel unterstützt",
+    "standardSessions": "Standard-Handelszeiten",
+    "bitgetCached": "Bitget Reality · zwischengespeichert {time}",
+    "bitgetObserved": "Bitget Reality · beobachtet {time}",
+    "chipBitget": "Bitget {symbol}"
   },
   "tradeReview": {
     "titleBuy": "Kaufanfrage des Agenten prüfen",
@@ -1774,7 +1790,8 @@
       "costs": "Handelskosten",
       "costsPerYear": "{pct} pro Jahr",
       "overBudget": "Ihr Backtest hat mehr für den Handel ausgegeben als dein Budget von {budget} %, daher lässt sie Käufe aus, sobald das Budget aufgebraucht ist.",
-      "disclaimer": "Backtests beschreiben, wie sich die Regeln in der Vergangenheit verhalten haben. Sie sind kein Renditeversprechen."
+      "disclaimer": "Backtests beschreiben, wie sich die Regeln in der Vergangenheit verhalten haben. Sie sind kein Renditeversprechen.",
+      "conditions": "Jede Entscheidung meldet diese Bedingungen"
     },
     "params": {
       "none": "Diese Strategie hat keine änderbaren Einstellungen.",
@@ -1842,7 +1859,8 @@
       "testStart": "Mit früheren Kursen testen",
       "testStarting": "Wird gestartet…",
       "testFailed": "Der Test konnte nicht gestartet werden",
-      "recentTests": "Letzte Tests"
+      "recentTests": "Letzte Tests",
+      "rulesCard": "Regelkarte"
     },
     "run": {
       "refresh": "Aktualisieren",
@@ -1965,5 +1983,191 @@
     "submit": "Wrapped ansehen",
     "quota": "Ein paar Adressen pro Tag aus diesem Netz. Dieselbe noch einmal zu öffnen verbraucht keine weitere.",
     "invalidAddress": "Das sieht nicht nach einer Solana-Adresse aus."
+  },
+  "card": {
+    "basket": {
+      "open": "Einen Korb aus diesen Aktien bauen",
+      "title": "Korb bauen",
+      "close": "Schließen",
+      "splitByYourPosts": "Aufgeteilt nach deinen Posts",
+      "splitByPosts": "Aufgeteilt nach den Posts von @{username}",
+      "splitEvenly": "Gleichmäßig aufgeteilt",
+      "stocks": "Aktien, die du behältst",
+      "weight": "{percent} % des Korbs",
+      "leftOut": "Weggelassen",
+      "amount": "Gesamtbetrag (USD)",
+      "presets": "Vorgeschlagene Beträge",
+      "minimum": "Gib mindestens {amount} ein: {perStock} für jede Aktie, die du behältst.",
+      "keepOne": "Behalte mindestens eine Aktie.",
+      "previewNote": "Eine Vorschau. Oren berechnet die endgültige Aufteilung, wenn du fortfährst.",
+      "continue": "Weiter",
+      "building": "Dein Korb wird gebaut",
+      "signIn": "Zum Fortfahren anmelden",
+      "walletPreparing": "Deine Wallet wird eingerichtet",
+      "walletFailed": "Deine Wallet ist noch nicht bereit.",
+      "retryWallet": "Erneut versuchen",
+      "previewDisabled": "Kaufen ist in Vorschauversionen deaktiviert.",
+      "failed": "Dein Korb konnte nicht gebaut werden. Versuch es erneut.",
+      "dropped": "Gerade nicht handelbar und daher weggelassen: {tickers}",
+      "change": "Aktien oder Betrag ändern",
+      "notRecommendation": "Zum Spaß, keine Empfehlung.",
+      "emailNeeded": "Die Anmeldung mit X richtet keine Wallet ein. Füge eine E-Mail hinzu, dann erstellt Oren deine.",
+      "addEmail": "E-Mail hinzufügen",
+      "addMoney": "Geld hinzufügen",
+      "addMoneyNote": "Gekauft wird mit USDC aus deiner Wallet.",
+      "amountInvalid": "Gib einen Betrag in Dollar ein, zum Beispiel 25.",
+      "amountAmbiguous": "Trenne Cents mit einem Punkt, zum Beispiel 12.50.",
+      "errors": {
+        "tooSmall": "Der Betrag ist zu klein: Jede Aktie braucht mindestens {perStock}.",
+        "notOnCard": "Diese Karte hat sich geändert. Lade die Seite neu und versuch es erneut.",
+        "noneTradable": "Keine Aktie dieser Karte ist gerade handelbar.",
+        "signIn": "Deine Anmeldung ist abgelaufen. Melde dich erneut an, um fortzufahren.",
+        "rateLimited": "Zu viele Versuche. Versuch es gleich noch einmal.",
+        "cardGone": "Diese Karte ist nicht mehr verfügbar."
+      },
+      "thesis": {
+        "ai": "Die Aktien auf der X-Karte von @{username}, aufgeteilt danach, wie stark ihre Posts auf jede hindeuten.",
+        "equal": "Die Aktien auf der X-Karte von @{username}, gleichmäßig aufgeteilt.",
+        "interests": "Die Aktien auf der X-Karte von @{username}, aus den gewählten Interessen, gleichmäßig aufgeteilt."
+      }
+    },
+    "heading": "Deine X-Timeline,",
+    "headingAccent": "in Aktien.",
+    "intro": "Verbinde X und Oren macht aus deinen letzten Posts eine Sammelkarte: die drei Aktien, auf die sie zeigen, deine Seltenheit und deine Nummer.",
+    "connectX": "X verbinden",
+    "restoring": "Anmeldung wird wiederhergestellt",
+    "checking": "Konto wird geprüft",
+    "make": "Meine Karte erstellen",
+    "makeAs": "Meine Karte als @{username} erstellen",
+    "readOnly": "Nur Lesezugriff. Oren liest einmal bis zu {posts} aktuelle öffentliche Posts und speichert nur die Karte. Zum Spaß, keine Empfehlung.",
+    "exampleCard": "Beispielkarte",
+    "openingPack": "Dein Pack wird geöffnet",
+    "makingLabel": "Deine Karte wird erstellt",
+    "steps": {
+      "readPosts": "Deine letzten Posts werden gelesen",
+      "matchPosts": "Sie werden Aktien zugeordnet",
+      "matchInterests": "Deine Interessen werden zugeordnet",
+      "draw": "Deine Karte wird gezeichnet"
+    },
+    "stepDone": "(fertig)",
+    "stepActive": "(läuft)",
+    "fallback": {
+      "busyTitle": "Das Lesen von X ist kurz pausiert.",
+      "busyBody": "Wähle drei Dinge, die dich interessieren, und hol dir jetzt deine Karte.",
+      "noPostsTitle": "Wir konnten deine Posts nicht lesen.",
+      "noPostsBody": "Geschützte und ganz neue Konten können nicht gelesen werden. Wähle stattdessen drei Dinge, die dich interessieren.",
+      "noMatchTitle": "Deine Posts zeigen noch auf keine Aktie.",
+      "noMatchBody": "Wähle drei Dinge, die dich interessieren, und Oren findet die Aktien dahinter.",
+      "unavailableTitle": "Das Lesen von X ist gerade ausgeschaltet.",
+      "unavailableBody": "Wähle drei Dinge, die dich interessieren, und hol dir jetzt deine Karte."
+    },
+    "interests": {
+      "group": "Interessen",
+      "picked": "{count} von {total} gewählt",
+      "ai": "KI",
+      "gaming": "Gaming",
+      "coffee": "Kaffee",
+      "evs": "Autos und E-Autos",
+      "music": "Musik",
+      "movies": "Filme und Serien",
+      "travel": "Reisen",
+      "fitness": "Fitness",
+      "food": "Essen",
+      "crypto": "Krypto",
+      "space": "Raumfahrt",
+      "shopping": "Shopping",
+      "gadgets": "Smartphones und Gadgets",
+      "sports": "Sport",
+      "social": "Soziale Medien",
+      "chips": "Chips und Hardware"
+    },
+    "error": {
+      "title": "Etwas ist schiefgelaufen.",
+      "body": "Deine Karte wurde nicht erstellt. Versuch es noch einmal.",
+      "retry": "Erneut versuchen"
+    },
+    "result": {
+      "pulled": "Du hast eine {rarity}-Karte gezogen.",
+      "shareOnX": "Teile sie auf X.",
+      "format": "Kartenformat",
+      "image": "Bild",
+      "video": "Enthüllungsvideo · 6 s",
+      "videoLabel": "Pack-Öffnung für @{username}",
+      "videoFailed": "Dein Video konnte nicht erstellt werden.",
+      "preparingVideo": "Dein Video wird erstellt",
+      "videoLimited": "Gerade werden zu viele Videos erstellt. Versuch es in {minutes, plural, one {# Minute} other {# Minuten}} erneut."
+    },
+    "share": {
+      "shareCard": "Karte teilen",
+      "postOnX": "Auf X posten",
+      "downloadImage": "Bild herunterladen",
+      "copyLink": "Link kopieren",
+      "linkCopied": "Link kopiert",
+      "more": "Weitere Optionen zum Teilen",
+      "options": "Optionen zum Teilen",
+      "shareVideo": "Video teilen",
+      "downloadVideo": "Video herunterladen",
+      "copyCaption": "Text kopieren",
+      "captionCopied": "Text kopiert",
+      "attachHint": "Hänge das heruntergeladene MP4 an deinen X-Post und füge deinen Text ein.",
+      "captionLabel": "Text zum Kopieren"
+    },
+    "footer": {
+      "lookCloser": "Genauer ansehen in Oren:",
+      "deleteFailed": "Löschen fehlgeschlagen. Versuch es noch einmal.",
+      "readPosts": "Stattdessen meine Posts lesen",
+      "delete": "Meine Karte löschen",
+      "confirmDelete": "Endgültig löschen?"
+    },
+    "how": {
+      "kicker": "So funktioniert’s",
+      "title": "Drei Schritte.",
+      "subtitle": "Etwa eine Minute.",
+      "connectTitle": "X verbinden.",
+      "connect": "Melde dich mit X an, ohne vorher ein Konto anzulegen. Oren liest nur.",
+      "readTitle": "Oren liest deine Posts.",
+      "read": "Oren sieht sich bis zu 30 aktuelle Posts und deine Bio an und verbindet deine Themen mit den Unternehmen dahinter.",
+      "shareTitle": "Teile deine Karte.",
+      "share": "Poste sie mit vorausgefülltem Text oder lade das Bild herunter. Deine Karte verlinkt hierher, damit Freunde ihre eigene erstellen."
+    },
+    "faq": {
+      "title": "Gut zu wissen.",
+      "adviceQuestion": "Ist das eine Anlageberatung?",
+      "adviceAnswer": "Nein. Die Karte beschreibt, worüber du postest. Sie sagt nicht, was du kaufen sollst, und zeigt keine Kurse oder Renditen.",
+      "readQuestion": "Was liest Oren?",
+      "readAnswer": "Deine Bio und bis zu 30 deiner neuesten öffentlichen Posts, ohne Antworten oder Reposts. Oren liest sie einmal und speichert nur die Karte: deinen Namen, Handle, dein Bild und die drei Aktien.",
+      "deleteQuestion": "Kann ich meine Karte löschen?",
+      "deleteAnswer": "Ja. Lösche sie auf dieser Seite, dann funktioniert ihr Link nicht mehr.",
+      "noCardQuestion": "Warum habe ich keine Karte bekommen?",
+      "noCardAnswer": "Geschützte Konten und Konten ohne aktuelle Posts können nicht gelesen werden. Oren erstellt außerdem nur eine begrenzte Zahl Karten pro Tag."
+    },
+    "face": {
+      "label": "{rarity}-Karte von {name}. Timeline in Aktien: {tickers}",
+      "timeline": "Timeline in Aktien",
+      "interests": "Interessen in Aktien",
+      "posts": "Posts",
+      "footer": "oren.finance/card · Zum Spaß, keine Empfehlung"
+    },
+    "nav": {
+      "main": "Hauptnavigation",
+      "home": "Oren-Startseite",
+      "agents": "Agenten",
+      "card": "Karte"
+    },
+    "linkFailed": "X wurde nicht verknüpft. Wenn dieses X-Konto bereits zu einem anderen Oren-Konto gehört, melde dich dort an, um deine Karte zu erstellen.",
+    "haveAccount": "Schon ein Oren-Konto? Erst anmelden",
+    "xSignInFailed": "Anmeldung mit X fehlgeschlagen. Versuch es noch einmal.",
+    "shared": {
+      "heading": "Die Timeline von @{username},",
+      "headingAccent": "in Aktien.",
+      "pulled": "Karte {number}, eine {rarity}-Karte.",
+      "fromInterests": "Drei Interessen wurden gewählt, und Oren hat die Aktien dahinter gefunden.",
+      "fromPosts": "Oren hat die neuesten Posts gelesen und die Aktien gefunden, auf die sie hindeuten.",
+      "question": "Worauf deutet deine hin?",
+      "make": "Erstelle deine Karte",
+      "disclaimer": "Karten beschreiben, worüber jemand postet. Zum Spaß, keine Empfehlung.",
+      "pendingTitle": "Diese Karte braucht einen Moment.",
+      "pendingBody": "Oren konnte sie gerade nicht laden. Aktualisiere die Seite in ein paar Sekunden."
+    }
   }
 }

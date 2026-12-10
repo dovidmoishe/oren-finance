@@ -34,6 +34,7 @@ import {
   swapRoutingFields,
   type TradingEnv,
 } from './env/trading.env';
+import { xCardFields, type XCardEnv } from './env/x-card.env';
 
 export type { LogLevel } from './env/server.env';
 export type { SolanaNetwork } from './env/solana.env';
@@ -55,7 +56,8 @@ export interface AppEnv
     ProvidersEnv,
     NotificationsEnv,
     GrowthEnv,
-    PaperEnv {}
+    PaperEnv,
+    XCardEnv {}
 
 /**
  * Raw environment fields. Cross-field rules and derived values are applied in
@@ -73,6 +75,7 @@ const appEnvFields = z.object({
   ...notificationFields,
   ...growthFields,
   ...paperFields,
+  ...xCardFields,
 });
 
 type AppEnvFields = z.output<typeof appEnvFields>;

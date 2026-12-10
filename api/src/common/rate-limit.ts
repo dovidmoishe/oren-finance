@@ -33,6 +33,12 @@ export class SlidingWindowLimiter {
     return 0;
   }
 
+  /** Takes back this key's latest hit, for an attempt that turned out to cost nothing. */
+  release(key: string): void {
+    const times = this.hits.get(key);
+    if (times?.length) times.pop();
+  }
+
   private sweep(since: number) {
     for (const [key, times] of this.hits) {
       if (!times.length || times[times.length - 1] <= since)
@@ -138,6 +144,21 @@ export function defaultRateRules(): RateRule[] {
       name: 'wrapped-address-read',
       matches: getMatching(/^\/api\/wrapped\/address\/[^/]+$/),
       limiter: new SlidingWindowLimiter(60, MINUTE),
+    },
+    {
+      // Public share-click counter on X cards: a real visitor clicks a handful of times.
+      name: 'x-card-action',
+      matches: (method, path) =>
+        method === 'POST' && /^\/api\/x-card\/[^/]+\/action$/.test(path),
+      limiter: new SlidingWindowLimiter(20, 10 * MINUTE),
+    },
+    {
+      // Building a basket from an X card checks each stock with the token provider.
+      // Signed-in only; XCardBasketService also caps each account per hour.
+      name: 'x-card-basket',
+      matches: (method, path) =>
+        method === 'POST' && /^\/api\/x-card\/[^/]+\/basket$/.test(path),
+      limiter: new SlidingWindowLimiter(20, 10 * MINUTE),
     },
     {
       name: 'default',

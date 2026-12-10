@@ -60,6 +60,7 @@ vi.mock("@privy-io/react-auth", () => ({
     },
   }),
   useLinkAccount: () => ({ linkEmail: () => sdk.linkEmail(), linkWallet: () => sdk.linkWallet() }),
+  useLoginWithOAuth: () => ({ initOAuth: async () => {}, loading: false, state: { status: "initial" as const } }),
   useAuthorizationSignature: () => ({ generateAuthorizationSignature: async () => ({ signature: "request-signature" }) }),
   useSigners: () => ({ addSigners: async () => {}, removeSigners: async () => {} }),
 }));
@@ -604,6 +605,21 @@ describe("wallet restoration", () => {
 });
 
 describe("embedded wallet setup", () => {
+  it("asks an X-only account for an email instead of preparing a wallet, then creates it once linked", async () => {
+    let calls = 0;
+    const app = mountSession(async () => { calls++; });
+    sdk.privy.user = { id: "alice", linkedAccounts: [{ type: "twitter_oauth", chainType: "", address: "" }] };
+    expect(app.render()).toMatchObject({ authenticated: true, address: undefined, walletPreparing: false, walletNeedsEmail: true });
+    await settle();
+    expect(calls).toBe(0);
+
+    // Privy reports the linked email on a new user object; the automatic setup then runs.
+    sdk.privy.user = { ...sdk.privy.user, email: { address: "alice@example.test" } };
+    expect(app.render()).toMatchObject({ walletNeedsEmail: false });
+    await settle();
+    expect(calls).toBe(1);
+  });
+
   it("creates one wallet despite rerenders and a simultaneous retry", async () => {
     const pending = deferred<void>();
     let calls = 0;

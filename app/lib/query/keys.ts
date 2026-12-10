@@ -62,6 +62,8 @@ export const queryKeys = {
     strategyDraft: (userId: string, draftId: string) => ["account", userId, "strategy-draft", draftId] as const,
     strategyTests: (userId: string) => ["account", userId, "strategy-tests"] as const,
     strategyTest: (userId: string, testId: string) => ["account", userId, "strategy-test", testId] as const,
+    /** Keyed by the linked X handle too: linking X changes the answer. */
+    xCard: (userId: string, xUsername: string | undefined) => ["account", userId, "x-card", xUsername ?? null] as const,
   },
   /** The PR 142 preview's paper trading benchmark, the same for every viewer. */
   paperLab: {
@@ -70,6 +72,11 @@ export const queryKeys = {
   /** Public Wrapped lookup progress, keyed by the opaque token. */
   wrapped: {
     address: (token: string) => ["wrapped", "address", token] as const,
+  },
+  /** Files rendered by the web app's card routes, for sharing. */
+  card: {
+    image: (id: string) => ["card", id, "image"] as const,
+    video: (id: string) => ["card", id, "video"] as const,
   },
   social: {
     leaderboard: (timeframe: SocialTimeframe) => ["social", "leaderboard", timeframe] as const,

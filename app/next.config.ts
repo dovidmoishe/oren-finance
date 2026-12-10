@@ -48,7 +48,7 @@ const contentSecurityPolicy = [
   ["style-src", "'self'", "'unsafe-inline'"],
   ["img-src", "'self'", "data:", "blob:", "https:"],
   ["font-src", "'self'", "data:"],
-  ["media-src", "'self'"],
+  ["media-src", "'self'", "blob:"],
   ["connect-src", "'self'", ...[apiOrigin()].filter((origin): origin is string => Boolean(origin)), ...privyConnect, ...rpc, ...privateBalance, ...(isDev ? ["ws:"] : [])],
   ["frame-src", ...privy, turnstile],
   ["child-src", ...privy],
@@ -169,6 +169,9 @@ const nextConfig: NextConfig = {
     "/wrapped/og": ["./node_modules/@fontsource/onest/files/onest-latin-{400,500}-normal.woff"],
     "/wrapped/*/scene/*": ["./node_modules/@fontsource/inter/files/inter-latin*-{400,500,600,700}-normal.woff"],
     "/wrapped/*/video": ["./node_modules/@fontsource/inter/files/inter-latin*-{400,500,600,700}-normal.woff"],
+    // The card image reads its fonts from disk by a computed path, which file tracing can't follow.
+    "/card/*/video": ["./node_modules/@fontsource/onest/files/onest-latin*-{400,500,600,700}-normal.woff"],
+    "/card/*/image": ["./node_modules/@fontsource/onest/files/onest-latin*-{400,500,600,700}-normal.woff"],
   },
   async redirects() {
     return [

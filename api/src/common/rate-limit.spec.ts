@@ -32,6 +32,15 @@ describe('SlidingWindowLimiter', () => {
     expect(limiter.hit('k', 11_001)).toBe(0);
   });
 
+  it('frees a slot when the latest hit is released', () => {
+    const limiter = new SlidingWindowLimiter(1, 10_000);
+    expect(limiter.hit('k', 0)).toBe(0);
+    limiter.release('k');
+    limiter.release('unknown');
+    expect(limiter.hit('k', 1)).toBe(0);
+    expect(limiter.hit('k', 2)).toBeGreaterThan(0);
+  });
+
   it('keeps keys independent', () => {
     const limiter = new SlidingWindowLimiter(1, 10_000);
     expect(limiter.hit('a', 0)).toBe(0);
@@ -56,6 +65,30 @@ describe('RateLimitGuard', () => {
     expect(() =>
       guard.canActivate(context('POST', '/api/execution/quote').ctx),
     ).toThrow(HttpException);
+  });
+  it('throttles public X card share clicks per address, across cards', () => {
+    const guard = new RateLimitGuard();
+    for (let i = 0; i < 20; i++)
+      guard.canActivate(context('POST', `/api/x-card/card${i}/action`).ctx);
+    expect(() =>
+      guard.canActivate(context('POST', '/api/x-card/abcdefghijkl/action').ctx),
+    ).toThrow(HttpException);
+    // Reading the card is not part of the click bucket.
+    expect(
+      guard.canActivate(context('GET', '/api/x-card/abcdefghijkl').ctx),
+    ).toBe(true);
+  });
+  it('throttles X card baskets per address in their own bucket', () => {
+    const guard = new RateLimitGuard();
+    for (let i = 0; i < 20; i++)
+      guard.canActivate(context('POST', `/api/x-card/card${i}/basket`).ctx);
+    expect(() =>
+      guard.canActivate(context('POST', '/api/x-card/abcdefghijkl/basket').ctx),
+    ).toThrow(HttpException);
+    // Share clicks have their own bucket.
+    expect(
+      guard.canActivate(context('POST', '/api/x-card/abcdefghijkl/action').ctx),
+    ).toBe(true);
   });
   it('bounds combined news feed requests per address', () => {
     const guard = new RateLimitGuard();

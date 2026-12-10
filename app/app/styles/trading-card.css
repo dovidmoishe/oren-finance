@@ -1,0 +1,30 @@
+/* X stock card: the foil sheen drifts on its own where there's no pointer to tilt the card. */
+@keyframes card-sheen {
+  0%, 100% { background-position: 0% 30%; }
+  50% { background-position: 100% 70%; }
+}
+
+/* The card flips from its back to its face when it's ready. */
+@keyframes card-reveal {
+  0% { transform: rotateY(180deg) scale(.94); }
+  60% { transform: rotateY(-8deg) scale(1.02); }
+  100% { transform: rotateY(0deg) scale(1); }
+}
+
+/* While a card is being made, the sealed foil pack waits in the light. */
+@keyframes pack-wobble {
+  0%, 100% { transform: rotate(-3deg) translateY(0); }
+  50% { transform: rotate(2.5deg) translateY(-8px); }
+}
+
+@keyframes pack-gleam {
+  0% { background-position: 130% 0; }
+  60%, 100% { background-position: -30% 0; }
+}
+
+/* The pull: a flash in the card's foil colours, then it settles into a halo. */
+@keyframes rarity-burst {
+  0% { opacity: 0; transform: scale(.55); }
+  35% { opacity: .95; transform: scale(1.12); }
+  100% { opacity: 0; transform: scale(1.3); }
+}

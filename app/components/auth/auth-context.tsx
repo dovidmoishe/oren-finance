@@ -23,8 +23,26 @@ export interface OrenAuth {
   linkWallet: () => void;
   /** Opens Privy's wallet sign-in directly (Phantom, Solflare and others). */
   signInWithWallet: () => void;
+  /** Sends the user to X to link their account; Privy brings them back to this page. */
+  linkX: () => void;
+  /**
+   * Signs in (or signs up) with X alone: no Oren account first. Privy sends the visitor to
+   * X and brings them back to this page signed in, with X linked. They can add an email later.
+   */
+  signInWithX: () => void;
+  /** Sending the visitor to X, or finishing their return from it. */
+  oauthPending?: boolean;
+  /** The X account linked in Privy, if any. */
+  x?: { username?: string; name?: string; avatarUrl?: string };
   connectWallet: () => void;
   walletPreparing: boolean;
+  /**
+   * Signed in without an email or a linked wallet, as an X-only sign-up: Oren creates
+   * the embedded wallet only for an email account, so `linkEmail` comes first.
+   */
+  walletNeedsEmail?: boolean;
+  /** Oren's sign-in dialog or a Privy window (login, link email) is showing. */
+  signInOpen?: boolean;
   depositOpen: boolean;
   openDeposit: () => void;
   closeDeposit: () => void;
@@ -59,6 +77,8 @@ export const AuthContext = createContext<OrenAuth>({
   linkEmail() {},
   linkWallet() {},
   signInWithWallet() {},
+  linkX() {},
+  signInWithX() {},
   connectWallet() {},
   busy: false,
   walletPreparing: false,
