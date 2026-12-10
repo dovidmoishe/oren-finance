@@ -40,6 +40,8 @@ export default function StockScreen() {
   const [range, setRange] = useState<ChartRange>('1D')
   const [scrubIndex, setScrubIndex] = useState<number | null>(null)
   const [mode, setMode] = useState<ChartMode>('line')
+  /** True while a finger works the chart, so the page holds its scroll. */
+  const [chartBusy, setChartBusy] = useState(false)
   const detail = useStock(assetId)
   const chart = useStockChart(assetId, range)
   const { data: coingecko } = useStockCoinGecko(assetId)
@@ -113,7 +115,7 @@ export default function StockScreen() {
         <View className="flex-1 bg-background">
           <ScrollView
             contentContainerStyle={{ paddingTop: headerSpace, paddingBottom: footerHeight + 24 }}
-            scrollEnabled={scrubIndex === null}
+            scrollEnabled={scrubIndex === null && !chartBusy}
           >
             <View className="gap-3 px-5 pt-1">
               <View className="flex-row items-center gap-2">
@@ -146,7 +148,15 @@ export default function StockScreen() {
 
             <View className="mt-4">
               {closes.length > 1 ? (
-                <PriceChart candles={candles} mode={mode} range={range} height={300} onScrub={setScrubIndex} />
+                <PriceChart
+                  key={range}
+                  candles={candles}
+                  mode={mode}
+                  range={range}
+                  height={300}
+                  onScrub={setScrubIndex}
+                  onInteract={setChartBusy}
+                />
               ) : (
                 <View className="h-[300px] items-center justify-center">
                   <ActivityIndicator color={colors.muted} />

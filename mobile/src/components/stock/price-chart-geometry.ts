@@ -38,13 +38,65 @@ export function priceTicks({ min, max }: PriceScale, count = 4): number[] {
   return ticks
 }
 
-/** Each bar owns an equal slot; its center is where its candle and line point sit. */
-export function xAt(index: number, count: number, width: number) {
-  return ((index + 0.5) * width) / count
+/**
+ * The window of bars on screen: `start` is the (fractional) bar at the left edge and `count`
+ * how many bars fit across. Panning moves `start`; zooming changes `count`.
+ */
+export interface Viewport {
+  start: number
+  count: number
 }
 
-export function indexAt(x: number, count: number, width: number) {
-  return Math.max(0, Math.min(count - 1, Math.floor((x / width) * count)))
+/** Fewest bars a zoom can show, so candles never grow past a readable width. */
+export const MIN_BARS = 8
+
+export function fullView(length: number): Viewport {
+  return { start: 0, count: Math.max(1, length) }
+}
+
+function clampView(start: number, count: number, length: number): Viewport {
+  const size = Math.max(Math.min(MIN_BARS, length), Math.min(length, count))
+  return { start: Math.max(0, Math.min(length - size, start)), count: size }
+}
+
+/** Drag the bars with the finger: moving right reveals earlier bars. */
+export function panView(view: Viewport, dx: number, width: number, length: number): Viewport {
+  return clampView(view.start - (dx / width) * view.count, view.count, length)
+}
+
+/** Zoom time by `factor` (above 1 zooms in) around the bar under `anchorX`, which stays put. */
+export function zoomView(view: Viewport, factor: number, anchorX: number, width: number, length: number) {
+  const fraction = Math.max(0, Math.min(1, anchorX / width))
+  const anchor = view.start + fraction * view.count
+  const count = Math.max(Math.min(MIN_BARS, length), Math.min(length, view.count / factor))
+  return clampView(anchor - fraction * count, count, length)
+}
+
+/** The bars that touch the window, one either side so lines run off the edges cleanly. */
+export function visibleRange(view: Viewport, length: number): [number, number] {
+  return [Math.max(0, Math.floor(view.start) - 1), Math.min(length - 1, Math.ceil(view.start + view.count))]
+}
+
+/** Each bar owns an equal slot; its center is where its candle and line point sit. */
+export function xAt(index: number, view: Viewport, width: number) {
+  return ((index - view.start + 0.5) * width) / view.count
+}
+
+export function indexAt(x: number, view: Viewport, width: number, length: number) {
+  return Math.max(0, Math.min(length - 1, Math.floor(view.start + (x / width) * view.count)))
+}
+
+/** Stretch prices around the middle: `factor` above 1 shows a wider range, so bars shrink. */
+export function stretchScale({ min, max }: PriceScale, factor: number): PriceScale {
+  const mid = (min + max) / 2
+  const half = ((max - min) / 2) * factor
+  return { min: mid - half, max: mid + half }
+}
+
+/** Drag prices with the finger: moving down reveals higher prices at the top. */
+export function shiftScale({ min, max }: PriceScale, dy: number, height: number): PriceScale {
+  const shift = (dy / height) * (max - min)
+  return { min: min + shift, max: max + shift }
 }
 
 export function yAt(price: number, { min, max }: PriceScale, height: number) {
@@ -55,22 +107,37 @@ export function priceAt(y: number, { min, max }: PriceScale, height: number) {
   return max - (Math.max(0, Math.min(height, y)) / height) * (max - min)
 }
 
-export function linePath(candles: MarketCandle[], scale: PriceScale, plot: Plot) {
-  return candles
-    .map((c, i) => {
-      const x = xAt(i, candles.length, plot.width).toFixed(1)
-      const y = yAt(c.close, scale, plot.height).toFixed(1)
-      return `${i ? 'L' : 'M'}${x},${y}`
-    })
-    .join(' ')
+/** Draws `candles[from..to]`, placed by the viewport. */
+export function linePath(
+  candles: MarketCandle[],
+  scale: PriceScale,
+  plot: Plot,
+  view: Viewport,
+  from = 0,
+  to = candles.length - 1,
+) {
+  const parts: string[] = []
+  for (let i = from; i <= to; i++) {
+    const x = xAt(i, view, plot.width).toFixed(1)
+    const y = yAt(candles[i].close, scale, plot.height).toFixed(1)
+    parts.push(`${i === from ? 'M' : 'L'}${x},${y}`)
+  }
+  return parts.join(' ')
 }
 
 /** The line closed down to the bottom edge, for the soft fill under it. */
-export function areaPath(candles: MarketCandle[], scale: PriceScale, plot: Plot) {
-  if (!candles.length) return ''
-  const first = xAt(0, candles.length, plot.width).toFixed(1)
-  const last = xAt(candles.length - 1, candles.length, plot.width).toFixed(1)
-  return `${linePath(candles, scale, plot)} L${last},${plot.height} L${first},${plot.height} Z`
+export function areaPath(
+  candles: MarketCandle[],
+  scale: PriceScale,
+  plot: Plot,
+  view: Viewport,
+  from = 0,
+  to = candles.length - 1,
+) {
+  if (to < from) return ''
+  const first = xAt(from, view, plot.width).toFixed(1)
+  const last = xAt(to, view, plot.width).toFixed(1)
+  return `${linePath(candles, scale, plot, view, from, to)} L${last},${plot.height} L${first},${plot.height} Z`
 }
 
 export interface CandleShape {
@@ -83,16 +150,23 @@ export interface CandleShape {
   rising: boolean
 }
 
-export function candleWidth(count: number, width: number) {
-  return Math.max(1, Math.min(12, (width / count) * 0.62))
+export function candleWidth(view: Viewport, width: number) {
+  return Math.max(1, Math.min(18, (width / view.count) * 0.62))
 }
 
-export function candleShapes(candles: MarketCandle[], scale: PriceScale, plot: Plot): CandleShape[] {
-  return candles.map((c, i) => {
+export function candleShapes(
+  candles: MarketCandle[],
+  scale: PriceScale,
+  plot: Plot,
+  view: Viewport,
+  from = 0,
+  to = candles.length - 1,
+): CandleShape[] {
+  return candles.slice(from, to + 1).map((c, offset) => {
     const open = yAt(c.open, scale, plot.height)
     const close = yAt(c.close, scale, plot.height)
     return {
-      x: xAt(i, candles.length, plot.width),
+      x: xAt(from + offset, view, plot.width),
       top: Math.min(open, close),
       height: Math.max(1, Math.abs(open - close)),
       wickTop: yAt(c.high, scale, plot.height),
@@ -102,11 +176,12 @@ export function candleShapes(candles: MarketCandle[], scale: PriceScale, plot: P
   })
 }
 
-/** Up to `count` evenly spaced bars to label on the time axis, kept off the very edges. */
-export function timeTickIndexes(length: number, count = 4): number[] {
+/** Up to `count` evenly spaced bars in the window to label on the time axis, off the edges. */
+export function timeTickIndexes(view: Viewport, length: number, count = 4): number[] {
   if (length < 2) return []
-  const slots = Math.min(count, length)
-  return Array.from({ length: slots }, (_, i) => Math.round(((i + 0.5) / slots) * (length - 1)))
+  const slots = Math.min(count, Math.max(1, Math.floor(view.count)))
+  const ticks = Array.from({ length: slots }, (_, i) => Math.floor(view.start + ((i + 0.5) / slots) * view.count))
+  return [...new Set(ticks.filter((i) => i >= 0 && i < length))]
 }
 
 /** Short time-axis labels: hours for a day, weekdays for a week, dates beyond. */

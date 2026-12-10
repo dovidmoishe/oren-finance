@@ -2,13 +2,19 @@ import { describe, expect, it } from '@jest/globals'
 import type { MarketCandle } from '@/types'
 import {
   candleShapes,
+  fullView,
   indexAt,
+  panView,
   priceAt,
   priceScale,
   priceTicks,
+  shiftScale,
+  stretchScale,
   timeTickIndexes,
+  visibleRange,
   xAt,
   yAt,
+  zoomView,
 } from '../price-chart-geometry'
 
 const bar = (open: number, high: number, low: number, close: number): MarketCandle => ({
@@ -46,10 +52,11 @@ describe('priceTicks', () => {
 
 describe('crosshair mapping', () => {
   it('snaps a finger to the bar under it and reads the price at its height', () => {
-    expect(indexAt(0, 3, 300)).toBe(0)
-    expect(indexAt(150, 3, 300)).toBe(1)
-    expect(indexAt(320, 3, 300)).toBe(2)
-    expect(xAt(1, 3, 300)).toBe(150)
+    const view = fullView(3)
+    expect(indexAt(0, view, 300, 3)).toBe(0)
+    expect(indexAt(150, view, 300, 3)).toBe(1)
+    expect(indexAt(320, view, 300, 3)).toBe(2)
+    expect(xAt(1, view, 300)).toBe(150)
     const scale = { min: 100, max: 200 }
     expect(priceAt(0, scale, 200)).toBe(200)
     expect(priceAt(100, scale, 200)).toBe(150)
@@ -61,7 +68,12 @@ describe('crosshair mapping', () => {
 
 describe('candleShapes', () => {
   it('colors by direction and keeps flat bars visible', () => {
-    const shapes = candleShapes([...bars, bar(100, 100, 100, 100)], { min: 90, max: 115 }, { width: 400, height: 250 })
+    const shapes = candleShapes(
+      [...bars, bar(100, 100, 100, 100)],
+      { min: 90, max: 115 },
+      { width: 400, height: 250 },
+      fullView(4),
+    )
     expect(shapes.map((s) => s.rising)).toEqual([true, false, true, true])
     expect(shapes[3].height).toBe(1)
     expect(shapes[0].wickTop).toBeLessThan(shapes[0].top)
@@ -70,7 +82,43 @@ describe('candleShapes', () => {
 
 describe('timeTickIndexes', () => {
   it('spreads labels across the series away from the edges', () => {
-    expect(timeTickIndexes(100)).toEqual([12, 37, 62, 87])
-    expect(timeTickIndexes(1)).toEqual([])
+    expect(timeTickIndexes(fullView(100), 100)).toEqual([12, 37, 62, 87])
+    expect(timeTickIndexes({ start: 60, count: 20 }, 100)).toEqual([62, 67, 72, 77])
+    expect(timeTickIndexes(fullView(1), 1)).toEqual([])
+  })
+})
+
+describe('viewport', () => {
+  it('pans with the finger and stops at either end', () => {
+    const view = { start: 40, count: 20 }
+    // Dragging right by half the width reveals 10 earlier bars.
+    expect(panView(view, 150, 300, 100)).toEqual({ start: 30, count: 20 })
+    expect(panView(view, 3000, 300, 100).start).toBe(0)
+    expect(panView(view, -3000, 300, 100).start).toBe(80)
+  })
+
+  it('zooms around the finger, keeping the bar under it in place', () => {
+    const view = fullView(100)
+    const zoomed = zoomView(view, 2, 150, 300, 100)
+    expect(zoomed.count).toBe(50)
+    expect(indexAt(150, zoomed, 300, 100)).toBe(indexAt(150, view, 300, 100))
+  })
+
+  it('never zooms in past a few bars or out past the whole series', () => {
+    expect(zoomView(fullView(100), 100, 150, 300, 100).count).toBe(8)
+    expect(zoomView({ start: 10, count: 20 }, 0.01, 150, 300, 100)).toEqual({ start: 0, count: 100 })
+  })
+
+  it('lists the bars that touch the window, one past each edge', () => {
+    expect(visibleRange({ start: 10.5, count: 20 }, 100)).toEqual([9, 31])
+    expect(visibleRange(fullView(100), 100)).toEqual([0, 99])
+  })
+})
+
+describe('price axis', () => {
+  it('stretches the range around its middle and shifts it with the finger', () => {
+    expect(stretchScale({ min: 100, max: 200 }, 2)).toEqual({ min: 50, max: 250 })
+    expect(stretchScale({ min: 100, max: 200 }, 0.5)).toEqual({ min: 125, max: 175 })
+    expect(shiftScale({ min: 100, max: 200 }, 50, 200)).toEqual({ min: 125, max: 225 })
   })
 })
