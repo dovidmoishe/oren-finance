@@ -39,6 +39,10 @@ export const draftModelOutput = (data: StrategyDraftArtifact) => ({
 @Injectable()
 export class DraftStrategyTool implements AgentTool {
   readonly name = 'draftStrategy';
+  readonly activity = {
+    running: 'Writing the strategy',
+    done: 'Wrote the strategy',
+  };
   readonly definition = tool(
     this.name,
     `Start drafting a rule-based trading strategy from the user's idea. Oren writes the code, tests it against the gates (replay, parameter sweep, backtests next to buy-and-hold) and shows a rules card; it runs on paper only, and only the user can start it. Call once the assets and how often to check are clear. Pass the user's idea in their own words as thesis. Returns at once with a draft id; the card shows progress. ${NO_CLAIMS}`,

@@ -12,6 +12,10 @@ import { connectedWallet, required } from '../tool-input';
 @Injectable()
 export class PrepareBasketPurchaseTool implements AgentTool {
   readonly name = 'prepareBasketPurchase';
+  readonly activity = {
+    running: 'Preparing the basket buy',
+    done: 'Prepared the basket buy',
+  };
   readonly paid = true;
 
   constructor(private readonly execution: ExecutionService) {}

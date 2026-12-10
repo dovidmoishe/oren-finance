@@ -14,6 +14,10 @@ import { connectedWallet, required, requiredNumber } from '../tool-input';
 @Injectable()
 export class PrepareCopyPortfolioTool implements AgentTool {
   readonly name = 'prepareCopyPortfolio';
+  readonly activity = {
+    running: 'Preparing the copy',
+    done: 'Prepared the copy',
+  };
   readonly paid = true;
   readonly definition = tool(
     this.name,

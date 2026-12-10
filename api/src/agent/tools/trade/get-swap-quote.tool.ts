@@ -16,6 +16,10 @@ import { optionalNumber, optionalString, required } from '../tool-input';
 @Injectable()
 export class GetSwapQuoteTool implements AgentTool {
   readonly name = 'getSwapQuote';
+  readonly activity = {
+    running: 'Getting a quote',
+    done: 'Got a quote',
+  };
   readonly paid = true;
   readonly definition = tool(
     this.name,

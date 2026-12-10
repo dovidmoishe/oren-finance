@@ -51,6 +51,10 @@ export function restoreProposalArtifact(
 @Injectable()
 export class ProposeRunChangeTool implements AgentTool {
   readonly name = 'proposeRunChange';
+  readonly activity = {
+    running: 'Drafting the change',
+    done: 'Drafted the change',
+  };
   readonly definition = tool(
     this.name,
     `Propose new params (within the strategy's bounds) or limits for one of the user's paper runs. This changes nothing: it returns a card the user may apply with a tap. Pass only what changes; use null for the rest. Give the reason in one plain sentence. ${NO_CLAIMS}`,

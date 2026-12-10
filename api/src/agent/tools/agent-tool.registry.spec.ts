@@ -77,6 +77,24 @@ describe('AgentToolRegistry', () => {
       registry.dispatch('getTradingSkill', { skill: 'unknown' }),
     ).rejects.toThrow();
   });
+  it('describes every tool step in plain words, never its raw name', () => {
+    for (const { name } of registry.getSchemas()) {
+      const running = registry.activityLabel(name, 'running');
+      const done = registry.activityLabel(name, 'completed');
+      expect(running).not.toContain(name);
+      expect(running).toMatch(/^[A-Z][a-z]/);
+      expect(done).not.toBe(running);
+      // A failed call keeps the step it was on.
+      expect(registry.activityLabel(name, 'failed')).toBe(running);
+    }
+    expect(registry.activityLabel('getPortfolio', 'running')).toBe(
+      'Reading your portfolio',
+    );
+    expect(registry.activityLabel('noSuchTool', 'running')).toBe(
+      'Working on it',
+    );
+  });
+
   it('publishes OpenAI-compatible strict function schemas', () => {
     for (const schema of registry.getSchemas()) {
       const parameters = schema.parameters as {

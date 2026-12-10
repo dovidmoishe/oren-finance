@@ -15,6 +15,10 @@ import { optional, required } from '../tool-input';
 @Injectable()
 export class GetBitgetMarketContextTool implements AgentTool {
   readonly name = 'getBitgetMarketContext';
+  readonly activity = {
+    running: 'Checking market context',
+    done: 'Checked market context',
+  };
   readonly paid = true;
   readonly definition = tool(
     this.name,

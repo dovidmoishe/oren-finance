@@ -55,4 +55,40 @@ describe('applyEvent', () => {
     expect(messages[1]).toMatchObject({ content: 'Apple is up today.', streaming: false })
     expect(messages[1].id).not.toBe('server-reply-1')
   })
+
+  it("shows the API's words for each step, never the raw tool name", () => {
+    const messages = run([
+      {
+        ...base,
+        sequence: 0,
+        type: 'tool_started',
+        callId: 'c1',
+        toolName: 'listMyStrategies',
+        label: 'Listing your strategies',
+      },
+    ] as AgentStreamEvent[])
+    expect(messages[1].activities).toEqual([
+      { callId: 'c1', toolName: 'listMyStrategies', label: 'Listing your strategies', status: 'running' },
+    ])
+
+    const done = run([
+      {
+        ...base,
+        sequence: 0,
+        type: 'tool_started',
+        callId: 'c1',
+        toolName: 'listMyStrategies',
+        label: 'Listing your strategies',
+      },
+      {
+        ...base,
+        sequence: 1,
+        type: 'tool_completed',
+        callId: 'c1',
+        toolName: 'listMyStrategies',
+        label: 'Listed your strategies',
+      },
+    ] as AgentStreamEvent[])
+    expect(done[1].activities?.[0]).toMatchObject({ status: 'completed', label: 'Listed your strategies' })
+  })
 })

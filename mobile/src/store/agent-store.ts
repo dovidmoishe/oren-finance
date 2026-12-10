@@ -159,14 +159,19 @@ export function applyEvent(
       return {
         messages: updateStreaming(state.messages, (m) => ({
           ...m,
-          activities: [...(m.activities ?? []), { callId: event.callId, toolName: event.toolName, status: 'running' }],
+          activities: [
+            ...(m.activities ?? []),
+            { callId: event.callId, toolName: event.toolName, label: event.label, status: 'running' },
+          ],
         })),
       }
     case 'tool_completed':
       return {
         messages: updateStreaming(state.messages, (m) => ({
           ...m,
-          activities: (m.activities ?? []).map((a) => (a.callId === event.callId ? { ...a, status: 'completed' } : a)),
+          activities: (m.activities ?? []).map((a) =>
+            a.callId === event.callId ? { ...a, status: 'completed', label: event.label ?? a.label } : a,
+          ),
           artifacts: event.artifact ? [...(m.artifacts ?? []), event.artifact] : m.artifacts,
         })),
       }

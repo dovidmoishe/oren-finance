@@ -87,6 +87,8 @@ describe('AgentService', () => {
     dripEnabledFor: jest.fn(),
     terminalSafe: jest.fn(),
     artifactFromOutput: jest.fn(),
+    activityLabel: (name: string, status: string) =>
+      status === 'completed' ? `Did ${name}` : `Doing ${name}`,
   };
   const portfolioService = {
     getPortfolio: jest.fn(),
@@ -221,6 +223,13 @@ describe('AgentService', () => {
       'turn_completed',
     ]);
     expect(streamed.map((event) => event.sequence)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(
+      streamed.flatMap((event) =>
+        event.type === 'tool_started' || event.type === 'tool_completed'
+          ? [event.label]
+          : [],
+      ),
+    ).toEqual(['Doing analyzeStock', 'Did analyzeStock']);
     expect(repository.insertMessage).toHaveBeenLastCalledWith({
       threadId: 'thread-1',
       role: 'assistant',

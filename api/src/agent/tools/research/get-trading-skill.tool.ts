@@ -20,6 +20,10 @@ function isTradingSkill(name: string): name is TradingSkillName {
 @Injectable()
 export class GetTradingSkillTool implements AgentTool {
   readonly name = 'getTradingSkill';
+  readonly activity = {
+    running: 'Reading the playbook',
+    done: 'Read the playbook',
+  };
   readonly definition = tool(
     this.name,
     'Read a reviewed Oren swing-trading skill and its relevant chat tools.',

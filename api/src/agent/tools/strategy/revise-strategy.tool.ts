@@ -19,6 +19,10 @@ import { NO_CLAIMS, StrategyToolAccess, UUID } from './strategy-tool-access';
 @Injectable()
 export class ReviseStrategyTool implements AgentTool {
   readonly name = 'reviseStrategy';
+  readonly activity = {
+    running: 'Revising the strategy',
+    done: 'Revised the strategy',
+  };
   readonly definition = tool(
     this.name,
     `Draft a changed version of one of the user's strategies (or a built-in) from its versionId and the change they asked for, such as "check weekly instead of monthly". Oren rewrites and re-tests it in the background and shows a new rules card; the existing version and its runs are untouched. ${NO_CLAIMS}`,

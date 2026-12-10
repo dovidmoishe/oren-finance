@@ -10,26 +10,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 
-/** A label that softly pulses while Oren works, e.g. the current tool step. */
-export function ThinkingLine({ label, className }: { label: string; className?: string }) {
-  const reduced = useReducedMotion()
-  const opacity = useSharedValue(1)
-  useEffect(() => {
-    if (reduced) return
-    opacity.value = withRepeat(withSequence(withTiming(0.35, { duration: 700 }), withTiming(1, { duration: 700 })), -1)
-  }, [opacity, reduced])
-  const style = useAnimatedStyle(() => ({ opacity: opacity.value }))
-  return (
-    <Animated.Text
-      accessibilityLabel={`Oren: ${label}`}
-      style={style}
-      className={className ?? 'font-sans text-[12px] text-muted'}
-    >
-      {label}
-    </Animated.Text>
-  )
-}
-
 function Dot({ delay }: { delay: number }) {
   const reduced = useReducedMotion()
   const lift = useSharedValue(0)

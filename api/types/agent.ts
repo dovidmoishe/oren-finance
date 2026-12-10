@@ -130,6 +130,8 @@ export type AgentToolStatus = 'running' | 'completed' | 'failed';
 export interface AgentToolActivity {
   callId: string;
   toolName: string;
+  /** Plain words for this step in its current status, e.g. "Listing your strategies". */
+  label?: string;
   status: AgentToolStatus;
   error?: string;
 }
@@ -174,17 +176,20 @@ export type AgentStreamEvent =
       type: 'tool_started';
       callId: string;
       toolName: string;
+      label?: string;
     })
   | (AgentStreamEventBase & {
       type: 'tool_completed';
       callId: string;
       toolName: string;
+      label?: string;
       artifact?: AgentArtifact;
     })
   | (AgentStreamEventBase & {
       type: 'tool_failed';
       callId: string;
       toolName: string;
+      label?: string;
       error: string;
     })
   | (AgentStreamEventBase & {

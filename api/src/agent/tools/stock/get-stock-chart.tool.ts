@@ -15,6 +15,10 @@ import { optional, required } from '../tool-input';
 @Injectable()
 export class GetStockChartTool implements AgentTool {
   readonly name = 'getStockChart';
+  readonly activity = {
+    running: 'Loading the chart',
+    done: 'Loaded the chart',
+  };
   readonly paid = true;
   readonly definition = tool(this.name, 'Get normalized stock chart candles.', {
     assetIdOrTicker: stringSchema,

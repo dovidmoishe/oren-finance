@@ -173,13 +173,22 @@ function pickStock(message: string) {
   )
 }
 
-function demoReply(request: AgentRequest): { text: string; tools: { name: string; artifact?: AgentArtifact }[] } {
+function demoReply(request: AgentRequest): {
+  text: string
+  tools: { name: string; label: string; artifact?: AgentArtifact }[]
+} {
   const text = request.message.toLowerCase()
   const stock = pickStock(text)
   if (text.includes('portfolio') || text.includes('holding')) {
     return {
       text: 'Here is your portfolio. Most of it sits in NVDA, so a move in chip stocks moves your total the most.',
-      tools: [{ name: 'getPortfolio', artifact: { type: 'portfolio', data: demoPortfolio(request.walletAddress) } }],
+      tools: [
+        {
+          name: 'getPortfolio',
+          label: 'Reading your portfolio',
+          artifact: { type: 'portfolio', data: demoPortfolio(request.walletAddress) },
+        },
+      ],
     }
   }
   if (text.includes('buy') || text.includes('trade')) {
@@ -188,14 +197,24 @@ function demoReply(request: AgentRequest): { text: string; tools: { name: string
     return {
       text: `I found a route for **$${amount.toFixed(2)} of ${stock.ticker}** through Jupiter. Check the amounts, then sign in your wallet. Nothing moves until you sign.`,
       tools: [
-        { name: 'getSwapQuote', artifact: { type: 'quote', data: quote } },
-        { name: 'prepareSwap', artifact: { type: 'prepared_swap', data: demoPrepared(quote, request.walletAddress) } },
+        { name: 'getSwapQuote', label: 'Getting a quote', artifact: { type: 'quote', data: quote } },
+        {
+          name: 'prepareSwap',
+          label: 'Preparing the trade',
+          artifact: { type: 'prepared_swap', data: demoPrepared(quote, request.walletAddress) },
+        },
       ],
     }
   }
   return {
     text: `**${stock.name}** is at $${stock.priceUsd?.toFixed(2)}, ${stock.change24hPct && stock.change24hPct >= 0 ? 'up' : 'down'} ${Math.abs(stock.change24hPct ?? 0).toFixed(1)}% today. The tokenized version trades close to the stock, and the pool has enough depth for small orders. Want me to set an alert or get a quote?`,
-    tools: [{ name: 'getStock', artifact: { type: 'stock', data: demoStockDetail(stock.assetId) } }],
+    tools: [
+      {
+        name: 'getStock',
+        label: 'Looking up the stock',
+        artifact: { type: 'stock', data: demoStockDetail(stock.assetId) },
+      },
+    ],
   }
 }
 
@@ -230,7 +249,7 @@ export async function demoAgentStream(
   const artifacts: AgentArtifact[] = []
   for (const [index, tool] of reply.tools.entries()) {
     const callId = `${turnId}-tool-${index}`
-    onEvent({ ...base(), type: 'tool_started', callId, toolName: tool.name })
+    onEvent({ ...base(), type: 'tool_started', callId, toolName: tool.name, label: tool.label })
     await wait(650, signal)
     if (tool.artifact) artifacts.push(tool.artifact)
     onEvent({ ...base(), type: 'tool_completed', callId, toolName: tool.name, artifact: tool.artifact })
