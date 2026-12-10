@@ -1294,6 +1294,19 @@
     },
     "summary": {
       "pnl": "Votre P&L {value}"
+    },
+    "guide": {
+      "heading": "Calendrier du marché américain",
+      "intro": "Ce calendrier indique quand la Bourse américaine est ouverte, avec les jours fériés du NYSE, les clôtures anticipées et les horaires de séance. Il liste aussi les publications économiques officielles américaines, comme les décisions du FOMC, le CPI, le rapport sur l’emploi, le PIB, le PCE et les inscriptions hebdomadaires au chômage, avec les dates et heures publiées par les agences. Les actions tokenisées peuvent s’échanger sur Solana pendant la fermeture de la séance au comptant américaine.",
+      "releasesHeading": "Publications officielles américaines des {days} prochains jours",
+      "closuresHeading": "Jours fériés et clôtures anticipées du NYSE",
+      "marketClosed": "Marché fermé",
+      "earlyCloseAt": "Clôture anticipée à {time}",
+      "provisional": "{detail} (provisoire)",
+      "usualTime": "{time}, heure habituelle",
+      "sourcesFrom": "Dates et heures fournies par <links>{agencies}</links>.",
+      "tokenizedStocksHeading": "Actions tokenisées sur Oren",
+      "allTokenizedStocks": "Toutes les actions tokenisées"
     }
   },
   "theme": {

@@ -1294,6 +1294,19 @@
     },
     "summary": {
       "pnl": "Lãi/lỗ của bạn {value}"
+    },
+    "guide": {
+      "heading": "Lịch thị trường Mỹ",
+      "intro": "Lịch này cho biết khi nào thị trường chứng khoán Mỹ mở cửa, với các ngày nghỉ lễ của NYSE, các phiên đóng cửa sớm và giờ giao dịch. Lịch cũng liệt kê các dữ liệu kinh tế chính thức của Mỹ, như quyết định của FOMC, CPI, báo cáo việc làm, GDP, PCE và số đơn xin trợ cấp thất nghiệp hằng tuần, kèm ngày giờ do các cơ quan công bố. Cổ phiếu được mã hóa có thể giao dịch trên Solana khi phiên giao dịch tiền mặt của Mỹ đóng cửa.",
+      "releasesHeading": "Dữ liệu chính thức của Mỹ trong {days} ngày tới",
+      "closuresHeading": "Ngày nghỉ lễ và đóng cửa sớm của NYSE",
+      "marketClosed": "Thị trường đóng cửa",
+      "earlyCloseAt": "Đóng cửa sớm lúc {time}",
+      "provisional": "{detail} (tạm thời)",
+      "usualTime": "{time}, giờ thường lệ",
+      "sourcesFrom": "Ngày và giờ từ <links>{agencies}</links>.",
+      "tokenizedStocksHeading": "Cổ phiếu được mã hóa trên Oren",
+      "allTokenizedStocks": "Tất cả cổ phiếu được mã hóa"
     }
   },
   "theme": {
