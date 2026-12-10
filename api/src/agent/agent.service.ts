@@ -19,8 +19,16 @@ import type {
 import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
 import { AgentUnavailableError } from '../common/errors/provider.errors';
 import { toolFailurePayload } from '../execution/simulation-reason';
-import { APP_ENV } from '../config/constants';
-import type { AppEnv } from '../config/env.schema';
+import { ModelError } from '../agent-loop/errors';
+import { PostgresRunSink } from '../agent-loop/recorder';
+import type {
+  AgentMessage as LoopMessage,
+  ModelResponse,
+  StopReason,
+  ToolCall,
+  ToolRecord,
+  ToolSpec,
+} from '../agent-loop/types';
 import { isSameReply, previousAssistantContent } from './agent-followup';
 import { buildInstructions, portfolioToContext } from './agent-context';
 import {
@@ -30,13 +38,20 @@ import {
   stripUnsolicitedTradeOffer,
 } from './agent-reply';
 import { AgentRepository } from './agent.repository';
-import { OPENAI_CLIENT, type OpenAIClient } from './openai.provider';
+import { outputTokensWithin } from './models/catalog';
+import { ChatRun } from './models/chat-run';
+import {
+  AgentModelService,
+  type ChatModelSource,
+} from './models/agent-models.service';
+import { streamTurn } from './models/stream-turn';
 import { PortfolioService } from '../portfolio/portfolio.service';
 import {
   AgentToolRegistry,
   type AgentToolContext,
   type AgentToolResult,
 } from './tools/agent-tool.registry';
+import type { ToolDefinition } from './tools/agent-tool';
 import { GrowthRecorder } from '../admin/reporting/growth-recorder.service';
 
 const MAX_TOOL_ROUNDS = 5;
@@ -56,7 +71,6 @@ export const TERMINAL_TOOLS = new Set([
   'getMarketCalendar',
   'getMarketDayRecap',
   'getStock',
-  'getBitgetMarketContext',
   'getStockChart',
   'getStockNews',
   'analyzeStock',
@@ -80,10 +94,6 @@ export interface VerifiedAgentCaller {
   surface: 'terminal' | 'app';
 }
 
-type ResponseInput = unknown[];
-type ResponseOutputItem = Record<string, unknown>;
-type ResponseStreamEvent = Record<string, unknown> & { type: string };
-
 @Injectable()
 export class AgentService {
   private readonly logger = new Logger(AgentService.name);
@@ -92,10 +102,10 @@ export class AgentService {
     private readonly repository: AgentRepository,
     private readonly tools: AgentToolRegistry,
     private readonly portfolioService: PortfolioService,
-    @Inject(APP_ENV) private readonly env: AppEnv,
-    @Inject(OPENAI_CLIENT) private readonly openai: OpenAIClient,
+    @Inject(AgentModelService) private readonly models: ChatModelSource,
     @Optional() private readonly auth?: PrivyWalletAuth,
     @Optional() private readonly growth?: GrowthRecorder,
+    @Optional() private readonly runs?: PostgresRunSink,
   ) {}
 
   async message(
@@ -141,10 +151,12 @@ export class AgentService {
     const turnId = randomUUID();
     let sequence = 0;
     const timestamp = () => new Date();
+    let run: ChatRun | undefined;
 
     try {
       const walletAddress = assertNonEmpty(body.walletAddress, 'walletAddress');
       const content = assertNonEmpty(body.message, 'message');
+      const entry = await this.models.resolve(verified?.userId, body.model);
       const thread = body.threadId
         ? await this.loadThread(body.threadId, walletAddress)
         : await this.repository.createThread(walletAddress);
@@ -169,14 +181,15 @@ export class AgentService {
         message: toDisplayMessage(userMessage),
       };
 
-      if (!this.openai) {
+      const chatModel = this.models.chatModel(entry);
+      if (!chatModel) {
         throw new AgentUnavailableError('OPENAI_API_KEY is required for Agent');
       }
 
       const history = unansweredUser
         ? existingHistory
         : await this.repository.listMessages(thread.id, HISTORY_LIMIT);
-      let input: ResponseInput = messagesToInput(history);
+      let messages: LoopMessage[] = historyToMessages(history);
       const artifacts: AgentArtifact[] = [];
       const activities: AgentToolActivity[] = [];
       const companySources: NonNullable<AgentToolResult['companySources']> = [];
@@ -190,11 +203,15 @@ export class AgentService {
           }
         : await this.callerFor(walletAddress, authorization);
       if (signal) caller.signal = signal;
-      const schemas = this.tools
+      caller.threadId = thread.id;
+      caller.chatModel = entry.id;
+      const toolSpecs = this.tools
         .getSchemas(caller)
         .filter(
-          (schema) => surface !== 'terminal' || TERMINAL_TOOLS.has(schema.name),
-        );
+          (schema) =>
+            surface !== 'terminal' || this.terminalAllows(schema.name),
+        )
+        .map(toToolSpec);
       let instructions = buildInstructions(
         walletAddress,
         body.context,
@@ -207,84 +224,78 @@ export class AgentService {
       );
       const priorDrip = priorDripToolNote(history);
       if (priorDrip) instructions += `\n\n${priorDrip}`;
+      let system = instructions;
       let echoRetries = 0;
       let toolsRan = false;
+      run = new ChatRun(this.runs, this.logger, turnId, chatModel.id, {
+        catalogId: entry.id,
+        ownerId: caller.userId,
+        threadId: thread.id,
+        surface,
+      });
+      await run.start();
+      const maxUsd = this.models.maxMessageUsd;
+      let limitMessage =
+        'I hit my tool limit before I could complete that. Try narrowing the request.';
+      let stopReason: StopReason = 'max_turns';
 
       for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
         throwIfAborted(signal);
-        const stream = (await this.openai.responses.create(
-          {
-            model: this.env.OPENAI_MODEL,
-            instructions,
-            input,
-            tools: schemas as never,
-            tool_choice: 'auto',
-            stream: true,
-          } as never,
-          { signal },
-        )) as unknown as AsyncIterable<ResponseStreamEvent>;
+        const spent = run.costUsd ?? 0;
+        if (spent >= maxUsd) {
+          limitMessage =
+            'I reached the spending cap for one message before I could complete that. Try narrowing the request.';
+          stopReason = 'budget';
+          break;
+        }
 
-        let completedResponse: Record<string, unknown> | undefined;
         let roundStreamedText = '';
         const contentBeforeRound = assistantContent;
-
-        for await (const event of stream) {
+        const turn = streamTurn(chatModel, {
+          system,
+          messages,
+          tools: toolSpecs,
+          toolChoice: 'auto',
+          maxCostUsd: maxUsd - spent,
+          // A hard output bound from the budget left, for gateways that do
+          // not enforce maxCostUsd themselves.
+          maxOutputTokens: outputTokensWithin(maxUsd - spent, entry.prices),
+          traceId: turnId,
+          ...(caller.userId ? { endUserId: caller.userId } : {}),
+          signal,
+        });
+        let response: ModelResponse;
+        for (;;) {
+          const next = await turn.next();
+          if (next.done) {
+            response = next.value;
+            break;
+          }
           throwIfAborted(signal);
-          if (
-            event.type === 'response.output_text.delta' &&
-            typeof event.delta === 'string'
-          ) {
-            roundStreamedText += event.delta;
-            assistantContent += event.delta;
+          if (next.value.type === 'text') {
+            roundStreamedText += next.value.delta;
+            assistantContent += next.value.delta;
             yield {
               type: 'assistant_delta',
               turnId,
               sequence: sequence++,
               timestamp: timestamp(),
-              delta: event.delta,
+              delta: next.value.delta,
             };
-          } else if (
-            event.type === 'response.completed' &&
-            isRecord(event.response)
-          ) {
-            completedResponse = event.response;
-          } else if (
-            event.type === 'response.failed' ||
-            event.type === 'error'
-          ) {
-            throw new AgentUnavailableError(extractStreamError(event));
+          } else if (roundStreamedText) {
+            // The adapter is retrying the turn: what streamed so far is void.
+            roundStreamedText = '';
+            assistantContent = contentBeforeRound;
+            yield {
+              type: 'assistant_reset',
+              turnId,
+              sequence: sequence++,
+              timestamp: timestamp(),
+            };
           }
         }
 
-        if (!completedResponse) {
-          throw new AgentUnavailableError(
-            'The model stream ended unexpectedly',
-          );
-        }
-
-        const output = Array.isArray(completedResponse.output)
-          ? (completedResponse.output as ResponseOutputItem[])
-          : [];
-        const roundText = extractAssistantText(
-          typeof completedResponse.output_text === 'string'
-            ? completedResponse.output_text
-            : undefined,
-          output,
-        );
-        const missingText = missingStreamedSuffix(roundText, roundStreamedText);
-        if (missingText) {
-          roundStreamedText += missingText;
-          assistantContent += missingText;
-          yield {
-            type: 'assistant_delta',
-            turnId,
-            sequence: sequence++,
-            timestamp: timestamp(),
-            delta: missingText,
-          };
-        }
-
-        const functionCalls = output.filter(isFunctionCall);
+        const functionCalls = response.message.toolCalls ?? [];
         if (functionCalls.length > 0) {
           if (roundStreamedText) {
             assistantContent = contentBeforeRound;
@@ -295,9 +306,10 @@ export class AgentService {
               timestamp: timestamp(),
             };
           }
-          input = [...input, ...output];
+          messages = [...messages, response.message];
           toolsRan = true;
         } else {
+          await run.turn(response, []);
           const previous = previousAssistantContent(history);
           if (
             echoRetries < 1 &&
@@ -315,16 +327,14 @@ export class AgentService {
                 timestamp: timestamp(),
               };
             }
-            input = [
-              ...input,
-              ...output,
-              {
-                role: 'developer',
-                content: toolsRan
-                  ? 'You repeated your previous message verbatim. Write a new answer from the tool results already in this turn. Do not repeat that message.'
-                  : 'You repeated your previous message verbatim. Call a read-only tool if the question still needs data, then write a new answer. Do not repeat that message.',
-              },
-            ];
+            // A system note rather than the echoed reply plus a nudge: a
+            // transcript ending on an assistant turn reads as a prefill to
+            // some providers.
+            system = `${instructions}\n\n${
+              toolsRan
+                ? 'Your last draft repeated your previous message verbatim. Write a new answer from the tool results already in this turn. Do not repeat that message.'
+                : 'Your last draft repeated your previous message verbatim. Call a read-only tool if the question still needs data, then write a new answer. Do not repeat that message.'
+            }`;
             continue;
           }
 
@@ -368,7 +378,9 @@ export class AgentService {
           const assistant = await this.saveAssistantMessage(
             thread.id,
             finalText,
+            entry.id,
           );
+          await run.finish('end_turn', finalText, null);
           yield {
             type: 'turn_completed',
             turnId,
@@ -381,10 +393,12 @@ export class AgentService {
           return;
         }
 
+        const toolRecords: ToolRecord[] = [];
         for (const call of functionCalls) {
           throwIfAborted(signal);
-          const toolName = String(call.name);
-          const callId = String(call.call_id);
+          const toolName = call.name;
+          const callId = call.id;
+          const toolStarted = Date.now();
           activities.push({ callId, toolName, status: 'running' });
           yield {
             type: 'tool_started',
@@ -395,12 +409,13 @@ export class AgentService {
             toolName,
           };
 
+          let args: unknown = {};
           try {
-            if (surface === 'terminal' && !TERMINAL_TOOLS.has(toolName))
+            if (surface === 'terminal' && !this.terminalAllows(toolName))
               throw new BadRequestException(
                 `${toolName} is only available in the Oren app`,
               );
-            const args = parseArguments(call.arguments);
+            args = parseArguments(call.arguments);
             const result = await this.tools.dispatch(toolName, args, caller);
             if (toolName === 'getStockResearch' && caller.userId) {
               void this.growth?.recordResearch({
@@ -431,8 +446,10 @@ export class AgentService {
               toolName,
               artifact: result.artifact,
             };
-            input.push(
-              functionOutput(call, result.modelOutput ?? result.output),
+            const output = JSON.stringify(result.modelOutput ?? result.output);
+            messages.push(toolMessage(call, output));
+            toolRecords.push(
+              toolRecord(call, args, toolStarted, output, false),
             );
           } catch (error) {
             const payload = toolFailurePayload(error);
@@ -457,13 +474,14 @@ export class AgentService {
               toolName,
               error: payload.error,
             };
-            input.push(functionOutput(call, payload));
+            const output = JSON.stringify(payload);
+            messages.push(toolMessage(call, output));
+            toolRecords.push(toolRecord(call, args, toolStarted, output, true));
           }
         }
+        await run.turn(response, toolRecords);
       }
 
-      const limitMessage =
-        'I hit my tool limit before I could complete that. Try narrowing the request.';
       const separator = assistantContent.trim() ? '\n\n' : '';
       assistantContent += `${separator}${limitMessage}`;
       yield {
@@ -473,10 +491,13 @@ export class AgentService {
         timestamp: timestamp(),
         delta: `${separator}${limitMessage}`,
       };
+      const finalText = stripEmptyDetailsFences(assistantContent);
       const assistant = await this.saveAssistantMessage(
         thread.id,
-        stripEmptyDetailsFences(assistantContent),
+        finalText,
+        entry.id,
       );
+      await run.finish(stopReason, finalText, limitMessage);
       yield {
         type: 'turn_completed',
         turnId,
@@ -487,8 +508,16 @@ export class AgentService {
         artifacts: artifacts.length > 0 ? artifacts : undefined,
       };
     } catch (error) {
-      if (isAbortError(error) || signal?.aborted) return;
-      const message = error instanceof Error ? error.message : String(error);
+      const aborted = isAbortError(error) || Boolean(signal?.aborted);
+      const message = chatErrorMessage(error);
+      if (error instanceof ModelError)
+        this.logger.warn(`chat model error (${error.kind}): ${error.message}`);
+      await run?.finish(
+        aborted ? 'aborted' : 'model_error',
+        '',
+        aborted ? null : message,
+      );
+      if (aborted) return;
       yield {
         type: 'turn_failed',
         turnId,
@@ -516,7 +545,12 @@ export class AgentService {
       thread.id,
       HISTORY_LIMIT,
     );
-    return { thread, messages: toDisplayHistory(messages) };
+    return {
+      thread,
+      messages: toDisplayHistory(messages, (name, output) =>
+        this.tools.artifactFromOutput(name, output),
+      ),
+    };
   }
 
   private async loadThread(id: string, walletAddress: string) {
@@ -533,12 +567,19 @@ export class AgentService {
   private saveAssistantMessage(
     threadId: string,
     content: string,
+    model: string,
   ): Promise<AgentMessage> {
     return this.repository.insertMessage({
       threadId,
       role: 'assistant',
       content,
+      model,
     });
+  }
+
+  /** Terminal tools: the fixed allowlist plus registry tools marked terminal-safe. */
+  private terminalAllows(name: string): boolean {
+    return TERMINAL_TOOLS.has(name) || this.tools.terminalSafe(name);
   }
 
   private async callerFor(
@@ -587,26 +628,22 @@ function findUnansweredUser(
     );
 }
 
-function messagesToInput(messages: AgentMessage[]): ResponseInput {
-  return messages
-    .filter(
-      (message) => message.role === 'user' || message.role === 'assistant',
-    )
-    .map((message) => ({ role: message.role, content: message.content }));
+/** Stored thread history as chat messages: user and assistant text, as before. */
+function historyToMessages(messages: AgentMessage[]): LoopMessage[] {
+  return messages.flatMap((message): LoopMessage[] =>
+    message.role === 'user' || message.role === 'assistant'
+      ? [{ role: message.role, content: message.content }]
+      : [],
+  );
 }
 
-function isFunctionCall(
-  item: ResponseOutputItem,
-): item is ResponseOutputItem & {
-  name: string;
-  call_id: string;
-  arguments?: string;
-} {
-  return (
-    item.type === 'function_call' &&
-    typeof item.name === 'string' &&
-    typeof item.call_id === 'string'
-  );
+function toToolSpec(definition: ToolDefinition): ToolSpec {
+  return {
+    name: definition.name,
+    description: definition.description,
+    parameters: definition.parameters,
+    ...(definition.strict !== undefined ? { strict: definition.strict } : {}),
+  };
 }
 
 function parseArguments(args: unknown): unknown {
@@ -614,37 +651,35 @@ function parseArguments(args: unknown): unknown {
   return JSON.parse(args);
 }
 
-function functionOutput(
-  call: ResponseOutputItem & { call_id: string },
-  output: unknown,
-) {
+function toolMessage(call: ToolCall, content: string): LoopMessage {
+  return { role: 'tool', toolCallId: call.id, name: call.name, content };
+}
+
+function toolRecord(
+  call: ToolCall,
+  input: unknown,
+  started: number,
+  output: string,
+  isError: boolean,
+): ToolRecord {
   return {
-    type: 'function_call_output',
-    call_id: call.call_id,
-    output: JSON.stringify(output),
+    id: call.id,
+    name: call.name,
+    input,
+    ms: Date.now() - started,
+    isError,
+    denied: false,
+    resultChars: output.length,
   };
 }
 
-function extractAssistantText(
-  outputText: string | undefined,
-  output: ResponseOutputItem[],
-): string {
-  if (outputText?.trim()) return outputText;
-  const chunks: string[] = [];
-  for (const item of output) {
-    if (item.type !== 'message' || !Array.isArray(item.content)) continue;
-    for (const part of item.content as Record<string, unknown>[]) {
-      if (typeof part.text === 'string') chunks.push(part.text);
-    }
-  }
-  return chunks.join('\n');
-}
-
-function missingStreamedSuffix(fullText: string, streamedText: string): string {
-  if (!fullText || fullText === streamedText) return '';
-  if (fullText.startsWith(streamedText))
-    return fullText.slice(streamedText.length);
-  return streamedText ? '' : fullText;
+/** Gateway details go to the log; the user sees a plain reason. */
+function chatErrorMessage(error: unknown): string {
+  if (error instanceof ModelError)
+    return error.kind === 'budget_exceeded'
+      ? 'This message reached its spending cap. Try narrowing the request.'
+      : 'The model could not complete the response';
+  return error instanceof Error ? error.message : String(error);
 }
 
 function toDisplayMessage(
@@ -661,10 +696,19 @@ function toDisplayMessage(
       ? activities.map((item) => ({ ...item }))
       : undefined,
     artifacts: artifacts?.length ? artifacts : undefined,
+    model: message.role === 'assistant' ? message.model : undefined,
   };
 }
 
-function toDisplayHistory(messages: AgentMessage[]): AgentDisplayMessage[] {
+/** `registryArtifact` rebuilds cards for registry tools (such as strategy drafts) before the built-in mapping. */
+
+function toDisplayHistory(
+  messages: AgentMessage[],
+  registryArtifact?: (
+    name: string,
+    output: unknown,
+  ) => AgentArtifact | undefined,
+): AgentDisplayMessage[] {
   const display: AgentDisplayMessage[] = [];
   let activities: AgentToolActivity[] = [];
   let artifacts: AgentArtifact[] = [];
@@ -684,7 +728,8 @@ function toDisplayHistory(messages: AgentMessage[]): AgentDisplayMessage[] {
       });
       const artifact = error
         ? undefined
-        : artifactFromToolOutput(message.toolName, output);
+        : (registryArtifact?.(message.toolName, output) ??
+          artifactFromToolOutput(message.toolName, output));
       if (artifact) artifacts.push(artifact);
       continue;
     }
@@ -718,8 +763,6 @@ function artifactFromToolOutput(
       return { type: 'trading_calendar_day', data: data as never };
     case 'getStock':
       return { type: 'stock', data: data as never };
-    case 'getBitgetMarketContext':
-      return { type: 'bitget_market', data: data as never };
     case 'analyzeStock':
       return { type: 'analysis', data: data as never };
     case 'findOpportunities':
@@ -756,20 +799,6 @@ function parseToolOutput(content: string): unknown {
   }
 }
 
-function extractStreamError(event: ResponseStreamEvent): string {
-  if (isRecord(event.error) && typeof event.error.message === 'string') {
-    return event.error.message;
-  }
-  if (
-    isRecord(event.response) &&
-    isRecord(event.response.error) &&
-    typeof event.response.error.message === 'string'
-  ) {
-    return event.response.error.message;
-  }
-  return 'The model could not complete the response';
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object';
 }
@@ -779,7 +808,10 @@ function throwIfAborted(signal?: AbortSignal): void {
 }
 
 function isAbortError(error: unknown): boolean {
-  return error instanceof Error && error.name === 'AbortError';
+  return (
+    error instanceof Error &&
+    (error.name === 'AbortError' || error.name === 'AbortedError')
+  );
 }
 
 function assertNonEmpty(value: unknown, field: string): string {

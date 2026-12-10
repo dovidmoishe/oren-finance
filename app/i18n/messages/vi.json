@@ -765,7 +765,11 @@
     "chartPro": "Pro",
     "volume24h": "Khối lượng 24h",
     "yourPosition": "Vị thế của bạn",
-    "priceTitle": "Giá"
+    "priceTitle": "Giá",
+    "tokenSymbols": "Ký hiệu token: {symbols}",
+    "relatedStocks": "Cổ phiếu token hóa liên quan",
+    "relatedListings": "Mục liên quan",
+    "allMarkets": "Mọi thị trường"
   },
   "research": {
     "signInToLoad": "Đăng nhập để tải nghiên cứu.",
@@ -1156,7 +1160,21 @@
     "reviewPaused": "Tạm dừng xem xét",
     "basketComplete": "Đã xem xét xong rổ",
     "preparing": "Đang chuẩn bị…",
-    "reviewFirst": "Xem xét cổ phiếu đầu tiên"
+    "reviewFirst": "Xem xét cổ phiếu đầu tiên",
+    "modelPicker": {
+      "writtenBy": "Được viết bởi {model}",
+      "label": "Mô hình",
+      "change": "Mô hình trò chuyện: {model}",
+      "weight": "Dùng {weight}× hạn mức",
+      "remaining": "Còn {remaining}/{limit} hôm nay",
+      "saveError": "Không lưu được lựa chọn mô hình.",
+      "models": {
+        "fast": "Nhanh",
+        "gpt55": "GPT-5.5",
+        "claudeSonnet": "Claude Sonnet",
+        "claudeOpus": "Claude Opus"
+      }
+    }
   },
   "calendar": {
     "title": "Lịch",
@@ -1276,6 +1294,19 @@
     },
     "summary": {
       "pnl": "Lãi/lỗ của bạn {value}"
+    },
+    "guide": {
+      "heading": "Lịch thị trường Mỹ",
+      "intro": "Lịch này cho biết khi nào thị trường chứng khoán Mỹ mở cửa, với các ngày nghỉ lễ của NYSE, các phiên đóng cửa sớm và giờ giao dịch. Lịch cũng liệt kê các dữ liệu kinh tế chính thức của Mỹ, như quyết định của FOMC, CPI, báo cáo việc làm, GDP, PCE và số đơn xin trợ cấp thất nghiệp hằng tuần, kèm ngày giờ do các cơ quan công bố. Cổ phiếu được mã hóa có thể giao dịch trên Solana khi phiên giao dịch tiền mặt của Mỹ đóng cửa.",
+      "releasesHeading": "Dữ liệu chính thức của Mỹ trong {days} ngày tới",
+      "closuresHeading": "Ngày nghỉ lễ và đóng cửa sớm của NYSE",
+      "marketClosed": "Thị trường đóng cửa",
+      "earlyCloseAt": "Đóng cửa sớm lúc {time}",
+      "provisional": "{detail} (tạm thời)",
+      "usualTime": "{time}, giờ thường lệ",
+      "sourcesFrom": "Ngày và giờ từ <links>{agencies}</links>.",
+      "tokenizedStocksHeading": "Cổ phiếu được mã hóa trên Oren",
+      "allTokenizedStocks": "Tất cả cổ phiếu được mã hóa"
     }
   },
   "theme": {
@@ -1410,19 +1441,6 @@
     "signals": "Tín hiệu & điểm mạnh",
     "riskNote": "Rủi ro: {risk}. Điểm số là tín hiệu xác định, không phải cam kết lợi nhuận.",
     "unclassified": "chưa phân loại",
-    "bitget": "Bitget Reality",
-    "bitgetLive": "Sàn cổ phiếu token hóa trực tiếp · {range}",
-    "bitgetNoMarket": "Không có thị trường Bitget Reality phù hợp",
-    "bitgetUnavailable": "Không có dữ liệu Bitget trực tiếp",
-    "change24hMissing": "24 giờ —",
-    "turnover24h": "Doanh số 24 giờ",
-    "spread": "Chênh lệch mua / bán",
-    "bps": "{value} bps",
-    "vsReference": "so với tham chiếu Oren",
-    "weekendTradable": "Hỗ trợ giao dịch cuối tuần",
-    "standardSessions": "Phiên giao dịch tiêu chuẩn",
-    "bitgetCached": "Bitget Reality · bộ nhớ đệm dự phòng {time}",
-    "bitgetObserved": "Bitget Reality · ghi nhận {time}",
     "topOpportunities": "Cơ hội hàng đầu",
     "limitProposal": "Đề xuất lệnh giới hạn",
     "buyLimit": "Giới hạn mua",
@@ -1470,7 +1488,6 @@
     "chipResearch": "Nghiên cứu {ticker}",
     "chipPortfolio": "Danh mục {value}",
     "chipAnalysis": "Phân tích {ticker}",
-    "chipBitget": "Bitget {symbol}",
     "chipOpportunities": "{count, plural, other {# cơ hội}}",
     "chipBuy": "Mua {ticker}",
     "chipSell": "Bán {ticker}",
@@ -1479,7 +1496,65 @@
     "chipLimitOrders": "{count, plural, other {# lệnh giới hạn}}",
     "chipBasket": "Giỏ {value}",
     "chipCopy": "Sao chép {name}",
-    "vaultPositions": "Vị thế trong kho khóa"
+    "vaultPositions": "Vị thế trong kho khóa",
+    "strategyDraft": {
+      "label": "Bản nháp chiến lược · giả lập",
+      "chip": "Bản nháp chiến lược",
+      "drafting": "Đang viết chiến lược của bạn",
+      "step": {
+        "queued": "Đang chờ bắt đầu"
+      },
+      "timing": "Thường mất 1 đến 5 phút, lâu hơn khi có nhiều tài sản. Bạn có thể tiếp tục trò chuyện; thẻ này tự cập nhật. Chỉ giao dịch giấy: không mua hay bán gì cả.",
+      "yourIdea": "Ý tưởng của bạn",
+      "period": "Giai đoạn",
+      "perYear": "{pct} mỗi năm",
+      "noData": "không có dữ liệu",
+      "writtenBy": "Do {model} viết",
+      "change": "Thay đổi điều gì đó",
+      "discard": "Bỏ",
+      "discarded": "Đã bỏ. Chiến lược vẫn nằm trong danh sách của bạn, chưa chạy.",
+      "declined": "Oren không thể viết chiến lược này",
+      "failed": "Đã dừng soạn",
+      "declinedInstead": "Chiến lược chỉ đọc giá đóng cửa hằng ngày của tài sản và QQQ. Hãy thử ý tưởng dựa trên giá, như xu hướng, đường trung bình hoặc tài sản mạnh nhất.",
+      "failedInstead": "Hãy thử lại hoặc đơn giản hóa ý tưởng: ít tài sản hơn hoặc chỉ một điều kiện.",
+      "tryAnother": "Thử cách khác",
+      "changePrompt": "Tôi muốn thay đổi điều gì đó trong chiến lược “{name}” (phiên bản {versionId}).",
+      "reshapePrompt": "Giúp tôi biến điều này thành ý tưởng Oren có thể kiểm tra: {thesis}",
+      "signIn": "Đăng nhập để xem bản nháp chiến lược này.",
+      "loadFailed": "Không thể tải bản nháp này.",
+      "discardFailed": "Không thể bỏ bản nháp.",
+      "elapsed": "Đã chạy {time}",
+      "stage": {
+        "write": "Viết quy tắc thành mã",
+        "test": "Kiểm tra trên giá từ năm 2000",
+        "save": "Lưu để bạn xem lại"
+      },
+      "detail": {
+        "testing": "Bản nháp {draft} · backtest, chạy lại và mọi thiết lập cho phép",
+        "fixing": "Bản nháp {draft} trượt một bước kiểm tra · đang viết lại"
+      },
+      "stageState": {
+        "done": "(xong)",
+        "active": "(đang chạy)",
+        "waiting": "(chưa bắt đầu)"
+      },
+      "ready": "Sẵn sàng · đã qua mọi bước kiểm tra",
+      "moreAssets": "+{count} nữa",
+      "open": "Mở chiến lược"
+    },
+    "runProposal": {
+      "label": "Đề xuất thay đổi lần chạy",
+      "chip": "Thay đổi cho {name}",
+      "settings": "Thiết lập",
+      "limits": "Giới hạn",
+      "change": "{from} → {to}",
+      "pending": "Không có gì thay đổi cho đến khi bạn áp dụng.",
+      "apply": "Áp dụng thay đổi",
+      "applying": "Đang áp dụng…",
+      "applied": "Đã áp dụng cho lần chạy.",
+      "applyFailed": "Không thể áp dụng thay đổi.",
+      "openRun": "Mở lần chạy"
+    }
   },
   "tradeReview": {
     "titleBuy": "Xem xét yêu cầu mua của tác nhân",
@@ -1674,6 +1749,8 @@
     "intro": "Chiến lược là một bộ quy tắc mà tác nhân tuân theo. Mỗi chiến lược đã vượt qua các bài kiểm tra của Oren trên dữ liệu từ năm 2000. Hãy chạy nó bằng tiền giả lập với giới hạn của riêng bạn, và mỗi giao dịch đều đi kèm quy tắc đứng sau.",
     "signInTitle": "Đăng nhập để dùng chiến lược",
     "signInDescription": "Chiến lược chạy bằng tiền giả lập trước, trong giới hạn bạn đặt.",
+    "unavailableTitle": "Chiến lược chưa được mở",
+    "unavailableDescription": "Chiến lược đang được thử với một vài tài khoản trước.",
     "loadFailed": "Không tải được",
     "status": {
       "running": "Đang chạy",
@@ -1690,7 +1767,6 @@
       "notChecked": "Chưa kiểm tra",
       "assets": "Tài sản: {assets}",
       "changed": "Những gì nó đã thay đổi so với ý tưởng của bạn",
-      "conditions": "Mọi quyết định đều báo cáo các điều kiện này",
       "worstDrop": "Mức giảm tệ nhất từ năm 2000",
       "holdingInstead": "Nếu chỉ giữ các tài sản",
       "invested": "Đã đầu tư",
@@ -1730,26 +1806,43 @@
       "waiting": "Chờ phiên giao dịch tiếp theo",
       "changeOnPaper": "{change} trên giả lập",
       "available": "Chiến lược bạn có thể chạy",
-      "costsPill": "{pct}% chi phí mỗi năm",
-      "changesPill": "{count, plural, other {# thay đổi so với ý tưởng}}",
-      "notCheckedYet": "Chưa kiểm tra"
+      "notCheckedYet": "Chưa kiểm tra",
+      "mine": "Chiến lược của tôi",
+      "mineEmpty": "Các chiến lược agent viết cho bạn sẽ hiện ở đây, cùng các lần thử và lượt chạy.",
+      "latestTest": "Lần thử gần nhất {date}: {end}, nắm giữ {hold}",
+      "testRunning": "Đang thử…",
+      "testFailed": "Lần thử gần nhất chưa hoàn tất",
+      "noTests": "Chưa thử",
+      "runs": "{count, plural, other {# lượt chạy giấy}}"
     },
     "detail": {
-      "rulesCard": "Thẻ quy tắc",
       "settings": "Cài đặt",
       "settingsAside": "Chỉ trong phạm vi chiến lược cho phép",
       "yourLimits": "Giới hạn của bạn",
       "limitsAside": "Oren thực thi các giới hạn này, không phải chiến lược",
       "sellsNeverBlocked": "Lệnh bán không bao giờ bị giới hạn chặn. Vượt giới hạn giảm sẽ bán toàn bộ và dừng lần chạy cho đến khi bạn đặt giới hạn mới.",
       "code": "Mã nguồn",
-      "hideCode": "Ẩn",
-      "showCode": "Hiện",
       "versionNote": "Phiên bản {version}. Chính mã này đã được kiểm tra và đang chạy. Nó không bao giờ thay đổi; chỉnh sửa sẽ thành phiên bản mới.",
       "startFailed": "Không bắt đầu được lần chạy",
       "notRunnable": "Phiên bản này chưa qua các bài kiểm tra nên không thể chạy.",
       "starting": "Đang bắt đầu…",
       "start": "Bắt đầu với {amount} tiền giả lập",
-      "paperNote": "Lần chạy giả lập dùng báo giá thật và không bao giờ chạm vào ví của bạn. Chúng quyết định mỗi ngày giao dịch một lần."
+      "testFunds": "Tiền giấy ban đầu",
+      "testFundsError": "Tiền giấy ban đầu phải từ {min} đến {max}",
+      "testPeriod": "Khoảng thời gian thử",
+      "testPeriodUnit": {
+        "week": "{count} tuần",
+        "month": "{count} tháng",
+        "year": "{count} năm"
+      },
+      "testPeriodCustom": "Tùy chọn",
+      "testFrom": "Từ",
+      "testTo": "Đến",
+      "testDatesError": "Chọn ngày bắt đầu và ngày kết thúc sau đó",
+      "testStart": "Thử trên giá trong quá khứ",
+      "testStarting": "Đang bắt đầu…",
+      "testFailed": "Không thể bắt đầu lần thử",
+      "recentTests": "Các lần thử gần đây"
     },
     "run": {
       "refresh": "Làm mới",
@@ -1783,7 +1876,8 @@
       "whatHappened": "Điều đã xảy ra",
       "nothingYet": "Chưa có gì.",
       "limits": "Giới hạn",
-      "reading": "{value} so với {threshold}"
+      "reading": "{value} so với {threshold}",
+      "howItWorks": "Cách các quy tắc hoạt động"
     },
     "event": {
       "created": "Bắt đầu",
@@ -1797,6 +1891,79 @@
       "skip": "Bỏ qua",
       "summary": "Ngày",
       "ended": "Kết thúc"
+    },
+    "versionStatus": {
+      "draft": "Bản nháp",
+      "gated": "Đã kiểm tra",
+      "paper": "Trên giấy",
+      "approved": "Đã duyệt",
+      "live": "Thực",
+      "retired": "Đã ngừng"
+    },
+    "test": {
+      "title": "Thử trên dữ liệu quá khứ",
+      "running": "Đang thử trên giá trong quá khứ…",
+      "runningNote": "Đang lấy giá và chạy lại từng ngày giao dịch. Thường chỉ mất vài giây.",
+      "failed": "Lần thử chưa hoàn tất",
+      "summary": "Tóm tắt",
+      "summaryBy": "Do {model} viết chỉ từ các lượt và con số đã ghi",
+      "summaryTemplate": "Tạo từ các lượt và con số đã ghi",
+      "notPrediction": "Thử trên hai tuần dữ liệu quá khứ. Đây không phải là dự đoán.",
+      "window": "{from} đến {to} · {sessions} ngày giao dịch · {funds} tiền giấy",
+      "chart": "Giá trị bên cạnh mua và giữ",
+      "rulesLine": "Quy tắc: {value}",
+      "holdLine": "Giữ {assets}: {value}",
+      "trades": "{fills, plural, =0 {Không có giao dịch} other {# giao dịch}} · {skips, plural, =0 {không bỏ qua} other {# bỏ qua}} · {cost} phí giao dịch",
+      "costModel": "Khớp lệnh ở giá đóng cửa mỗi ngày với chi phí khứ hồi {pct}% và {fee} mỗi lệnh, trong giới hạn ban đầu của một lượt chạy giấy.",
+      "timeline": "Từng ngày",
+      "prices": "Giá: {sources}",
+      "sourceCoingecko": "CoinGecko",
+      "sourceTokens": "{asset} từ nguồn cổ phiếu Tokens (không có trên CoinGecko)",
+      "notes": "Ghi chú",
+      "startOnPaper": "Bắt đầu trên giấy với các thiết lập này",
+      "testAgain": "Thử lại",
+      "status": {
+        "running": "Đang chạy",
+        "done": "Xong",
+        "failed": "Chưa hoàn tất"
+      },
+      "play": {
+        "buy": "Đã mua",
+        "sell": "Đã bán",
+        "skip": "Bỏ qua",
+        "hold": "Giữ",
+        "error": "Lỗi"
+      }
+    },
+    "page": {
+      "theseRules": "Các quy tắc này",
+      "justHolding": "Chỉ nắm giữ",
+      "worstDrop": "Giảm sâu nhất {pct}",
+      "cash": "Tiền mặt",
+      "holdsAsOf": "Theo giá đóng cửa {date}. Thay đổi theo giá.",
+      "assets": "Tài sản",
+      "actionsNote": "Chỉ dùng tiền ảo: ví của bạn không bị động đến. Chạy giấy quyết định mỗi ngày giao dịch một lần; bài test chạy lại 2 tuần gần nhất.",
+      "history": "Kết quả từ năm 2000",
+      "holdsNow": "Hôm nay sẽ nắm giữ gì",
+      "details": "Chi tiết",
+      "changesSummary": "{count, plural, other {# thay đổi}}",
+      "settingsChanged": "{count, plural, other {Đã đổi # cài đặt}}",
+      "settingsDefault": "Dùng mặc định đã kiểm tra",
+      "limitsSummary": "Dừng khi giảm {drop}% · tối đa {position}% vào một tài sản",
+      "conditions": "Kiểm tra gì mỗi ngày",
+      "conditionsSummary": "{count, plural, other {# điều kiện}}",
+      "codeSummary": "Phiên bản {version}",
+      "testsSummary": "Các bài test 2 tuần của phiên bản này",
+      "noTests": "Chưa có bài test.",
+      "testedSetup": "Lịch sử và danh mục bên dưới dùng cài đặt mặc định đã kiểm tra trên {assets}.",
+      "notYourSetup": "Bạn đã đổi cài đặt hoặc tài sản, nên kết quả bên dưới không phản ánh chúng. Hãy test 2 tuần gần nhất để xem cài đặt của bạn."
     }
+  },
+  "wrapped": {
+    "addressLabel": "Dán địa chỉ ví Solana của bạn",
+    "addressPlaceholder": "Dán địa chỉ ví Solana của bạn",
+    "submit": "Xem Wrapped",
+    "quota": "Vài địa chỉ mỗi ngày từ mạng này. Mở lại một địa chỉ đã xem không tốn thêm lượt.",
+    "invalidAddress": "Địa chỉ này không giống địa chỉ Solana."
   }
 }

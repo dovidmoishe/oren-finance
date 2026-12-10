@@ -4,14 +4,15 @@ import { WrappedNav } from "@/components/wrapped/wrapped-nav";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { SharedWrapped } from "@/components/wrapped/shared-wrapped";
 import { pageMetadata, PRIVATE_ROBOTS } from "@/lib/seo";
-import { countOf, kindWords, personaCopy, possessive, shortName, wrappedImagePath, wrappedPath } from "@/lib/wrapped";
+import { countOf, kindWords, personaCopy, possessive, shortName, wrappedImagePath, wrappedKindParam, wrappedPath } from "@/lib/wrapped";
 import { fetchWrapped } from "@/lib/wrapped-server";
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ kind?: string | string[] }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { id } = await params;
-  const wrapped = await fetchWrapped(id);
+  const { kind } = await searchParams;
+  const wrapped = await fetchWrapped(id, { kind: wrappedKindParam(kind) });
   if (!wrapped) return { title: "Wrapped not found", robots: PRIVATE_ROBOTS };
   const { stats } = wrapped;
   const persona = personaCopy(stats).title;
@@ -25,9 +26,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-export default async function SharedWrappedPage({ params }: Props) {
+export default async function SharedWrappedPage({ params, searchParams }: Props) {
   const { id } = await params;
-  const wrapped = await fetchWrapped(id);
+  const { kind } = await searchParams;
+  const wrapped = await fetchWrapped(id, { kind: wrappedKindParam(kind) });
   if (wrapped === null) notFound();
 
   return (

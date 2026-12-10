@@ -18,8 +18,6 @@ These call real third-party services. Run them by hand; CI does not.
 
 | Script | Run with | What it checks |
 |--------|----------|----------------|
-| `bitget-live-smoke.mjs` | `pnpm run test:bitget:live` | Bitget public market endpoints respond in the expected shape |
-| `bitget-agent-live-smoke.mjs` | `pnpm run test:bitget:agent-live` | The agent's Bitget tools against the built app (`pnpm build` first) |
 
 ## Paper lab research and backtests
 

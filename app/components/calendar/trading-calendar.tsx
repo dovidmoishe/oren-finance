@@ -239,9 +239,8 @@ export function TradingCalendar() {
   };
 
   return (
+    // The page heading is the visible h1 in MarketCalendarGuide, rendered on the server.
     <div className="space-y-6">
-      <h1 className="sr-only">{t("calendar.title")}</h1>
-
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-baseline gap-3">
           <h2 className="font-display text-3xl font-medium tracking-tight">

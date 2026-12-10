@@ -7,12 +7,14 @@ import { isWrappedId } from "./wrapped";
  * Server-side read of a public Wrapped: null when it doesn't exist, undefined when the API
  * can't answer. Cached for 15 seconds; `fresh` skips the cache (after a switch of kind).
  */
-export async function fetchWrapped(id: string, options: { fresh?: boolean } = {}): Promise<Wrapped | null | undefined> {
+export async function fetchWrapped(id: string, options: { fresh?: boolean; kind?: WrappedKind } = {}): Promise<Wrapped | null | undefined> {
   if (!isWrappedId(id)) return null;
   const base = serverApiBase();
   if (!base) return undefined;
   try {
-    const response = await fetch(`${base}/wrapped/${id}`, {
+    const url = new URL(`${base}/wrapped/${id}`);
+    if (options.kind) url.searchParams.set("kind", options.kind);
+    const response = await fetch(url, {
       ...(options.fresh ? { cache: "no-store" as const } : { next: { revalidate: 15 } }),
       signal: AbortSignal.timeout(3_000),
     });

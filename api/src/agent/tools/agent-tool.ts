@@ -14,6 +14,10 @@ export interface AgentToolResult {
 export interface AgentToolContext extends DripCaller {
   walletAddress?: string;
   signal?: AbortSignal;
+  /** The chat thread this call belongs to, so background work can point back to it. */
+  threadId?: string;
+  /** The gateway id of the chat model answering, for tools that pick a model to work with. */
+  chatModel?: string;
 }
 
 export type ToolDefinition = {
@@ -39,6 +43,10 @@ export interface AgentTool {
   /** Same class of paid provider call as the HTTP provider bucket. */
   readonly paid?: boolean;
   availableFor?(caller: DripCaller): boolean;
+  /** Read-only tools the terminal may call. Off unless set. */
+  readonly terminalSafe?: boolean;
+  /** Rebuilds the artifact from the stored `output`, when a thread is reopened. */
+  restoreArtifact?(output: unknown): AgentArtifact | undefined;
   execute(
     input: ToolInput,
     context: AgentToolContext,

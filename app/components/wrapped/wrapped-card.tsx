@@ -32,7 +32,8 @@ export function WrappedCard({ wrapped, className }: { wrapped: Wrapped; classNam
             {stats.year} Wrapped
           </span>
           <span className="font-medium text-white/70">
-            {words.label} · No. {String(wrapped.number).padStart(4, "0")}
+            {words.label}
+            {wrapped.number > 0 ? ` · No. ${String(wrapped.number).padStart(4, "0")}` : ""}
           </span>
         </header>
         <div className="mt-[9cqw] flex items-center gap-[4cqw]">

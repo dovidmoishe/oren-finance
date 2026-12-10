@@ -128,6 +128,42 @@ describe('RateLimitGuard', () => {
     );
   });
 
+  it('limits pasted-address scans separately from signed-in Wrapped', () => {
+    const guard = new RateLimitGuard();
+    for (let i = 0; i < 6; i++)
+      expect(
+        guard.canActivate(context('POST', '/api/wrapped/address').ctx),
+      ).toBe(true);
+    expect(() =>
+      guard.canActivate(context('POST', '/api/wrapped/address').ctx),
+    ).toThrow(HttpException);
+    expect(guard.canActivate(context('POST', '/api/wrapped').ctx)).toBe(true);
+    expect(
+      guard.canActivate(
+        context('GET', '/api/wrapped/address/abcdefghijkl').ctx,
+      ),
+    ).toBe(true);
+  });
+
+  it('counts one IPv6 /64 as one wrapped-address bucket', () => {
+    const guard = new RateLimitGuard();
+    const inside = '2001:db8:1:2::1';
+    for (let i = 0; i < 6; i++)
+      expect(
+        guard.canActivate(context('POST', '/api/wrapped/address', inside).ctx),
+      ).toBe(true);
+    expect(() =>
+      guard.canActivate(
+        context('POST', '/api/wrapped/address', '2001:db8:1:2::abcd').ctx,
+      ),
+    ).toThrow(HttpException);
+    expect(
+      guard.canActivate(
+        context('POST', '/api/wrapped/address', '2001:db8:9:9::1').ctx,
+      ),
+    ).toBe(true);
+  });
+
   it('applies a generous default to ordinary reads', () => {
     const guard = new RateLimitGuard();
     for (let i = 0; i < 600; i++)
@@ -144,6 +180,31 @@ describe('AgentUsageLimit', () => {
     for (let i = 0; i < 200; i++) limit.assertAllowed('wallet-a');
     expect(() => limit.assertAllowed('wallet-a')).toThrow(HttpException);
     expect(() => limit.assertAllowed('wallet-b')).not.toThrow();
+  });
+
+  it('spends the model weight of each message and reports what is left', () => {
+    const limit = new AgentUsageLimit();
+    const now = Date.parse('2026-12-09T00:00:00Z');
+    for (let i = 0; i < 32; i++)
+      limit.assertAllowed('wallet-a', undefined, 6, now + i);
+    expect(limit.status('wallet-a', now + 100)).toMatchObject({
+      limit: 200,
+      used: 192,
+      remaining: 8,
+    });
+    // A heavy model no longer fits; the default still does.
+    const response = { setHeader: jest.fn() };
+    expect(() =>
+      limit.assertAllowed('wallet-a', response, 10, now + 100),
+    ).toThrow(HttpException);
+    expect(response.setHeader).toHaveBeenCalledWith('Retry-After', '86400');
+    expect(() =>
+      limit.assertAllowed('wallet-a', undefined, 1, now + 100),
+    ).not.toThrow();
+    // A day later the window is clear.
+    expect(
+      limit.status('wallet-a', now + 24 * 60 * 60_000 + 100),
+    ).toMatchObject({ used: 0, remaining: 200, resetsAt: null });
   });
 });
 

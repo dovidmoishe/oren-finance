@@ -1,24 +1,18 @@
-import type {
-  GateReport,
-  GateResult,
-  PeriodRow,
-  SweepRow,
-  WindowStats,
-} from '../../types/strategies';
-import { buyAndHold, type EquityPoint } from '../paper/backtest';
-import {
-  type ParamSchema,
-  type Params,
-  resolveParams,
-  StrategyError,
-} from './contract';
+import type { GateReport, GateResult, PeriodRow } from '../../types/strategies';
+import { buyAndHold } from '../paper/backtest';
+import { resolveParams, StrategyError } from './contract';
 import {
   backtestStrategy,
   replayViolations,
   type StrategyBacktest,
   type StrategyData,
 } from './engine';
+import { costRates, span, windowStats, YEAR } from './gate-stats';
 import type { LoadedStrategy, StrategySandbox } from './sandbox';
+import { startSweep, type SweepHelpers, withDeadline } from './sweep';
+
+export { windowStats } from './gate-stats';
+export { sweepSettings } from './sweep';
 
 /**
  * The gates every new strategy version passes before a user can approve it
@@ -29,10 +23,7 @@ import type { LoadedStrategy, StrategySandbox } from './sandbox';
  */
 
 export const GATE_RUNNER = 'gates-v2';
-const DAY = 24 * 60 * 60 * 1000;
-const YEAR = 365.25 * DAY;
 const MAX_SOURCE_BYTES = 32 * 1024;
-const MAX_SWEEP = 24;
 /** Wall-clock budget for one gate run; each sandbox call has its own smaller one. */
 export const MAX_GATES_MS = 5 * 60_000;
 
@@ -64,30 +55,18 @@ export const DEFAULT_PERIODS = [
   { label: '2017–now', from: '2017-01-01', to: '2100-01-01' },
 ];
 
-/** Stops a gate run between evaluations once its total budget is spent. */
-function withDeadline(
-  strategy: LoadedStrategy,
-  deadlineAt: number,
-): LoadedStrategy {
-  return {
-    ...strategy,
-    evaluate: (ctx, params, state) => {
-      if (Date.now() > deadlineAt)
-        throw new StrategyError(
-          'over_budget',
-          'the gates ran out of time; make each evaluation cheaper',
-        );
-      return strategy.evaluate(ctx, params, state);
-    },
-  };
-}
-
-export function runGates(
+/**
+ * Runs every gate. With `helpers`, the param sweep starts in other threads
+ * while this one backtests and replays the defaults, then this thread takes
+ * whatever settings are left. Results do not depend on which thread ran them.
+ */
+export async function runGates(
   sandbox: StrategySandbox,
   source: string,
   data: StrategyData,
   options: GateOptions,
-): GateReport {
+  helpers?: SweepHelpers,
+): Promise<GateReport> {
   const assets = data.assets.map((a) => a.asset);
   const maxCostPctPerYear = options.maxCostPctPerYear ?? 3;
   const window = { from: options.from, to: options.to };
@@ -125,19 +104,16 @@ export function runGates(
   };
 
   // 1. Loads.
-  let strategy: LoadedStrategy;
+  let loaded: LoadedStrategy;
   try {
     if (Buffer.byteLength(source) > MAX_SOURCE_BYTES)
       throw new StrategyError(
         'invalid_source',
         `source is over ${MAX_SOURCE_BYTES / 1024} KB`,
       );
-    strategy = withDeadline(
-      sandbox.load(source),
-      Date.now() + (options.maxMs ?? MAX_GATES_MS),
-    );
-    report.hash = strategy.hash;
-    report.defaults = resolveParams(strategy.schema, {}, assets);
+    loaded = sandbox.load(source);
+    report.hash = loaded.hash;
+    report.defaults = resolveParams(loaded.schema, {}, assets);
   } catch (e) {
     gate('loads', false, `It does not load: ${message(e)}.`);
     return skipAfter('loading');
@@ -145,14 +121,30 @@ export function runGates(
   gate(
     'loads',
     true,
-    `It compiles, declares ${Object.keys(strategy.schema).length} params with valid bounds, and its defaults are allowed.`,
+    `It compiles, declares ${Object.keys(loaded.schema).length} params with valid bounds, and its defaults are allowed.`,
   );
+
+  const deadlineAt = Date.now() + (options.maxMs ?? MAX_GATES_MS);
+  const strategy = withDeadline(loaded, deadlineAt);
+
+  // The sweep starts first so helper threads work while this one runs the defaults.
+  const sweep = startSweep({
+    loaded,
+    source,
+    data,
+    assets,
+    mainWindow: window,
+    window: options.sweep ?? window,
+    deadlineAt,
+    helpers,
+  });
 
   // The defaults run feeds the replay and backtest gates.
   let main: StrategyBacktest;
   try {
     main = backtestStrategy(strategy, {}, data, window, true);
   } catch (e) {
+    await sweep.stop();
     gate(
       'replay',
       false,
@@ -177,43 +169,10 @@ export function runGates(
   );
   main.record = undefined;
 
-  // 3. Param sweep.
-  const sweepWindow = options.sweep ?? window;
-  for (const s of sweepSettings(strategy.schema, assets)) {
-    const sameAsMain =
-      JSON.stringify(resolveParams(strategy.schema, s.params, assets)) ===
-        JSON.stringify(main.params) &&
-      sweepWindow.from === window.from &&
-      sweepWindow.to === window.to;
-    let row: SweepRow;
-    try {
-      const run = sameAsMain
-        ? main
-        : backtestStrategy(strategy, s.params, data, sweepWindow);
-      const years = span(run.equity) / YEAR;
-      row = {
-        params: run.params,
-        label: s.label,
-        error: null,
-        fills: run.fills,
-        fillsPerYear: years > 0 ? run.fills / years : 0,
-        ...costRates(run),
-        stats: windowStats(run.equity, sweepWindow, run.changes),
-      };
-    } catch (e) {
-      row = {
-        params: s.params,
-        label: s.label,
-        error: message(e),
-        fills: 0,
-        fillsPerYear: 0,
-        costPctPerYear: 0,
-        turnoverPerYear: 0,
-        stats: null,
-      };
-    }
-    report.sweep.push(row);
-  }
+  // 3. Param sweep: this thread takes what the helpers have not claimed.
+  const swept = await sweep.finish(main);
+  report.sweep.push(...swept.rows);
+  report.warnings.push(...swept.warnings);
   const broken = report.sweep.filter((r) => r.error);
   const churny = report.sweep.filter(
     (r) => !r.error && r.costPctPerYear > maxCostPctPerYear,
@@ -307,121 +266,5 @@ export function runGates(
   return report;
 }
 
-/** Trading cost and turnover per year, against the run's average equity. */
-function costRates(run: {
-  equity: EquityPoint[];
-  costUsdc: number;
-  tradedUsdc: number;
-}) {
-  const years = span(run.equity) / YEAR;
-  const average =
-    run.equity.reduce((s, p) => s + p.equityUsdc, 0) /
-    Math.max(1, run.equity.length);
-  if (years <= 0 || average <= 0)
-    return { costPctPerYear: 0, turnoverPerYear: 0 };
-  return {
-    costPctPerYear: (100 * run.costUsdc) / average / years,
-    turnoverPerYear: run.tradedUsdc / average / years,
-  };
-}
-
-/** Defaults, then each param at its minimum, middle and maximum (or each option), then all at their minimums and maximums. */
-export function sweepSettings(
-  schema: ParamSchema,
-  assets: string[],
-): { label: string; params: Params }[] {
-  const out: { label: string; params: Params }[] = [
-    { label: 'the defaults', params: {} },
-  ];
-  const low: Params = {};
-  const high: Params = {};
-  for (const [name, spec] of Object.entries(schema)) {
-    if (spec.type === 'integer' || spec.type === 'number') {
-      const mid = snap(spec, (spec.min + spec.max) / 2);
-      out.push(
-        { label: `${name} at its minimum`, params: { [name]: spec.min } },
-        { label: `${name} in the middle`, params: { [name]: mid } },
-        { label: `${name} at its maximum`, params: { [name]: spec.max } },
-      );
-      low[name] = spec.min;
-      high[name] = spec.max;
-    } else if (spec.type === 'enum') {
-      for (const o of spec.options)
-        out.push({ label: `${name} = ${o}`, params: { [name]: o } });
-    } else {
-      for (const a of assets.slice(0, 5))
-        out.push({ label: `${name} = ${a}`, params: { [name]: a } });
-    }
-  }
-  if (Object.keys(low).length > 1)
-    out.push(
-      { label: 'every number at its minimum', params: low },
-      { label: 'every number at its maximum', params: high },
-    );
-  // Settings that resolve to the same values (such as an option equal to the default) run once.
-  const defaults = Object.fromEntries(
-    Object.entries(schema).map(([name, spec]) => [name, spec.default]),
-  );
-  const seen = new Set<string>();
-  return out
-    .filter((s) => {
-      const key = JSON.stringify(
-        Object.entries({ ...defaults, ...s.params }).sort(([a], [b]) =>
-          a.localeCompare(b),
-        ),
-      );
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    })
-    .slice(0, MAX_SWEEP);
-}
-
-function snap(
-  spec: { type: 'integer' | 'number'; min: number; max: number; step?: number },
-  value: number,
-) {
-  const step = spec.step ?? (spec.type === 'integer' ? 1 : 0);
-  let v = step
-    ? spec.min + Math.round((value - spec.min) / step) * step
-    : value;
-  if (spec.type === 'integer') v = Math.round(v);
-  return Math.min(spec.max, Math.max(spec.min, v));
-}
-
-/** Behaviour of an equity curve inside a window, measured from the window's first point. */
-export function windowStats(
-  curve: EquityPoint[],
-  window: { from: number; to: number },
-  changes?: number[],
-): WindowStats | null {
-  const pts = curve.filter((p) => p.at >= window.from && p.at < window.to);
-  if (pts.length < 2) return null;
-  const start = pts[0].equityUsdc;
-  const end = pts.at(-1)!.equityUsdc;
-  const years = span(pts) / YEAR;
-  let peak = start;
-  let drop = 0;
-  for (const p of pts) {
-    peak = Math.max(peak, p.equityUsdc);
-    drop = Math.max(drop, 1 - p.equityUsdc / peak);
-  }
-  const stats: WindowStats = {
-    returnPct: 100 * (end / start - 1),
-    cagrPct: years > 0 ? 100 * ((end / start) ** (1 / years) - 1) : 0,
-    maxDrawdownPct: 100 * drop,
-    investedPct: (100 * pts.filter((p) => p.positions > 0).length) / pts.length,
-  };
-  if (changes)
-    stats.changesPerYear =
-      years > 0
-        ? changes.filter((t) => t >= pts[0].at && t <= pts.at(-1)!.at).length /
-          years
-        : 0;
-  return stats;
-}
-
-const span = (pts: EquityPoint[]) =>
-  pts.length > 1 ? pts.at(-1)!.at - pts[0].at : 0;
 const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));

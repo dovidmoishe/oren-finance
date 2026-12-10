@@ -1,6 +1,8 @@
 import {
+  Inject,
   Injectable,
   Logger,
+  Optional,
   ServiceUnavailableException,
   type OnApplicationBootstrap,
 } from '@nestjs/common';
@@ -21,8 +23,10 @@ import type {
   MarketMover,
 } from '../../types/market';
 import { chartRangeToWindow } from '../tokens/chart-range.util';
-import { STOCK_CATALOG_TTL_MS } from '../config/constants';
+import { APP_ENV, STOCK_CATALOG_TTL_MS } from '../config/constants';
+import type { AppEnv } from '../config/env.schema';
 import { StockCatalogRepository } from '../tokens/stock-catalog.repository';
+import { resolveStockSector } from '../tokens/stock-sectors';
 import { TokensService } from '../tokens/tokens.service';
 import { rankSectorMatches } from './sector-ranking';
 import { MarketReadCache } from './market-read-cache';
@@ -39,6 +43,9 @@ export class MarketService implements OnApplicationBootstrap {
   constructor(
     private readonly tokens: TokensService,
     private readonly catalog: StockCatalogRepository,
+    @Optional()
+    @Inject(APP_ENV)
+    private readonly env?: Pick<AppEnv, 'PLATFORM_FEE_BPS'>,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -135,8 +142,12 @@ export class MarketService implements OnApplicationBootstrap {
 
   async getStock(assetId: string): Promise<Equity> {
     const stock = await this.tokens.getStock(assetId);
+    const sectorId = resolveStockSector(stock.id, stock.sector);
+    const platformFeeBps = this.env?.PLATFORM_FEE_BPS;
     return {
       ...stock,
+      ...(sectorId ? { sectorId } : {}),
+      ...(typeof platformFeeBps === 'number' ? { platformFeeBps } : {}),
       marketData: {
         source: 'Tokens.xyz',
         retrievedAt: new Date().toISOString(),
@@ -264,6 +275,8 @@ function errorMessage(error: unknown): string {
 }
 
 function toSummary(equity: Equity): EquitySummary {
+  const sectorId =
+    equity.sectorId ?? resolveStockSector(equity.id, equity.sector);
   return {
     id: equity.id,
     ticker: equity.ticker,
@@ -274,5 +287,6 @@ function toSummary(equity: Equity): EquitySummary {
     priceChange24h: equity.priceChange24h,
     volume24h: equity.volume24h,
     liquidity: equity.liquidity,
+    ...(sectorId ? { sectorId } : {}),
   };
 }

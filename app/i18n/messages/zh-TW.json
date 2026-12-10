@@ -765,7 +765,11 @@
     "chartPro": "專業",
     "volume24h": "24小時成交量",
     "yourPosition": "你的持倉",
-    "priceTitle": "價格"
+    "priceTitle": "價格",
+    "tokenSymbols": "代幣符號：{symbols}",
+    "relatedStocks": "相關代幣化股票",
+    "relatedListings": "相關列表",
+    "allMarkets": "所有市場"
   },
   "research": {
     "signInToLoad": "登入以載入研究。",
@@ -1156,7 +1160,21 @@
     "reviewPaused": "檢視已暫停",
     "basketComplete": "組合檢視已完成",
     "preparing": "準備中…",
-    "reviewFirst": "檢視第一檔股票"
+    "reviewFirst": "檢視第一檔股票",
+    "modelPicker": {
+      "writtenBy": "由 {model} 撰寫",
+      "label": "模型",
+      "change": "聊天模型：{model}",
+      "weight": "消耗 {weight} 倍額度",
+      "remaining": "今日剩餘 {remaining}/{limit}",
+      "saveError": "無法儲存你的模型選擇。",
+      "models": {
+        "fast": "快速",
+        "gpt55": "GPT-5.5",
+        "claudeSonnet": "Claude Sonnet",
+        "claudeOpus": "Claude Opus"
+      }
+    }
   },
   "calendar": {
     "title": "日曆",
@@ -1276,6 +1294,19 @@
     },
     "summary": {
       "pnl": "你的損益 {value}"
+    },
+    "guide": {
+      "heading": "美國股市行事曆",
+      "intro": "本行事曆顯示美國股市的開市時間，包括紐約證券交易所的假日、提前收盤和交易時段。它也列出美國官方經濟數據發布，例如 FOMC 利率決議、CPI、就業報告、GDP、PCE 和每週初領失業救濟金人數，並附上各機構公布的日期和時間。美國現貨交易時段休市時，代幣化股票仍可在 Solana 上交易。",
+      "releasesHeading": "未來 {days} 天的美國官方數據發布",
+      "closuresHeading": "紐約證券交易所假日與提前收盤",
+      "marketClosed": "休市",
+      "earlyCloseAt": "{time} 提前收盤",
+      "provisional": "{detail}（暫定）",
+      "usualTime": "{time}，慣常時間",
+      "sourcesFrom": "日期和時間來自<links>{agencies}</links>。",
+      "tokenizedStocksHeading": "Oren 上的代幣化股票",
+      "allTokenizedStocks": "所有代幣化股票"
     }
   },
   "theme": {
@@ -1410,19 +1441,6 @@
     "signals": "訊號與優勢",
     "riskNote": "風險：{risk}。評分是確定性訊號，不代表報酬保證。",
     "unclassified": "未分類",
-    "bitget": "Bitget Reality",
-    "bitgetLive": "代幣化股票即時交易場所 · {range}",
-    "bitgetNoMarket": "沒有相符的 Bitget Reality 市場",
-    "bitgetUnavailable": "暫無 Bitget 即時資料",
-    "change24hMissing": "24 小時 —",
-    "turnover24h": "24 小時成交額",
-    "spread": "買賣價差",
-    "bps": "{value} 個基點",
-    "vsReference": "相對 Oren 參考價",
-    "weekendTradable": "支援週末交易",
-    "standardSessions": "標準交易時段",
-    "bitgetCached": "Bitget Reality · 快取備援資料 {time}",
-    "bitgetObserved": "Bitget Reality · 觀測於 {time}",
     "topOpportunities": "熱門機會",
     "limitProposal": "限價單提議",
     "buyLimit": "限價買進",
@@ -1470,7 +1488,6 @@
     "chipResearch": "{ticker} 研究",
     "chipPortfolio": "投資組合 {value}",
     "chipAnalysis": "{ticker} 分析",
-    "chipBitget": "Bitget {symbol}",
     "chipOpportunities": "{count, plural, other {# 個機會}}",
     "chipBuy": "買進 {ticker}",
     "chipSell": "賣出 {ticker}",
@@ -1479,7 +1496,65 @@
     "chipLimitOrders": "{count, plural, other {# 筆限價單}}",
     "chipBasket": "組合 {value}",
     "chipCopy": "複製 {name}",
-    "vaultPositions": "保險庫部位"
+    "vaultPositions": "保險庫部位",
+    "strategyDraft": {
+      "label": "策略草稿 · 模擬",
+      "chip": "策略草稿",
+      "drafting": "正在撰寫你的策略",
+      "step": {
+        "queued": "等待開始"
+      },
+      "timing": "通常需要 1 到 5 分鐘，資產越多越久。你可以繼續聊天；此卡片會自動更新。僅模擬盤：不會買入或賣出任何東西。",
+      "yourIdea": "你的想法",
+      "period": "期間",
+      "perYear": "每年 {pct}",
+      "noData": "無資料",
+      "writtenBy": "由 {model} 編寫",
+      "change": "修改一下",
+      "discard": "捨棄",
+      "discarded": "已捨棄。策略仍在你的清單中，未啟動。",
+      "declined": "Oren 無法編寫這個策略",
+      "failed": "編寫已停止",
+      "declinedInstead": "策略只能讀取其資產與 QQQ 的每日收盤價。試試以價格為基礎的想法，例如趨勢、均線或最強資產。",
+      "failedInstead": "請重試，或簡化想法：減少資產，或只保留一個條件。",
+      "tryAnother": "換個方式試試",
+      "changePrompt": "我想修改策略「{name}」（版本 {versionId}）中的某些內容。",
+      "reshapePrompt": "幫我把這個變成 Oren 能測試的想法：{thesis}",
+      "signIn": "登入後查看此策略草稿。",
+      "loadFailed": "無法載入此草稿。",
+      "discardFailed": "無法捨棄草稿。",
+      "elapsed": "已用 {time}",
+      "stage": {
+        "write": "把規則寫成程式碼",
+        "test": "用 2000 年以來的價格測試",
+        "save": "儲存以供你審閱"
+      },
+      "detail": {
+        "testing": "第 {draft} 稿 · 回測、重播並測試每個允許的設定",
+        "fixing": "第 {draft} 稿未通過一項檢查 · 正在重寫"
+      },
+      "stageState": {
+        "done": "（已完成）",
+        "active": "（進行中）",
+        "waiting": "（未開始）"
+      },
+      "ready": "已就緒 · 通過所有檢查",
+      "moreAssets": "另外 {count} 個",
+      "open": "開啟策略"
+    },
+    "runProposal": {
+      "label": "建議的執行修改",
+      "chip": "{name} 的修改",
+      "settings": "設定",
+      "limits": "限制",
+      "change": "{from} → {to}",
+      "pending": "在你套用之前不會有任何變化。",
+      "apply": "套用修改",
+      "applying": "正在套用…",
+      "applied": "已套用到執行。",
+      "applyFailed": "無法套用修改。",
+      "openRun": "開啟執行"
+    }
   },
   "tradeReview": {
     "titleBuy": "審核代理的買入請求",
@@ -1674,6 +1749,8 @@
     "intro": "策略是代理遵循的一套規則。每個策略都通過了 Oren 以 2000 年以來歷史資料進行的檢查。用模擬資金和你自己的限額啟動它，每筆交易都附上背後的規則。",
     "signInTitle": "登入以使用策略",
     "signInDescription": "策略會先用模擬資金執行，並遵守你設定的限額。",
+    "unavailableTitle": "策略尚未開放",
+    "unavailableDescription": "目前先在少數帳戶上試用。",
     "loadFailed": "無法載入",
     "status": {
       "running": "執行中",
@@ -1690,7 +1767,6 @@
       "notChecked": "未檢查",
       "assets": "資產：{assets}",
       "changed": "相對你的想法做了哪些變更",
-      "conditions": "每個決策都會回報這些條件",
       "worstDrop": "2000 年以來最大跌幅",
       "holdingInstead": "若直接持有這些資產",
       "invested": "投資時間",
@@ -1730,26 +1806,43 @@
       "waiting": "等待下一個交易時段",
       "changeOnPaper": "模擬 {change}",
       "available": "可執行的策略",
-      "costsPill": "每年成本 {pct}%",
-      "changesPill": "{count, plural, other {相對想法有 # 處變更}}",
-      "notCheckedYet": "尚未檢查"
+      "notCheckedYet": "尚未檢查",
+      "mine": "我的策略",
+      "mineEmpty": "代理為你撰寫的策略會顯示在這裡，並附上測試與執行紀錄。",
+      "latestTest": "最近測試 {date}：{end}，持有為 {hold}",
+      "testRunning": "測試進行中…",
+      "testFailed": "最近一次測試未完成",
+      "noTests": "尚未測試",
+      "runs": "{count, plural, other {# 次模擬執行}}"
     },
     "detail": {
-      "rulesCard": "規則卡",
       "settings": "設定",
       "settingsAside": "僅限策略允許的範圍",
       "yourLimits": "你的限額",
       "limitsAside": "由 Oren 執行，而非策略",
       "sellsNeverBlocked": "賣出永遠不會被限額阻擋。觸發跌幅限額會賣出全部持倉並停止執行，直到你設定新的限額。",
       "code": "程式碼",
-      "hideCode": "隱藏",
-      "showCode": "顯示",
       "versionNote": "版本 {version}。經過檢查並執行的正是這段程式碼。它永不改變；修改會成為新版本。",
       "startFailed": "無法開始執行",
       "notRunnable": "此版本未通過檢查，因此無法執行。",
       "starting": "正在開始…",
       "start": "用 {amount} 模擬資金開始",
-      "paperNote": "模擬執行使用真實報價，絕不動用你的錢包。每個交易日決策一次。"
+      "testFunds": "初始模擬資金",
+      "testFundsError": "初始模擬資金必須介於 {min} 到 {max}",
+      "testPeriod": "測試區間",
+      "testPeriodUnit": {
+        "week": "{count}週",
+        "month": "{count}個月",
+        "year": "{count}年"
+      },
+      "testPeriodCustom": "自訂",
+      "testFrom": "開始",
+      "testTo": "結束",
+      "testDatesError": "請選擇開始日期和在其之後的結束日期",
+      "testStart": "用過去的價格測試",
+      "testStarting": "正在開始…",
+      "testFailed": "無法開始測試",
+      "recentTests": "最近的測試"
     },
     "run": {
       "refresh": "重新整理",
@@ -1783,7 +1876,8 @@
       "whatHappened": "發生了什麼",
       "nothingYet": "尚無。",
       "limits": "限額",
-      "reading": "{value} 對比 {threshold}"
+      "reading": "{value} 對比 {threshold}",
+      "howItWorks": "規則如何運作"
     },
     "event": {
       "created": "已開始",
@@ -1797,6 +1891,79 @@
       "skip": "已略過",
       "summary": "當日",
       "ended": "已結束"
+    },
+    "versionStatus": {
+      "draft": "草稿",
+      "gated": "已檢查",
+      "paper": "模擬中",
+      "approved": "已核准",
+      "live": "實盤",
+      "retired": "已停用"
+    },
+    "test": {
+      "title": "歷史資料測試",
+      "running": "正在用過去的價格測試…",
+      "runningNote": "正在取得價格並重播每個交易日，通常只需幾秒。",
+      "failed": "測試未完成",
+      "summary": "總結",
+      "summaryBy": "由 {model} 僅根據記錄的操作與數字撰寫",
+      "summaryTemplate": "根據記錄的操作與數字產生",
+      "notPrediction": "這是以兩週歷史資料進行的測試，不是預測。",
+      "window": "{from} 至 {to} · {sessions} 個交易日 · 模擬資金 {funds}",
+      "chart": "價值與買入持有對照",
+      "rulesLine": "規則：{value}",
+      "holdLine": "持有 {assets}：{value}",
+      "trades": "{fills, plural, =0 {沒有交易} other {# 筆交易}} · {skips, plural, =0 {無略過} other {略過 # 筆}} · 交易成本 {cost}",
+      "costModel": "以每日收盤價成交，往返成本 {pct}%，每筆 {fee}，並遵守模擬執行的初始限額。",
+      "timeline": "逐日紀錄",
+      "prices": "價格：{sources}",
+      "sourceCoingecko": "CoinGecko",
+      "sourceTokens": "{asset} 來自 Tokens 股票資料（CoinGecko 未收錄）",
+      "notes": "說明",
+      "startOnPaper": "用這些設定開始模擬執行",
+      "testAgain": "再測一次",
+      "status": {
+        "running": "進行中",
+        "done": "完成",
+        "failed": "未完成"
+      },
+      "play": {
+        "buy": "買入",
+        "sell": "賣出",
+        "skip": "略過",
+        "hold": "持有",
+        "error": "錯誤"
+      }
+    },
+    "page": {
+      "theseRules": "這套規則",
+      "justHolding": "直接持有",
+      "worstDrop": "最大回撤 {pct}",
+      "cash": "現金",
+      "holdsAsOf": "依 {date} 收盤價，隨價格變動。",
+      "assets": "資產",
+      "actionsNote": "僅用模擬資金：不會動用你的錢包。模擬運行每個交易日決策一次；測試會重播最近 2 週。",
+      "history": "2000 年以來的表現",
+      "holdsNow": "今天會持有什麼",
+      "details": "詳情",
+      "changesSummary": "{count, plural, other {# 處更動}}",
+      "settingsChanged": "{count, plural, other {已改 # 項設定}}",
+      "settingsDefault": "使用已測試的預設值",
+      "limitsSummary": "下跌 {drop}% 時停止 · 單一資產最多 {position}%",
+      "conditions": "每天檢查的條件",
+      "conditionsSummary": "{count, plural, other {# 個條件}}",
+      "codeSummary": "版本 {version}",
+      "testsSummary": "此版本的 2 週測試",
+      "noTests": "還沒有測試。",
+      "testedSetup": "下方的歷史和持倉使用已測試的預設設定，資產為 {assets}。",
+      "notYourSetup": "你改了設定或資產，所以下方結果並未反映它們。在最近 2 週上測試即可查看你的設定。"
     }
+  },
+  "wrapped": {
+    "addressLabel": "貼上你的 Solana 錢包地址",
+    "addressPlaceholder": "貼上你的 Solana 錢包地址",
+    "submit": "查看 Wrapped",
+    "quota": "此網路每天可查看幾個地址。再次開啟同一個不會另計一次。",
+    "invalidAddress": "這看起來不像 Solana 地址。"
   }
 }

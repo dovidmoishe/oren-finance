@@ -56,8 +56,14 @@ export class PortfolioService {
     private readonly repository: PortfolioRepository,
   ) {}
 
-  async getPortfolio(walletAddress: string): Promise<Portfolio> {
-    const current = this.builds.get(walletAddress);
+  async getPortfolio(
+    walletAddress: string,
+    options?: { chainBalancesOnly?: boolean },
+  ): Promise<Portfolio> {
+    const chainOnly = options?.chainBalancesOnly === true;
+    // A chain-only read must not join an in-flight portfolio that includes vault rows.
+    const key = chainOnly ? `${walletAddress}\0chain` : walletAddress;
+    const current = this.builds.get(key);
     if (current) return current;
     if (this.builds.size >= MAX_ACTIVE_BUILDS) {
       throw new ServiceUnavailableException(
@@ -66,13 +72,13 @@ export class PortfolioService {
     }
     // Register before starting work, including synchronous provider failures.
     const build = Promise.resolve().then(() =>
-      this.buildPortfolio(walletAddress),
+      this.buildPortfolio(walletAddress, chainOnly),
     );
-    this.builds.set(walletAddress, build);
+    this.builds.set(key, build);
     try {
       return await build;
     } finally {
-      this.builds.delete(walletAddress);
+      this.builds.delete(key);
     }
   }
 
@@ -100,11 +106,20 @@ export class PortfolioService {
     }
   }
 
-  private async buildPortfolio(walletAddress: string): Promise<Portfolio> {
+  private async buildPortfolio(
+    walletAddress: string,
+    chainBalancesOnly = false,
+  ): Promise<Portfolio> {
     const [balances, locks, previous] = await Promise.all([
       this.alchemy.getTokenBalances(walletAddress),
-      this.repository.listVaultPositions(walletAddress),
-      this.repository.getLatestSnapshot(walletAddress),
+      // Pasted-address Wrapped reads the wallet's token accounts only. Vault rows
+      // live in Oren's database and are not part of that public chain read.
+      chainBalancesOnly
+        ? Promise.resolve([])
+        : this.repository.listVaultPositions(walletAddress),
+      chainBalancesOnly
+        ? Promise.resolve(null)
+        : this.repository.getLatestSnapshot(walletAddress),
     ]);
 
     let cashValueUsd = cashFromBalances(balances);
@@ -221,18 +236,20 @@ export class PortfolioService {
       previousTotalValueUsd: previousTotal,
     });
 
-    try {
-      await this.repository.insertSnapshot({
-        walletAddress,
-        totalValueUsd: portfolio.totalValueUsd,
-        availableValueUsd: portfolio.availableValueUsd,
-        lockedValueUsd: portfolio.lockedValueUsd,
-        positionsJson: portfolio.positions,
-      });
-    } catch (err) {
-      this.logger.warn(
-        `Failed to write portfolio snapshot: ${err instanceof Error ? err.message : String(err)}`,
-      );
+    if (!chainBalancesOnly) {
+      try {
+        await this.repository.insertSnapshot({
+          walletAddress,
+          totalValueUsd: portfolio.totalValueUsd,
+          availableValueUsd: portfolio.availableValueUsd,
+          lockedValueUsd: portfolio.lockedValueUsd,
+          positionsJson: portfolio.positions,
+        });
+      } catch (err) {
+        this.logger.warn(
+          `Failed to write portfolio snapshot: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
     }
 
     return portfolio;

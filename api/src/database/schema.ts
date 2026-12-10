@@ -9,6 +9,7 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -818,6 +819,8 @@ export const agentMessages = pgTable(
     content: text('content').notNull(),
     toolName: text('tool_name'),
     toolPayload: jsonb('tool_payload'),
+    /** Catalog id (src/agent/models/catalog.ts) of the model that wrote an assistant message. */
+    model: text('model'),
     createdAt: timestamp('created_at', { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -934,6 +937,8 @@ export const userPreferences = pgTable('user_preferences', {
   tradeReceipts: boolean('trade_receipts').notNull().default(false),
   /** The account's Solana wallets, refreshed whenever preferences are saved. */
   receiptWallets: text('receipt_wallets').array().notNull().default([]),
+  /** Chat model catalog id (`src/agent/models/catalog.ts`); null is the default. */
+  agentModel: text('agent_model'),
 });
 
 export const cachedNews = pgTable(
@@ -1442,9 +1447,16 @@ export const wrappedCards = pgTable(
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
   },
   (table) => [
-    uniqueIndex('wrapped_cards_active_wallet_year_idx')
+    uniqueIndex('wrapped_cards_active_owner_wallet_year_idx')
       .on(table.wallet, table.year)
-      .where(sql`${table.deletedAt} IS NULL`),
+      .where(
+        sql`${table.deletedAt} IS NULL AND ${table.privyUserId} <> 'did:oren:wrapped-lookup'`,
+      ),
+    uniqueIndex('wrapped_cards_active_lookup_wallet_year_idx')
+      .on(table.wallet, table.year)
+      .where(
+        sql`${table.deletedAt} IS NULL AND ${table.privyUserId} = 'did:oren:wrapped-lookup'`,
+      ),
     index('wrapped_cards_privy_user_idx').on(
       table.privyUserId,
       table.createdAt,
@@ -1500,5 +1512,35 @@ export const wrappedFeatured = pgTable(
   ],
 );
 
+/**
+ * Distinct wallets a client address has opened Wrapped for. The address is stored
+ * as a hash, and rows older than a day are deleted on the next lookup.
+ */
+export const wrappedAddressLookups = pgTable(
+  'wrapped_address_lookups',
+  {
+    ipHash: text('ip_hash').notNull(),
+    wallet: text('wallet').notNull(),
+    seenAt: timestamp('seen_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.ipHash, table.wallet] }),
+    index('wrapped_address_lookups_seen_idx').on(table.seenAt),
+  ],
+);
+
+/** One row per pasted-address scan, so the hourly budget survives a restart. */
+export const wrappedLookupScans = pgTable(
+  'wrapped_lookup_scans',
+  {
+    id: integer('id').generatedAlwaysAsIdentity().primaryKey(),
+    startedAt: timestamp('started_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index('wrapped_lookup_scans_started_idx').on(table.startedAt)],
+);
+
 export * from './paper.schema';
 export * from './strategies.schema';
+export * from './strategy-tests.schema';

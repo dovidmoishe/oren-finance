@@ -765,7 +765,11 @@
     "chartPro": "Pro",
     "volume24h": "Volume 24 h",
     "yourPosition": "Votre position",
-    "priceTitle": "Cours"
+    "priceTitle": "Cours",
+    "tokenSymbols": "Symboles du jeton : {symbols}",
+    "relatedStocks": "Actions tokenisées liées",
+    "relatedListings": "Autres titres",
+    "allMarkets": "Tous les marchés"
   },
   "research": {
     "signInToLoad": "Connectez-vous pour charger la recherche.",
@@ -1156,7 +1160,21 @@
     "reviewPaused": "Examen en pause",
     "basketComplete": "Examen du panier terminé",
     "preparing": "Préparation…",
-    "reviewFirst": "Examiner la première action"
+    "reviewFirst": "Examiner la première action",
+    "modelPicker": {
+      "writtenBy": "Rédigé par {model}",
+      "label": "Modèle",
+      "change": "Modèle de chat : {model}",
+      "weight": "Utilise {weight}× le quota",
+      "remaining": "{remaining} sur {limit} restants aujourd’hui",
+      "saveError": "Impossible d’enregistrer votre choix de modèle.",
+      "models": {
+        "fast": "Rapide",
+        "gpt55": "GPT-5.5",
+        "claudeSonnet": "Claude Sonnet",
+        "claudeOpus": "Claude Opus"
+      }
+    }
   },
   "calendar": {
     "title": "Calendrier",
@@ -1276,6 +1294,19 @@
     },
     "summary": {
       "pnl": "Votre P&L {value}"
+    },
+    "guide": {
+      "heading": "Calendrier du marché américain",
+      "intro": "Ce calendrier indique quand la Bourse américaine est ouverte, avec les jours fériés du NYSE, les clôtures anticipées et les horaires de séance. Il liste aussi les publications économiques officielles américaines, comme les décisions du FOMC, le CPI, le rapport sur l’emploi, le PIB, le PCE et les inscriptions hebdomadaires au chômage, avec les dates et heures publiées par les agences. Les actions tokenisées peuvent s’échanger sur Solana pendant la fermeture de la séance au comptant américaine.",
+      "releasesHeading": "Publications officielles américaines des {days} prochains jours",
+      "closuresHeading": "Jours fériés et clôtures anticipées du NYSE",
+      "marketClosed": "Marché fermé",
+      "earlyCloseAt": "Clôture anticipée à {time}",
+      "provisional": "{detail} (provisoire)",
+      "usualTime": "{time}, heure habituelle",
+      "sourcesFrom": "Dates et heures fournies par <links>{agencies}</links>.",
+      "tokenizedStocksHeading": "Actions tokenisées sur Oren",
+      "allTokenizedStocks": "Toutes les actions tokenisées"
     }
   },
   "theme": {
@@ -1410,19 +1441,6 @@
     "signals": "Signaux et points forts",
     "riskNote": "Risque : {risk}. Les scores sont des signaux déterministes, pas une garantie de rendement.",
     "unclassified": "non classé",
-    "bitget": "Bitget Reality",
-    "bitgetLive": "Plateforme d’actions tokenisées en direct · {range}",
-    "bitgetNoMarket": "Aucun marché Bitget Reality correspondant",
-    "bitgetUnavailable": "Contexte Bitget en direct indisponible",
-    "change24hMissing": "24 h —",
-    "turnover24h": "Volume 24 h",
-    "spread": "Écart achat / vente",
-    "bps": "{value} pb",
-    "vsReference": "vs référence Oren",
-    "weekendTradable": "Trading le week-end pris en charge",
-    "standardSessions": "Séances standard prises en charge",
-    "bitgetCached": "Bitget Reality · cache de secours {time}",
-    "bitgetObserved": "Bitget Reality · observé {time}",
     "topOpportunities": "Meilleures opportunités",
     "limitProposal": "Proposition d’ordre limite",
     "buyLimit": "Achat limite",
@@ -1470,7 +1488,6 @@
     "chipResearch": "Analyse {ticker}",
     "chipPortfolio": "Portefeuille {value}",
     "chipAnalysis": "Analyse {ticker}",
-    "chipBitget": "Bitget {symbol}",
     "chipOpportunities": "{count, plural, one {# opportunité} other {# opportunités}}",
     "chipBuy": "Acheter {ticker}",
     "chipSell": "Vendre {ticker}",
@@ -1479,7 +1496,65 @@
     "chipLimitOrders": "{count, plural, one {# ordre limite} other {# ordres limites}}",
     "chipBasket": "Panier {value}",
     "chipCopy": "Copier {name}",
-    "vaultPositions": "Positions du coffre"
+    "vaultPositions": "Positions du coffre",
+    "strategyDraft": {
+      "label": "Brouillon de stratégie · fictif",
+      "chip": "Brouillon de stratégie",
+      "drafting": "Rédaction de votre stratégie",
+      "step": {
+        "queued": "En attente de démarrage"
+      },
+      "timing": "En général 1 à 5 minutes, plus avec davantage d’actifs. Vous pouvez continuer à discuter ; cette carte se met à jour toute seule. Papier uniquement : rien n’est acheté ni vendu.",
+      "yourIdea": "Votre idée",
+      "period": "Période",
+      "perYear": "{pct} par an",
+      "noData": "aucune donnée",
+      "writtenBy": "Écrite par {model}",
+      "change": "Modifier quelque chose",
+      "discard": "Écarter",
+      "discarded": "Écarté. La stratégie reste dans votre liste, non lancée.",
+      "declined": "Oren ne peut pas écrire celle-ci",
+      "failed": "Rédaction interrompue",
+      "declinedInstead": "Les stratégies ne lisent que les cours de clôture quotidiens de leurs actifs et de QQQ. Essayez une idée fondée sur les prix : une tendance, une moyenne mobile ou l'actif le plus fort.",
+      "failedInstead": "Réessayez ou simplifiez l'idée : moins d'actifs, ou une seule condition.",
+      "tryAnother": "Essayer autrement",
+      "changePrompt": "J'aimerais modifier quelque chose dans la stratégie « {name} » (version {versionId}).",
+      "reshapePrompt": "Aide-moi à en faire une idée qu'Oren peut tester : {thesis}",
+      "signIn": "Connectez-vous pour voir ce brouillon de stratégie.",
+      "loadFailed": "Ce brouillon n'a pas pu être chargé.",
+      "discardFailed": "Impossible d'écarter le brouillon.",
+      "elapsed": "{time} écoulé",
+      "stage": {
+        "write": "Écrire les règles en code",
+        "test": "Les tester sur les cours depuis 2000",
+        "save": "L’enregistrer pour votre relecture"
+      },
+      "detail": {
+        "testing": "Brouillon {draft} · backtest, rejeu et chaque réglage autorisé",
+        "fixing": "Le brouillon {draft} a échoué à un contrôle · réécriture"
+      },
+      "stageState": {
+        "done": "(terminé)",
+        "active": "(en cours)",
+        "waiting": "(pas commencé)"
+      },
+      "ready": "Prête · toutes les vérifications réussies",
+      "moreAssets": "+{count} de plus",
+      "open": "Ouvrir la stratégie"
+    },
+    "runProposal": {
+      "label": "Modification proposée",
+      "chip": "Modification pour {name}",
+      "settings": "Réglages",
+      "limits": "Limites",
+      "change": "{from} → {to}",
+      "pending": "Rien ne change tant que vous ne l'appliquez pas.",
+      "apply": "Appliquer",
+      "applying": "Application…",
+      "applied": "Appliqué à l'exécution.",
+      "applyFailed": "Impossible d'appliquer la modification.",
+      "openRun": "Ouvrir l'exécution"
+    }
   },
   "tradeReview": {
     "titleBuy": "Examiner la demande d’achat de l’agent",
@@ -1674,6 +1749,8 @@
     "intro": "Une stratégie est un ensemble de règles que l'agent suit. Chacune a passé les contrôles d'Oren sur l'historique depuis 2000. Lancez-la avec de l'argent fictif et vos propres limites, et chaque transaction est accompagnée de la règle qui l'explique.",
     "signInTitle": "Connectez-vous pour utiliser les stratégies",
     "signInDescription": "Les stratégies tournent d'abord avec de l'argent fictif, dans les limites que vous fixez.",
+    "unavailableTitle": "Les stratégies ne sont pas encore ouvertes",
+    "unavailableDescription": "Elles sont d'abord testées avec quelques comptes.",
     "loadFailed": "Chargement impossible",
     "status": {
       "running": "En cours",
@@ -1690,7 +1767,6 @@
       "notChecked": "Non contrôlée",
       "assets": "Actifs : {assets}",
       "changed": "Ce qu'elle a changé par rapport à votre idée",
-      "conditions": "Chaque décision rapporte ces conditions",
       "worstDrop": "Pire baisse depuis 2000",
       "holdingInstead": "En conservant les actifs à la place",
       "invested": "Investie",
@@ -1730,26 +1806,43 @@
       "waiting": "Attend la prochaine séance de marché",
       "changeOnPaper": "{change} en fictif",
       "available": "Stratégies disponibles",
-      "costsPill": "{pct} % de frais par an",
-      "changesPill": "{count, plural, one {# modification de l'idée} other {# modifications de l'idée}}",
-      "notCheckedYet": "Pas encore contrôlée"
+      "notCheckedYet": "Pas encore contrôlée",
+      "mine": "Mes stratégies",
+      "mineEmpty": "Les stratégies que l'agent écrit pour vous apparaissent ici, avec leurs tests et leurs exécutions.",
+      "latestTest": "Dernier test {date} : {end}, conserver {hold}",
+      "testRunning": "Test en cours…",
+      "testFailed": "Le dernier test ne s'est pas terminé",
+      "noTests": "Pas encore testée",
+      "runs": "{count, plural, one {# exécution sur papier} other {# exécutions sur papier}}"
     },
     "detail": {
-      "rulesCard": "Fiche de règles",
       "settings": "Réglages",
       "settingsAside": "Uniquement dans les plages autorisées par la stratégie",
       "yourLimits": "Vos limites",
       "limitsAside": "Oren les applique, pas la stratégie",
       "sellsNeverBlocked": "Une vente n'est jamais bloquée par une limite. Franchir une limite de baisse vend tout et arrête l'exécution jusqu'à ce que vous fixiez de nouvelles limites.",
       "code": "Le code",
-      "hideCode": "Masquer",
-      "showCode": "Afficher",
       "versionNote": "Version {version}. Ce code exact est celui qui a été contrôlé et qui s'exécute. Il ne change jamais ; les modifications deviennent de nouvelles versions.",
       "startFailed": "Impossible de lancer l'exécution",
       "notRunnable": "Cette version n'a pas passé les contrôles, elle ne peut donc pas s'exécuter.",
       "starting": "Lancement…",
       "start": "Lancer avec {amount} d'argent fictif",
-      "paperNote": "Les exécutions fictives utilisent de vraies cotations et ne touchent jamais votre portefeuille. Elles décident une fois par jour de bourse."
+      "testFunds": "Argent fictif de départ",
+      "testFundsError": "L'argent fictif de départ doit être compris entre {min} et {max}",
+      "testPeriod": "Période du test",
+      "testPeriodUnit": {
+        "week": "{count} sem.",
+        "month": "{count} mois",
+        "year": "{count} an"
+      },
+      "testPeriodCustom": "Personnalisée",
+      "testFrom": "Du",
+      "testTo": "Au",
+      "testDatesError": "Choisissez une date de début et une date de fin postérieure",
+      "testStart": "Tester sur les cours passés",
+      "testStarting": "Démarrage…",
+      "testFailed": "Impossible de lancer le test",
+      "recentTests": "Tests récents"
     },
     "run": {
       "refresh": "Actualiser",
@@ -1783,7 +1876,8 @@
       "whatHappened": "Ce qui s'est passé",
       "nothingYet": "Rien pour l'instant.",
       "limits": "Limites",
-      "reading": "{value} contre {threshold}"
+      "reading": "{value} contre {threshold}",
+      "howItWorks": "Comment fonctionnent les règles"
     },
     "event": {
       "created": "Lancée",
@@ -1797,6 +1891,79 @@
       "skip": "Ignorée",
       "summary": "Jour",
       "ended": "Terminée"
+    },
+    "versionStatus": {
+      "draft": "Brouillon",
+      "gated": "Vérifiée",
+      "paper": "Sur papier",
+      "approved": "Approuvée",
+      "live": "En direct",
+      "retired": "Retirée"
+    },
+    "test": {
+      "title": "Test sur données passées",
+      "running": "Test sur les cours passés…",
+      "runningNote": "Récupération des prix et rejeu de chaque jour de marché. Cela prend généralement quelques secondes.",
+      "failed": "Le test ne s'est pas terminé",
+      "summary": "Résumé",
+      "summaryBy": "Rédigé par {model} uniquement à partir des coups et chiffres enregistrés",
+      "summaryTemplate": "Construit à partir des coups et chiffres enregistrés",
+      "notPrediction": "Un test sur deux semaines de données passées. Ce n'est pas une prédiction.",
+      "window": "Du {from} au {to} · {sessions} jours de marché · {funds} d'argent fictif",
+      "chart": "Valeur à côté de l'achat-conservation",
+      "rulesLine": "Les règles : {value}",
+      "holdLine": "Conserver {assets} : {value}",
+      "trades": "{fills, plural, =0 {Aucune transaction} one {# transaction} other {# transactions}} · {skips, plural, =0 {aucune ignorée} other {# ignorées}} · {cost} de frais de transaction",
+      "costModel": "Exécutions à la clôture de chaque jour avec un aller-retour de {pct} % et {fee} par exécution, dans les limites d'une exécution sur papier.",
+      "timeline": "Jour par jour",
+      "prices": "Prix : {sources}",
+      "sourceCoingecko": "CoinGecko",
+      "sourceTokens": "{asset} depuis le flux boursier Tokens (absent de CoinGecko)",
+      "notes": "Remarques",
+      "startOnPaper": "Démarrer sur papier avec ces réglages",
+      "testAgain": "Tester à nouveau",
+      "status": {
+        "running": "En cours",
+        "done": "Terminé",
+        "failed": "Non terminé"
+      },
+      "play": {
+        "buy": "Acheté",
+        "sell": "Vendu",
+        "skip": "Ignoré",
+        "hold": "Conservé",
+        "error": "Erreur"
+      }
+    },
+    "page": {
+      "theseRules": "Ces règles",
+      "justHolding": "Simple détention",
+      "worstDrop": "Pire baisse {pct}",
+      "cash": "Liquidités",
+      "holdsAsOf": "Clôture du {date}. Cela change avec les cours.",
+      "assets": "Actifs",
+      "actionsNote": "Argent fictif uniquement : votre wallet n’est pas touché. Une session papier décide une fois par jour de bourse ; un test rejoue les 2 dernières semaines.",
+      "history": "Ses résultats depuis 2000",
+      "holdsNow": "Ce qu’elle détiendrait aujourd’hui",
+      "details": "Détails",
+      "changesSummary": "{count, plural, one {# changement} other {# changements}}",
+      "settingsChanged": "{count, plural, one {# réglage modifié} other {# réglages modifiés}}",
+      "settingsDefault": "Réglages testés par défaut",
+      "limitsSummary": "S’arrête à {drop} % de baisse · jusqu’à {position} % sur un actif",
+      "conditions": "Ce qu’elle vérifie chaque jour",
+      "conditionsSummary": "{count, plural, one {# condition} other {# conditions}}",
+      "codeSummary": "Version {version}",
+      "testsSummary": "Tests sur 2 semaines de cette version",
+      "noTests": "Aucun test pour l’instant.",
+      "testedSetup": "L’historique et les positions ci-dessous utilisent les réglages testés par défaut sur {assets}.",
+      "notYourSetup": "Vous avez modifié les réglages ou les actifs, les résultats ci-dessous n’en tiennent donc pas compte. Testez sur les 2 dernières semaines pour voir vos réglages."
     }
+  },
+  "wrapped": {
+    "addressLabel": "Collez l'adresse de votre portefeuille Solana",
+    "addressPlaceholder": "Collez l'adresse de votre portefeuille Solana",
+    "submit": "Voir le Wrapped",
+    "quota": "Quelques adresses par jour depuis ce réseau. En rouvrir une ne compte pas une fois de plus.",
+    "invalidAddress": "Cela ne ressemble pas à une adresse Solana."
   }
 }

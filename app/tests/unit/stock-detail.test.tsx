@@ -61,6 +61,24 @@ describe("StockDetail", () => {
     expect(screen.getByText("Analysis loading · News loading")).toBeInTheDocument();
   });
 
+  it("lists catalog token symbols under the title", async () => {
+    const nvidia: StockDetailData = {
+      ...spacex,
+      assetId: "nvidia",
+      name: "NVIDIA",
+      ticker: "NVDA",
+      symbols: ["NVDAx", "NVDAon", "NVDA"],
+      variants: [
+        { mint: "x", symbol: "NVDAx", name: "NVIDIA xStock", tradable: true },
+        { mint: "ondo", symbol: "NVDAon", name: "NVIDIA (Ondo Tokenized)", tradable: true },
+      ],
+    };
+    market.getStock.mockResolvedValue(nvidia);
+    renderWithProviders(<StockDetail assetId="nvidia" initialStock={nvidia} />);
+    expect(screen.getByRole("heading", { name: "NVIDIA" })).toBeInTheDocument();
+    expect(await screen.findByText("Token symbols: NVDAx, NVDAon and NVDA")).toBeInTheDocument();
+  });
+
   it("shows the server's copy at once and still refreshes it", async () => {
     market.getStock.mockResolvedValue({ ...spacex, name: "SpaceX Live" });
     renderWithProviders(<StockDetail assetId="spacex" initialStock={spacex} initialTitle="SpaceX (SPCX)" />);

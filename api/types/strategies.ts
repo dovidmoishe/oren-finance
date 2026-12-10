@@ -245,3 +245,103 @@ export interface RulesCard {
   warnings: string[];
   gatesPassed: boolean;
 }
+
+/** Strategy tests on paper money (`src/strategies/strategy-tests.*`). */
+export type StrategyTestStatus = 'running' | 'done' | 'failed';
+
+/** Where a test's daily closes for one asset came from. */
+export interface TestAssetSource {
+  asset: string;
+  /** CoinGecko daily closes, or the Tokens stock feed when CoinGecko has no coin for the stock (labelled in the result and UI). */
+  source: 'coingecko' | 'tokens';
+  coingeckoId: string | null;
+  /** The Solana mint CoinGecko resolved the coin from, when looked up by contract. */
+  mint: string | null;
+  /** Completed sessions available before the test window, for the strategy's warm-up. */
+  sessionsBefore: number;
+}
+
+export type TestPlayKind = 'buy' | 'sell' | 'skip' | 'hold' | 'error';
+
+/** One thing the strategy did, or chose not to do, at a session's close. */
+export interface TestPlay {
+  kind: TestPlayKind;
+  asset: string | null;
+  /** Money moved, in USD: spent on a buy, received on a sell, asked for on a skip. */
+  usd: number | null;
+  shares: number | null;
+  /** The session close the play was filled at. */
+  price: number | null;
+  /** Trading costs of this fill against a frictionless one, in USD. */
+  costUsd: number | null;
+  /** Why a buy was skipped, as the limit or rule put it. */
+  reason: string | null;
+  /** Built from the recorded checks, never from a model. */
+  explanation: string;
+}
+
+/** One NYSE session of a test: the decision at its close, the plays and the marks after them. */
+export interface TestDay {
+  /** NYSE date, YYYY-MM-DD. */
+  session: string;
+  /** Decision time: the session's close. */
+  at: string;
+  closes: Record<string, number>;
+  targets: Record<string, number>;
+  checks: Check[];
+  plays: TestPlay[];
+  /** Worth after the plays, marked at what the holdings would fetch if sold at the close. */
+  equityUsd: number;
+  cashUsd: number;
+  /** Buying the same assets in equal parts at the first close and holding, marked the same way. */
+  buyAndHoldUsd: number;
+}
+
+export interface StrategyTestResult {
+  window: { from: string; to: string; sessions: number };
+  startingUsd: number;
+  assets: string[];
+  params: Params;
+  limits: RunLimitsDoc;
+  /** Round trip charged per asset, in basis points, half on each side, plus the fixed fee per fill. */
+  roundTripBps: Record<string, number>;
+  feeUsd: number;
+  sources: TestAssetSource[];
+  /** Where the market index (QQQ) closes came from. */
+  indexSource: TestAssetSource;
+  days: TestDay[];
+  endUsd: number;
+  buyAndHoldEndUsd: number;
+  costUsd: number;
+  fills: number;
+  skips: number;
+  /** Set when a run-level limit stopped the test: it sold to cash and held cash after. */
+  stop: { session: string; cause: string } | null;
+  /** Share of the money in each asset at the last close, from the simulated positions. */
+  endWeights: Record<string, number>;
+  warnings: string[];
+}
+
+/** A test as the API returns it. */
+export interface StrategyTestView {
+  id: string;
+  versionId: string;
+  status: StrategyTestStatus;
+  assets: string[];
+  params: Params;
+  startingUsd: number;
+  windowStart: string | null;
+  windowEnd: string | null;
+  sources: TestAssetSource[];
+  /** Full result; null in lists and while running. */
+  result: StrategyTestResult | null;
+  /** Worth at the end, and buy-and-hold's, also in lists. */
+  endUsd: number | null;
+  buyAndHoldEndUsd: number | null;
+  summary: string | null;
+  /** The model that wrote the summary, or `template` when it was built without one. */
+  summaryModel: string | null;
+  error: string | null;
+  createdAt: string;
+  finishedAt: string | null;
+}
