@@ -1830,7 +1830,17 @@
       "start": "用 {amount} 模拟资金开始",
       "testFunds": "初始模拟资金",
       "testFundsError": "初始模拟资金必须在 {min} 到 {max} 之间",
-      "testStart": "用最近 2 周测试",
+      "testPeriod": "测试区间",
+      "testPeriodUnit": {
+        "week": "{count}周",
+        "month": "{count}个月",
+        "year": "{count}年"
+      },
+      "testPeriodCustom": "自定义",
+      "testFrom": "开始",
+      "testTo": "结束",
+      "testDatesError": "请选择开始日期和在其之后的结束日期",
+      "testStart": "用过去的价格测试",
       "testStarting": "正在开始…",
       "testFailed": "无法开始测试",
       "recentTests": "最近的测试"
@@ -1893,7 +1903,7 @@
     },
     "test": {
       "title": "历史数据测试",
-      "running": "正在用最近 2 周测试…",
+      "running": "正在用过去的价格测试…",
       "runningNote": "正在获取价格并重放每个交易日，通常只需几秒。",
       "failed": "测试未完成",
       "summary": "总结",
