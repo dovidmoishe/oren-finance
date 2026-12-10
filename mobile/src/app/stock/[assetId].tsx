@@ -285,10 +285,11 @@ export default function StockScreen() {
           rim={glass.rim}
           className="flex-row gap-2 p-2"
         >
-          <Button variant="secondary" className="flex-1" onPress={() => askOren(`Sell my ${stock.ticker}`)}>
+          {/* Pills sit concentric with the round glass bar. */}
+          <Button variant="secondary" shape="pill" className="flex-1" onPress={() => askOren(`Sell my ${stock.ticker}`)}>
             Sell
           </Button>
-          <Button className="flex-1" onPress={() => askOren(`Buy $25 of ${stock.ticker}`)}>
+          <Button shape="pill" className="flex-1" onPress={() => askOren(`Buy $25 of ${stock.ticker}`)}>
             Buy
           </Button>
         </Glass>

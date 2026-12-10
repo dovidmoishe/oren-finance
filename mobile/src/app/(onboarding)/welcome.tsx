@@ -87,7 +87,7 @@ export default function WelcomeScreen() {
             </Button>
           )}
           <Button
-            variant="outline"
+            variant="secondary"
             icon={<GoogleMark size={18} />}
             loading={pending === 'google'}
             disabled={busy}

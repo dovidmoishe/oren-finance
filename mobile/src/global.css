@@ -16,6 +16,7 @@
   --color-border-strong: var(--border-strong);
   --color-positive: var(--positive);
   --color-negative: var(--negative);
+  --color-danger: var(--danger);
   --color-positive-soft: var(--positive-soft);
   --color-negative-soft: var(--negative-soft);
   --color-brand: var(--brand);
