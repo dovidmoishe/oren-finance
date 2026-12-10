@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import { BitgetModule } from '../../bitget/bitget.module';
 import { PaidProviderToolBudget } from '../../common/rate-limit';
 import { DripModule } from '../../drip/drip.module';
 import { ExecutionModule } from '../../execution/execution.module';
@@ -19,7 +18,6 @@ import { AgentToolRegistry } from './agent-tool.registry';
 /** The agent's tools and the domain modules they call. */
 @Module({
   imports: [
-    BitgetModule,
     DripModule,
     ExecutionModule,
     IntelligenceModule,

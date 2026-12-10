@@ -30,8 +30,6 @@
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
-    "test:bitget:live": "node scripts/bitget-live-smoke.mjs",
-    "test:bitget:agent-live": "node scripts/bitget-agent-live-smoke.mjs",
     "db:generate": "node -e \"console.error('Migrations are hand-written: see lib/db/README.md'); process.exit(1)\"",
     "db:check": "node lib/db/check-migrations.mjs",
     "db:migrate": "node lib/db/migrate.mjs",

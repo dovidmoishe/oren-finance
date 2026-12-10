@@ -7,9 +7,6 @@ import { agentToolRegistryForTest } from './agent-tool.registry.testing';
 
 describe('AgentToolRegistry', () => {
   const ctx = { walletAddress: 'wallet-1' };
-  const bitget = {
-    getMarketContext: jest.fn(),
-  };
   const portfolio = {
     getPortfolio: jest.fn(),
     getActivity: jest.fn(),
@@ -53,7 +50,6 @@ describe('AgentToolRegistry', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     registry = agentToolRegistryForTest({
-      bitget,
       portfolio,
       market,
       news,
@@ -126,7 +122,6 @@ describe('AgentToolRegistry', () => {
         'getTradingCalendarDay',
         'proposeLimitOrder',
         'getLimitOrders',
-        'getBitgetMarketContext',
       ]),
     );
     expect(registry.getSchemas().map((schema) => schema.name)).not.toEqual(
@@ -146,54 +141,6 @@ describe('AgentToolRegistry', () => {
         .getSchemas()
         .find((schema) => schema.name === 'findOpportunities')?.description,
     ).toMatch(/not market sentiment/i);
-  });
-
-  it('combines canonical stock resolution with live Bitget context', async () => {
-    market.getStock.mockResolvedValue({
-      id: 'nvda',
-      ticker: 'NVDA',
-      price: 190,
-    });
-    bitget.getMarketContext.mockResolvedValue({
-      available: true,
-      assetId: 'nvda',
-      ticker: 'NVDA',
-      symbol: 'RNVDAUSDT',
-      candles: [],
-    });
-
-    await expect(
-      registry.dispatch('getBitgetMarketContext', {
-        assetIdOrTicker: 'NVDA',
-        range: '1D',
-      }),
-    ).resolves.toEqual({
-      output: {
-        available: true,
-        assetId: 'nvda',
-        ticker: 'NVDA',
-        symbol: 'RNVDAUSDT',
-        candles: [],
-        totalCandleCount: 0,
-      },
-      artifact: {
-        type: 'bitget_market',
-        data: {
-          available: true,
-          assetId: 'nvda',
-          ticker: 'NVDA',
-          symbol: 'RNVDAUSDT',
-          candles: [],
-          totalCandleCount: 0,
-        },
-      },
-    });
-    expect(bitget.getMarketContext).toHaveBeenCalledWith({
-      assetId: 'nvda',
-      ticker: 'NVDA',
-      referencePriceUsd: 190,
-      range: '1D',
-    });
   });
 
   it('ignores a wallet supplied by the model and uses the verified one', async () => {
@@ -553,6 +500,7 @@ describe('AgentToolRegistry', () => {
   });
 
   it('caps paid tool calls per verified wallet without charging ordinary reads', async () => {
+    market.getStock.mockResolvedValue({ id: 'nvda', ticker: 'NVDA' });
     news.getEquityNews.mockResolvedValue({ items: [] });
     portfolio.getPortfolio.mockResolvedValue({ walletAddress: 'wallet-1' });
     for (let i = 0; i < PROVIDER_REQUESTS_PER_MINUTE; i++) {
