@@ -22,7 +22,7 @@ import {
   lookupLimitKey,
   WRAPPED_LOOKUP_OWNER,
 } from './wrapped.address-limit';
-import type { WrappedRepository, WrappedRow } from './wrapped.repository';
+import { WrappedRepository, type WrappedRow } from './wrapped.repository';
 import { localYear } from './wrapped.stats';
 import {
   canRestartLookup,
