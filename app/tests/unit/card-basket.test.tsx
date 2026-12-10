@@ -59,9 +59,10 @@ describe("building a basket from an X card", () => {
   });
 
   it("shows the card's split with its reasons and the preview amounts", async () => {
-    renderWithProviders(<Auth value={signedIn}><CardBasket card={card} viewer="owner" /></Auth>);
+    renderWithProviders(<Auth value={signedIn}><CardBasket card={card} /></Auth>);
     const sheet = await openSheet();
-    expect(within(sheet).getByText("Split by your posts")).toBeInTheDocument();
+    // Anyone can make any account's card, so the split always names whose posts set it.
+    expect(within(sheet).getByText("Split by @dave’s posts")).toBeInTheDocument();
     expect(within(sheet).getByText("Most posts are about late-night coding.")).toBeInTheDocument();
     expect(within(sheet).getByText("50% of the basket")).toBeInTheDocument();
     expect(within(sheet).getByText("$12.50")).toBeInTheDocument();
@@ -70,14 +71,8 @@ describe("building a basket from an X card", () => {
     expect(within(sheet).getByText("For fun, not a recommendation.")).toBeInTheDocument();
   });
 
-  it("names the card's owner for visitors", async () => {
-    renderWithProviders(<Auth value={signedIn}><CardBasket card={card} viewer="visitor" /></Auth>);
-    const sheet = await openSheet();
-    expect(within(sheet).getByText("Split by @dave’s posts")).toBeInTheDocument();
-  });
-
   it("blocks an amount below $1 per kept stock, and shows no amounts for an invalid one", async () => {
-    renderWithProviders(<Auth value={signedIn}><CardBasket card={card} viewer="owner" /></Auth>);
+    renderWithProviders(<Auth value={signedIn}><CardBasket card={card} /></Auth>);
     const sheet = await openSheet();
     const amount = within(sheet).getByLabelText("Total amount (USD)");
     await userEvent.clear(amount);
@@ -115,7 +110,7 @@ describe("building a basket from an X card", () => {
       },
       dropped: [{ assetId: "sbux", ticker: "SBUX", name: "Starbucks" }],
     });
-    renderWithProviders(<Auth value={signedIn}><CardBasket card={card} viewer="owner" /></Auth>);
+    renderWithProviders(<Auth value={signedIn}><CardBasket card={card} /></Auth>);
     const sheet = await openSheet();
     await userEvent.click(within(sheet).getByRole("checkbox", { name: /TSLA/ }));
     expect(within(sheet).getByText("63% of the basket")).toBeInTheDocument();
@@ -146,32 +141,15 @@ describe("building a basket from an X card", () => {
 
   it("explains known refusals in the visitor's language", async () => {
     apiRequest.mockRejectedValue(new ApiError("Too many requests. Try again shortly.", 429));
-    renderWithProviders(<Auth value={signedIn}><CardBasket card={card} viewer="owner" /></Auth>);
+    renderWithProviders(<Auth value={signedIn}><CardBasket card={card} /></Auth>);
     const sheet = await openSheet();
     await userEvent.click(within(sheet).getByRole("button", { name: "Continue" }));
     expect(await within(sheet).findByRole("alert")).toHaveTextContent("Too many tries. Try again in a moment.");
   });
 
-  it("asks an X-only account for an email, then reopens the sheet when Privy's window closes", async () => {
-    const linkEmail = vi.fn();
-    const xOnly: Partial<OrenAuth> = { authenticated: true, userId: "did:privy:1", walletNeedsEmail: true, walletPreparing: false, linkEmail };
-    const view = renderWithProviders(<Auth value={xOnly}><CardBasket card={card} viewer="visitor" /></Auth>);
-    const sheet = await openSheet();
-    expect(within(sheet).queryByText("Setting up your wallet")).not.toBeInTheDocument();
-    await userEvent.click(within(sheet).getByRole("button", { name: "Add email" }));
-    expect(linkEmail).toHaveBeenCalledOnce();
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-
-    view.rerender(<Auth value={{ ...xOnly, signInOpen: true }}><CardBasket card={card} viewer="visitor" /></Auth>);
-    // Email linked: the session now prepares the wallet, and the sheet comes back.
-    view.rerender(<Auth value={{ ...xOnly, signInOpen: false, walletNeedsEmail: false, walletPreparing: true, email: "dave@example.test" }}><CardBasket card={card} viewer="visitor" /></Auth>);
-    const reopened = await screen.findByRole("dialog", { name: "Build a basket" });
-    expect(within(reopened).getByRole("button", { name: /Setting up your wallet/ })).toBeDisabled();
-  });
-
   it("offers Add money once the wallet is ready", async () => {
     const openDeposit = vi.fn();
-    renderWithProviders(<Auth value={{ ...signedIn, openDeposit }}><CardBasket card={card} viewer="owner" /></Auth>);
+    renderWithProviders(<Auth value={{ ...signedIn, openDeposit }}><CardBasket card={card} /></Auth>);
     const sheet = await openSheet();
     expect(within(sheet).getByText(/Buying uses USDC in your wallet/)).toBeInTheDocument();
     await userEvent.click(within(sheet).getByRole("button", { name: "Add money" }));
@@ -181,7 +159,7 @@ describe("building a basket from an X card", () => {
   it("shows Add money here only while it was asked for here", async () => {
     const openDeposit = vi.fn();
     function Probe() {
-      const state = useCardBasket(card, "owner");
+      const state = useCardBasket(card);
       return <button onClick={state.addMoney} type="button">{state.depositOpen ? "deposit shown" : "deposit hidden"}</button>;
     }
     const ui = (depositOpen: boolean) => <Auth value={{ ...signedIn, openDeposit, depositOpen }}><Probe /></Auth>;
@@ -201,18 +179,18 @@ describe("building a basket from an X card", () => {
   it("forgets the saved sheet when sign-in is closed without signing in", async () => {
     const open = vi.fn();
     const signedOut: Partial<OrenAuth> = { authenticated: false, open };
-    const view = renderWithProviders(<Auth value={signedOut}><CardBasket card={card} viewer="visitor" /></Auth>);
+    const view = renderWithProviders(<Auth value={signedOut}><CardBasket card={card} /></Auth>);
     const sheet = await openSheet();
     await userEvent.click(within(sheet).getByRole("button", { name: "Sign in to continue" }));
     expect(window.sessionStorage.getItem("oren.card.basket")).not.toBeNull();
-    view.rerender(<Auth value={{ ...signedOut, signInOpen: true }}><CardBasket card={card} viewer="visitor" /></Auth>);
-    view.rerender(<Auth value={{ ...signedOut, signInOpen: false }}><CardBasket card={card} viewer="visitor" /></Auth>);
+    view.rerender(<Auth value={{ ...signedOut, signInOpen: true }}><CardBasket card={card} /></Auth>);
+    view.rerender(<Auth value={{ ...signedOut, signInOpen: false }}><CardBasket card={card} /></Auth>);
     await waitFor(() => expect(window.sessionStorage.getItem("oren.card.basket")).toBeNull(), { timeout: 3000 });
   });
 
   it("shows the server's reason when it refuses the basket", async () => {
     apiRequest.mockRejectedValue(new ApiError("amountUsd must be at most 500", 400));
-    renderWithProviders(<Auth value={signedIn}><CardBasket card={card} viewer="owner" /></Auth>);
+    renderWithProviders(<Auth value={signedIn}><CardBasket card={card} /></Auth>);
     const sheet = await openSheet();
     await userEvent.click(within(sheet).getByRole("button", { name: "Continue" }));
     expect(await within(sheet).findByText("amountUsd must be at most 500")).toBeInTheDocument();
@@ -220,7 +198,7 @@ describe("building a basket from an X card", () => {
 
   it("asks a signed-out visitor to sign in and remembers the sheet for this card", async () => {
     const open = vi.fn();
-    renderWithProviders(<Auth value={{ authenticated: false, open }}><CardBasket card={card} viewer="visitor" /></Auth>);
+    renderWithProviders(<Auth value={{ authenticated: false, open }}><CardBasket card={card} /></Auth>);
     const sheet = await openSheet();
     await userEvent.click(within(sheet).getByRole("checkbox", { name: /SBUX/ }));
     await userEvent.click(within(sheet).getByRole("button", { name: "Sign in to continue" }));
@@ -232,7 +210,7 @@ describe("building a basket from an X card", () => {
 
   it("reopens the sheet as it was left once the visitor is signed in", async () => {
     window.sessionStorage.setItem("oren.card.basket", JSON.stringify({ cardId: card.id, amount: "40", unticked: ["sbux"], at: Date.now() }));
-    renderWithProviders(<Auth value={signedIn}><CardBasket card={card} viewer="visitor" /></Auth>);
+    renderWithProviders(<Auth value={signedIn}><CardBasket card={card} /></Auth>);
     const sheet = await screen.findByRole("dialog", { name: "Build a basket" });
     expect(within(sheet).getByLabelText("Total amount (USD)")).toHaveValue("40");
     expect(within(sheet).getByRole("checkbox", { name: /SBUX/ })).not.toBeChecked();

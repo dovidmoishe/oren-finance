@@ -8,8 +8,9 @@ import {
   isCardId,
   makeYoursPath,
   parseCreateXCardResponse,
-  parseMyXCard,
   parseXCard,
+  readHandle,
+  retryWait,
   shareIntentUrl,
   shareText,
   withArticle,
@@ -19,7 +20,8 @@ const card = { id: "abcdefghijkl", username: "dave", name: "", picks: [{ assetId
 
 describe("X card sharing", () => {
   it("prefills a post with cashtags and links the card", () => {
-    expect(shareText(card)).toBe(`My X timeline in stocks: $NVDA $SBUX $TSLA\n\nPulled ${withArticle(cardRarity(card.id))} card. What's yours?`);
+    // Anyone can share any account's card: it names the handle, without an @ that would ping the account.
+    expect(shareText(card)).toBe(`dave’s X timeline in stocks: $NVDA $SBUX $TSLA\n\nPulled ${withArticle(cardRarity(card.id))} card. What's yours?`);
     const intent = new URL(shareIntentUrl(card));
     expect(intent.origin + intent.pathname).toBe("https://x.com/intent/post");
     expect(intent.searchParams.get("url")).toBe("https://oren.finance/card/abcdefghijkl?utm_source=x&utm_medium=social&utm_campaign=x_card");
@@ -52,7 +54,7 @@ describe("X card sharing", () => {
   });
 
   it("says when a card came from interests, and credits the referring card", () => {
-    expect(shareText({ ...card, source: "interests" })).toMatch(/^My Oren card: \$NVDA \$SBUX \$TSLA/);
+    expect(shareText({ ...card, source: "interests" })).toMatch(/^dave’s Oren card: \$NVDA \$SBUX \$TSLA/);
     expect(makeYoursPath("abcdefghijkl")).toBe("/card?ref=abcdefghijkl");
   });
 });
@@ -92,17 +94,53 @@ describe("parseXCard", () => {
   });
 });
 
-describe("authenticated card responses", () => {
-  it("parses the account's card and whether X is linked", () => {
-    expect(parseMyXCard({ xLinked: false })).toEqual({ xLinked: false });
-    expect(parseMyXCard({ xLinked: true, card: wire }).card?.id).toBe(wire.id);
-    for (const broken of [null, {}, { xLinked: "yes" }, { xLinked: true, card: { ...wire, id: "../x" } }]) expect(() => parseMyXCard(broken)).toThrow();
+describe("create card responses", () => {
+  it("parses each status", () => {
+    expect(parseCreateXCardResponse({ status: "ready", card: wire })).toEqual({ status: "ready", card: parseXCard(wire) });
+    for (const status of ["busy", "no_posts", "no_match", "not_found", "unavailable"]) expect(parseCreateXCardResponse({ status, card: wire })).toEqual({ status });
+    expect(parseCreateXCardResponse({ status: "limited", retryAfterSeconds: 120, extra: 1 })).toEqual({ status: "limited", retryAfterSeconds: 120 });
   });
 
-  it("parses each create status and refuses unknown ones", () => {
-    expect(parseCreateXCardResponse({ status: "ready", card: wire })).toEqual({ status: "ready", card: parseXCard(wire) });
-    for (const status of ["link_x", "busy", "no_posts", "no_match", "unavailable"]) expect(parseCreateXCardResponse({ status, card: wire })).toEqual({ status });
-    for (const broken of [null, { status: "ready" }, { status: "ready", card: { ...wire, picks: "x" } }, { status: "done" }]) expect(() => parseCreateXCardResponse(broken)).toThrow();
+  it("refuses unknown statuses, removed ones and a limit without its wait", () => {
+    for (const broken of [
+      null,
+      { status: "ready" },
+      { status: "ready", card: { ...wire, picks: "x" } },
+      { status: "done" },
+      { status: "link_x" },
+      { status: "limited" },
+      { status: "limited", retryAfterSeconds: "60" },
+      { status: "limited", retryAfterSeconds: -1 },
+      { status: "limited", retryAfterSeconds: Number.NaN },
+    ]) expect(() => parseCreateXCardResponse(broken)).toThrow("Unexpected card response");
+  });
+});
+
+describe("reading a typed username", () => {
+  it("accepts a bare handle, an @handle and profile links", () => {
+    for (const typed of ["dave", "@dave", "  @dave  ", "x.com/dave", "https://x.com/dave", "https://www.twitter.com/dave/status/1?s=20", "mobile.twitter.com/@dave", "HTTPS://X.COM/dave#top"]) {
+      expect(readHandle(typed)).toBe("dave");
+    }
+    expect(readHandle("Dave_2026")).toBe("Dave_2026");
+  });
+
+  it("rejects what can't be a username, leaving the final say to the server", () => {
+    for (const typed of ["", "@", "not a handle", "dave!", "a".repeat(16), "https://example.com/dave", "x.com/"]) expect(readHandle(typed)).toBeUndefined();
+  });
+
+  it("treats X's own pages as no account, and reads intent links' screen_name", () => {
+    for (const typed of ["x.com/home", "https://x.com/search?q=nvda", "twitter.com/explore", "x.com/i/flow/login", "https://twitter.com/intent/tweet?text=hi"]) expect(readHandle(typed)).toBeUndefined();
+    expect(readHandle("https://twitter.com/intent/user?screen_name=dave")).toBe("dave");
+  });
+});
+
+describe("a limit's wait", () => {
+  it("is told in whole minutes up to an hour, then whole hours", () => {
+    expect(retryWait(1)).toEqual({ unit: "minutes", count: 1 });
+    expect(retryWait(600)).toEqual({ unit: "minutes", count: 10 });
+    expect(retryWait(3540)).toEqual({ unit: "minutes", count: 59 });
+    expect(retryWait(3600)).toEqual({ unit: "hours", count: 1 });
+    expect(retryWait(86_400)).toEqual({ unit: "hours", count: 24 });
   });
 });
 

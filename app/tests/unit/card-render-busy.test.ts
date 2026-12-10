@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderLimitMinutes, renderRetry } from "@/hooks/queries/x-card";
-import { CardRenderBusyError, createXCard, getMyXCard, loadCardImage, loadCardVideo } from "@/services/x-card-service";
+import { CardRenderBusyError, createInterestsCard, createXCard, loadCardImage, loadCardVideo } from "@/services/x-card-service";
 
 const card = { id: "abcdefghijkl", username: "dave" };
 
@@ -51,23 +51,34 @@ describe("a render limit's wait", () => {
   });
 });
 
-describe("authenticated card requests", () => {
+describe("card requests", () => {
   afterEach(() => vi.unstubAllGlobals());
-  const token = async () => "token";
-  const json = (body: unknown) => async () => new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
+  const json = (body: unknown) => vi.fn(async () => new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } }));
+  const sent = (fetch: ReturnType<typeof json>) => {
+    const [, init] = fetch.mock.calls[0] as unknown as [URL, RequestInit];
+    return { body: JSON.parse(String(init.body)) as unknown, headers: new Headers(init.headers) };
+  };
 
-  it("parses the account's card at the service boundary", async () => {
-    vi.stubGlobal("fetch", json({ xLinked: true, card: { id: "abcdefghijkl", number: 1, username: "dave", name: "Dave", picks: [], source: "posts", postsRead: 3, createdAt: "2026-12-01", secret: "x" } }));
-    const mine = await getMyXCard(token);
-    expect(mine.card && "secret" in mine.card).toBe(false);
-    vi.stubGlobal("fetch", json({ xLinked: "yes" }));
-    await expect(getMyXCard(token)).rejects.toThrow("Unexpected card response");
+  it("makes a card without a token, and parses the answer at the service boundary", async () => {
+    const fetch = json({ status: "no_match" });
+    vi.stubGlobal("fetch", fetch);
+    expect(await createXCard({ username: "dave" })).toEqual({ status: "no_match" });
+    expect(sent(fetch).body).toEqual({ username: "dave" });
+    expect(sent(fetch).headers.has("authorization")).toBe(false);
+    vi.stubGlobal("fetch", json({ status: "ready", card: { id: "bad" } }));
+    await expect(createXCard({ username: "dave" })).rejects.toThrow("Unexpected card response");
   });
 
-  it("refuses a create response it doesn't recognise", async () => {
-    vi.stubGlobal("fetch", json({ status: "no_match" }));
-    expect(await createXCard(token)).toEqual({ status: "no_match" });
-    vi.stubGlobal("fetch", json({ status: "ready", card: { id: "bad" } }));
-    await expect(createXCard(token)).rejects.toThrow("Unexpected card response");
+  it("sends a signed-in visitor's token, and none when the session has no token", async () => {
+    const fetch = json({ status: "limited", retryAfterSeconds: 30 });
+    vi.stubGlobal("fetch", fetch);
+    expect(await createInterestsCard({ username: "dave", interests: ["ai", "music", "food"], ref: "abcdefghijkl" }, async () => "token")).toEqual({ status: "limited", retryAfterSeconds: 30 });
+    expect(sent(fetch).body).toEqual({ username: "dave", interests: ["ai", "music", "food"], ref: "abcdefghijkl" });
+    expect(sent(fetch).headers.get("authorization")).toBe("Bearer token");
+
+    const anonymous = json({ status: "busy" });
+    vi.stubGlobal("fetch", anonymous);
+    await createXCard({ username: "dave" }, async () => null);
+    expect(sent(anonymous).headers.has("authorization")).toBe(false);
   });
 });

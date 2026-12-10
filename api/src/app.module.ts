@@ -36,6 +36,7 @@ import { WaitlistModule } from './waitlist/waitlist.module';
 import { CommunityModule } from './community/community.module';
 import { WrappedModule } from './wrapped/wrapped.module';
 import { XCardModule } from './x-card/x-card.module';
+import { ClientLimitModule } from './abuse/client-limit.module';
 
 @Module({
   providers: [
@@ -78,6 +79,8 @@ import { XCardModule } from './x-card/x-card.module';
     WrappedModule,
     McpModule,
     XCardModule,
+    // Here too, so its hourly prune runs whichever features adopt it.
+    ClientLimitModule,
   ],
 })
 export class AppModule {}

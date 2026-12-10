@@ -104,13 +104,23 @@ export class XApiClient {
   ) {}
 
   async profile(userId: string): Promise<XProfile> {
-    const body = await this.get(
-      profileResponse,
-      `users/${encodeURIComponent(userId)}`,
-      {
-        'user.fields': 'description,profile_image_url,protected',
-      },
+    return this.readProfile(`users/${encodeURIComponent(userId)}`);
+  }
+
+  /**
+   * The account with this username (any case). A username X doesn't know, or a
+   * suspended account, throws `XApiNotFoundError`.
+   */
+  async profileByUsername(username: string): Promise<XProfile> {
+    return this.readProfile(
+      `users/by/username/${encodeURIComponent(username)}`,
     );
+  }
+
+  private async readProfile(path: string): Promise<XProfile> {
+    const body = await this.get(profileResponse, path, {
+      'user.fields': 'description,profile_image_url,protected',
+    });
     const user = body.data;
     if (!user && body.errors?.length)
       throw new XApiNotFoundError('X returned errors instead of a profile');

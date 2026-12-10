@@ -9,9 +9,10 @@ import { LandingFooter } from "@/components/landing/landing-footer";
 import { PersonalizedIntl } from "@/i18n/personalized-intl";
 import { pageMetadata, PRIVATE_ROBOTS } from "@/lib/seo";
 import { cardImagePath, cardPath, displayName } from "@/lib/x-card";
+import { redirectPath } from "@/lib/x-card-redirect";
 import { fetchCard } from "@/lib/x-card-server";
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const tickers = card.picks.map((pick) => pick.ticker).join(", ");
   return pageMetadata({
     title: `${displayName(card)}'s timeline in stocks`,
-    description: `@${card.username}'s posts point to ${tickers}. Make your own card from your X timeline on Oren.`,
+    description: `@${card.username}'s posts point to ${tickers}. Make a card from any X account on Oren.`,
     path: cardPath(card.id),
     image: { url: cardImagePath(card.id), width: 1200, height: 630, alt: `@${card.username}'s timeline in stocks: ${tickers}` },
     // Shared links are for people, not search results.
@@ -28,12 +29,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-export default async function SharedCardPage({ params }: Props) {
+export default async function SharedCardPage({ params, searchParams }: Props) {
   const { id } = await params;
   const card = await fetchCard(id);
   if (card === null) notFound();
-  // A link to a card its owner has since remade opens their current card.
-  if (card && card.id !== id) redirect(cardPath(card.id));
+  // A link to a replaced card opens the current one, keeping the link's campaign tags.
+  if (card && card.id !== id) redirect(redirectPath(card.id, await searchParams));
 
   // The visitor's language for the whole page, as /card: the root layout then leaves its
   // cookie banner and locale sync to PersonalizedIntl (see isPersonalizedPath).
@@ -52,7 +53,7 @@ export default async function SharedCardPage({ params }: Props) {
                 <TradingCard card={card} className="mx-auto" />
               </div>
               <AppProviders bare>
-                <CardBasket card={card} className="w-full max-w-[420px] at-most-767:max-w-[300px]" viewer="visitor" />
+                <CardBasket card={card} className="w-full max-w-[420px] at-most-767:max-w-[300px]" />
               </AppProviders>
             </div>
           </div>

@@ -1,124 +1,199 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useContext, type ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthContext } from "@/components/auth/auth-context";
 import { CardMaker } from "@/components/card/card-maker";
+import { ApiError } from "@/services/api-client";
 import type { XCard } from "@/types/x-card";
 import { renderWithProviders } from "./support/render";
 
 const apiRequest = vi.hoisted(() => vi.fn());
 vi.mock("@/services/api-client", async (original) => ({ ...(await original<object>()), apiRequest }));
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 const card: XCard = {
   id: "abcdefghijkl",
   number: 7,
-  username: "dave",
+  username: "Dave",
   name: "Dave",
   picks: [
     { assetId: "ttwo", ticker: "TTWO", name: "Take-Two", theme: "picked gaming", posts: 0 },
     { assetId: "spot", ticker: "SPOT", name: "Spotify", theme: "picked music", posts: 0 },
     { assetId: "sbux", ticker: "SBUX", name: "Starbucks", theme: "picked coffee", posts: 0 },
   ],
-  source: "interests",
-  postsRead: 0,
+  source: "posts",
+  postsRead: 30,
   createdAt: "2026-12-01T00:00:00.000Z",
 };
-
-function SignedIn({ children, linkX = () => {}, error }: { children: ReactNode; linkX?: () => void; error?: string }) {
-  const auth = useContext(AuthContext);
-  const value = { ...auth, configured: true, authenticated: true, userId: "did:privy:1", x: { username: "dave" }, linkX, error, getAccessToken: async () => "token" };
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
 
 function answer(routes: Record<string, unknown>) {
   apiRequest.mockImplementation(async (path: string) => {
     if (!(path in routes)) throw new Error(`Unexpected request to ${path}`);
-    return routes[path];
+    const result = routes[path];
+    if (result instanceof Error) throw result;
+    return result;
   });
 }
 
+async function make(username: string) {
+  const field = screen.getByRole("textbox", { name: "X username" });
+  await userEvent.clear(field);
+  await userEvent.type(field, username);
+  await userEvent.click(screen.getByRole("button", { name: "Make the card" }));
+}
+
+const postsBody = () => apiRequest.mock.calls.find(([path]) => path === "x-card")?.[1];
+
 describe("the X card maker", () => {
   beforeEach(() => {
-    // A desktop with a mouse: share actions show inline, without the phone menu or share sheet.
-    vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
+    apiRequest.mockReset();
+    push.mockReset();
   });
+  afterEach(() => window.history.replaceState(null, "", "/"));
 
-  it("asks a signed-out visitor to connect X", () => {
+  it("asks for a username, with nothing to connect and nothing sent yet", () => {
     renderWithProviders(<CardMaker />);
-    expect(screen.getByRole("button", { name: "Connect X" })).toBeEnabled();
+    const field = screen.getByRole("textbox", { name: "X username" });
+    expect(field).toHaveAttribute("autocomplete", "off");
+    expect(field).toHaveAttribute("spellcheck", "false");
+    expect(screen.queryByRole("button", { name: /Connect X/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/Nothing to connect/)).toBeInTheDocument();
     expect(apiRequest).not.toHaveBeenCalled();
   });
 
-  it("signs a new visitor up with X alone, without the Oren sign-in first", async () => {
-    const signInWithX = vi.fn();
-    const open = vi.fn();
-    function SignedOut({ children }: { children: ReactNode }) {
-      const auth = useContext(AuthContext);
-      return <AuthContext.Provider value={{ ...auth, configured: true, signInWithX, open }}>{children}</AuthContext.Provider>;
-    }
-    renderWithProviders(<SignedOut><CardMaker /></SignedOut>);
-    await userEvent.click(screen.getByRole("button", { name: "Connect X" }));
-    expect(signInWithX).toHaveBeenCalledOnce();
-    expect(open).not.toHaveBeenCalled();
+  it("makes the card for a typed @handle, opens its page and remembers it as the last card", async () => {
+    answer({ "x-card": { status: "ready", card } });
+    const view = renderWithProviders(<CardMaker />);
+    await make("@Dave");
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/card/abcdefghijkl"));
+    expect(postsBody()).toMatchObject({ method: "POST", body: { username: "Dave" } });
+    // A visitor who isn't signed in sends no token: making a card is public.
+    expect(postsBody()?.headers).toEqual({});
 
-    await userEvent.click(screen.getByRole("button", { name: "Already have an Oren account? Sign in first" }));
-    expect(open).toHaveBeenCalledOnce();
+    view.unmount();
+    renderWithProviders(<CardMaker />);
+    expect(screen.getByRole("link", { name: /Your last card: @Dave/ })).toHaveAttribute("href", "/card/abcdefghijkl");
   });
 
-  it("offers interests when the posts can't be read, then shows the card", async () => {
-    answer({ "x-card/me": { xLinked: true }, "x-card": { status: "no_posts" }, "x-card/interests": { status: "ready", card } });
-    renderWithProviders(<SignedIn><CardMaker /></SignedIn>);
+  it("reads the handle from a pasted profile link", async () => {
+    answer({ "x-card": { status: "ready", card } });
+    renderWithProviders(<CardMaker />);
+    await make("https://x.com/Dave/status/1?s=20");
+    await waitFor(() => expect(postsBody()?.body).toEqual({ username: "Dave" }));
+  });
 
-    await userEvent.click(await screen.findByRole("button", { name: "Make my card as @dave" }));
-    expect(await screen.findByText("We couldn’t read your posts.")).toBeInTheDocument();
+  it("hints at what a username looks like and sends nothing for junk", async () => {
+    renderWithProviders(<CardMaker />);
+    await make("not a handle!");
+    expect(screen.getByRole("alert")).toHaveTextContent("That doesn’t look like an X username.");
+    expect(screen.getByRole("textbox", { name: "X username" })).toHaveAttribute("aria-invalid", "true");
+    expect(apiRequest).not.toHaveBeenCalled();
 
-    const interests = screen.getByRole("group", { name: "Interests" });
-    const make = screen.getByRole("button", { name: "Make my card" });
+    // Typing again clears the hint.
+    await userEvent.type(screen.getByRole("textbox", { name: "X username" }), "x");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("shows the server's refusal of a username as the same hint", async () => {
+    answer({ "x-card": new ApiError("username must be an X username", 400) });
+    renderWithProviders(<CardMaker />);
+    await make("dave");
+    expect(await screen.findByRole("alert")).toHaveTextContent("That doesn’t look like an X username.");
+  });
+
+  it("says when X has no such account, without offering interests", async () => {
+    answer({ "x-card": { status: "not_found" } });
+    renderWithProviders(<CardMaker />);
+    await make("nobodyhere");
+    expect(await screen.findByText("We couldn’t find @nobodyhere on X.")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Interests" })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [600, "Try again in 10 minutes."],
+    [5400, "Try again in 2 hours."],
+  ])("says when to try again after a limit (%i s), and offers nothing else", async (seconds, text) => {
+    answer({ "x-card": { status: "limited", retryAfterSeconds: seconds } });
+    renderWithProviders(<CardMaker />);
+    await make("dave");
+    expect(await screen.findByText("That’s a lot of new cards from here.")).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(text.replace(".", "\\.")))).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Interests" })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["busy", "Reading X is paused for a moment."],
+    ["no_posts", "We couldn’t read @dave’s posts."],
+    ["no_match", "@dave’s posts didn’t point to any stock yet."],
+    ["unavailable", "Reading X is off for now."],
+  ])("explains %s and offers the interests picker", async (status, title) => {
+    answer({ "x-card": { status } });
+    renderWithProviders(<CardMaker />);
+    await make("dave");
+    expect(await screen.findByText(title)).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Interests" })).toBeInTheDocument();
+  });
+
+  it("makes the interests card under the typed handle, crediting the referring card", async () => {
+    window.history.replaceState(null, "", "/card?ref=zyxwvutsrqpo");
+    answer({ "x-card": { status: "no_posts" }, "x-card/interests": { status: "ready", card: { ...card, source: "interests" } } });
+    renderWithProviders(<CardMaker />);
+    await make("@dave");
+
+    const interests = await screen.findByRole("group", { name: "Interests" });
     for (const name of ["Gaming", "Music", "Coffee"]) await userEvent.click(within(interests).getByRole("button", { name }));
     expect(within(interests).getByRole("button", { name: "AI" })).toBeDisabled();
     expect(screen.getByText("3 of 3 picked")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Make the card" }));
 
-    await userEvent.click(make);
-    expect(apiRequest).toHaveBeenCalledWith("x-card/interests", expect.objectContaining({ method: "POST", body: { interests: ["gaming", "music", "coffee"] } }));
-    expect(await screen.findByRole("heading", { name: /You pulled/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Read my posts instead" })).toBeInTheDocument();
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/card/abcdefghijkl"));
+    expect(postsBody()?.body).toEqual({ username: "dave", ref: "zyxwvutsrqpo" });
+    expect(apiRequest).toHaveBeenCalledWith("x-card/interests", expect.objectContaining({
+      method: "POST",
+      body: { username: "dave", interests: ["gaming", "music", "coffee"], ref: "zyxwvutsrqpo" },
+    }));
   });
 
-  it("sends someone without X linked to link it", async () => {
-    const linkX = vi.fn();
-    answer({ "x-card/me": { xLinked: false } });
-    renderWithProviders(<SignedIn linkX={linkX}><CardMaker /></SignedIn>);
-    await userEvent.click(await screen.findByRole("button", { name: "Connect X" }));
-    expect(linkX).toHaveBeenCalledOnce();
+  it("shows the limit when the interests card is limited too", async () => {
+    answer({ "x-card": { status: "busy" }, "x-card/interests": { status: "limited", retryAfterSeconds: 60 } });
+    renderWithProviders(<CardMaker />);
+    await make("dave");
+    const interests = await screen.findByRole("group", { name: "Interests" });
+    for (const name of ["Gaming", "Music", "Coffee"]) await userEvent.click(within(interests).getByRole("button", { name }));
+    await userEvent.click(screen.getByRole("button", { name: "Make the card" }));
+    expect(await screen.findByText("That’s a lot of new cards from here.")).toBeInTheDocument();
+    expect(screen.getByText(/Try again in 1 minute\./)).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Interests" })).not.toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
   });
 
-  it("deletes the card and starts over", async () => {
-    answer({ "x-card/me": { xLinked: true, card }, [`x-card/${card.id}`]: { ok: true } });
+  it("goes back from the picker to the form with the handle still typed", async () => {
+    answer({ "x-card": { status: "no_match" } });
+    renderWithProviders(<CardMaker />);
+    await make("dave");
+    await userEvent.click(await screen.findByRole("button", { name: "Try another username" }));
+    expect(screen.getByRole("textbox", { name: "X username" })).toHaveValue("dave");
+  });
+
+  it("retries a failed request for the same handle", async () => {
+    apiRequest.mockRejectedValueOnce(new Error("API down")).mockResolvedValueOnce({ status: "ready", card });
+    renderWithProviders(<CardMaker />);
+    await make("dave");
+    await userEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/card/abcdefghijkl"));
+    expect(apiRequest).toHaveBeenCalledTimes(2);
+  });
+
+  it("sends a signed-in visitor's token, so the card records who made it", async () => {
+    answer({ "x-card": { status: "ready", card } });
+    function SignedIn({ children }: { children: ReactNode }) {
+      const auth = useContext(AuthContext);
+      return <AuthContext.Provider value={{ ...auth, configured: true, authenticated: true, getAccessToken: async () => "token" }}>{children}</AuthContext.Provider>;
+    }
     renderWithProviders(<SignedIn><CardMaker /></SignedIn>);
-    const remove = await screen.findByRole("button", { name: "Delete my card" });
-    await userEvent.click(remove);
-    await userEvent.click(screen.getByRole("button", { name: "Delete it for good?" }));
-    expect(await screen.findByRole("button", { name: "Make my card as @dave" })).toBeInTheDocument();
+    await make("dave");
+    await waitFor(() => expect(postsBody()?.headers).toEqual({ Authorization: "Bearer token" }));
   });
-
-  it("says why when linking X failed instead of looping back to Connect X", async () => {
-    answer({ "x-card/me": { xLinked: false } });
-    renderWithProviders(<SignedIn error="Could not link this account."><CardMaker /></SignedIn>);
-    expect(await screen.findByRole("alert")).toHaveTextContent("If this X account already belongs to another Oren account");
-  });
-
-  it("retries a failed status check as a check, never as a paid X read", async () => {
-    let checks = 0;
-    apiRequest.mockImplementation(async (path: string) => {
-      if (path !== "x-card/me") throw new Error(`Unexpected request to ${path}`);
-      checks += 1;
-      if (checks === 1) throw new Error("API down");
-      return { xLinked: true };
-    });
-    renderWithProviders(<SignedIn><CardMaker /></SignedIn>);
-    await userEvent.click(await screen.findByRole("button", { name: "Try again" }, { timeout: 8000 }));
-    expect(await screen.findByRole("button", { name: "Make my card as @dave" })).toBeInTheDocument();
-    expect(apiRequest).not.toHaveBeenCalledWith("x-card", expect.anything());
-  }, 15_000);
 });

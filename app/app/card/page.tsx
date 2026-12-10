@@ -10,7 +10,7 @@ import { AppProviders } from "../providers";
 
 export const metadata: Metadata = pageMetadata({
   title: "Your X timeline in stocks",
-  description: "Connect X and Oren finds the three stocks your recent posts point to, then makes a card you can share. For fun, not a recommendation.",
+  description: "Type any X username and Oren finds the three stocks its recent posts point to, then makes a card you can share. Nothing to connect. For fun, not a recommendation.",
   path: "/card",
 });
 

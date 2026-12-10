@@ -3,7 +3,7 @@
 import { useT, type MessageKey } from "@/i18n/i18n";
 
 const STEPS: { title: MessageKey; copy: MessageKey }[] = [
-  { title: "card.how.connectTitle", copy: "card.how.connect" },
+  { title: "card.how.typeTitle", copy: "card.how.type" },
   { title: "card.how.readTitle", copy: "card.how.read" },
   { title: "card.how.shareTitle", copy: "card.how.share" },
 ];
@@ -11,7 +11,7 @@ const STEPS: { title: MessageKey; copy: MessageKey }[] = [
 const QUESTIONS: { question: MessageKey; answer: MessageKey }[] = [
   { question: "card.faq.adviceQuestion", answer: "card.faq.adviceAnswer" },
   { question: "card.faq.readQuestion", answer: "card.faq.readAnswer" },
-  { question: "card.faq.deleteQuestion", answer: "card.faq.deleteAnswer" },
+  { question: "card.faq.anyAccountQuestion", answer: "card.faq.anyAccountAnswer" },
   { question: "card.faq.noCardQuestion", answer: "card.faq.noCardAnswer" },
 ];
 

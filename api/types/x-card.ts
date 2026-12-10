@@ -14,7 +14,7 @@ export interface XCardPick {
   posts: number;
 }
 
-/** The public card. It never carries the Oren account id. */
+/** The public card. It never carries an Oren account id. */
 export interface XCard {
   id: string;
   /** Collector number: the order the card was made in, starting at 1. */
@@ -24,7 +24,10 @@ export interface XCard {
   avatarUrl?: string;
   label?: string;
   picks: XCardPick[];
-  /** "posts" when read from X; "interests" when the person picked three interests. */
+  /**
+   * "posts" when read from X: the handle's own card. "interests" when a visitor picked three
+   * interests under a typed handle: not read from X, so not the handle's card.
+   */
   source: XCardSource;
   postsRead: number;
   /** The basket split for this card's stocks. Missing on cards made before baskets. */
@@ -102,15 +105,65 @@ export const X_CARD_ACTIONS = ['post', 'share', 'download', 'copy'] as const;
 
 export type XCardAction = (typeof X_CARD_ACTIONS)[number];
 
+/** X usernames: what X allows, after the server strips `@` or an x.com link. */
+export const X_USERNAME_PATTERN = /^[A-Za-z0-9_]{1,15}$/;
+
+/**
+ * First path segments of x.com links that are X's own pages, not accounts, so
+ * `x.com/home` is never read (and paid for) as @home. Intent links name the account in
+ * `screen_name` instead. Lowercase.
+ */
+export const X_RESERVED_PATHS: readonly string[] = [
+  'home',
+  'i',
+  'search',
+  'explore',
+  'intent',
+  'settings',
+  'messages',
+  'notifications',
+  'compose',
+  'hashtag',
+  'share',
+  'login',
+  'logout',
+  'signup',
+  'tos',
+  'privacy',
+  'about',
+  'jobs',
+  'account',
+  'lists',
+  'bookmarks',
+  'communities',
+  'download',
+  'following',
+];
+
+/** `POST /api/x-card`. Anyone can make the card of any public X account; no sign-in. */
+export interface CreateXCardRequest {
+  /** An X username, `@username`, or an x.com / twitter.com profile link. */
+  username: string;
+  /** The card whose link brought this visitor here. */
+  ref?: string;
+}
+
+/** `POST /api/x-card/interests`: a standalone card from three interests, shown under the typed handle. */
+export interface CreateInterestsCardRequest extends CreateXCardRequest {
+  interests: XCardInterest[];
+}
+
 export type CreateXCardResponse =
   | { status: 'ready'; card: XCard }
-  /** X is not linked to this Oren account. */
-  | { status: 'link_x' }
   /** X can't be read right now (out of credits or rate limited). Offer the interests card. */
   | { status: 'busy' }
   /** The account has no public original posts we can read (new, protected or empty). */
   | { status: 'no_posts' }
   /** The posts did not point to any stock Oren lists. */
   | { status: 'no_match' }
+  /** X has no account with this username (or it is suspended). */
+  | { status: 'not_found' }
+  /** This device or network made too many new cards; try again after `retryAfterSeconds`. */
+  | { status: 'limited'; retryAfterSeconds: number }
   /** Cards are switched off (no X or model key on this deployment). */
   | { status: 'unavailable' };

@@ -39,7 +39,7 @@ export type AuthRequest = "signIn" | "deposit";
 
 /** Auth while Privy loads: not ready, signed out, with sign-in/deposit requests queued. */
 export function createLoadingSession(start: (request: AuthRequest) => void) {
-  const queued = { signIn: false, walletSignIn: false, xSignIn: false, deposit: false };
+  const queued = { signIn: false, walletSignIn: false, deposit: false };
   const signIn = () => {
     start("signIn");
     queued.signIn = true;
@@ -49,11 +49,6 @@ export function createLoadingSession(start: (request: AuthRequest) => void) {
     signIn();
     queued.walletSignIn = true;
   };
-  // The X card asks for X sign-in; remember that, not just "sign in".
-  const xSignIn = () => {
-    signIn();
-    queued.xSignIn = true;
-  };
   const auth: OrenAuth = {
     configured: true,
     ready: false,
@@ -62,8 +57,6 @@ export function createLoadingSession(start: (request: AuthRequest) => void) {
     linkEmail() {},
     linkWallet() {},
     signInWithWallet: walletSignIn,
-    linkX: signIn,
-    signInWithX: xSignIn,
     connectWallet() {},
     busy: false,
     walletPreparing: false,
@@ -109,13 +102,11 @@ export function createLoadingSession(start: (request: AuthRequest) => void) {
   };
   /** Replays queued requests into the loaded session, once. */
   function replay(session: PublishedSession) {
-    const { signIn: wantsSignIn, walletSignIn: wantsWallet, xSignIn: wantsX, deposit } = queued;
+    const { signIn: wantsSignIn, walletSignIn: wantsWallet, deposit } = queued;
     queued.signIn = false;
     queued.walletSignIn = false;
-    queued.xSignIn = false;
     queued.deposit = false;
-    if (wantsX) session.auth.signInWithX();
-    else if (wantsWallet) session.auth.signInWithWallet();
+    if (wantsWallet) session.auth.signInWithWallet();
     else if (wantsSignIn) session.auth.open();
     if (deposit) session.auth.openDeposit();
   }
@@ -123,7 +114,6 @@ export function createLoadingSession(start: (request: AuthRequest) => void) {
   function cancelSignIn() {
     queued.signIn = false;
     queued.walletSignIn = false;
-    queued.xSignIn = false;
   }
   return {
     auth,

@@ -12,8 +12,7 @@
     "reconnectDetail": "Reconnectez le wallet sélectionné, puis vérifiez à nouveau la transaction.",
     "approvalDetail": "Les transactions nécessitent votre approbation dans ce wallet.",
     "linkError": "Impossible de lier ce compte. Il appartient peut-être à un autre compte Oren. Connectez-vous à ce compte pour y lier votre wallet.",
-    "manualTrading": "Approuvez chaque transaction dans votre wallet. Le trading automatique par chat nécessite un wallet intégré Oren.",
-    "xSignInError": "Connexion avec X impossible. Réessaie."
+    "manualTrading": "Approuvez chaque transaction dans votre wallet. Le trading automatique par chat nécessite un wallet intégré Oren."
   },
   "news": {
     "nav": "Explorer",
@@ -447,8 +446,7 @@
     "copy": "Copier l’adresse",
     "copyManually": "Sélectionnez et copiez l’adresse ci-dessus.",
     "warning": "Envoyez uniquement des USDC natifs sur Solana. Un petit solde de SOL est nécessaire pour les frais de réseau. Les transferts sur d’autres réseaux peuvent être perdus.",
-    "received": "Fonds reçus.",
-    "emailNeeded": "Ajoutez un e-mail pour configurer votre portefeuille Oren. La connexion avec X n’en crée pas."
+    "received": "Fonds reçus."
   },
   "transfer": {
     "title": "Transférer",
@@ -1989,7 +1987,6 @@
       "open": "Composer un panier avec ces actions",
       "title": "Composer un panier",
       "close": "Fermer",
-      "splitByYourPosts": "Réparti selon vos posts",
       "splitByPosts": "Réparti selon les posts de @{username}",
       "splitEvenly": "Réparti à parts égales",
       "stocks": "Actions à garder",
@@ -2011,8 +2008,6 @@
       "dropped": "Non négociables pour le moment, donc retirées : {tickers}",
       "change": "Modifier les actions ou le montant",
       "notRecommendation": "Pour le plaisir, pas une recommandation.",
-      "emailNeeded": "La connexion avec X ne crée pas de portefeuille. Ajoutez un e-mail et Oren crée le vôtre.",
-      "addEmail": "Ajouter un e-mail",
       "addMoney": "Ajouter de l’argent",
       "addMoneyNote": "Les achats utilisent les USDC de votre portefeuille.",
       "amountInvalid": "Saisissez un montant en dollars, par exemple 25.",
@@ -2033,33 +2028,29 @@
     },
     "heading": "Ton fil X,",
     "headingAccent": "en actions.",
-    "intro": "Connecte X et Oren transforme tes derniers posts en carte à collectionner : les trois actions vers lesquelles ils pointent, ta rareté et ton numéro.",
-    "connectX": "Connecter X",
-    "restoring": "Restauration de ta connexion",
-    "checking": "Vérification de ton compte",
-    "make": "Créer ma carte",
-    "makeAs": "Créer ma carte en tant que @{username}",
-    "readOnly": "Lecture seule. Oren lit une fois jusqu’à {posts} posts publics récents et ne garde que la carte. Pour le plaisir, pas une recommandation.",
+    "intro": "Saisis un nom d’utilisateur X et Oren transforme les posts publics récents du compte en carte à collectionner : les trois actions vers lesquelles ils pointent, une rareté et un numéro.",
+    "make": "Créer la carte",
+    "readOnly": "Rien à connecter. Oren lit une fois jusqu’à {posts} posts publics récents et ne garde que la carte. Pour le plaisir, pas une recommandation.",
     "exampleCard": "Exemple de carte",
-    "openingPack": "Ouverture de ton paquet",
-    "makingLabel": "Création de ta carte",
+    "openingPack": "Ouverture du paquet",
+    "makingLabel": "Création de la carte",
     "steps": {
-      "readPosts": "Lecture de tes posts récents",
+      "readPosts": "Lecture des posts récents",
       "matchPosts": "Association à des actions",
-      "matchInterests": "Association de tes centres d’intérêt",
-      "draw": "Dessin de ta carte"
+      "matchInterests": "Association des centres d’intérêt",
+      "draw": "Tirage de la carte"
     },
     "stepDone": "(terminé)",
     "stepActive": "(en cours)",
     "fallback": {
       "busyTitle": "La lecture de X est en pause un instant.",
-      "busyBody": "Choisis trois choses qui t’intéressent et obtiens ta carte maintenant.",
-      "noPostsTitle": "Nous n’avons pas pu lire tes posts.",
-      "noPostsBody": "Les comptes protégés et tout nouveaux ne peuvent pas être lus. Choisis plutôt trois choses qui t’intéressent.",
-      "noMatchTitle": "Tes posts ne pointent encore vers aucune action.",
-      "noMatchBody": "Choisis trois choses qui t’intéressent et Oren trouve les actions derrière.",
+      "busyBody": "Choisis trois centres d’intérêt pour @{username} et obtiens une carte maintenant.",
+      "noPostsTitle": "Nous n’avons pas pu lire les posts de @{username}.",
+      "noPostsBody": "Les comptes protégés et tout nouveaux ne peuvent pas être lus. Choisis plutôt trois centres d’intérêt pour une carte.",
+      "noMatchTitle": "Les posts de @{username} ne pointent encore vers aucune action.",
+      "noMatchBody": "Choisis trois centres d’intérêt et Oren trouve les actions derrière.",
       "unavailableTitle": "La lecture de X est désactivée pour le moment.",
-      "unavailableBody": "Choisis trois choses qui t’intéressent et obtiens ta carte maintenant."
+      "unavailableBody": "Choisis trois centres d’intérêt pour @{username} et obtiens une carte maintenant."
     },
     "interests": {
       "group": "Centres d’intérêt",
@@ -2079,11 +2070,12 @@
       "gadgets": "Téléphones et gadgets",
       "sports": "Sport",
       "social": "Réseaux sociaux",
-      "chips": "Puces et matériel"
+      "chips": "Puces et matériel",
+      "back": "Essayer un autre nom d’utilisateur"
     },
     "error": {
       "title": "Un problème est survenu.",
-      "body": "Ta carte n’a pas été créée. Réessaie.",
+      "body": "La carte n’a pas été créée. Réessaie.",
       "retry": "Réessayer"
     },
     "result": {
@@ -2112,34 +2104,27 @@
       "attachHint": "Joins le MP4 téléchargé à ton post X et colle ta légende.",
       "captionLabel": "Légende à copier"
     },
-    "footer": {
-      "lookCloser": "Voir de plus près dans Oren :",
-      "deleteFailed": "Suppression impossible. Réessaie.",
-      "readPosts": "Lire plutôt mes posts",
-      "delete": "Supprimer ma carte",
-      "confirmDelete": "La supprimer définitivement ?"
-    },
     "how": {
       "kicker": "Comment ça marche",
       "title": "Trois étapes.",
       "subtitle": "Environ une minute.",
-      "connectTitle": "Connecte X.",
-      "connect": "Connecte-toi avec X, sans créer de compte avant. Oren ne fait que lire.",
-      "readTitle": "Oren lit tes posts.",
-      "read": "Il parcourt jusqu’à 30 posts récents et ta bio, et relie tes sujets aux entreprises qui sont derrière.",
-      "shareTitle": "Partage ta carte.",
-      "share": "Publie-la avec un texte prérempli ou télécharge l’image. Ta carte renvoie ici pour que tes amis créent la leur."
+      "typeTitle": "Saisis un nom d’utilisateur.",
+      "type": "N’importe quel compte X public fonctionne. Rien à connecter, aucune connexion.",
+      "readTitle": "Oren lit les posts.",
+      "read": "Il parcourt une fois jusqu’à 30 posts publics récents et la bio, et relie les sujets abordés aux entreprises derrière.",
+      "shareTitle": "Partage la carte.",
+      "share": "Publie-la avec un texte prérempli ou télécharge l’image. La carte renvoie ici pour que tes amis créent la leur."
     },
     "faq": {
       "title": "Bon à savoir.",
       "adviceQuestion": "Est-ce un conseil en investissement ?",
-      "adviceAnswer": "Non. La carte décrit ce dont tu parles. Elle ne dit pas quoi acheter et n’affiche ni prix ni rendements.",
+      "adviceAnswer": "Non. La carte décrit ce dont un compte parle. Elle ne dit pas quoi acheter et n’affiche ni prix ni rendements.",
       "readQuestion": "Que lit Oren ?",
-      "readAnswer": "Ta bio et jusqu’à 30 de tes posts publics les plus récents, sans réponses ni reposts. Oren les lit une fois et ne garde que la carte : ton nom, ton identifiant, ta photo et les trois actions.",
-      "deleteQuestion": "Puis-je supprimer ma carte ?",
-      "deleteAnswer": "Oui. Supprime-la depuis cette page et son lien cesse de fonctionner.",
+      "readAnswer": "La bio du compte et jusqu’à 30 de ses derniers posts publics, sans réponses ni reposts. Oren les lit une fois et ne garde que la carte : le nom, l’identifiant, la photo et les trois actions.",
+      "anyAccountQuestion": "Puis-je créer une carte pour n’importe quel compte ?",
+      "anyAccountAnswer": "Oui, pour tout compte X public. Un compte a une seule carte, faite à partir de ses posts, et Oren la met à jour au plus une fois par mois.",
       "noCardQuestion": "Pourquoi n’ai-je pas eu de carte ?",
-      "noCardAnswer": "Les comptes protégés et ceux sans posts récents ne peuvent pas être lus. Oren crée aussi un nombre limité de cartes par jour."
+      "noCardAnswer": "Les comptes protégés et les comptes sans posts récents ne peuvent pas être lus. Chaque appareil et réseau ne peut aussi créer que quelques nouvelles cartes par jour."
     },
     "face": {
       "label": "Carte {rarity} de {name}. Fil en actions : {tickers}",
@@ -2154,9 +2139,6 @@
       "agents": "Agents",
       "card": "Carte"
     },
-    "linkFailed": "X n’a pas été associé. Si ce compte X appartient déjà à un autre compte Oren, connecte-toi à celui-ci pour créer ta carte.",
-    "haveAccount": "Déjà un compte Oren ? Connecte-toi d’abord",
-    "xSignInFailed": "Connexion avec X impossible. Réessaie.",
     "shared": {
       "heading": "Le fil X de @{username},",
       "headingAccent": "en actions.",
@@ -2167,7 +2149,23 @@
       "make": "Créer votre carte",
       "disclaimer": "Les cartes décrivent les sujets dont quelqu’un parle. Pour le plaisir, pas une recommandation.",
       "pendingTitle": "Cette carte met un peu de temps.",
-      "pendingBody": "Oren n’a pas pu la charger pour l’instant. Actualisez dans quelques secondes."
-    }
+      "pendingBody": "Oren n’a pas pu la charger pour l’instant. Actualisez dans quelques secondes.",
+      "makeAnother": "Créer une autre carte"
+    },
+    "form": {
+      "label": "Nom d’utilisateur X",
+      "placeholder": "utilisateur"
+    },
+    "notice": {
+      "invalidTitle": "Ça ne ressemble pas à un nom d’utilisateur X.",
+      "invalidBody": "Utilise des lettres, des chiffres et _, jusqu’à 15 caractères, ou colle un lien de profil x.com.",
+      "notFoundTitle": "Nous n’avons pas trouvé @{username} sur X.",
+      "notFoundBody": "Vérifie l’orthographe ou essaie un autre compte. Les comptes suspendus ne peuvent pas être lus.",
+      "limitedTitle": "Ça fait beaucoup de nouvelles cartes depuis ici.",
+      "limitedMinutes": "Réessaie dans {count, plural, one {# minute} other {# minutes}}. Les cartes déjà créées s’ouvrent comme d’habitude.",
+      "limitedHours": "Réessaie dans {count, plural, one {# heure} other {# heures}}. Les cartes déjà créées s’ouvrent comme d’habitude.",
+      "tooManyTries": "Trop d’essais. Réessaie dans un instant."
+    },
+    "lastCard": "Ta dernière carte : @{username}"
   }
 }

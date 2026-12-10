@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, RotateCcw } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 import { useState } from "react";
 import type { FallbackReason } from "@/hooks/use-card-maker";
 import { useT, type MessageKey } from "@/i18n/i18n";
@@ -22,15 +22,24 @@ export function toggleInterest(current: XCardInterest[], id: XCardInterest): XCa
   return current.length < PICKS ? [...current, id] : current;
 }
 
-/** The free card: when X can't be read, people pick three interests and still get a card. */
-export function InterestPicker({ reason, onPick }: { reason: FallbackReason; onPick: (interests: XCardInterest[]) => void }) {
+/**
+ * The free card: when X can't be read, people pick three interests and get a card under the
+ * handle they typed. `failed` says the last try didn't make one.
+ */
+export function InterestPicker({ reason, username, failed, onPick, onBack }: {
+  reason: FallbackReason;
+  username: string;
+  failed: boolean;
+  onPick: (interests: XCardInterest[]) => void;
+  onBack: () => void;
+}) {
   const t = useT();
   const [picked, setPicked] = useState<XCardInterest[]>([]);
   const copy = FALLBACK_COPY[reason];
   return (
     <div className="w-full max-w-[480px] text-left">
-      <p className="text-[16px] font-medium tracking-[-.02em] text-valley-ink">{t(copy.title)}</p>
-      <p className="mt-[4px] text-pretty text-[14px] leading-[1.6] text-valley-muted">{t(copy.body)}</p>
+      <p className="text-[16px] font-medium tracking-[-.02em] text-valley-ink">{t(copy.title, { username })}</p>
+      <p className="mt-[4px] text-pretty text-[14px] leading-[1.6] text-valley-muted">{t(copy.body, { username })}</p>
       <div aria-label={t("card.interests.group")} className="mt-[16px] flex flex-wrap gap-[8px]" role="group">
         {X_CARD_INTERESTS.map((interest) => {
           const on = picked.includes(interest.id);
@@ -55,18 +64,9 @@ export function InterestPicker({ reason, onPick }: { reason: FallbackReason; onP
         </CardButton>
         <span className="text-[13px] tabular-nums text-valley-muted">{t("card.interests.picked", { count: picked.length, total: PICKS })}</span>
       </div>
-    </div>
-  );
-}
-
-export function ErrorNote({ onRetry }: { onRetry: () => void }) {
-  const t = useT();
-  return (
-    <div className="w-full max-w-[440px] rounded-[18px] bg-white/85 px-[18px] py-[16px] text-left shadow-[0_0_0_1px_rgb(40_30_60/.07)]" role="status">
-      <p className="text-[15px] font-medium tracking-[-.02em] text-valley-ink">{t("card.error.title")}</p>
-      <p className="mt-[4px] text-pretty text-[14px] leading-[1.6] text-valley-muted">{t("card.error.body")}</p>
-      <button className="mt-[12px] inline-flex min-h-[36px] items-center gap-[6px] text-[13.5px]! font-medium! text-brand-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" onClick={onRetry} type="button">
-        <RotateCcw aria-hidden className="size-[14px]" /> {t("card.error.retry")}
+      {failed ? <p className="mt-[12px] text-pretty text-[13.5px] leading-[1.6] text-[#9a3b2b]" role="alert">{t("card.error.body")}</p> : null}
+      <button className="mt-[14px] inline-flex min-h-[36px] items-center gap-[6px] text-[13.5px] text-valley-muted underline-offset-4 hover:text-valley-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" onClick={onBack} type="button">
+        <ArrowLeft aria-hidden className="size-[14px]" /> {t("card.interests.back")}
       </button>
     </div>
   );

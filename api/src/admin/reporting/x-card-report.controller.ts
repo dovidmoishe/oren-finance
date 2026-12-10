@@ -11,9 +11,13 @@ import type { AppEnv } from '../../config/env.schema';
 import { XCreditMonitor } from '../../x-card/x-card.credits';
 import { XCardBasketRepository } from '../../x-card/x-card-basket.repository';
 import { XCardRepository } from '../../x-card/x-card.repository';
+import { Public } from '../../auth/public.decorator';
 import { ReportingAuthGuard } from './reporting-auth.guard';
 
 /** X card campaign numbers for the admin dashboard and marketing bot. */
+// Public to the user session guard: ReportingAuthGuard checks the admin session
+// or machine report credential instead.
+@Public()
 @Controller('admin/reports/x-cards')
 @UseGuards(ReportingAuthGuard)
 export class XCardReportController {

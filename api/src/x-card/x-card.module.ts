@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ClientLimitModule } from '../abuse/client-limit.module';
 import { openAiClientProvider } from '../agent/openai.provider';
 import { APP_ENV } from '../config/constants';
 import type { AppEnv } from '../config/env.schema';
@@ -11,14 +12,15 @@ import { XCardBasketRepository } from './x-card-basket.repository';
 import { XCardBasketService } from './x-card-basket.service';
 import { XCardController } from './x-card.controller';
 import { XCreditMonitor } from './x-card.credits';
+import { X_API_CLIENT, XCardReader } from './x-card.reader';
 import { XCardRepository } from './x-card.repository';
-import { X_API_CLIENT, XCardService } from './x-card.service';
+import { XCardService } from './x-card.service';
 import { XCardTagger } from './x-card.tagger';
 import { XCardWeigher } from './x-card.weigher';
 import { XCreditRepository } from './x-credit.repository';
 
 @Module({
-  imports: [TokensModule, SenviokModule, ExecutionModule],
+  imports: [TokensModule, SenviokModule, ExecutionModule, ClientLimitModule],
   controllers: [XCardController, XCardBasketController],
   providers: [
     openAiClientProvider,
@@ -32,6 +34,7 @@ import { XCreditRepository } from './x-credit.repository';
     XCreditRepository,
     XCreditMonitor,
     XCardTagger,
+    XCardReader,
     XCardService,
     XCardWeigher,
     XCardBasketRepository,

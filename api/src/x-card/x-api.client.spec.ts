@@ -30,6 +30,44 @@ describe('XApiClient errors', () => {
     });
   });
 
+  it('reads a profile by username from the by-username endpoint', async () => {
+    const fetched = answer(200, {
+      data: {
+        id: '42',
+        username: 'Dave',
+        name: 'Dave',
+        profile_image_url: 'https://pbs.twimg.com/p/a_normal.jpg',
+      },
+    });
+    await expect(client.profileByUsername('dave')).resolves.toEqual({
+      id: '42',
+      username: 'Dave',
+      name: 'Dave',
+      description: '',
+      avatarUrl: 'https://pbs.twimg.com/p/a_400x400.jpg',
+      protected: false,
+    });
+    const requested = fetched.mock.calls[0][0];
+    // The client always fetches a URL object; the assertion proves it before the cast.
+    expect(requested).toBeInstanceOf(URL);
+    const url = requested as URL;
+    expect(url.pathname).toBe('/2/users/by/username/dave');
+    expect(url.searchParams.get('user.fields')).toBe(
+      'description,profile_image_url,protected',
+    );
+  });
+
+  it('reports an unknown or suspended username as not found', async () => {
+    answer(200, { errors: [{ title: 'Not Found Error' }] });
+    await expect(client.profileByUsername('nobody')).rejects.toBeInstanceOf(
+      XApiNotFoundError,
+    );
+    answer(404, {});
+    await expect(client.profileByUsername('nobody')).rejects.toBeInstanceOf(
+      XApiNotFoundError,
+    );
+  });
+
   it('treats a 200 with errors and no profile as a missing or suspended account', async () => {
     answer(200, {
       errors: [

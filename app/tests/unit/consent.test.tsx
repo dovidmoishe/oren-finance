@@ -245,25 +245,6 @@ describe("the Privy session hint", () => {
     expect(isPrivyTokenKey("privy:caid")).toBe(false);
   });
 
-  it("loads Privy for a return from signing in with X, before any token is stored", async () => {
-    const { isOAuthReturn } = await import("@/components/auth/privy-session-hint");
-    expect(isOAuthReturn("?privy_oauth_code=c&privy_oauth_state=s&privy_oauth_provider=twitter")).toBe(true);
-    expect(isOAuthReturn("?privy_oauth_state=s")).toBe(false);
-    expect(isOAuthReturn("?ref=abcdefghijkl")).toBe(false);
-  });
-
-  it("loads Privy for an X return without reading it as signed in", async () => {
-    const { browserHasPrivySession, privyNeededOnLoad } = await import("@/components/auth/privy-session-hint");
-    window.history.replaceState(null, "", "/card?privy_oauth_code=c&privy_oauth_state=s");
-    try {
-      expect(privyNeededOnLoad()).toBe(true);
-      // A cancelled X login must not flip the nav to Dashboard.
-      expect(browserHasPrivySession()).toBe(false);
-    } finally {
-      window.history.replaceState(null, "", "/");
-    }
-  });
-
   it("counts blocked storage as a possible session", async () => {
     const { browserHasPrivySession } = await import("@/components/auth/privy-session-hint");
     Object.defineProperty(globalThis, "localStorage", {

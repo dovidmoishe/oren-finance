@@ -1,123 +1,135 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
-import type { OrenAuth } from "@/components/auth/auth-context";
-import { useMakeXCard, useMyXCard } from "@/hooks/queries/x-card";
-import { readIntent, readRef, rememberRef, writeIntent } from "@/lib/x-card-intent";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useMakeXCard } from "@/hooks/queries/x-card";
+import { cardPath, readHandle } from "@/lib/x-card";
+import { lastCardSnapshot, parseLastCard, readRef, rememberLastCard, rememberRef, subscribeLastCard } from "@/lib/x-card-visitor";
+import { ApiError } from "@/services/api-client";
 import type { CreateXCardResponse, XCard, XCardInterest } from "@/types/x-card";
 
-/** Why the interests picker is showing instead of a card read from posts. */
-export type FallbackReason = Exclude<CreateXCardResponse["status"], "ready" | "link_x">;
+/** Answers that offer the interests picker for the same handle instead of a card read from posts. */
+const FALLBACKS = ["busy", "no_posts", "no_match", "unavailable"] as const;
+export type FallbackReason = (typeof FALLBACKS)[number];
 
-export type CardMakerView =
-  | { kind: "intro" }
-  | { kind: "checking" }
-  | { kind: "link" }
-  | { kind: "make" }
-  | { kind: "making"; from: "posts" | "interests" }
-  | { kind: "interests"; reason: FallbackReason }
-  | { kind: "done"; card: XCard }
+/** What the form says under the username field. */
+export type CardNotice =
+  /** The typed text can't be an X username (the form's own hint, or the server's 400). */
+  | { kind: "invalid" }
+  | { kind: "notFound"; username: string }
+  /** Too many new cards from this device or network: no other way forward until then. */
+  | { kind: "limited"; retryAfterSeconds: number }
+  /** The API's per-address request limit. */
+  | { kind: "tooManyTries" }
   | { kind: "error" };
 
-type CardAuth = Pick<OrenAuth, "authenticated" | "userId" | "x" | "getAccessToken" | "linkX" | "signInWithX" | "open">;
+export type CardMakerView =
+  | { kind: "form"; notice?: CardNotice }
+  /** Making the card, and then opening its page. */
+  | { kind: "making"; from: "posts" | "interests" }
+  | { kind: "interests"; reason: FallbackReason; username: string; failed: boolean };
 
-/** Where a finished request leaves the flow; undefined when the account's card shows instead. */
-function afterResult(result: CreateXCardResponse | undefined): CardMakerView | undefined {
-  if (!result || result.status === "ready") return undefined;
-  if (result.status === "link_x") return { kind: "link" };
-  return { kind: "interests", reason: result.status };
+type TokenGetter = () => Promise<string | null>;
+
+function fallbackReason(result: CreateXCardResponse | undefined): FallbackReason | undefined {
+  return FALLBACKS.find((reason) => reason === result?.status);
+}
+
+function errorNotice(error: unknown): CardNotice {
+  if (error instanceof ApiError && error.status === 400) return { kind: "invalid" };
+  if (error instanceof ApiError && error.status === 429) return { kind: "tooManyTries" };
+  return { kind: "error" };
+}
+
+/** The form's notice from the last posts request and the local check. Pure. */
+export function formNotice(state: { invalid: boolean; error: unknown; result: CreateXCardResponse | undefined; username: string | undefined }): CardNotice | undefined {
+  if (state.invalid) return { kind: "invalid" };
+  if (state.error) return errorNotice(state.error);
+  if (state.result?.status === "limited") return { kind: "limited", retryAfterSeconds: state.result.retryAfterSeconds };
+  if (state.result?.status === "not_found" && state.username) return { kind: "notFound", username: state.username };
+  return undefined;
 }
 
 /**
- * The /card flow: sign in, link X, make the card (from posts, or from interests when X
- * can't be read), then show it. Server state lives in TanStack Query; this hook only
- * derives the view and carries the visitor's intent across sign-in and the trip to X.
+ * The /card flow: type an X username, make its card (from posts, or from three interests when
+ * X can't be read), then open the card's page. Requests go through TanStack Query; this hook
+ * derives the view and remembers the referring card and the last card made here.
  */
-export function useCardMaker(auth: CardAuth) {
-  const { authenticated, userId, getAccessToken, linkX, signInWithX, open } = auth;
-  const xUsername = auth.x?.username;
-  const signedInUser = authenticated ? userId : undefined;
-  const mine = useMyXCard(signedInUser, xUsername, getAccessToken);
-  const making = useMakeXCard(signedInUser, xUsername, getAccessToken);
-  const { mutate, reset, isPending } = making;
+export function useCardMaker(getAccessToken: TokenGetter | undefined) {
+  const router = useRouter();
+  const [draft, setDraftText] = useState("");
+  const [invalid, setInvalid] = useState(false);
+  const posts = useMakeXCard(getAccessToken);
+  const interests = useMakeXCard(getAccessToken);
+  const busy = posts.isPending || interests.isPending;
 
-  // A visitor from someone's card arrives on /card?ref=<id>; keep it through sign-in and X.
+  // A visitor from someone's card arrives on /card?ref=<id>; keep it for the card they make.
   useEffect(() => rememberRef(window.location.search), []);
 
-  const make = useCallback(() => {
-    if (isPending) return;
-    writeIntent(undefined);
-    mutate({ from: "posts", ref: readRef() });
-  }, [isPending, mutate]);
+  const lastCardText = useSyncExternalStore(subscribeLastCard, lastCardSnapshot, () => null);
+  const lastCard = useMemo(() => parseLastCard(lastCardText), [lastCardText]);
 
-  const makeFromInterests = useCallback(
-    (interests: XCardInterest[]) => {
-      if (isPending) return;
-      mutate({ from: "interests", interests, ref: readRef() });
+  const open = useCallback(
+    (card: XCard) => {
+      rememberLastCard(card);
+      router.push(cardPath(card.id));
     },
-    [isPending, mutate],
+    [router],
   );
 
-  // Continue what the visitor asked for before signing in or linking X, once per answer.
-  const handled = useRef<typeof mine.data>(undefined);
-  useEffect(() => {
-    const data = mine.data;
-    if (!data || handled.current === data || isPending) return;
-    handled.current = data;
-    const intent = readIntent();
-    if (data.card) writeIntent(undefined);
-    else if (!data.xLinked && intent === "link") {
-      // They chose Connect X before signing in: go straight on to X.
-      writeIntent("make");
-      linkX();
-    } else if (data.xLinked && intent) make();
-  }, [mine.data, isPending, linkX, make]);
+  const { reset: resetPosts, mutate: makeFromPosts } = posts;
+  const { reset: resetInterests, mutate: makeFromInterests } = interests;
 
-  // Signed out, Connect X is the sign-up: one trip to X makes the Oren account with X
-  // linked, and the card is made on return. No email or wallet first.
-  const connect = useCallback(() => {
-    reset();
-    writeIntent("make");
-    if (authenticated) linkX();
-    else signInWithX();
-  }, [authenticated, linkX, reset, signInWithX]);
+  const setDraft = useCallback(
+    (value: string) => {
+      setDraftText(value);
+      setInvalid(false);
+      if (busy) return;
+      resetPosts();
+      resetInterests();
+    },
+    [busy, resetInterests, resetPosts],
+  );
 
-  // Someone with an Oren account already signs in to it first, then links X there, so
-  // their card lands on the account they have rather than a new one.
-  const signInFirst = useCallback(() => {
-    reset();
-    writeIntent("link");
-    open();
-  }, [open, reset]);
+  const submit = useCallback(() => {
+    if (busy) return;
+    const username = readHandle(draft);
+    resetPosts();
+    resetInterests();
+    if (!username) {
+      setInvalid(true);
+      return;
+    }
+    setInvalid(false);
+    makeFromPosts({ from: "posts", username, ref: readRef() }, { onSuccess: (result) => result.status === "ready" && open(result.card) });
+  }, [busy, draft, makeFromPosts, open, resetInterests, resetPosts]);
 
-  const fallback = afterResult(making.data);
+  const fallback = fallbackReason(posts.data);
+  const fallbackUsername = posts.variables?.username;
+
+  const pickInterests = useCallback(
+    (picked: XCardInterest[]) => {
+      if (busy || !fallbackUsername) return;
+      makeFromInterests(
+        { from: "interests", username: fallbackUsername, interests: picked, ref: readRef() },
+        { onSuccess: (result) => result.status === "ready" && open(result.card) },
+      );
+    },
+    [busy, fallbackUsername, makeFromInterests, open],
+  );
+
+  /** From the picker back to the form, keeping what was typed. */
+  const back = useCallback(() => {
+    resetPosts();
+    resetInterests();
+  }, [resetInterests, resetPosts]);
+
   let view: CardMakerView;
-  if (!authenticated) view = { kind: "intro" };
-  else if (making.isPending) view = { kind: "making", from: making.variables.from };
-  else if (making.isError) view = { kind: "error" };
-  else if (fallback) view = fallback;
-  else if (mine.data?.card) view = { kind: "done", card: mine.data.card };
-  else if (mine.isError) view = { kind: "error" };
-  else if (!mine.data) view = { kind: "checking" };
-  else view = mine.data.xLinked ? { kind: "make" } : { kind: "link" };
+  if (posts.isPending || posts.data?.status === "ready") view = { kind: "making", from: "posts" };
+  else if (interests.isPending || interests.data?.status === "ready") view = { kind: "making", from: "interests" };
+  else if (interests.data?.status === "limited") view = { kind: "form", notice: { kind: "limited", retryAfterSeconds: interests.data.retryAfterSeconds } };
+  else if (fallback && fallbackUsername) view = { kind: "interests", reason: fallback, username: fallbackUsername, failed: interests.isError || interests.data !== undefined };
+  else view = { kind: "form", notice: formNotice({ invalid, error: posts.error, result: posts.data, username: posts.variables?.username }) };
 
-  // A failed status check is retried as a check: retrying it as a make would pay for an X read.
-  const { refetch } = mine;
-  const failedMake = making.isError;
-  const retry = useCallback(() => {
-    if (failedMake) make();
-    else void refetch();
-  }, [failedMake, make, refetch]);
-
-  return {
-    view,
-    xUsername,
-    make,
-    retry,
-    makeFromInterests,
-    connect,
-    signInFirst,
-    /** After a delete the account has no card: start over from "make". */
-    cleared: reset,
-  };
+  return { view, draft, setDraft, submit, pickInterests, back, lastCard };
 }

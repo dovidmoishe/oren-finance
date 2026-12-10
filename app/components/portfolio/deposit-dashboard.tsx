@@ -36,7 +36,6 @@ export function DepositModal() {
     <div className="flex items-center justify-between gap-4"><h2 className="font-display text-xl font-semibold" id="deposit-title">{t("cashFlow.addMoney")}</h2><button aria-label={t("deposit.close")} className="grid h-8 w-8 place-items-center rounded-full text-xl text-muted hover:bg-background" onClick={auth.closeDeposit} type="button"><XIcon size={16} strokeWidth={1.5} color="currentColor" aria-hidden="true" focusable="false" className="inline-block shrink-0 align-middle" /></button></div>
     {auth.depositOpen && <div className="mt-5">
       {!auth.authenticated ? <div><p className="text-sm text-muted">{t("deposit.signInPrompt")}</p><Button className="mt-4" onClick={() => { auth.closeDeposit(); auth.open(); }}>{t("deposit.signIn")}</Button></div>
-        : !auth.address && auth.walletNeedsEmail ? <div><p className="text-sm text-muted">{t("deposit.emailNeeded")}</p><Button className="mt-4" disabled={auth.busy} onClick={() => { auth.closeDeposit(); auth.linkEmail(); }}>{t("walletAuth.addEmail")}</Button></div>
         : !auth.address ? <div role="status"><p className="text-sm text-muted">{auth.error ? t("deposit.walletMoment") : t("deposit.preparingWallet")}</p>{auth.error && <><p className="mt-2 text-sm text-error" role="alert">{auth.error}</p><Button className="mt-4" disabled={auth.busy} onClick={() => void auth.createWallet()}>{t("deposit.retryWallet")}</Button></>}</div>
         : <DepositAddress key={auth.address} wallet={auth.address} getAccessToken={auth.getAccessToken} />}
     </div>}

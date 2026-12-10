@@ -1,21 +1,20 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { ArrowUpRight } from "lucide-react";
+import Link from "next/link";
+import { useId } from "react";
 import { useOrenAuth } from "@/components/auth/auth-context";
-import { privyNeededOnLoad } from "@/components/auth/privy-session-hint";
 import { useCardMaker } from "@/hooks/use-card-maker";
 import { useT } from "@/i18n/i18n";
-import { CardButton } from "./card-button";
+import { cardPath, type Rarity } from "@/lib/x-card";
 import { FoilPack, MakingSteps } from "./card-making";
-import { CardResult, cardHeading } from "./card-result";
-import { ErrorNote, InterestPicker } from "./interest-picker";
-import type { Rarity } from "@/lib/x-card";
+import { CardNotice } from "./card-notice";
+import { UsernameForm } from "./username-form";
+import { InterestPicker } from "./interest-picker";
 import { TradingCard, type TradingCardData } from "./trading-card";
-import { XLogo } from "./x-logo";
 
 /** Original posts read per card, as the API's default `X_CARD_POSTS`. */
 const POSTS_READ = 30;
-const noop = () => () => {};
 
 /** Issuer logos for the example cards, as the market catalog serves them. */
 const LOGOS = {
@@ -77,19 +76,17 @@ const FAN_CARDS: { card: TradingCardData; rarity: Rarity; className: string }[] 
   },
 ];
 
+export const cardHeading = "text-[clamp(2.4rem,5vw,3.9rem)] font-medium leading-[1] tracking-[-.055em] text-balance";
 const cardGrid = "grid grid-cols-[minmax(0,1fr)] items-center gap-[44px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-[48px]";
-const cardColumn = "mx-auto flex max-w-[520px] flex-col items-center text-center lg:mx-0 lg:items-start lg:text-left";
+const cardColumn = "mx-auto flex w-full max-w-[520px] flex-col items-center text-center lg:mx-0 lg:items-start lg:text-left";
 
 export function CardMaker() {
   const t = useT();
   const auth = useOrenAuth();
-  const sessionHint = useSyncExternalStore(noop, privyNeededOnLoad, () => false);
-  const { view, xUsername, make, retry, makeFromInterests, connect, signInFirst, cleared } = useCardMaker(auth);
-  // Restoring a saved session, or on the way to or back from X: Connect X waits rather than
-  // offering a second trip to X.
-  const restoring = !auth.authenticated && ((sessionHint && !auth.ready && !auth.restoreTimedOut && !auth.restoreError) || Boolean(auth.oauthPending));
-
-  if (view.kind === "done") return <CardResult key={view.card.id} card={view.card} onDeleted={cleared} onReadPosts={make} />;
+  // Public: a signed-in visitor's token only records who made the card.
+  const maker = useCardMaker(auth.authenticated ? auth.getAccessToken : undefined);
+  const { view } = maker;
+  const noticeId = useId();
 
   return (
     <div className={cardGrid}>
@@ -100,34 +97,31 @@ export function CardMaker() {
         <p className="mt-[18px] max-w-[440px] text-pretty text-[16px] leading-[1.6] text-[#474139] at-most-767:text-[15px]">{t("card.intro")}</p>
 
         <div aria-live="polite" className="mt-[28px] flex w-full flex-col items-center lg:items-start">
-          {view.kind === "intro" || view.kind === "link" ? (
-            <CardButton busy={restoring} onClick={connect}>
-              <XLogo className="size-[15px]" /> {restoring ? t("card.restoring") : t("card.connectX")}
-            </CardButton>
-          ) : null}
-          {view.kind === "intro" && !restoring ? (
-            <button className="mt-[14px] text-[13.5px] text-valley-muted underline-offset-4 hover:text-valley-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" onClick={signInFirst} type="button">
-              {t("card.haveAccount")}
-            </button>
-          ) : null}
-          {view.kind === "intro" && auth.error ? (
-            <p className="mt-[14px] max-w-[440px] text-pretty text-[13.5px] leading-[1.6] text-[#9a3b2b]" role="alert">{t("card.xSignInFailed")}</p>
-          ) : null}
-          {view.kind === "link" && auth.error ? (
-            <p className="mt-[14px] max-w-[440px] text-pretty text-[13.5px] leading-[1.6] text-[#9a3b2b]" role="alert">{t("card.linkFailed")}</p>
-          ) : null}
-          {view.kind === "checking" ? <CardButton busy>{t("card.checking")}</CardButton> : null}
-          {view.kind === "make" ? (
-            <CardButton onClick={make}>{xUsername ? t("card.makeAs", { username: xUsername }) : t("card.make")}</CardButton>
+          {view.kind === "form" ? (
+            <>
+              <UsernameForm draft={maker.draft} invalid={view.notice?.kind === "invalid"} noticeId={view.notice ? noticeId : undefined} onChange={maker.setDraft} onSubmit={maker.submit} />
+              {view.notice ? <CardNotice id={noticeId} notice={view.notice} onRetry={maker.submit} /> : null}
+            </>
           ) : null}
           {view.kind === "making" ? <MakingSteps from={view.from} key={view.from} /> : null}
-          {view.kind === "interests" ? <InterestPicker onPick={makeFromInterests} reason={view.reason} /> : null}
-          {view.kind === "error" ? <ErrorNote onRetry={retry} /> : null}
+          {view.kind === "interests" ? (
+            <InterestPicker failed={view.failed} onBack={maker.back} onPick={maker.pickInterests} reason={view.reason} username={view.username} />
+          ) : null}
         </div>
 
-        {view.kind === "interests" ? null : (
-          <p className="mt-[18px] max-w-[440px] text-pretty text-[12.5px] leading-[1.6] text-[#8a8378]">{t("card.readOnly", { posts: POSTS_READ })}</p>
-        )}
+        {view.kind === "form" ? (
+          <>
+            <p className="mt-[18px] max-w-[440px] text-pretty text-[12.5px] leading-[1.6] text-[#8a8378]">{t("card.readOnly", { posts: POSTS_READ })}</p>
+            {maker.lastCard ? (
+              <Link
+                className="mt-[12px] inline-flex min-h-[36px] items-center gap-[4px] text-[13.5px] text-valley-muted underline-offset-4 hover:text-valley-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                href={cardPath(maker.lastCard.id)}
+              >
+                {t("card.lastCard", { username: maker.lastCard.username })} <ArrowUpRight aria-hidden className="size-[14px]" />
+              </Link>
+            ) : null}
+          </>
+        ) : null}
       </div>
 
       <div className={`relative mx-auto grid w-full max-w-[420px] place-items-center py-[8px] ${view.kind === "making" ? "order-first lg:order-none at-most-1023:max-w-[210px]" : ""}`}>

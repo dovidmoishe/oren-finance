@@ -169,12 +169,11 @@ describe('preview capabilities', () => {
       expect(() => guard.canActivate(context('POST', path))).toThrow(
         ForbiddenException,
       );
-    expect(
-      guard.canActivate(context('DELETE', '/api/x-card/abcdefghijkl')),
-    ).toBe(true);
-    expect(() =>
-      guard.canActivate(context('DELETE', '/api/x-card/../me')),
-    ).toThrow(ForbiddenException);
+    // Cards belong to a handle and can't be deleted from the web, so no delete is let through.
+    for (const path of ['/api/x-card/abcdefghijkl', '/api/x-card/../me'])
+      expect(() => guard.canActivate(context('DELETE', path))).toThrow(
+        ForbiddenException,
+      );
     expect(guard.canActivate(context('POST', '/api/growth/collect'))).toBe(
       true,
     );

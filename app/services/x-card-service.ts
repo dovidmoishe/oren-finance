@@ -1,45 +1,38 @@
-import type { CreateXCardResponse, XCard, XCardAction, XCardInterest } from "@/types/x-card";
-import { cardImagePath, cardVideoPath, parseCreateXCardResponse, parseMyXCard } from "@/lib/x-card";
+import type { CreateInterestsCardRequest, CreateXCardRequest, CreateXCardResponse, XCard, XCardAction } from "@/types/x-card";
+import { cardImagePath, cardVideoPath, parseCreateXCardResponse } from "@/lib/x-card";
 import { apiRequest } from "./api-client";
 
 type TokenGetter = () => Promise<string | null>;
 
-async function authorization(getAccessToken: TokenGetter) {
-  const token = await getAccessToken();
-  if (!token) throw new Error("Sign in to make your card.");
-  return { Authorization: `Bearer ${token}` };
+/**
+ * Making a card is public. A signed-in visitor still sends their token, so the card records
+ * who made it; a missing token just means the request goes without one.
+ */
+async function optionalAuthorization(getAccessToken: TokenGetter | undefined): Promise<Record<string, string>> {
+  const token = getAccessToken ? await getAccessToken() : null;
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-export async function getMyXCard(getAccessToken: TokenGetter, signal?: AbortSignal): Promise<{ xLinked: boolean; card?: XCard }> {
-  return parseMyXCard(
-    await apiRequest<unknown>("x-card/me", {
-      cache: "no-store",
-      signal,
-      headers: await authorization(getAccessToken),
-    }),
-  );
-}
-
-/** Reads the linked X account's recent posts once. It can take a little while. */
-export async function createXCard(getAccessToken: TokenGetter, ref?: string): Promise<CreateXCardResponse> {
+/** The card of an X account. A fresh card comes back at once; otherwise its recent posts are read, which takes a little while. */
+export async function createXCard(request: CreateXCardRequest, getAccessToken?: TokenGetter): Promise<CreateXCardResponse> {
   return parseCreateXCardResponse(
     await apiRequest<unknown>("x-card", {
       method: "POST",
       cache: "no-store",
-      body: ref ? { ref } : {},
-      headers: await authorization(getAccessToken),
+      body: request,
+      headers: await optionalAuthorization(getAccessToken),
     }),
   );
 }
 
-/** The free card from three interests: no X read, so it's instant. */
-export async function createInterestsCard(getAccessToken: TokenGetter, interests: XCardInterest[], ref?: string): Promise<CreateXCardResponse> {
+/** The free card from three interests, shown under the typed handle: no X read, so it's quick. */
+export async function createInterestsCard(request: CreateInterestsCardRequest, getAccessToken?: TokenGetter): Promise<CreateXCardResponse> {
   return parseCreateXCardResponse(
     await apiRequest<unknown>("x-card/interests", {
       method: "POST",
       cache: "no-store",
-      body: ref ? { interests, ref } : { interests },
-      headers: await authorization(getAccessToken),
+      body: request,
+      headers: await optionalAuthorization(getAccessToken),
     }),
   );
 }
@@ -52,14 +45,6 @@ export function recordCardAction(id: string, action: XCardAction) {
     body: { action },
   }).catch(() => {
     // Counting is best effort; a lost click never blocks sharing.
-  });
-}
-
-export async function deleteXCard(getAccessToken: TokenGetter, id: string) {
-  return apiRequest<{ ok: true }>(`x-card/${encodeURIComponent(id)}`, {
-    method: "DELETE",
-    cache: "no-store",
-    headers: await authorization(getAccessToken),
   });
 }
 

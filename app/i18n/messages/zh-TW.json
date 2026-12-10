@@ -12,8 +12,7 @@
     "reconnectDetail": "重新連接所選錢包，然後再次核對交易。",
     "approvalDetail": "交易需要在此錢包中批准。",
     "linkError": "無法連結此帳戶。它可能已屬於另一個 Oren 帳戶。請登入該帳戶後再連結您的錢包。",
-    "manualTrading": "請在錢包中批准每筆交易。聊天自動交易需要 Oren 內嵌錢包。",
-    "xSignInError": "無法透過 X 登入，請再試一次。"
+    "manualTrading": "請在錢包中批准每筆交易。聊天自動交易需要 Oren 內嵌錢包。"
   },
   "news": {
     "nav": "探索",
@@ -447,8 +446,7 @@
     "copy": "複製地址",
     "copyManually": "請選取並複製上方地址。",
     "warning": "僅傳送 Solana 上的原生 USDC。需要少量 SOL 支付網路手續費。透過其他網路轉帳可能會遺失資金。",
-    "received": "已收到資金。",
-    "emailNeeded": "新增電子郵件以設定你的 Oren 錢包。用 X 登入不會建立錢包。"
+    "received": "已收到資金。"
   },
   "transfer": {
     "title": "轉帳",
@@ -1989,7 +1987,6 @@
       "open": "用這些股票組一個籃子",
       "title": "組一個籃子",
       "close": "關閉",
-      "splitByYourPosts": "依你的貼文分配",
       "splitByPosts": "依 @{username} 的貼文分配",
       "splitEvenly": "平均分配",
       "stocks": "保留的股票",
@@ -2011,8 +2008,6 @@
       "dropped": "目前無法交易，已移除：{tickers}",
       "change": "更改股票或金額",
       "notRecommendation": "僅供娛樂，不構成推薦。",
-      "emailNeeded": "用 X 登入不會建立錢包。新增電子郵件後，Oren 會為你建立錢包。",
-      "addEmail": "新增電子郵件",
       "addMoney": "加入資金",
       "addMoneyNote": "買入會使用你錢包中的 USDC。",
       "amountInvalid": "請輸入美元金額，例如 25。",
@@ -2033,33 +2028,29 @@
     },
     "heading": "你的 X 時間軸，",
     "headingAccent": "變成股票。",
-    "intro": "連結 X，Oren 會把你最近的貼文變成一張收藏卡：它們指向的三檔股票、你的稀有度和編號。",
-    "connectX": "連結 X",
-    "restoring": "正在恢復登入",
-    "checking": "正在檢查你的帳戶",
-    "make": "產生我的卡片",
-    "makeAs": "以 @{username} 產生卡片",
-    "readOnly": "唯讀。Oren 只讀取一次最多 {posts} 則最近的公開貼文，並且只保留卡片。僅供娛樂，不構成推薦。",
+    "intro": "輸入一個 X 使用者名稱，Oren 會把該帳號最近的公開貼文變成一張收藏卡：它們指向的三檔股票、稀有度和編號。",
+    "make": "產生卡片",
+    "readOnly": "不需連結任何帳號。Oren 只讀取一次最多 {posts} 則最近的公開貼文，並且只保留卡片。僅供娛樂，不構成推薦。",
     "exampleCard": "範例卡片",
-    "openingPack": "正在打開你的卡包",
-    "makingLabel": "正在產生你的卡片",
+    "openingPack": "正在打開卡包",
+    "makingLabel": "正在產生卡片",
     "steps": {
-      "readPosts": "正在讀取你最近的貼文",
+      "readPosts": "正在讀取最近的貼文",
       "matchPosts": "正在配對股票",
-      "matchInterests": "正在配對你的興趣",
-      "draw": "正在繪製你的卡片"
+      "matchInterests": "正在比對興趣",
+      "draw": "正在抽取卡片"
     },
     "stepDone": "（已完成）",
     "stepActive": "（進行中）",
     "fallback": {
       "busyTitle": "讀取 X 暫時暫停。",
-      "busyBody": "選三樣你感興趣的東西，立即取得你的卡片。",
-      "noPostsTitle": "我們無法讀取你的貼文。",
-      "noPostsBody": "受保護的帳戶和新帳戶無法讀取。請改為選擇三樣你感興趣的東西。",
-      "noMatchTitle": "你的貼文還沒有指向任何股票。",
-      "noMatchBody": "選三樣你感興趣的東西，Oren 會找到背後的股票。",
+      "busyBody": "為 @{username} 選三個興趣，立即獲得卡片。",
+      "noPostsTitle": "我們無法讀取 @{username} 的貼文。",
+      "noPostsBody": "受保護帳號和全新帳號無法讀取。請改為選三個興趣來產生卡片。",
+      "noMatchTitle": "@{username} 的貼文還沒有指向任何股票。",
+      "noMatchBody": "選三個興趣，Oren 會找到背後的股票。",
       "unavailableTitle": "讀取 X 目前已關閉。",
-      "unavailableBody": "選三樣你感興趣的東西，立即取得你的卡片。"
+      "unavailableBody": "為 @{username} 選三個興趣，立即獲得卡片。"
     },
     "interests": {
       "group": "興趣",
@@ -2079,11 +2070,12 @@
       "gadgets": "手機和 3C",
       "sports": "運動",
       "social": "社群媒體",
-      "chips": "晶片和硬體"
+      "chips": "晶片和硬體",
+      "back": "換一個使用者名稱"
     },
     "error": {
       "title": "發生了一些問題。",
-      "body": "你的卡片沒有產生。請重試。",
+      "body": "卡片沒有產生。請重試。",
       "retry": "重試"
     },
     "result": {
@@ -2112,34 +2104,27 @@
       "attachHint": "把下載的 MP4 附加到你的 X 貼文中，並貼上文案。",
       "captionLabel": "要複製的文案"
     },
-    "footer": {
-      "lookCloser": "在 Oren 中細看：",
-      "deleteFailed": "無法刪除，請重試。",
-      "readPosts": "改為讀取我的貼文",
-      "delete": "刪除我的卡片",
-      "confirmDelete": "確定永久刪除？"
-    },
     "how": {
       "kicker": "運作方式",
       "title": "三個步驟。",
       "subtitle": "大約一分鐘。",
-      "connectTitle": "連結 X。",
-      "connect": "用 X 登入，不必先註冊帳戶。Oren 只會讀取。",
-      "readTitle": "Oren 讀取你的貼文。",
-      "read": "它會查看最多 30 則最近的貼文和你的簡介，並把你談論的內容與背後的公司連結起來。",
-      "shareTitle": "分享你的卡片。",
-      "share": "用預填文案發布，或下載圖片。你的卡片會連回這裡，方便朋友產生自己的卡片。"
+      "typeTitle": "輸入使用者名稱。",
+      "type": "任何公開的 X 帳號都可以。不需連結，不需登入。",
+      "readTitle": "Oren 讀取貼文。",
+      "read": "它會讀取一次最多 30 則最近的公開貼文和簡介，並把其中談到的內容與背後的公司連結起來。",
+      "shareTitle": "分享卡片。",
+      "share": "用預填文字發布，或下載圖片。卡片會連回這裡，方便朋友產生自己的卡片。"
     },
     "faq": {
       "title": "須知。",
       "adviceQuestion": "這是投資建議嗎？",
-      "adviceAnswer": "不是。卡片描述的是你發文的內容。它不會告訴你買什麼，也不顯示價格或報酬。",
+      "adviceAnswer": "不是。卡片描述的是一個帳號發文的內容。它不會告訴你買什麼，也不顯示價格或報酬。",
       "readQuestion": "Oren 讀取什麼？",
-      "readAnswer": "你的簡介和最多 30 則最新的公開貼文，不含回覆和轉發。Oren 只讀取一次，只保留卡片：你的名字、帳號、大頭貼和三檔股票。",
-      "deleteQuestion": "我可以刪除卡片嗎？",
-      "deleteAnswer": "可以。在本頁刪除後，它的連結就會失效。",
+      "readAnswer": "該帳號的簡介和最多 30 則最新的公開貼文，不包括回覆和轉貼。Oren 只讀取一次，並且只保留卡片：名稱、使用者名稱、頭像和三檔股票。",
+      "anyAccountQuestion": "我可以為任何帳號產生卡片嗎？",
+      "anyAccountAnswer": "可以，任何公開的 X 帳號都行。每個帳號有一張根據其貼文產生的卡片，Oren 最多每月更新一次。",
       "noCardQuestion": "為什麼我沒有拿到卡片？",
-      "noCardAnswer": "受保護的帳戶和沒有近期貼文的帳戶無法讀取。Oren 每天產生的卡片數量也有限。"
+      "noCardAnswer": "受保護的帳號和沒有最近貼文的帳號無法讀取。每台裝置和每個網路每天也只能產生少量新卡片。"
     },
     "face": {
       "label": "{name} 的 {rarity} 卡。時間軸裡的股票：{tickers}",
@@ -2154,9 +2139,6 @@
       "agents": "代理",
       "card": "卡片"
     },
-    "linkFailed": "未能連結 X。如果這個 X 帳號已屬於另一個 Oren 帳號，請登入那個帳號來製作你的卡片。",
-    "haveAccount": "已有 Oren 帳號？請先登入",
-    "xSignInFailed": "無法透過 X 登入，請再試一次。",
     "shared": {
       "heading": "@{username} 的時間軸，",
       "headingAccent": "化成股票。",
@@ -2167,7 +2149,23 @@
       "make": "製作你的卡",
       "disclaimer": "卡片描述的是某人常發的內容。僅供娛樂，不構成推薦。",
       "pendingTitle": "這張卡還需要一點時間。",
-      "pendingBody": "Oren 暫時無法載入。請幾秒後重新整理。"
-    }
+      "pendingBody": "Oren 暫時無法載入。請幾秒後重新整理。",
+      "makeAnother": "再產生一張卡片"
+    },
+    "form": {
+      "label": "X 使用者名稱",
+      "placeholder": "使用者名稱"
+    },
+    "notice": {
+      "invalidTitle": "這看起來不像 X 使用者名稱。",
+      "invalidBody": "請使用字母、數字和 _，最多 15 個字元，或貼上 x.com 個人檔案連結。",
+      "notFoundTitle": "在 X 上找不到 @{username}。",
+      "notFoundBody": "請檢查拼寫或換一個帳號。已被停權的帳號無法讀取。",
+      "limitedTitle": "這裡新產生的卡片太多了。",
+      "limitedMinutes": "請在 {count, plural, other {# 分鐘}}後重試。已產生的卡片仍可照常開啟。",
+      "limitedHours": "請在 {count, plural, other {# 小時}}後重試。已產生的卡片仍可照常開啟。",
+      "tooManyTries": "嘗試次數過多。請稍後再試。"
+    },
+    "lastCard": "你上一張卡片：@{username}"
   }
 }

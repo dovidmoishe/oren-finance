@@ -20,15 +20,20 @@ import { TokensService } from '../tokens/tokens.service';
 import { keptWeights, planForCard, splitCents } from './x-card.basket-plan';
 import { XCardBasketRepository } from './x-card-basket.repository';
 import { XCardRepository, type XCardRow } from './x-card.repository';
-import { ID_PATTERN, type XCardCaller } from './x-card.service';
+import { ID_PATTERN } from './x-card.service';
+
+/** The signed-in account building a basket. */
+export interface XCardBasketCaller {
+  userId: string;
+}
 
 /** Baskets one signed-in account can build from cards per hour. Each one quotes no prices. */
 export const BASKETS_PER_USER_PER_HOUR = 30;
 const HOUR_MS = 60 * 60_000;
 
 /**
- * Builds an unsigned basket proposal from an X card's stocks and stored weights. The
- * owner and visitors of a shared card can both build one. Nothing is signed or sent:
+ * Builds an unsigned basket proposal from an X card's stocks and stored weights. Anyone
+ * signed in can build one from any card. Nothing is signed or sent:
  * the person prepares and signs each leg through `/execution/basket/prepare`.
  */
 @Injectable()
@@ -47,11 +52,11 @@ export class XCardBasketService {
   ) {}
 
   async create(
-    caller: XCardCaller,
+    caller: XCardBasketCaller,
     id: string,
     request: CreateXCardBasketRequest,
   ): Promise<CreateXCardBasketResponse> {
-    // Same rule as GET :id: a replaced card's id answers with the account's current card.
+    // Same rule as GET :id: a replaced posts card's id answers with the account's current card.
     const card = ID_PATTERN.test(id)
       ? await this.cards.findLive(id)
       : undefined;
@@ -115,9 +120,8 @@ export class XCardBasketService {
       featureSource: 'x_card',
     });
 
-    const ownCard =
-      card.privyUserId === caller.userId ||
-      card.xUserId === caller.xAccount?.subject;
+    // Visitors and the card's maker are treated the same; this is attribution only.
+    const ownCard = card.createdBy === caller.userId;
     try {
       await this.baskets.record({
         basketId: basket.id,
@@ -200,9 +204,9 @@ function tooSmall(legs: number) {
 
 /** Describes how the basket was made. Never advice, never a claim about returns. */
 function thesis(card: XCardRow, source: 'ai' | 'equal'): string {
-  const owner = `@${card.xUsername}'s X card`;
   if (card.source === 'interests')
-    return `The stocks on ${owner}, from the interests they picked, split equally.`;
+    return `The stocks on an interests card for @${card.xUsername}, split equally.`;
+  const owner = `@${card.xUsername}'s X card`;
   return source === 'ai'
     ? `The stocks on ${owner}, split by how much their posts point to each.`
     : `The stocks on ${owner}, split equally.`;

@@ -1,0 +1,45 @@
+import { screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { SharedCardIntro } from "@/components/card/shared-card-copy";
+import type { XCard } from "@/types/x-card";
+import { renderWithProviders } from "./support/render";
+
+const card: XCard = {
+  id: "abcdefghijkl",
+  number: 7,
+  username: "dave",
+  name: "Dave",
+  picks: [{ assetId: "nvda", ticker: "NVDA", name: "NVIDIA", posts: 3 }],
+  source: "posts",
+  postsRead: 30,
+  createdAt: "2026-12-01T00:00:00.000Z",
+};
+
+describe("the shared card page", () => {
+  beforeEach(() => {
+    // A desktop with a mouse: share actions show inline, without the phone menu or share sheet.
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
+  });
+
+  it("invites a visitor to make their own card, crediting this one", () => {
+    renderWithProviders(<SharedCardIntro card={card} />);
+    expect(screen.getByRole("heading", { name: /@dave’s timeline/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Make your card" })).toHaveAttribute("href", "/card?ref=abcdefghijkl");
+    expect(screen.queryByRole("link", { name: "Post on X" })).not.toBeInTheDocument();
+  });
+
+  it("leads with sharing for whoever just made the card in this browser", () => {
+    window.localStorage.setItem("oren.card.last", JSON.stringify({ id: card.id, username: "dave" }));
+    renderWithProviders(<SharedCardIntro card={card} />);
+    expect(screen.getByRole("heading", { name: /You pulled/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Post on X" })).toHaveAttribute("href", expect.stringContaining("x.com/intent/post"));
+    expect(screen.getByRole("link", { name: "Download image" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Make another card" })).toHaveAttribute("href", "/card");
+  });
+
+  it("treats unreadable storage as a visitor", () => {
+    Object.defineProperty(globalThis, "localStorage", { value: { getItem() { throw new Error("blocked"); } }, configurable: true, writable: true });
+    renderWithProviders(<SharedCardIntro card={card} />);
+    expect(screen.getByRole("link", { name: "Make your card" })).toBeInTheDocument();
+  });
+});

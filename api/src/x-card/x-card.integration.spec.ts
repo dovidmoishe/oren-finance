@@ -7,18 +7,34 @@ import type { Database } from '../database/database.provider';
 import { asRawAmount } from '../common/amount';
 import type { AppEnv } from '../config/env.schema';
 import { XCreditMonitor } from './x-card.credits';
-import { XCardRepository, type NewXCardRow } from './x-card.repository';
-import { XCreditRepository } from './x-credit.repository';
+import { XCardRepository, type NewPostsCard } from './x-card.repository';
+import { XCreditRepository, type XReadOwner } from './x-credit.repository';
 
 const url = process.env.MCP_TEST_POSTGRES_URL;
 const databaseSuite = url ? describe : describe.skip;
 
-function newCard(overrides: Partial<NewXCardRow> = {}): NewXCardRow {
+/** A username no other test uses (X allows 15 characters). */
+const uniqueName = () => `u${randomBytes(6).toString('hex')}`;
+
+function newInterests(xUsername = uniqueName()) {
   return {
     id: randomBytes(9).toString('base64url'),
-    privyUserId: 'did:privy:alice',
+    createdBy: null,
+    xUsername,
+    xName: xUsername,
+    avatarUrl: null,
+    label: 'Into AI, coffee and gaming',
+    picks: [{ assetId: 'sbux', ticker: 'SBUX', name: 'Starbucks', posts: 0 }],
+    postsRead: 0,
+  };
+}
+
+function newCard(overrides: Partial<NewPostsCard> = {}): NewPostsCard {
+  return {
+    id: randomBytes(9).toString('base64url'),
+    createdBy: 'did:privy:alice',
     xUserId: `x-${randomBytes(6).toString('hex')}`,
-    xUsername: 'alice',
+    xUsername: uniqueName(),
     xName: 'Alice',
     avatarUrl: 'https://pbs.twimg.com/a_400x400.jpg',
     label: 'Coffee-fuelled builder',
@@ -53,12 +69,12 @@ databaseSuite('X cards in Postgres', () => {
   });
 
   it('numbers cards in the order they are made', async () => {
-    const first = await cards.replace(newCard());
+    const first = await cards.replace(newCard({ xUsername: 'Numbered' }));
     const second = await cards.replace(newCard());
     expect(second.serial).toBeGreaterThan(first.serial);
     expect(await cards.findLive(first.id)).toMatchObject({
       id: first.id,
-      xUsername: 'alice',
+      xUsername: 'Numbered',
       picks: [{ ticker: 'SBUX', posts: 3 }],
     });
   });
@@ -87,60 +103,6 @@ databaseSuite('X cards in Postgres', () => {
     expect(results.map((row) => row.id)).toContain(winner?.id);
   });
 
-  it('deletes only the owner’s card and keeps the scrubbed row', async () => {
-    const card = await cards.replace(newCard());
-    expect(
-      await cards.deleteOwned(card.id, {
-        privyUserId: 'did:privy:mallory',
-        xUserId: 'x-mallory',
-      }),
-    ).toBeUndefined();
-    expect(
-      await cards.deleteOwned(card.id, { privyUserId: 'did:privy:alice' }),
-    ).toBe(card.xUserId);
-    expect(
-      await cards.deleteOwned(card.id, { privyUserId: 'did:privy:alice' }),
-    ).toBeUndefined();
-    expect(await cards.findLive(card.id)).toBeUndefined();
-    expect(await cards.findXUserOf(card.id)).toBeUndefined();
-    const [kept] = await client<{ deleted: boolean }[]>`
-      SELECT deleted_at IS NOT NULL AS deleted FROM x_cards WHERE id = ${card.id}`;
-    expect(kept).toEqual({ deleted: true });
-  });
-
-  it('lets the X account’s new Oren account delete a card made before X moved', async () => {
-    const xUserId = `x-${randomBytes(6).toString('hex')}`;
-    const card = await cards.replace(newCard({ xUserId }));
-    expect(
-      await cards.deleteOwned(card.id, {
-        privyUserId: 'did:privy:bob',
-        xUserId: 'x-someone-else',
-      }),
-    ).toBeUndefined();
-    expect(
-      await cards.deleteOwned(card.id, { privyUserId: 'did:privy:bob' }),
-    ).toBeUndefined();
-    expect(
-      await cards.deleteOwned(card.id, {
-        privyUserId: 'did:privy:bob',
-        xUserId,
-      }),
-    ).toBe(xUserId);
-    expect(await cards.findActiveByXUser(xUserId)).toBeUndefined();
-  });
-
-  it("deletes the account's current card when asked by a replaced card's id", async () => {
-    const xUserId = `x-${randomBytes(6).toString('hex')}`;
-    const old = await cards.replace(newCard({ xUserId }));
-    const current = await cards.replace(newCard({ xUserId }));
-    expect(await cards.findXUserOf(old.id)).toBe(xUserId);
-    expect(
-      await cards.deleteOwned(old.id, { privyUserId: 'did:privy:alice' }),
-    ).toBe(xUserId);
-    expect(await cards.findLive(current.id)).toBeUndefined();
-    expect(await cards.findLive(old.id)).toBeUndefined();
-  });
-
   it('rejects malformed card ids at the database', async () => {
     await expect(
       cards.replace(newCard({ id: 'not-twelve' })),
@@ -149,10 +111,11 @@ databaseSuite('X cards in Postgres', () => {
 
   it('counts share clicks and reports referrals without account ids', async () => {
     const since = new Date(Date.now() - 1000);
-    const source = await cards.replace(newCard({ xUsername: 'source' }));
-    await cards.replace(
-      newCard({ referredBy: source.id, source: 'interests', postsRead: 0 }),
-    );
+    const before = await cards.report(since);
+    const sourceName = uniqueName();
+    const source = await cards.replace(newCard({ xUsername: sourceName }));
+    await cards.insertInterests(newInterests());
+    await cards.replace(newCard({ referredBy: source.id }));
     await cards.replace(newCard({ referredBy: source.id }));
     expect(await cards.recordAction(source.id, 'post')).toBe(true);
     expect(await cards.recordAction(source.id, 'post')).toBe(true);
@@ -162,20 +125,22 @@ databaseSuite('X cards in Postgres', () => {
     const report = await cards.report(since);
     expect(report).toMatchObject({
       referred: 2,
-      fromInterests: 1,
       postClicks: 2,
       downloads: 1,
       sharedCards: 1,
     });
+    expect(report.fromPosts - before.fromPosts).toBe(3);
+    expect(report.fromInterests - before.fromInterests).toBe(1);
+    expect(report.cards - before.cards).toBe(4);
     expect(report.topReferrers[0]).toEqual({
       id: source.id,
-      username: 'source',
+      username: sourceName,
       cards: 2,
     });
     expect(JSON.stringify(report)).not.toContain('did:privy');
   });
 
-  it("answers a replaced card's id with the current card, but not a deleted one", async () => {
+  it("answers a replaced card's id with the current card", async () => {
     const xUserId = `x-${randomBytes(6).toString('hex')}`;
     const first = await cards.replace(newCard({ xUserId }));
     const second = await cards.replace(newCard({ xUserId }));
@@ -183,16 +148,6 @@ databaseSuite('X cards in Postgres', () => {
     expect((await cards.findLive(first.id))?.id).toBe(third.id);
     expect((await cards.findLive(second.id))?.id).toBe(third.id);
     expect((await cards.findLive(third.id))?.id).toBe(third.id);
-
-    expect(
-      await cards.deleteOwned(third.id, { privyUserId: 'did:privy:alice' }),
-    ).toBe(xUserId);
-    expect(await cards.findLive(third.id)).toBeUndefined();
-    // A new card after a delete must not revive the deleted card's old links.
-    const fresh = await cards.replace(newCard({ xUserId }));
-    expect(await cards.findLive(first.id)).toBeUndefined();
-    expect(await cards.findLive(third.id)).toBeUndefined();
-    expect((await cards.findLive(fresh.id))?.id).toBe(fresh.id);
     expect(await cards.findLive('nonexistent1')).toBeUndefined();
   });
 
@@ -200,11 +155,11 @@ databaseSuite('X cards in Postgres', () => {
     const since = new Date(Date.now() - 1000);
     const xUserId = `x-${randomBytes(6).toString('hex')}`;
     const old = await cards.replace(
-      newCard({ xUserId, xUsername: 'replaced-referrer' }),
+      newCard({ xUserId, xUsername: 'replacedReferer' }),
     );
     await cards.replace(newCard({ referredBy: old.id }));
     const current = await cards.replace(
-      newCard({ xUserId, xUsername: 'replaced-referrer' }),
+      newCard({ xUserId, xUsername: 'replacedReferer' }),
     );
     await cards.replace(newCard({ referredBy: current.id }));
     await cards.replace(newCard({ referredBy: current.id }));
@@ -212,7 +167,7 @@ databaseSuite('X cards in Postgres', () => {
     const { topReferrers } = await cards.report(since);
     expect(topReferrers).toContainEqual({
       id: current.id,
-      username: 'replaced-referrer',
+      username: 'replacedReferer',
       cards: 3,
     });
     expect(topReferrers.map((entry) => entry.id)).not.toContain(old.id);
@@ -229,12 +184,11 @@ databaseSuite('X cards in Postgres', () => {
   /** Starts a read with no limits, estimated at `usd` ($0.0001 units). */
   const start = async (
     credits: XCreditRepository,
-    owner: { privyUserId: string; xUserId: string },
+    owner: XReadOwner,
     usd = 0n,
   ) => {
     const claim = await credits.startRead(owner, {
       since: new Date(0),
-      dailyLimit: Number.MAX_SAFE_INTEGER,
       usd: asRawAmount(usd),
       fitsCap: () => true,
     });
@@ -245,7 +199,7 @@ databaseSuite('X cards in Postgres', () => {
   it('records every paid read, concurrent ones included', async () => {
     await client`DELETE FROM x_api_reads`;
     const credits = new XCreditRepository(db);
-    const owner = { privyUserId: 'did:privy:alice', xUserId: 'x-alice' };
+    const owner = { privyUserId: 'did:privy:alice', xUsername: 'alice' };
     const ids = await Promise.all(
       Array.from({ length: 50 }, () => start(credits, owner, 100n)),
     );
@@ -259,35 +213,20 @@ databaseSuite('X cards in Postgres', () => {
     expect(await credits.spentSince(undefined)).toBe(6_400n);
   });
 
-  it('counts read attempts per Oren or X account for the day, and gives back unbilled ones', async () => {
+  it('records anonymous reads and gives back only reads X billed nothing for', async () => {
     await client`DELETE FROM x_api_reads`;
     const credits = new XCreditRepository(db);
-    const today = new Date(Date.now() - 60_000);
-    const alice = { privyUserId: 'did:privy:alice', xUserId: 'x-alice' };
-    const billed = await start(credits, alice, 1_600n);
+    const anonymous = { privyUserId: null, xUsername: 'alice' };
+    const billed = await start(credits, anonymous, 1_600n);
     await credits.recordRead(billed, 1, 0, '0');
-    const refused = await start(credits, alice, 1_600n);
-    expect(await credits.readsSince(alice, today)).toBe(2);
+    const refused = await start(credits, anonymous, 1_600n);
     await credits.cancelRead(refused);
     // A read with spend is never given back.
     await credits.cancelRead(billed);
-    expect(await credits.readsSince(alice, today)).toBe(1);
-    // The same X account from another Oren account still counts.
-    expect(
-      await credits.readsSince(
-        { privyUserId: 'did:privy:other', xUserId: 'x-alice' },
-        today,
-      ),
-    ).toBe(1);
-    expect(
-      await credits.readsSince(
-        { privyUserId: 'did:privy:bob', xUserId: 'x-bob' },
-        today,
-      ),
-    ).toBe(0);
-    expect(await credits.readsSince(alice, new Date(Date.now() + 60_000))).toBe(
-      0,
-    );
+    const rows = await client<
+      { privy_user_id: string | null; x_username: string }[]
+    >`SELECT privy_user_id, x_username FROM x_api_reads`;
+    expect(rows).toEqual([{ privy_user_id: null, x_username: 'alice' }]);
   });
 
   it('gives an alert claim back so the alert can be sent again', async () => {
@@ -317,9 +256,9 @@ databaseSuite('X cards in Postgres', () => {
         X_CARD_ALERT_EMAIL: 'ops@example.test',
       } as AppEnv,
     );
-    const owner = { privyUserId: 'did:privy:alice', xUserId: 'x-alice' };
+    const owner = { privyUserId: 'did:privy:alice', xUsername: 'alice' };
     const read = async (posts: number) => {
-      const begun = await monitor.startRead(owner, 1, posts, 100);
+      const begun = await monitor.startRead(owner, 1, posts);
       if (!('readId' in begun)) throw new Error(`refused: ${begun.refused}`);
       return begun.readId;
     };
@@ -378,17 +317,14 @@ databaseSuite('X cards in Postgres', () => {
         X_CARD_ALERT_EMAIL: 'ops@example.test',
       } as AppEnv,
     );
-    const owner = (n: number) => ({
-      privyUserId: `did:privy:${n}`,
-      xUserId: `x-${n}`,
-    });
+    const owner = (n: number) => ({ privyUserId: null, xUsername: `u${n}` });
     for (const n of [1, 2]) {
       // $0.16 each, recorded as the estimate before X answers: $0.32.
-      const begun = await monitor.startRead(owner(n), 1, 30, 2);
+      const begun = await monitor.startRead(owner(n), 1, 30);
       if (!('readId' in begun)) throw new Error('refused');
     }
     for (let i = 0; i < 2; i++)
-      await expect(monitor.startRead(owner(3), 1, 30, 2)).resolves.toEqual({
+      await expect(monitor.startRead(owner(3), 1, 30)).resolves.toEqual({
         refused: 'cap',
       });
     expect(sent).toEqual(['Oren X cards: daily X spend cap reached']);
@@ -411,12 +347,7 @@ databaseSuite('X cards in Postgres', () => {
     try {
       const results = await Promise.all(
         Array.from({ length: 20 }, (_, n) =>
-          monitor.startRead(
-            { privyUserId: `did:privy:c${n}`, xUserId: `x-c${n}` },
-            1,
-            30,
-            2,
-          ),
+          monitor.startRead({ privyUserId: null, xUsername: `c${n}` }, 1, 30),
         ),
       );
       expect(results.filter((result) => 'readId' in result)).toHaveLength(6);
@@ -426,28 +357,6 @@ databaseSuite('X cards in Postgres', () => {
         ),
       ).toHaveLength(14);
       expect(await monitor.spent()).toBeCloseTo(0.96, 4);
-    } finally {
-      await pool.end({ timeout: 5 });
-    }
-  });
-
-  it('holds the per-account daily limit when one account starts reads at once', async () => {
-    await client`DELETE FROM x_api_reads`;
-    const pool = postgres(url!, { max: 10 });
-    const credits = new XCreditRepository(drizzle(pool) as unknown as Database);
-    const owner = { privyUserId: 'did:privy:same', xUserId: 'x-same' };
-    try {
-      const results = await Promise.all(
-        Array.from({ length: 10 }, () =>
-          credits.startRead(owner, {
-            since: new Date(Date.now() - 60_000),
-            dailyLimit: 2,
-            usd: asRawAmount(1_600n),
-            fitsCap: () => true,
-          }),
-        ),
-      );
-      expect(results.filter((result) => 'readId' in result)).toHaveLength(2);
     } finally {
       await pool.end({ timeout: 5 });
     }
@@ -463,7 +372,7 @@ databaseSuite('X cards in Postgres', () => {
     try {
       const readId = await start(
         credits,
-        { privyUserId: 'did:privy:r', xUserId: 'x-r' },
+        { privyUserId: 'did:privy:r', xUsername: 'r' },
         1_000n,
       );
       const results = await Promise.all(
@@ -497,64 +406,118 @@ databaseSuite('X cards in Postgres', () => {
     }
   });
 
-  it('counts interests cards per account for the day, deleted and replaced ones included', async () => {
-    const privyUserId = `did:privy:${randomBytes(4).toString('hex')}`;
-    const xUserId = `x-${randomBytes(6).toString('hex')}`;
-    const since = new Date(Date.now() - 60_000);
-    const first = await cards.replace(
-      newCard({ privyUserId, xUserId, source: 'interests' }),
-    );
-    const second = await cards.replace(
-      newCard({ privyUserId, xUserId, source: 'interests' }),
-    );
-    expect(first.id).not.toBe(second.id);
-    // The X account linked to another Oren account counts its cards too.
-    const otherOrenAccount = { privyUserId: 'did:privy:someone-else', xUserId };
-    expect(await cards.countInterestCardsSince(otherOrenAccount, since)).toBe(
-      2,
-    );
-    await cards.deleteOwned(second.id, { privyUserId });
-    await cards.replace(newCard({ privyUserId, xUserId, source: 'posts' }));
-    // A delete clears the X id from the account's cards; the Oren account still counts them.
-    expect(
-      await cards.countInterestCardsSince({ privyUserId, xUserId }, since),
-    ).toBe(2);
-  });
-
   it('counts a referral once per referred X account, and cards by account', async () => {
     const since = new Date(Date.now() - 1000);
-    const referrer = await cards.replace(
-      newCard({ xUsername: 'once-referrer' }),
-    );
-    const privyUserId = `did:privy:${randomBytes(4).toString('hex')}`;
+    const referrerName = uniqueName();
+    const referrer = await cards.replace(newCard({ xUsername: referrerName }));
     const xUserId = `x-${randomBytes(6).toString('hex')}`;
     const before = await cards.report(since);
-    // One referred account makes, replaces, deletes and remakes its card, every time
-    // through the referrer's link.
+    // One referred account's card is made and refreshed, every time through the
+    // referrer's link.
     const made = await cards.replace(
-      newCard({ privyUserId, xUserId, referredBy: referrer.id }),
+      newCard({ xUserId, referredBy: referrer.id }),
     );
     expect(made.referredBy).toBe(referrer.id);
     const remade = await cards.replace(
-      newCard({ privyUserId, xUserId, referredBy: referrer.id }),
+      newCard({ xUserId, referredBy: referrer.id }),
     );
     expect(remade.referredBy).toBeNull();
-    await cards.deleteOwned(remade.id, { privyUserId });
-    const again = await cards.replace(
-      newCard({ privyUserId, xUserId, referredBy: referrer.id }),
-    );
-    expect(again.referredBy).toBeNull();
 
     const after = await cards.report(since);
     expect(after.referred - before.referred).toBe(1);
     expect(after.cards - before.cards).toBe(1);
-    expect(after.deleted - before.deleted).toBe(1);
     expect(after.topReferrers).toContainEqual({
       id: referrer.id,
-      username: 'once-referrer',
+      username: referrerName,
       cards: 1,
     });
     expect(JSON.stringify(after)).not.toContain(xUserId);
-    expect(JSON.stringify(after)).not.toContain(privyUserId);
+    expect(JSON.stringify(after)).not.toContain('did:privy');
+  });
+
+  it("keeps one active posts card per username in any case, retiring a renamed account's", async () => {
+    const name = uniqueName();
+    const renamedAccount = `x-${randomBytes(6).toString('hex')}`;
+    const renamed = await cards.replace(
+      newCard({ xUserId: renamedAccount, xUsername: name }),
+    );
+    expect((await cards.findActiveByUsername(name.toUpperCase()))?.id).toBe(
+      renamed.id,
+    );
+    // Someone else now has the handle: their card takes it, the old holder's goes.
+    const taker = await cards.replace(
+      newCard({ xUsername: name.toUpperCase() }),
+    );
+    expect((await cards.findActiveByUsername(name))?.id).toBe(taker.id);
+    expect(await cards.findActiveByXUser(renamedAccount)).toBeUndefined();
+    await expect(
+      client`INSERT INTO x_cards (id, x_user_id, x_username, x_name, picks, posts_read)
+        VALUES (${randomBytes(9).toString('base64url')}, 'x-direct', ${name}, 'n', '[]', 0)`,
+    ).rejects.toThrow();
+  });
+
+  it("shows the new handle on an account's card when it was renamed", async () => {
+    const xUserId = `x-${randomBytes(6).toString('hex')}`;
+    const card = await cards.replace(newCard({ xUserId }));
+    const newName = uniqueName();
+    const holderAccount = `x-${randomBytes(6).toString('hex')}`;
+    await cards.replace(
+      newCard({ xUserId: holderAccount, xUsername: newName }),
+    );
+    const renamed = await cards.rename(xUserId, {
+      xUsername: newName,
+      xName: 'New Name',
+      avatarUrl: null,
+    });
+    expect(renamed).toMatchObject({
+      id: card.id,
+      xUsername: newName,
+      xName: 'New Name',
+      avatarUrl: null,
+      createdAt: card.createdAt,
+    });
+    expect((await cards.findActiveByUsername(newName))?.id).toBe(card.id);
+    expect(await cards.findActiveByXUser(holderAccount)).toBeUndefined();
+    expect(
+      await cards.rename('x-nobody', {
+        xUsername: uniqueName(),
+        xName: 'n',
+        avatarUrl: null,
+      }),
+    ).toBeUndefined();
+  });
+
+  it("never treats an interests card as the handle's card", async () => {
+    const since = new Date(Date.now() - 1000);
+    const name = uniqueName();
+    const before = await cards.report(since);
+    const first = await cards.insertInterests(newInterests(name));
+    const second = await cards.insertInterests(newInterests(name));
+    expect(first).toMatchObject({
+      source: 'interests',
+      xUserId: null,
+      referredBy: null,
+    });
+    expect(await cards.findActiveByUsername(name)).toBeUndefined();
+    // A posts card for the handle neither replaces nor is blocked by them.
+    const posts = await cards.replace(newCard({ xUsername: name }));
+    expect((await cards.findActiveByUsername(name))?.id).toBe(posts.id);
+    expect((await cards.findLive(first.id))?.id).toBe(first.id);
+    expect((await cards.findLive(second.id))?.id).toBe(second.id);
+    const after = await cards.report(since);
+    expect(after.fromInterests - before.fromInterests).toBe(2);
+    expect(after.cards - before.cards).toBe(3);
+  });
+
+  it('requires an X account on posts cards and none on interests cards', async () => {
+    const id = () => randomBytes(9).toString('base64url');
+    await expect(
+      client`INSERT INTO x_cards (id, x_username, x_name, picks, posts_read, source)
+        VALUES (${id()}, 'n', 'n', '[]', 0, 'posts')`,
+    ).rejects.toThrow(/x_cards_x_user_for_posts/);
+    await expect(
+      client`INSERT INTO x_cards (id, x_user_id, x_username, x_name, picks, posts_read, source)
+        VALUES (${id()}, 'x-1', 'n', 'n', '[]', 0, 'interests')`,
+    ).rejects.toThrow(/x_cards_x_user_for_posts/);
   });
 });

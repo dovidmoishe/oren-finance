@@ -146,6 +146,14 @@ export function defaultRateRules(): RateRule[] {
       limiter: new SlidingWindowLimiter(60, MINUTE),
     },
     {
+      // Public X card making by typed username. Most answers are cached cards that
+      // cost nothing, but this keeps anyone from walking through handles quickly;
+      // paid X reads are also held back by the client limiter (api/src/abuse).
+      name: 'x-card-create',
+      matches: post(['/api/x-card', '/api/x-card/interests']),
+      limiter: new SlidingWindowLimiter(30, 10 * MINUTE),
+    },
+    {
       // Public share-click counter on X cards: a real visitor clicks a handful of times.
       name: 'x-card-action',
       matches: (method, path) =>

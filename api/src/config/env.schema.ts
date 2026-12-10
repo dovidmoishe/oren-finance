@@ -2,6 +2,11 @@ import { z } from 'zod';
 import { deploymentCapabilities } from './deployment';
 import { platformFeeConfig } from './platform-fee-config';
 import { InvalidEnvError, parseEnv } from './env-fields';
+import {
+  abuseFields,
+  resolveClientLimitSecret,
+  type AbuseEnv,
+} from './env/abuse.env';
 import { growthFields, type GrowthEnv } from './env/growth.env';
 import {
   checkDelegatedTrades,
@@ -57,7 +62,8 @@ export interface AppEnv
     NotificationsEnv,
     GrowthEnv,
     PaperEnv,
-    XCardEnv {}
+    XCardEnv,
+    AbuseEnv {}
 
 /**
  * Raw environment fields. Cross-field rules and derived values are applied in
@@ -76,6 +82,7 @@ const appEnvFields = z.object({
   ...growthFields,
   ...paperFields,
   ...xCardFields,
+  ...abuseFields,
 });
 
 type AppEnvFields = z.output<typeof appEnvFields>;
@@ -118,6 +125,10 @@ export const appEnvSchema = appEnvFields.transform((fields): AppEnv => {
         appOrigin: fields.MCP_APP_ORIGIN,
         domain: DOMAIN,
       },
+      capabilities.environment,
+    ),
+    CLIENT_LIMIT_SECRET: resolveClientLimitSecret(
+      fields.CLIENT_LIMIT_SECRET,
       capabilities.environment,
     ),
     PLATFORM_FEE_BPS: platformFee?.bps ?? 0,

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, count, eq, gte, or, sql } from 'drizzle-orm';
+import { and, eq, gte, sql } from 'drizzle-orm';
 import { formatRaw, parseUiAmount, type RawAmount } from '../common/amount';
 import { DRIZZLE } from '../config/constants';
 import type { Database } from '../database/database.provider';
@@ -8,22 +8,23 @@ import { xApiReads, xCardAlerts } from '../database/schema';
 /** `x_api_reads.usd` is numeric(10, 4): spend is kept in units of $0.0001. */
 export const USD_DECIMALS = 4;
 
-/** Who a paid X read is for: the Oren account and the X account it reads. */
+/** Who asked for a paid X read (the Oren account, when signed in) and the username read. */
 export interface XReadOwner {
-  privyUserId: string;
-  xUserId: string;
+  privyUserId: string | null;
+  /** Lowercased. */
+  xUsername: string;
 }
 
 /** Whether a read may add to `spent` (today's estimated spend, in $0.0001 units). */
 export type CapCheck = (spent: RawAmount) => boolean;
 
 /**
- * A read claimed against the daily checks, or why not: the owner's daily limit, the
- * spend cap (with the spend it was checked against), or the read row is gone.
+ * A read claimed against the daily spend cap, or why not: the cap (with the spend it
+ * was checked against), or the read row is gone.
  */
 export type XReadClaim =
   | { readId: number }
-  | { refused: 'limit' | 'missing' }
+  | { refused: 'missing' }
   | { refused: 'cap'; spent: RawAmount };
 
 /**
@@ -39,26 +40,6 @@ async function lockSpend(tx: Executor): Promise<void> {
   await tx.execute(
     sql`select pg_advisory_xact_lock(hashtextextended(${X_SPEND_LOCK}, 0))`,
   );
-}
-
-async function readsSince(
-  db: Executor,
-  owner: XReadOwner,
-  since: Date,
-): Promise<number> {
-  const [row] = await db
-    .select({ reads: count() })
-    .from(xApiReads)
-    .where(
-      and(
-        or(
-          eq(xApiReads.privyUserId, owner.privyUserId),
-          eq(xApiReads.xUserId, owner.xUserId),
-        ),
-        gte(xApiReads.createdAt, since),
-      ),
-    );
-  return row?.reads ?? 0;
 }
 
 async function spentSince(
@@ -79,23 +60,15 @@ export class XCreditRepository {
 
   /**
    * Starts a paid read for `owner` with its estimated cost already recorded, unless
-   * the owner has made `dailyLimit` reads since `since` or `fitsCap` refuses the
-   * spend since `since`. The checks and the insert run in one transaction under the
-   * X spend lock, so simultaneous reads (for any accounts) can't all pass the cap.
+   * `fitsCap` refuses the spend since `since`. The check and the insert run in one
+   * transaction under the X spend lock, so simultaneous reads can't all pass the cap.
    */
   async startRead(
     owner: XReadOwner,
-    check: {
-      since: Date;
-      dailyLimit: number;
-      usd: RawAmount;
-      fitsCap: CapCheck;
-    },
+    check: { since: Date; usd: RawAmount; fitsCap: CapCheck },
   ): Promise<XReadClaim> {
     return this.db.transaction(async (tx) => {
       await lockSpend(tx);
-      if ((await readsSince(tx, owner, check.since)) >= check.dailyLimit)
-        return { refused: 'limit' };
       const spent = await spentSince(tx, check.since);
       if (!check.fitsCap(spent)) return { refused: 'cap', spent };
       const [row] = await tx
@@ -170,11 +143,6 @@ export class XCreditRepository {
           eq(xApiReads.posts, 0),
         ),
       );
-  }
-
-  /** Read attempts since `since` for the Oren account or the X account. */
-  readsSince(owner: XReadOwner, since: Date): Promise<number> {
-    return readsSince(this.db, owner, since);
   }
 
   /** Estimated spend since `since` (every read when unset), in $0.0001 units. */

@@ -10,6 +10,7 @@ import type { RawAmount } from '../common/amount';
 import type {
   CapCheck,
   XCreditRepository,
+  XReadClaim,
   XReadOwner,
 } from './x-credit.repository';
 
@@ -46,11 +47,9 @@ describe('X spend estimates', () => {
 /** An in-memory credit repository; the Postgres one is covered by the integration spec. */
 function monitor() {
   const alerts = new Set<string>();
-  // What the atomic claim sees: the owner's reads and the day's spend.
-  const day = { reads: 0, spent: 0n };
-  const claim = (check: { dailyLimit?: number; fitsCap: CapCheck }) => {
-    if (check.dailyLimit !== undefined && day.reads >= check.dailyLimit)
-      return Promise.resolve({ refused: 'limit' });
+  // What the atomic claim sees: the day's spend.
+  const day = { spent: 0n };
+  const claim = (check: { fitsCap: CapCheck }): Promise<XReadClaim> => {
     const spent = day.spent as RawAmount;
     if (!check.fitsCap(spent))
       return Promise.resolve({ refused: 'cap', spent });
@@ -58,10 +57,8 @@ function monitor() {
   };
   const repository = {
     startRead: jest.fn(
-      (
-        _owner: XReadOwner,
-        check: { dailyLimit: number; usd: bigint; fitsCap: CapCheck },
-      ) => claim(check),
+      (_owner: XReadOwner, check: { usd: bigint; fitsCap: CapCheck }) =>
+        claim(check),
     ),
     extendRead: jest.fn(
       (_readId: number, check: { usd: bigint; fitsCap: CapCheck }) =>
@@ -69,7 +66,6 @@ function monitor() {
     ),
     recordRead: jest.fn().mockResolvedValue(undefined),
     cancelRead: jest.fn().mockResolvedValue(undefined),
-    readsSince: jest.fn().mockResolvedValue(0),
     spentSince: jest.fn().mockResolvedValue(0n),
     claimAlert: jest.fn((key: string) => {
       if (alerts.has(key)) return Promise.resolve(false);
@@ -190,65 +186,53 @@ describe('XCreditMonitor recording and alerts', () => {
 });
 
 describe('XCreditMonitor daily read checks', () => {
-  const owner = { privyUserId: 'did:privy:1', xUserId: '42' };
+  const owner = { privyUserId: null, xUsername: 'dave' };
   const now = new Date('2026-12-09T15:00:00Z');
   const midnight = new Date('2026-12-09T00:00:00Z');
 
-  it("starts a read with its estimate when the account and the day's spend have room", async () => {
+  it("starts a read with its estimate when the day's spend has room", async () => {
     const { credits, repository, day } = monitor();
     day.spent = 48_400n; // $4.84 + $0.16 = $5
-    await expect(credits.startRead(owner, 1, 30, 2, now)).resolves.toEqual({
+    await expect(credits.startRead(owner, 1, 30, now)).resolves.toEqual({
       readId: 7,
     });
     const [calledOwner, check] = repository.startRead.mock.calls[0];
     expect(calledOwner).toEqual(owner);
-    expect(check).toMatchObject({
-      since: midnight,
-      dailyLimit: 2,
-      usd: 1_600n,
-    });
+    expect(check).toMatchObject({ since: midnight, usd: 1_600n });
+    expect(check).not.toHaveProperty('dailyLimit');
   });
 
   it('alerts on credit thresholds as soon as a read is estimated', async () => {
     const { credits, repository, sent } = monitor();
     repository.spentSince.mockResolvedValue(5_000n); // $0.50 of $1, estimates included
-    await credits.startRead(owner, 1, 30, 2, now);
+    await credits.startRead(owner, 1, 30, now);
     expect(sent).toEqual(['Oren X cards: 50% of X credits used']);
-  });
-
-  it("refuses the account's third paid read of the UTC day", async () => {
-    const { credits, day } = monitor();
-    day.reads = 2;
-    await expect(credits.startRead(owner, 1, 30, 2, now)).resolves.toEqual({
-      refused: 'limit',
-    });
   });
 
   it('refuses a read past the daily cap and alerts once a day', async () => {
     const { credits, repository, sent, day } = monitor();
     day.spent = 48_401n;
     for (let i = 0; i < 3; i++)
-      await expect(credits.startRead(owner, 1, 30, 2, now)).resolves.toEqual({
+      await expect(credits.startRead(owner, 1, 30, now)).resolves.toEqual({
         refused: 'cap',
       });
     expect(sent).toEqual(['Oren X cards: daily X spend cap reached']);
     expect(repository.claimAlert).toHaveBeenCalledWith('daily-cap:2026-12-09');
     // The next UTC day is a new alert.
-    await credits.startRead(owner, 1, 30, 2, new Date('2026-12-10T01:00:00Z'));
+    await credits.startRead(owner, 1, 30, new Date('2026-12-10T01:00:00Z'));
     expect(sent).toHaveLength(2);
   });
 
   it('prices only the posts when the profile is already read', async () => {
     const { credits, day } = monitor();
     day.spent = 48_500n; // $4.85 + $0.15 = $5
-    await expect(credits.startRead(owner, 0, 30, 2, now)).resolves.toEqual({
+    await expect(credits.startRead(owner, 0, 30, now)).resolves.toEqual({
       readId: 7,
     });
   });
 
-  it('extends a started read under the cap, without counting a daily slot', async () => {
+  it('extends a started read under the cap', async () => {
     const { credits, repository, day } = monitor();
-    day.reads = 2;
     day.spent = 48_500n;
     await expect(credits.extendRead(7, 0, 30, now)).resolves.toEqual({
       readId: 7,
@@ -272,7 +256,7 @@ describe('XCreditMonitor daily read checks', () => {
     const { credits, env, day } = monitor();
     env.X_CARD_DAILY_USD_CAP = 0;
     day.spent = 10_000_000n;
-    await expect(credits.startRead(owner, 1, 30, 2, now)).resolves.toEqual({
+    await expect(credits.startRead(owner, 1, 30, now)).resolves.toEqual({
       readId: 7,
     });
   });
@@ -280,7 +264,7 @@ describe('XCreditMonitor daily read checks', () => {
   it('refuses the read when the checks fail, and never throws', async () => {
     const { credits, repository } = monitor();
     repository.startRead.mockRejectedValue(new Error('db down'));
-    await expect(credits.startRead(owner, 1, 30, 2, now)).resolves.toEqual({
+    await expect(credits.startRead(owner, 1, 30, now)).resolves.toEqual({
       refused: 'error',
     });
     repository.cancelRead.mockRejectedValue(new Error('db down'));

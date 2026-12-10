@@ -12,8 +12,7 @@
     "reconnectDetail": "Kết nối lại ví đã chọn rồi xem lại giao dịch.",
     "approvalDetail": "Giao dịch cần được phê duyệt trong ví này.",
     "linkError": "Không thể liên kết tài khoản. Tài khoản có thể đã thuộc về một tài khoản Oren khác. Hãy đăng nhập tài khoản đó để liên kết ví.",
-    "manualTrading": "Phê duyệt từng giao dịch trong ví. Giao dịch tự động qua chat cần ví nhúng Oren.",
-    "xSignInError": "Không đăng nhập được bằng X. Hãy thử lại."
+    "manualTrading": "Phê duyệt từng giao dịch trong ví. Giao dịch tự động qua chat cần ví nhúng Oren."
   },
   "news": {
     "nav": "Khám phá",
@@ -447,8 +446,7 @@
     "copy": "Sao chép địa chỉ",
     "copyManually": "Chọn và sao chép địa chỉ ở trên.",
     "warning": "Chỉ gửi USDC gốc trên Solana. Cần một ít SOL để trả phí mạng. Chuyển qua mạng khác có thể bị mất.",
-    "received": "Đã nhận tiền.",
-    "emailNeeded": "Thêm email để thiết lập ví Oren của bạn. Đăng nhập bằng X không tạo ví."
+    "received": "Đã nhận tiền."
   },
   "transfer": {
     "title": "Chuyển",
@@ -1989,7 +1987,6 @@
       "open": "Tạo giỏ từ các cổ phiếu này",
       "title": "Tạo giỏ",
       "close": "Đóng",
-      "splitByYourPosts": "Chia theo bài đăng của bạn",
       "splitByPosts": "Chia theo bài đăng của @{username}",
       "splitEvenly": "Chia đều",
       "stocks": "Cổ phiếu giữ lại",
@@ -2011,8 +2008,6 @@
       "dropped": "Hiện chưa giao dịch được nên đã bỏ ra: {tickers}",
       "change": "Đổi cổ phiếu hoặc số tiền",
       "notRecommendation": "Cho vui, không phải khuyến nghị.",
-      "emailNeeded": "Đăng nhập bằng X không tạo ví. Thêm email và Oren sẽ tạo ví cho bạn.",
-      "addEmail": "Thêm email",
       "addMoney": "Thêm tiền",
       "addMoneyNote": "Lệnh mua dùng USDC trong ví của bạn.",
       "amountInvalid": "Nhập số tiền bằng đô la, ví dụ 25.",
@@ -2033,33 +2028,29 @@
     },
     "heading": "Dòng thời gian X của bạn,",
     "headingAccent": "bằng cổ phiếu.",
-    "intro": "Kết nối X và Oren biến các bài đăng gần đây của bạn thành một thẻ sưu tầm: ba cổ phiếu mà chúng hướng tới, độ hiếm và số thứ tự của bạn.",
-    "connectX": "Kết nối X",
-    "restoring": "Đang khôi phục đăng nhập",
-    "checking": "Đang kiểm tra tài khoản",
-    "make": "Tạo thẻ của tôi",
-    "makeAs": "Tạo thẻ với tên @{username}",
-    "readOnly": "Chỉ đọc. Oren đọc tối đa {posts} bài đăng công khai gần đây một lần và chỉ giữ lại thẻ. Cho vui, không phải khuyến nghị.",
+    "intro": "Nhập tên người dùng X và Oren biến các bài đăng công khai gần đây của tài khoản đó thành một thẻ sưu tầm: ba cổ phiếu mà chúng hướng tới, độ hiếm và số thứ tự.",
+    "make": "Tạo thẻ",
+    "readOnly": "Không cần kết nối gì. Oren đọc tối đa {posts} bài đăng công khai gần đây một lần và chỉ giữ lại thẻ. Cho vui, không phải khuyến nghị.",
     "exampleCard": "Thẻ mẫu",
-    "openingPack": "Đang mở gói của bạn",
-    "makingLabel": "Đang tạo thẻ của bạn",
+    "openingPack": "Đang mở gói",
+    "makingLabel": "Đang tạo thẻ",
     "steps": {
       "readPosts": "Đang đọc các bài đăng gần đây",
       "matchPosts": "Đang ghép chúng với cổ phiếu",
-      "matchInterests": "Đang ghép sở thích của bạn",
-      "draw": "Đang vẽ thẻ của bạn"
+      "matchInterests": "Đang ghép các sở thích",
+      "draw": "Đang rút thẻ"
     },
     "stepDone": "(xong)",
     "stepActive": "(đang thực hiện)",
     "fallback": {
-      "busyTitle": "Việc đọc X đang tạm dừng.",
-      "busyBody": "Chọn ba điều bạn thích và nhận thẻ ngay.",
-      "noPostsTitle": "Chúng tôi không đọc được bài đăng của bạn.",
-      "noPostsBody": "Không thể đọc tài khoản được bảo vệ hoặc mới tạo. Hãy chọn ba điều bạn thích.",
-      "noMatchTitle": "Bài đăng của bạn chưa hướng tới cổ phiếu nào.",
-      "noMatchBody": "Chọn ba điều bạn thích và Oren sẽ tìm cổ phiếu phía sau.",
+      "busyTitle": "Việc đọc X đang tạm dừng một lát.",
+      "busyBody": "Chọn ba sở thích cho @{username} và nhận thẻ ngay.",
+      "noPostsTitle": "Chúng tôi không đọc được bài đăng của @{username}.",
+      "noPostsBody": "Không thể đọc tài khoản được bảo vệ và tài khoản mới. Hãy chọn ba sở thích để tạo thẻ.",
+      "noMatchTitle": "Bài đăng của @{username} chưa hướng tới cổ phiếu nào.",
+      "noMatchBody": "Chọn ba sở thích và Oren sẽ tìm các cổ phiếu đứng sau chúng.",
       "unavailableTitle": "Việc đọc X hiện đang tắt.",
-      "unavailableBody": "Chọn ba điều bạn thích và nhận thẻ ngay."
+      "unavailableBody": "Chọn ba sở thích cho @{username} và nhận thẻ ngay."
     },
     "interests": {
       "group": "Sở thích",
@@ -2079,11 +2070,12 @@
       "gadgets": "Điện thoại và thiết bị",
       "sports": "Thể thao",
       "social": "Mạng xã hội",
-      "chips": "Chip và phần cứng"
+      "chips": "Chip và phần cứng",
+      "back": "Thử tên người dùng khác"
     },
     "error": {
       "title": "Đã xảy ra lỗi.",
-      "body": "Thẻ của bạn chưa được tạo. Hãy thử lại.",
+      "body": "Thẻ chưa được tạo. Hãy thử lại.",
       "retry": "Thử lại"
     },
     "result": {
@@ -2112,34 +2104,27 @@
       "attachHint": "Đính kèm tệp MP4 đã tải vào bài đăng X và dán chú thích của bạn.",
       "captionLabel": "Chú thích để sao chép"
     },
-    "footer": {
-      "lookCloser": "Xem kỹ hơn trong Oren:",
-      "deleteFailed": "Không xóa được. Hãy thử lại.",
-      "readPosts": "Đọc bài đăng của tôi thay thế",
-      "delete": "Xóa thẻ của tôi",
-      "confirmDelete": "Xóa vĩnh viễn?"
-    },
     "how": {
       "kicker": "Cách hoạt động",
       "title": "Ba bước.",
       "subtitle": "Khoảng một phút.",
-      "connectTitle": "Kết nối X.",
-      "connect": "Đăng nhập bằng X, không cần tạo tài khoản trước. Oren chỉ đọc.",
-      "readTitle": "Oren đọc bài đăng của bạn.",
-      "read": "Oren xem tối đa 30 bài đăng gần đây và tiểu sử của bạn, rồi liên kết chủ đề bạn nói tới với các công ty phía sau.",
-      "shareTitle": "Chia sẻ thẻ của bạn.",
-      "share": "Đăng kèm nội dung soạn sẵn hoặc tải ảnh xuống. Thẻ của bạn dẫn về đây để bạn bè tạo thẻ của họ."
+      "typeTitle": "Nhập tên người dùng.",
+      "type": "Bất kỳ tài khoản X công khai nào cũng được. Không cần kết nối, không cần đăng nhập.",
+      "readTitle": "Oren đọc các bài đăng.",
+      "read": "Oren xem một lần tối đa 30 bài đăng công khai gần đây và phần giới thiệu, rồi liên kết các chủ đề với những công ty đứng sau.",
+      "shareTitle": "Chia sẻ thẻ.",
+      "share": "Đăng kèm văn bản soạn sẵn hoặc tải ảnh xuống. Thẻ dẫn về đây để bạn bè tạo thẻ của họ."
     },
     "faq": {
       "title": "Cần biết.",
       "adviceQuestion": "Đây có phải lời khuyên đầu tư không?",
-      "adviceAnswer": "Không. Thẻ mô tả những gì bạn đăng. Thẻ không gợi ý nên mua gì và không hiển thị giá hay lợi nhuận.",
+      "adviceAnswer": "Không. Thẻ mô tả những gì một tài khoản đăng. Thẻ không gợi ý nên mua gì và không hiển thị giá hay lợi nhuận.",
       "readQuestion": "Oren đọc những gì?",
-      "readAnswer": "Tiểu sử và tối đa 30 bài đăng công khai mới nhất của bạn, không gồm trả lời hay đăng lại. Oren đọc một lần và chỉ giữ thẻ: tên, tên người dùng, ảnh và ba cổ phiếu.",
-      "deleteQuestion": "Tôi có thể xóa thẻ không?",
-      "deleteAnswer": "Có. Xóa thẻ trên trang này và liên kết sẽ ngừng hoạt động.",
+      "readAnswer": "Phần giới thiệu của tài khoản và tối đa 30 bài đăng công khai mới nhất, không gồm trả lời hay đăng lại. Oren đọc một lần và chỉ giữ lại thẻ: tên, tên người dùng, ảnh và ba cổ phiếu.",
+      "anyAccountQuestion": "Tôi có thể tạo thẻ cho bất kỳ tài khoản nào không?",
+      "anyAccountAnswer": "Có, cho bất kỳ tài khoản X công khai nào. Mỗi tài khoản có một thẻ từ bài đăng của nó, và Oren làm mới tối đa mỗi tháng một lần.",
       "noCardQuestion": "Vì sao tôi không nhận được thẻ?",
-      "noCardAnswer": "Không thể đọc tài khoản được bảo vệ và tài khoản không có bài đăng gần đây. Oren cũng chỉ tạo một số thẻ giới hạn mỗi ngày."
+      "noCardAnswer": "Không thể đọc tài khoản được bảo vệ và tài khoản không có bài đăng gần đây. Mỗi thiết bị và mạng cũng chỉ tạo được vài thẻ mới mỗi ngày."
     },
     "face": {
       "label": "Thẻ {rarity} của {name}. Dòng thời gian bằng cổ phiếu: {tickers}",
@@ -2154,9 +2139,6 @@
       "agents": "Agent",
       "card": "Thẻ"
     },
-    "linkFailed": "Chưa liên kết được X. Nếu tài khoản X này đã thuộc về một tài khoản Oren khác, hãy đăng nhập vào tài khoản đó để tạo thẻ.",
-    "haveAccount": "Đã có tài khoản Oren? Đăng nhập trước",
-    "xSignInFailed": "Không đăng nhập được bằng X. Hãy thử lại.",
     "shared": {
       "heading": "Dòng thời gian của @{username},",
       "headingAccent": "qua cổ phiếu.",
@@ -2167,7 +2149,23 @@
       "make": "Tạo thẻ của bạn",
       "disclaimer": "Thẻ mô tả những gì ai đó hay đăng. Cho vui, không phải khuyến nghị.",
       "pendingTitle": "Thẻ này cần thêm chút thời gian.",
-      "pendingBody": "Oren chưa tải được thẻ. Hãy tải lại sau vài giây."
-    }
+      "pendingBody": "Oren chưa tải được thẻ. Hãy tải lại sau vài giây.",
+      "makeAnother": "Tạo thẻ khác"
+    },
+    "form": {
+      "label": "Tên người dùng X",
+      "placeholder": "tennguoidung"
+    },
+    "notice": {
+      "invalidTitle": "Đó có vẻ không phải tên người dùng X.",
+      "invalidBody": "Dùng chữ cái, số và _, tối đa 15 ký tự, hoặc dán liên kết hồ sơ x.com.",
+      "notFoundTitle": "Chúng tôi không tìm thấy @{username} trên X.",
+      "notFoundBody": "Kiểm tra lại chính tả hoặc thử tài khoản khác. Không thể đọc tài khoản bị tạm ngưng.",
+      "limitedTitle": "Đã có quá nhiều thẻ mới được tạo từ đây.",
+      "limitedMinutes": "Hãy thử lại sau {count, plural, other {# phút}}. Các thẻ đã tạo vẫn mở như bình thường.",
+      "limitedHours": "Hãy thử lại sau {count, plural, other {# giờ}}. Các thẻ đã tạo vẫn mở như bình thường.",
+      "tooManyTries": "Thử quá nhiều lần. Hãy thử lại sau giây lát."
+    },
+    "lastCard": "Thẻ gần nhất của bạn: @{username}"
   }
 }

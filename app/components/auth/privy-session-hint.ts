@@ -34,15 +34,6 @@ export function hasPrivySession(sources: { cookie: string; local?: KeyedStorage 
   return storageHasToken(sources.local) || storageHasToken(sources.session);
 }
 
-/**
- * A return from signing in with X (or another OAuth provider): Privy has to load to finish
- * it, though no token is stored yet.
- */
-export function isOAuthReturn(search: string): boolean {
-  const params = new URLSearchParams(search);
-  return params.has("privy_oauth_code") && params.has("privy_oauth_state");
-}
-
 /** Reads the current browser. Blocked or missing storage counts as a possible session. */
 export function browserHasPrivySession(): boolean {
   try {
@@ -55,18 +46,4 @@ export function browserHasPrivySession(): boolean {
 /** True when a storage event from another tab added or removed a Privy token. */
 export function isPrivyTokenKey(key: string | null): boolean {
   return key === null || TOKEN_KEY.test(key);
-}
-
-/**
- * Whether Privy must load for this page: a saved session, or a return from X that Privy
- * still has to finish. Kept apart from `browserHasPrivySession`, which drives "signed in"
- * UI: a cancelled X login must not read as signed in.
- */
-export function privyNeededOnLoad(): boolean {
-  try {
-    if (isOAuthReturn(window.location.search)) return true;
-  } catch {
-    // Documented fallback: no location to read means no OAuth return to finish.
-  }
-  return browserHasPrivySession();
 }

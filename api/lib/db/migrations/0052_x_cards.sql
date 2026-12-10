@@ -1,8 +1,16 @@
+-- These tables are new in this migration, so production has none. Preview databases
+-- got older versions of them from earlier builds of this unreleased feature: drop them
+-- so the tables below are created as defined here.
+DROP TABLE IF EXISTS x_card_baskets, x_card_accounts, x_card_alerts, x_api_reads, x_cards;
+--> statement-breakpoint
+-- A posts card is read from X and is the handle's card: one active per X account and
+-- per username (any case). An interests card is a visitor's pick of three interests
+-- under a typed handle: no X account, never replaced, never the handle's card.
 CREATE TABLE x_cards (
   id text PRIMARY KEY CHECK (id ~ '^[A-Za-z0-9_-]{12}$'),
   serial integer GENERATED ALWAYS AS IDENTITY UNIQUE,
-  privy_user_id text NOT NULL,
-  x_user_id text NOT NULL,
+  created_by text,
+  x_user_id text,
   x_username text NOT NULL,
   x_name text NOT NULL,
   avatar_url text,
@@ -17,12 +25,13 @@ CREATE TABLE x_cards (
   downloads integer NOT NULL DEFAULT 0,
   link_copies integer NOT NULL DEFAULT 0,
   created_at timestamptz NOT NULL DEFAULT now(),
-  deleted_at timestamptz
+  deleted_at timestamptz,
+  CONSTRAINT x_cards_x_user_for_posts CHECK ((source = 'posts') = (x_user_id IS NOT NULL))
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX x_cards_active_x_user_idx ON x_cards (x_user_id) WHERE deleted_at IS NULL;
+CREATE UNIQUE INDEX x_cards_active_x_user_idx ON x_cards (x_user_id) WHERE deleted_at IS NULL AND source = 'posts';
 --> statement-breakpoint
-CREATE INDEX x_cards_privy_user_idx ON x_cards (privy_user_id, created_at);
+CREATE UNIQUE INDEX x_cards_active_username_idx ON x_cards (lower(x_username)) WHERE deleted_at IS NULL AND source = 'posts';
 --> statement-breakpoint
 CREATE INDEX x_cards_x_user_idx ON x_cards (x_user_id, created_at);
 --> statement-breakpoint
@@ -30,10 +39,12 @@ CREATE INDEX x_cards_created_idx ON x_cards (created_at);
 --> statement-breakpoint
 CREATE INDEX x_cards_referred_by_idx ON x_cards (referred_by) WHERE referred_by IS NOT NULL;
 --> statement-breakpoint
+-- One paid X read attempt: who asked (the Oren account when signed in) and the
+-- lowercased username asked for (the X id isn't known until X answers).
 CREATE TABLE x_api_reads (
   id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  privy_user_id text NOT NULL,
-  x_user_id text NOT NULL,
+  privy_user_id text,
+  x_username text NOT NULL,
   profiles integer NOT NULL CHECK (profiles >= 0),
   posts integer NOT NULL CHECK (posts >= 0),
   usd numeric(10, 4) NOT NULL CHECK (usd >= 0),
@@ -41,10 +52,6 @@ CREATE TABLE x_api_reads (
 );
 --> statement-breakpoint
 CREATE INDEX x_api_reads_created_idx ON x_api_reads (created_at);
---> statement-breakpoint
-CREATE INDEX x_api_reads_privy_user_idx ON x_api_reads (privy_user_id, created_at);
---> statement-breakpoint
-CREATE INDEX x_api_reads_x_user_idx ON x_api_reads (x_user_id, created_at);
 --> statement-breakpoint
 CREATE TABLE x_card_accounts (
   x_user_id text PRIMARY KEY,

@@ -19,16 +19,11 @@ import {
 } from './x-card-basket.service';
 import type { XCardBasketRepository } from './x-card-basket.repository';
 import type { XCardRepository, XCardRow } from './x-card.repository';
-import type { XCardCaller } from './x-card.service';
+import type { XCardBasketCaller } from './x-card-basket.service';
 
-const owner: XCardCaller = {
-  userId: 'did:privy:owner',
-  xAccount: { subject: '42', username: 'dave', name: 'Dave' },
-};
-const visitor: XCardCaller = {
-  userId: 'did:privy:visitor',
-  xAccount: undefined,
-};
+/** Made the card while signed in. */
+const owner: XCardBasketCaller = { userId: 'did:privy:owner' };
+const visitor: XCardBasketCaller = { userId: 'did:privy:visitor' };
 
 const aiPlan: XCardBasketPlan = {
   source: 'ai',
@@ -47,7 +42,7 @@ function card(overrides: Partial<XCardRow> = {}): XCardRow {
   return {
     id: 'abcdefghijkl',
     serial: 7,
-    privyUserId: owner.userId,
+    createdBy: owner.userId,
     xUserId: '42',
     xUsername: 'dave',
     xName: 'Dave',
@@ -193,20 +188,17 @@ describe('XCardBasketService', () => {
       expect(call[1]).toBe('x_card');
   });
 
-  it('records the owner building from their own card', async () => {
+  it("records the card's maker building from it as their own card", async () => {
     const { service, records } = setup();
     await service.create(owner, 'abcdefghijkl', { amountUsd: 12.34 });
     expect(records.record).toHaveBeenCalledWith(
       expect.objectContaining({ ownCard: true, amountUsd: '12.34' }),
     );
-    // The linked X account owns the card even from another Oren account.
-    await service.create(
-      { userId: 'did:privy:other', xAccount: owner.xAccount },
-      'abcdefghijkl',
-      { amountUsd: 10 },
-    );
-    expect(records.record).toHaveBeenLastCalledWith(
-      expect.objectContaining({ ownCard: true }),
+    // A card made anonymously is nobody's own card.
+    const anonymous = setup(card({ createdBy: null }));
+    await anonymous.service.create(owner, 'abcdefghijkl', { amountUsd: 10 });
+    expect(anonymous.records.record).toHaveBeenLastCalledWith(
+      expect.objectContaining({ ownCard: false }),
     );
   });
 
@@ -368,7 +360,7 @@ describe('XCardBasketService', () => {
       amountUsd: 30,
     });
     expect(basket.thesis).toBe(
-      "The stocks on @dave's X card, from the interests they picked, split equally.",
+      'The stocks on an interests card for @dave, split equally.',
     );
     const copy = [
       basket.thesis,

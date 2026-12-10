@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import { DEVELOPMENT_CLIENT_LIMIT_SECRET } from './env/abuse.env';
 import { migrateJupiterUrl, validateEnv } from './env.schema';
 
 const required = {
@@ -245,7 +246,11 @@ describe('validateEnv — CORS_ORIGIN', () => {
   });
   afterEach(() => warn.mockRestore());
 
-  const production = { ...required, DEPLOYMENT_ENV: 'production' };
+  const production = {
+    ...required,
+    DEPLOYMENT_ENV: 'production',
+    CLIENT_LIMIT_SECRET: 'c'.repeat(32),
+  };
 
   it('keeps the permissive default outside production', () => {
     expect(validateEnv(required).CORS_ORIGIN).toBe('*');
@@ -290,6 +295,55 @@ describe('validateEnv — CORS_ORIGIN', () => {
     expect(() => validateEnv({ ...production, CORS_ORIGIN: '*' })).toThrow(
       /CORS_ORIGIN/,
     );
+  });
+});
+
+describe('validateEnv — client limiter secret', () => {
+  const production = {
+    ...required,
+    DEPLOYMENT_ENV: 'production',
+    CORS_ORIGIN: 'https://oren.finance',
+  };
+  const secret = 'c'.repeat(32);
+
+  it('uses the development default outside production when unset', () => {
+    expect(validateEnv(required).CLIENT_LIMIT_SECRET).toBe(
+      DEVELOPMENT_CLIENT_LIMIT_SECRET,
+    );
+    expect(
+      validateEnv({ ...required, CLIENT_LIMIT_SECRET: ' ' })
+        .CLIENT_LIMIT_SECRET,
+    ).toBe(DEVELOPMENT_CLIENT_LIMIT_SECRET);
+  });
+
+  it('requires it in production', () => {
+    expect(() => validateEnv(production)).toThrow(
+      /CLIENT_LIMIT_SECRET is required in production/,
+    );
+    expect(() =>
+      validateEnv({
+        ...production,
+        CLIENT_LIMIT_SECRET: DEVELOPMENT_CLIENT_LIMIT_SECRET,
+      }),
+    ).toThrow(/development default/);
+    expect(
+      validateEnv({ ...production, CLIENT_LIMIT_SECRET: secret })
+        .CLIENT_LIMIT_SECRET,
+    ).toBe(secret);
+  });
+
+  it('refuses a short secret anywhere without echoing it', () => {
+    const short = 'short-secret-value';
+    for (const env of [required, production]) {
+      let message = '';
+      try {
+        validateEnv({ ...env, CLIENT_LIMIT_SECRET: short });
+      } catch (error) {
+        message = error instanceof Error ? error.message : '';
+      }
+      expect(message).toMatch(/at least 32 characters/);
+      expect(message).not.toContain(short);
+    }
   });
 });
 

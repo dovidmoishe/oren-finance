@@ -1543,6 +1543,30 @@ export const wrappedLookupScans = pgTable(
   (table) => [index('wrapped_lookup_scans_started_idx').on(table.startedAt)],
 );
 
+/**
+ * Shared client limiter hits (api/src/abuse): one row per bucket a request
+ * charged. `key` is `<kind>:<hmac hex>`; raw client values are never stored.
+ */
+export const clientLimitHits = pgTable(
+  'client_limit_hits',
+  {
+    id: integer('id').generatedAlwaysAsIdentity().primaryKey(),
+    action: text('action').notNull(),
+    key: text('key').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index('client_limit_hits_action_key_created_idx').on(
+      table.action,
+      table.key,
+      table.createdAt,
+    ),
+    index('client_limit_hits_created_idx').on(table.createdAt),
+  ],
+);
+
 export * from './paper.schema';
 export * from './strategies.schema';
 export * from './strategy-tests.schema';
@@ -1559,17 +1583,22 @@ export interface XCardPickRow {
 }
 
 /**
- * Shareable "your timeline in stocks" cards. Posts are read once and never stored;
- * only the X identity shown on the card and the picks are kept.
+ * Shareable "your timeline in stocks" cards, made for a typed X username. Posts are
+ * read once and never stored; only the X identity shown on the card and the picks
+ * are kept. A posts card is the handle's card (one active per X account and per
+ * lowercased username); an interests card has no X account and is never replaced.
+ * The migration also checks `(source = 'posts') = (x_user_id IS NOT NULL)`.
  */
 export const xCards = pgTable(
   'x_cards',
   {
     id: text('id').primaryKey(),
-    /** The card's collector number, in the order cards were made (deleted ones keep theirs). */
+    /** The card's collector number, in the order cards were made (replaced ones keep theirs). */
     serial: integer('serial').generatedAlwaysAsIdentity().notNull().unique(),
-    privyUserId: text('privy_user_id').notNull(),
-    xUserId: text('x_user_id').notNull(),
+    /** The Oren account that made it, when the visitor was signed in. Never ownership of the handle. */
+    createdBy: text('created_by'),
+    /** X's stable user id; null only on interests cards. */
+    xUserId: text('x_user_id'),
     xUsername: text('x_username').notNull(),
     xName: text('x_name').notNull(),
     avatarUrl: text('avatar_url'),
@@ -1600,24 +1629,28 @@ export const xCards = pgTable(
       .where(sql`${table.referredBy} IS NOT NULL`),
     uniqueIndex('x_cards_active_x_user_idx')
       .on(table.xUserId)
-      .where(sql`${table.deletedAt} IS NULL`),
-    index('x_cards_privy_user_idx').on(table.privyUserId, table.createdAt),
+      .where(sql`${table.deletedAt} IS NULL AND ${table.source} = 'posts'`),
+    uniqueIndex('x_cards_active_username_idx')
+      .on(sql`lower(${table.xUsername})`)
+      .where(sql`${table.deletedAt} IS NULL AND ${table.source} = 'posts'`),
     index('x_cards_x_user_idx').on(table.xUserId, table.createdAt),
     index('x_cards_created_idx').on(table.createdAt),
   ],
 );
 
 /**
- * One paid X read attempt and its estimated spend. The row is written before X is
- * called, so it also counts the Oren account's paid reads for the day; it is removed
- * only when X refused the read without billing it.
+ * One paid X read attempt and its estimated spend, for the daily spend cap. The row
+ * is written before X is called; it is removed only when X refused the read without
+ * billing it.
  */
 export const xApiReads = pgTable(
   'x_api_reads',
   {
     id: integer('id').generatedAlwaysAsIdentity().primaryKey(),
-    privyUserId: text('privy_user_id').notNull(),
-    xUserId: text('x_user_id').notNull(),
+    /** The signed-in Oren account that asked, if any. */
+    privyUserId: text('privy_user_id'),
+    /** The lowercased username asked for: X's id isn't known until X answers. */
+    xUsername: text('x_username').notNull(),
     profiles: integer('profiles').notNull(),
     posts: integer('posts').notNull(),
     usd: numeric('usd', { precision: 10, scale: 4 }).notNull(),
@@ -1625,11 +1658,7 @@ export const xApiReads = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (table) => [
-    index('x_api_reads_created_idx').on(table.createdAt),
-    index('x_api_reads_privy_user_idx').on(table.privyUserId, table.createdAt),
-    index('x_api_reads_x_user_idx').on(table.xUserId, table.createdAt),
-  ],
+  (table) => [index('x_api_reads_created_idx').on(table.createdAt)],
 );
 
 /**
@@ -1662,7 +1691,7 @@ export const xCardBaskets = pgTable(
     cardId: text('card_id').notNull(),
     /** Who built the basket (signed-in session), not necessarily the card's owner. */
     privyUserId: text('privy_user_id').notNull(),
-    /** True when the builder owns the card (made it, or it is their linked X account's). */
+    /** True when the builder made the card while signed in (`x_cards.created_by`). */
     ownCard: boolean('own_card').notNull(),
     amountUsd: numeric('amount_usd', { precision: 20, scale: 2 }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true })

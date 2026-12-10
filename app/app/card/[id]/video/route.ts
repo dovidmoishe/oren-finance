@@ -1,4 +1,5 @@
 import { RenderBusyError, renderQueue } from "@/lib/render-queue";
+import { VisitorLimitError, visitorQuota } from "@/lib/visitor-quota";
 import { visitorOf } from "@/lib/wrapped-limit";
 import { renderCardFace, renderVideoOverlays } from "@/lib/x-card-art";
 import { cardVideoPath } from "@/lib/x-card";
@@ -17,33 +18,7 @@ const recent = new Map<string, Buffer>();
 const encodes = renderQueue({ slots: 2, waiting: 8 });
 
 /** Fresh encodes each visitor may start in ten minutes; videos already made or under way are free. */
-const ENCODES_PER_VISITOR = 4;
-const WINDOW_MS = 10 * 60_000;
-const starts = new Map<string, number[]>();
-
-/** Records a fresh encode for the visitor, or says how many seconds until they may start one. */
-function admit(visitor: string, now: number): { ok: true } | { ok: false; retryAfter: number } {
-  const recentStarts = (starts.get(visitor) ?? []).filter((at) => now - at < WINDOW_MS);
-  if (recentStarts.length >= ENCODES_PER_VISITOR) return { ok: false, retryAfter: Math.ceil((recentStarts[0] + WINDOW_MS - now) / 1000) };
-  recentStarts.push(now);
-  starts.set(visitor, recentStarts);
-  // Keep the map small: forget visitors who have gone quiet.
-  if (starts.size > 5_000) for (const [key, times] of starts) if (times.every((at) => now - at >= WINDOW_MS)) starts.delete(key);
-  return { ok: true };
-}
-
-/** A refused encode (full queue) does not count against the visitor. */
-function refund(visitor: string, at: number) {
-  const times = starts.get(visitor);
-  const index = times?.lastIndexOf(at) ?? -1;
-  if (times && index >= 0) times.splice(index, 1);
-}
-
-class VisitorLimitError extends Error {
-  constructor(readonly retryAfter: number) {
-    super("Video limit reached");
-  }
-}
+const admit = visitorQuota({ limit: 4, windowMs: 10 * 60_000 });
 
 function videoFor(card: XCard, visitor: string) {
   const key = JSON.stringify(card);
@@ -55,8 +30,7 @@ function videoFor(card: XCard, visitor: string) {
   }
   const shared = pending.get(key);
   if (shared) return shared;
-  const now = Date.now();
-  const admission = admit(visitor, now);
+  const admission = admit(visitor);
   if (!admission.ok) return Promise.reject(new VisitorLimitError(admission.retryAfter));
   const job = encodes(async () => {
     const [face, overlays] = await Promise.all([renderCardFace(card), renderVideoOverlays(card)]);
@@ -66,7 +40,8 @@ function videoFor(card: XCard, visitor: string) {
     return mp4;
   })
     .catch((error: unknown) => {
-      if (error instanceof RenderBusyError) refund(visitor, now);
+      // A refused encode (full queue) does not count against the visitor.
+      if (error instanceof RenderBusyError) admission.refund();
       throw error;
     })
     .finally(() => pending.delete(key));

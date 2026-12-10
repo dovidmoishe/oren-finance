@@ -46,9 +46,9 @@ databaseSuite('X card baskets in Postgres', () => {
       ],
     };
     const card = {
-      privyUserId: 'did:privy:alice',
+      createdBy: 'did:privy:alice',
       xUserId,
-      xUsername: 'alice',
+      xUsername: `u${randomBytes(6).toString('hex')}`,
       xName: 'Alice',
       picks: [
         { assetId: 'sbux', ticker: 'SBUX', name: 'Starbucks', posts: 3 },

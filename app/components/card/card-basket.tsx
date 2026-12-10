@@ -4,7 +4,7 @@ import { ShoppingBasket } from "lucide-react";
 import dynamic from "next/dynamic";
 import { BasketExecutionReview } from "@/components/agent/agent-action-review";
 import { Button } from "@/components/ui/button";
-import { useCardBasket, type BasketViewer } from "@/hooks/use-card-basket";
+import { useCardBasket } from "@/hooks/use-card-basket";
 import { useT } from "@/i18n/i18n";
 import type { XCard } from "@/types/x-card";
 import { AddMoney, CardBasketSheet, Dropped } from "./card-basket-sheet";
@@ -17,9 +17,9 @@ const DepositModal = dynamic(() => import("@/components/portfolio/deposit-dashbo
  * amount; the server builds the basket; the shared basket review then prepares and
  * signs each stock in turn.
  */
-export function CardBasket({ card, viewer, className }: { card: XCard; viewer: BasketViewer; className?: string }) {
+export function CardBasket({ card, className }: { card: XCard; className?: string }) {
   const t = useT();
-  const state = useCardBasket(card, viewer);
+  const state = useCardBasket(card);
   return (
     <div className={className}>
       <Button className="w-full" onClick={state.openSheet} shape="pill" size="xl" variant="white">

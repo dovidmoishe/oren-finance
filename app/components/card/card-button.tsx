@@ -3,9 +3,9 @@ import type { ReactNode } from "react";
 import { Button, buttonClassName } from "@/components/ui/button";
 
 /** The card pages' main call to action: the shared primary Button, with a busy spinner. */
-export function CardButton({ children, busy = false, disabled = false, onClick, className }: { children: ReactNode; busy?: boolean; disabled?: boolean; onClick?: () => void; className?: string }) {
+export function CardButton({ children, busy = false, disabled = false, onClick, className, type = "button" }: { children: ReactNode; busy?: boolean; disabled?: boolean; onClick?: () => void; className?: string; type?: "button" | "submit" }) {
   return (
-    <Button aria-busy={busy || undefined} className={className} disabled={disabled || busy} onClick={onClick} shape="pill" size="xl" variant="primary">
+    <Button aria-busy={busy || undefined} className={className} disabled={disabled || busy} onClick={onClick} shape="pill" size="xl" type={type} variant="primary">
       {busy ? <LoaderCircle aria-hidden className="size-4 animate-spin motion-reduce:animate-none" /> : null}
       {children}
     </Button>

@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { ImageResponse } from "next/og";
 import { inlineImage } from "@/lib/inline-image";
 import { RenderBusyError, renderQueue } from "@/lib/render-queue";
+import { VisitorLimitError, type Admission } from "@/lib/visitor-quota";
 import type { XCard, XCardPick } from "@/types/x-card";
 import { cardNumber, cardRarity, displayName, RARITY_FOIL, withArticle, type Rarity } from "@/lib/x-card";
 import { CAPTION_HEIGHT } from "@/lib/x-card-video";
@@ -253,7 +254,10 @@ const RENDER_CACHE_BYTES = 32 * 1024 * 1024;
 /** Renders under way, so a burst for one cold image shares a single render. */
 const rendering = new Map<string, Promise<ArrayBuffer>>();
 
-function cachedRender(parts: unknown, render: () => Promise<ArrayBuffer>): Promise<ArrayBuffer> {
+/** Asks whether this caller may start a cold render; renders already cached or under way never ask. */
+type AdmitCold = () => Admission;
+
+function cachedRender(parts: unknown, render: () => Promise<ArrayBuffer>, admitCold?: AdmitCold): Promise<ArrayBuffer> {
   const key = createHash("sha256").update(JSON.stringify(parts)).digest("base64url");
   const hit = rendered.get(key);
   if (hit) {
@@ -263,7 +267,14 @@ function cachedRender(parts: unknown, render: () => Promise<ArrayBuffer>): Promi
   }
   let job = rendering.get(key);
   if (!job) {
+    const admission = admitCold?.();
+    if (admission && !admission.ok) return Promise.reject(new VisitorLimitError(admission.retryAfter));
     job = queued(render)
+      .catch((error: unknown) => {
+        // A render the full queue refused does not count against the caller.
+        if (error instanceof RenderBusyError && admission?.ok) admission.refund();
+        throw error;
+      })
       .then((bytes) => {
         rendered.set(key, bytes);
         renderedBytes += bytes.byteLength;
@@ -310,12 +321,13 @@ export function renderCardFace(card: XCard) {
 
 /**
  * The share image: the landscape link preview, or the portrait card to download. A full
- * queue answers 503 so the client or crawler retries. Cached briefly at the CDN: a deleted
+ * queue answers 503 so the client or crawler retries; a caller past its cold-render quota
+ * (`admitCold`) gets 429. Cached briefly at the CDN: a deleted
  * card's picture should stop being served within a minute or two.
  */
-export async function renderCardImage(card: XCard, format: "landscape" | "portrait"): Promise<Response> {
+export async function renderCardImage(card: XCard, format: "landscape" | "portrait", admitCold?: AdmitCold): Promise<Response> {
   try {
-    const bytes = await cachedRender([format, card], () => drawCard(card, format));
+    const bytes = await cachedRender([format, card], () => drawCard(card, format), admitCold);
     const fileName = `oren-card-${card.username.replace(/[^\w]/g, "") || "card"}.png`;
     return new Response(new Uint8Array(bytes), {
       headers: {
@@ -325,6 +337,9 @@ export async function renderCardImage(card: XCard, format: "landscape" | "portra
       },
     });
   } catch (error) {
+    if (error instanceof VisitorLimitError) {
+      return new Response("Too many new images, try again later", { status: 429, headers: { "Retry-After": String(error.retryAfter), "Cache-Control": "no-store" } });
+    }
     if (!(error instanceof RenderBusyError)) throw error;
     return new Response("Busy, try again shortly", { status: 503, headers: { "Retry-After": "5", "Cache-Control": "no-store" } });
   }

@@ -1,46 +1,27 @@
 "use client";
 
-import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
-import { CardRenderBusyError, createInterestsCard, createXCard, deleteXCard, getMyXCard, loadCardImage, loadCardVideo } from "@/services/x-card-service";
+import { CardRenderBusyError, createInterestsCard, createXCard, loadCardImage, loadCardVideo } from "@/services/x-card-service";
 import type { XCard, XCardInterest } from "@/types/x-card";
 
 type TokenGetter = () => Promise<string | null>;
-type MyXCard = { xLinked: boolean; card?: XCard };
 
-/** The signed-in account's card and whether X is linked. Off until there is a user. */
-export function useMyXCard(userId: string | undefined, xUsername: string | undefined, getAccessToken: TokenGetter) {
-  return useQuery({
-    queryKey: queryKeys.account.xCard(userId ?? "", xUsername),
-    queryFn: ({ signal }) => getMyXCard(getAccessToken, signal),
-    enabled: Boolean(userId),
-  });
-}
+export type MakeXCardInput =
+  | { from: "posts"; username: string; ref?: string }
+  | { from: "interests"; username: string; interests: XCardInterest[]; ref?: string };
 
-export type MakeXCardInput = { from: "posts"; ref?: string } | { from: "interests"; interests: XCardInterest[]; ref?: string };
-
-/** Makes a card from posts or interests. A ready card becomes the account's card at once. */
-export function useMakeXCard(userId: string | undefined, xUsername: string | undefined, getAccessToken: TokenGetter) {
-  const client = useQueryClient();
+/**
+ * Makes the card of a typed X username, from its posts or from three interests. Public:
+ * `getAccessToken` is passed only for a signed-in visitor.
+ */
+export function useMakeXCard(getAccessToken: TokenGetter | undefined) {
   return useMutation({
-    mutationFn: (input: MakeXCardInput) =>
-      input.from === "posts" ? createXCard(getAccessToken, input.ref) : createInterestsCard(getAccessToken, input.interests, input.ref),
-    onSuccess: (result) => {
-      if (result.status !== "ready" || !userId) return;
-      client.setQueryData<MyXCard>(queryKeys.account.xCard(userId, xUsername), { xLinked: true, card: result.card });
-    },
-  });
-}
-
-/** Deletes the card; the account then has none. */
-export function useDeleteXCard(userId: string | undefined, xUsername: string | undefined, getAccessToken: TokenGetter) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => deleteXCard(getAccessToken, id),
-    onSuccess: () => {
-      if (!userId) return;
-      // Keep whether X is linked as it was: an interests-only account still needs to link X.
-      client.setQueryData<MyXCard>(queryKeys.account.xCard(userId, xUsername), (old) => ({ xLinked: old?.xLinked ?? Boolean(xUsername) }));
+    mutationFn: ({ ref, ...input }: MakeXCardInput) => {
+      const extra = ref ? { ref } : {};
+      return input.from === "posts"
+        ? createXCard({ username: input.username, ...extra }, getAccessToken)
+        : createInterestsCard({ username: input.username, interests: input.interests, ...extra }, getAccessToken);
     },
   });
 }

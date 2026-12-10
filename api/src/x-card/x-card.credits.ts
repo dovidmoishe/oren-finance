@@ -65,11 +65,11 @@ export function passesDailyCap(
 }
 
 /**
- * Why a paid read may not start: the account used its paid reads for the day, the
- * day's X spend would pass the cap, or the checks themselves failed (fail closed).
+ * Why a paid read may not start: the day's X spend would pass the cap, the checks
+ * themselves failed (fail closed), or (`missing`) the read to extend is gone or from
+ * an earlier UTC day, so a new one must start.
  */
-/** `missing`: the read to extend is gone or from an earlier UTC day; start a new one. */
-export type XReadRefusal = 'limit' | 'cap' | 'error' | 'missing';
+export type XReadRefusal = 'cap' | 'error' | 'missing';
 
 /** A started paid read (record its spend against `readId`), or why it may not start. */
 export type XReadStart = { readId: number } | { refused: XReadRefusal };
@@ -90,9 +90,8 @@ export class XCreditMonitor {
   ) {}
 
   /**
-   * Starts a paid read for `owner` unless it has made `dailyLimit` paid reads today
-   * (UTC) or the read, priced at `profiles` and `posts`, would take today's X spend
-   * past X_CARD_DAILY_USD_CAP. The read is written with that estimate in the same
+   * Starts a paid read for `owner` unless the read, priced at `profiles` and `posts`,
+   * would take today's (UTC) X spend past X_CARD_DAILY_USD_CAP. The read is written with that estimate in the same
    * transaction as the checks, so simultaneous reads can't overshoot the cap; `record`
    * and `release` correct it once X answers. The first refusal by the cap each day
    * emails the operator. Never throws: when the checks fail, the read is refused.
@@ -101,14 +100,12 @@ export class XCreditMonitor {
     owner: XReadOwner,
     profiles: number,
     posts: number,
-    dailyLimit: number,
     now = new Date(),
   ): Promise<XReadStart> {
     const usd = asRawAmount(readCostUnits(profiles, posts));
-    return this.claim({ privyUserId: owner.privyUserId }, now, () =>
+    return this.claim({ xUsername: owner.xUsername }, now, () =>
       this.credits.startRead(owner, {
         since: utcDayStart(now),
-        dailyLimit,
         usd,
         fitsCap: this.fitsCap(usd),
       }),
@@ -231,7 +228,7 @@ export class XCreditMonitor {
    * the credit thresholds the new estimate crosses. Never throws.
    */
   private async claim(
-    context: { privyUserId: string } | { readId: number },
+    context: { xUsername: string } | { readId: number },
     now: Date,
     run: () => Promise<XReadClaim>,
   ): Promise<XReadStart> {

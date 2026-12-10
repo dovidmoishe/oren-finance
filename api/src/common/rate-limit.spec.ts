@@ -90,6 +90,35 @@ describe('RateLimitGuard', () => {
       guard.canActivate(context('POST', '/api/x-card/abcdefghijkl/action').ctx),
     ).toBe(true);
   });
+  it('throttles public X card making per address, posts and interests together', () => {
+    const guard = new RateLimitGuard();
+    for (let i = 0; i < 20; i++)
+      guard.canActivate(context('POST', '/api/x-card').ctx);
+    for (let i = 0; i < 10; i++)
+      guard.canActivate(context('POST', '/api/x-card/interests').ctx);
+    const refused = context('POST', '/api/x-card');
+    let error: unknown;
+    try {
+      guard.canActivate(refused.ctx);
+    } catch (caught) {
+      error = caught;
+    }
+    expect(status(error)).toBe(429);
+    expect(refused.response.setHeader).toHaveBeenCalledWith(
+      'Retry-After',
+      expect.any(String),
+    );
+    expect(() =>
+      guard.canActivate(context('POST', '/api/x-card/interests').ctx),
+    ).toThrow(HttpException);
+    // Another address has its own bucket, and share clicks are not part of it.
+    expect(
+      guard.canActivate(context('POST', '/api/x-card', '198.51.100.7').ctx),
+    ).toBe(true);
+    expect(
+      guard.canActivate(context('POST', '/api/x-card/abcdefghijkl/action').ctx),
+    ).toBe(true);
+  });
   it('bounds combined news feed requests per address', () => {
     const guard = new RateLimitGuard();
     for (let i = 0; i < 15; i++)

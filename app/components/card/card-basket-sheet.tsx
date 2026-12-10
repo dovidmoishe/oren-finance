@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Equal, LoaderCircle, Mail, MessageSquareText, Plus, X as XIcon } from "lucide-react";
+import { ArrowLeft, Equal, LoaderCircle, MessageSquareText, Plus, X as XIcon } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 import { StockLogo } from "@/components/stock/stock-logo";
 import { BasketProposal } from "@/components/trading/basket-proposal";
@@ -99,7 +99,7 @@ function BasketForm({ state }: { state: CardBasketState }) {
     >
       <p className="flex items-center gap-1.5 text-sm text-muted">
         {split.kind === "equal" ? <Equal aria-hidden size={14} /> : <MessageSquareText aria-hidden size={14} />}
-        {split.kind === "equal" ? t("card.basket.splitEvenly") : split.kind === "yours" ? t("card.basket.splitByYourPosts") : t("card.basket.splitByPosts", { username: split.username })}
+        {split.kind === "equal" ? t("card.basket.splitEvenly") : t("card.basket.splitByPosts", { username: split.username })}
       </p>
 
       <fieldset className="mt-4">
@@ -197,15 +197,6 @@ function Action({ state }: { state: CardBasketState }) {
       );
     case "signedOut":
       return <Button className={wide} onClick={state.signIn} shape="pill" size="xl" type="button" variant="primary">{t("card.basket.signIn")}</Button>;
-    case "emailNeeded":
-      return (
-        <>
-          <p className="mt-4 text-sm text-muted" role="status">{t("card.basket.emailNeeded")}</p>
-          <Button className="mt-2 w-full" onClick={state.addEmail} shape="pill" size="xl" type="button" variant="primary">
-            <Mail aria-hidden className="size-4" /> {t("card.basket.addEmail")}
-          </Button>
-        </>
-      );
     case "walletPreparing":
       return (
         <Button aria-busy className={wide} disabled shape="pill" size="xl" variant="primary">
