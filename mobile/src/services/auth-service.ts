@@ -28,7 +28,17 @@ export async function waitForAuthReady(timeoutMs = 10_000): Promise<AuthAccount 
   })
 }
 
-export function sendEmailCode(email: string) {
+/**
+ * Privy refuses a new login ("Already logged in") while it holds a session. That happens when
+ * it restores a saved session after the app gave up waiting and showed the welcome screen, so
+ * a fresh sign-in first ends whatever session is still there.
+ */
+async function endStaleSession() {
+  if (currentAccount()) await privy().logout()
+}
+
+export async function sendEmailCode(email: string) {
+  await endStaleSession()
   return privy().sendEmailCode(email.trim().toLowerCase())
 }
 
@@ -36,12 +46,14 @@ export function verifyEmailCode(email: string, code: string) {
   return privy().loginWithEmailCode(email.trim().toLowerCase(), code.trim())
 }
 
-export function signInWithProvider(provider: OAuthProvider) {
+export async function signInWithProvider(provider: OAuthProvider) {
+  await endStaleSession()
   return privy().loginWithOAuth(provider)
 }
 
 /** One MWA session: authorize, fetch Privy's SIWS message for that address, sign it. */
 export async function signInWithWallet() {
+  await endStaleSession()
   const signed = await signInWithWalletMessage((address) => privy().generateSiwsMessage(address))
   const account = await privy().loginWithSiws(signed.message, getBase64Decoder().decode(signed.signature))
   return { ...account, walletAddress: account.walletAddress ?? signed.address, walletKind: account.walletKind ?? 'mwa' }

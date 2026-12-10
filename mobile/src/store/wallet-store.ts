@@ -13,7 +13,7 @@ import {
   waitForAuthReady,
 } from '@/services/auth-service'
 import { disconnectWallet } from '@/services/wallet-service'
-import type { OAuthProvider } from '@/services/privy-service'
+import { privyReady, type OAuthProvider } from '@/services/privy-service'
 import type { AuthAccount, AuthStatus, LoginMethod, SetupStep, WalletKind } from '@/types'
 
 interface WalletState {
@@ -37,6 +37,9 @@ interface WalletState {
   disconnect: () => Promise<void>
   clearError: () => void
 }
+
+/** How long a slow Privy restore can still sign the user in after the welcome screen shows. */
+const LATE_RESTORE_MS = 60_000
 
 export const useWalletStore = create<WalletState>((set, get) => {
   const signedIn = (account: AuthAccount) => {
@@ -68,8 +71,13 @@ export const useWalletStore = create<WalletState>((set, get) => {
 
     async restore() {
       const account = await waitForAuthReady()
-      if (account) signedIn(account)
-      else set({ status: 'signed-out' })
+      if (account) return signedIn(account)
+      set({ status: 'signed-out' })
+      if (privyReady()) return
+      // Privy is still restoring after the splash gave up: take the session if it arrives,
+      // unless the user has already started signing in.
+      const late = await waitForAuthReady(LATE_RESTORE_MS)
+      if (late && get().status === 'signed-out' && !get().pending) signedIn(late)
     },
 
     async sendCode(email) {
