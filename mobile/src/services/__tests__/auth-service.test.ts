@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import type { AuthAccount } from '@/types'
 
 jest.mock('@/services/storage', () => ({ readJson: jest.fn(), writeJson: jest.fn() }))
-jest.mock('@/services/wallet-service', () => ({ isWalletCancellation: () => false, signInWithWalletMessage: jest.fn() }))
+jest.mock('@/services/wallet-service', () => ({
+  isWalletCancellation: () => false,
+  signInWithWalletMessage: jest.fn(),
+}))
 
 // eslint-disable-next-line import/first -- the mocks above must register before the service loads
 import { sendEmailCode, signInWithProvider } from '../auth-service'

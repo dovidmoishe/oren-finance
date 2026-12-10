@@ -54,12 +54,7 @@ export const TurnView = memo(function TurnView({
         </Animated.View>
       ) : null}
       {turn.replies.map((message, index) => (
-        <Reply
-          key={message.id}
-          message={message}
-          continued={index > 0}
-          last={index === turn.replies.length - 1}
-        />
+        <Reply key={message.id} message={message} continued={index > 0} last={index === turn.replies.length - 1} />
       ))}
       {followUps.length ? (
         <Animated.View entering={FadeIn.delay(150).duration(300)} className="-mx-3 mt-2.5">

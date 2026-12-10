@@ -14,7 +14,9 @@ describe('buttonSurface', () => {
 
   it('raises the white button with a hairline ring, and a strong border ring in dark mode', () => {
     expect(buttonSurface('secondary', light)).toMatchObject({ fill: '#ffffff' })
-    expect(boxShadow(buttonSurface('secondary', { ...light, dark: true }).shadows)).toContain('0px 0px 0px 0.5px #dcdcd7')
+    expect(boxShadow(buttonSurface('secondary', { ...light, dark: true }).shadows)).toContain(
+      '0px 0px 0px 0.5px #dcdcd7',
+    )
   })
 
   it('leaves the ghost button bare', () => {

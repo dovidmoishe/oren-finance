@@ -284,7 +284,11 @@ export function PriceChart({ candles, mode, range, height = 300, onScrub, onInte
 
           {/* Touch areas: the plot, the price axis on the right and the time axis below. */}
           <GestureDetector gesture={plotGestures}>
-            <View collapsable={false} className="absolute left-0" style={{ top: PAD_TOP, width: plotWidth, height: plotHeight }} />
+            <View
+              collapsable={false}
+              className="absolute left-0"
+              style={{ top: PAD_TOP, width: plotWidth, height: plotHeight }}
+            />
           </GestureDetector>
           <GestureDetector gesture={Gesture.Race(priceAxis, priceAxisReset)}>
             <View

@@ -18,7 +18,9 @@ describe('groupBubbles', () => {
       ['paragraph', 'list'],
       ['paragraph'],
     ])
-    expect(shape('Observed (from your connected wallet)\n\nTotal value is $0.00.')).toEqual([['paragraph', 'paragraph']])
+    expect(shape('Observed (from your connected wallet)\n\nTotal value is $0.00.')).toEqual([
+      ['paragraph', 'paragraph'],
+    ])
   })
 
   it('keeps a line ending in a colon with its list', () => {
