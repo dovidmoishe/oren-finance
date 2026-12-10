@@ -36,27 +36,32 @@ export default function PortfolioScreen() {
       keyExtractor={(p) => p.assetId}
       refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}
       ListHeaderComponent={
-        <View className="px-4 pb-2 pt-4">
-          <Text className="text-[13px] text-muted">Total value</Text>
-          <Money value={portfolio?.totalValueUsd} className="mt-1 text-[44px] font-semibold leading-[50px]" />
+        <View className="px-5 pb-2 pt-5">
+          <Text className="text-[15px] text-muted">Total value</Text>
+          <Money value={portfolio?.totalValueUsd} className="mt-1 text-[52px] font-semibold leading-[58px]" />
           {portfolio?.changePct !== undefined ? (
-            <View className="mt-1 flex-row items-center gap-1.5">
-              <ChangeText value={portfolio.changePct} className="text-[14px]" />
-              <Text className="text-[14px] text-muted">today</Text>
+            <View className="mt-1.5 flex-row items-center gap-1.5">
+              <ChangeText value={portfolio.changePct} className="text-[15px]" />
+              <Text className="text-[15px] text-muted">today</Text>
             </View>
           ) : null}
           <DemoBadge className="mt-2" />
           {error ? <Text className="mt-2 text-sm text-negative">{error.message}</Text> : null}
 
-          <View className="mt-6 flex-row gap-2.5">
+          <View className="mt-7 flex-row gap-2.5">
             <SummaryTile icon={Wallet} label="Cash" value={portfolio?.cashValueUsd} index={0} />
             <SummaryTile icon={ChartPie} label="Stocks" value={stocksValue} index={1} />
           </View>
 
-          <Text className="mb-1 mt-7 text-[13px] font-medium text-muted">Holdings</Text>
+          <View className="mb-1 mt-9 flex-row items-baseline justify-between">
+            <Text className="text-[20px] font-semibold tracking-tight text-foreground">Holdings</Text>
+            {portfolio?.positions.length ? (
+              <Text className="font-money text-[13px] tabular-nums text-muted">{portfolio.positions.length}</Text>
+            ) : null}
+          </View>
         </View>
       }
-      ListEmptyComponent={<Text className="px-4 text-base text-muted">No stocks yet. Ask Oren to find one.</Text>}
+      ListEmptyComponent={<EmptyHoldings />}
       renderItem={({ item, index }) => <HoldingRow position={item} index={index} />}
     />
   )
@@ -76,13 +81,13 @@ function SummaryTile({
   const colors = useColors()
   return (
     <Animated.View entering={FadeInDown.delay(60 * index).duration(320)} className="flex-1">
-      <View className="gap-3 rounded-[20px] border border-border bg-panel p-3.5">
-        <View className="size-8 items-center justify-center rounded-full bg-brand-soft">
-          <Icon size={16} color={colors.brand} strokeWidth={2} />
+      <View className="gap-4 rounded-[20px] border border-border bg-panel p-4">
+        <View className="size-9 items-center justify-center rounded-full bg-brand-soft">
+          <Icon size={17} color={colors.brand} strokeWidth={2} />
         </View>
-        <View>
-          <Text className="text-[13px] text-muted">{label}</Text>
-          <Money value={value} className="text-[20px] font-semibold" />
+        <View className="gap-0.5">
+          <Text className="text-[14px] text-muted">{label}</Text>
+          <Money value={value} className="text-[22px] font-semibold" />
         </View>
       </View>
     </Animated.View>
@@ -98,26 +103,47 @@ function HoldingRow({ position: p, index }: { position: PortfolioPosition; index
       <Pressable
         accessibilityRole="button"
         onPress={() => router.push({ pathname: '/stock/[assetId]', params: { assetId: p.assetId } })}
-        className="gap-2.5 px-4 py-3 active:bg-default"
+        className="gap-3 px-5 py-3.5 active:bg-default"
       >
         <View className="flex-row items-center gap-3">
           <StockLogo ticker={p.ticker} uri={p.logoUrl} size={40} />
           <View className="flex-1">
-            <Text className="text-[15px] font-semibold text-foreground">{p.ticker}</Text>
-            <Text className="font-money text-[12px] tabular-nums text-muted">{formatAmount(p.quantity, 4)} shares</Text>
+            <Text className="text-[17px] font-semibold text-foreground">{p.ticker}</Text>
+            <Text numberOfLines={1} className="text-[14px] text-muted">
+              {p.name}
+            </Text>
           </View>
           <View className="items-end">
-            <Money value={p.valueUsd} className="text-[15px] font-medium" />
-            <ChangeText value={p.change24hPct} className="text-[12px]" />
+            <Money value={p.valueUsd} className="text-[17px] font-semibold" />
+            <ChangeText value={p.change24hPct} className="text-[14px]" />
           </View>
         </View>
         <View className="flex-row items-center gap-2 pl-[52px]">
           <View className="h-1 flex-1 overflow-hidden rounded-full bg-default">
             <View className="h-full rounded-full bg-brand" style={{ width: `${share}%` }} />
           </View>
-          <Text className="w-9 text-right font-money text-[11px] tabular-nums text-muted">{share.toFixed(0)}%</Text>
+          <Text className="font-money text-[13px] tabular-nums text-muted">
+            {formatAmount(p.quantity, 4)} sh · {share.toFixed(0)}%
+          </Text>
         </View>
       </Pressable>
     </Animated.View>
+  )
+}
+
+function EmptyHoldings() {
+  const router = useRouter()
+  return (
+    <View className="mx-5 mt-2 items-start gap-1 rounded-[20px] border border-border bg-panel p-5">
+      <Text className="text-[17px] font-semibold text-foreground">No stocks yet</Text>
+      <Text className="text-[15px] text-muted">Ask Oren to find one worth a look.</Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.navigate('/')}
+        className="mt-3 h-10 justify-center rounded-full bg-ink px-4 active:opacity-80"
+      >
+        <Text className="text-[15px] font-semibold text-ink-foreground">Ask Oren</Text>
+      </Pressable>
+    </View>
   )
 }

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
-import { ActivityIndicator, Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native'
+import { ActivityIndicator, Pressable, View, type LayoutChangeEvent } from 'react-native'
 import { KeyboardStickyView } from 'react-native-keyboard-controller'
 import { KeyboardAwareLegendList, useKeyboardChatComposerInset } from '@legendapp/list/keyboard'
 import type { LegendListRef } from '@legendapp/list/react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
+import { Fade } from '@/components/ui/fade'
 import { GlassTarget, useGlassTarget } from 'oren-glass'
 import { RotateCcw } from 'lucide-react-native'
 import { Text } from '@/components/ui/text'
@@ -120,31 +120,6 @@ export function ChatView({ threadId }: { threadId?: string }) {
           <Composer target={glassTargetId} busy={isSending} onSend={(text) => void send(text)} onStop={stop} />
         </View>
       </KeyboardStickyView>
-    </View>
-  )
-}
-
-/** Soft mist at the screen edges so text dissolves under the glass instead of cutting off. */
-function Fade({ edge, height, color }: { edge: 'top' | 'bottom'; height: number; color: string }) {
-  const { width } = useWindowDimensions()
-  const id = `fade-${edge}`
-  const solid = edge === 'top' ? 0 : 1
-  return (
-    <View
-      pointerEvents="none"
-      className={edge === 'top' ? 'absolute inset-x-0 top-0' : 'absolute inset-x-0 bottom-0'}
-      style={{ height }}
-    >
-      <Svg width={width} height={height}>
-        <Defs>
-          <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset={0} stopColor={color} stopOpacity={solid ? 0 : 1} />
-            <Stop offset={solid ? 0.3 : 0.75} stopColor={color} stopOpacity={solid ? 0.85 : 0.97} />
-            <Stop offset={1} stopColor={color} stopOpacity={solid ? 1 : 0} />
-          </LinearGradient>
-        </Defs>
-        <Rect x={0} y={0} width={width} height={height} fill={`url(#${id})`} />
-      </Svg>
     </View>
   )
 }
