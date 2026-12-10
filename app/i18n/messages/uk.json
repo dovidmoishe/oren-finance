@@ -1781,7 +1781,6 @@
       "notChecked": "Не перевірено",
       "assets": "Активи: {assets}",
       "changed": "Що змінено у вашій ідеї",
-      "conditions": "Кожне рішення повідомляє ці умови",
       "worstDrop": "Найбільше падіння з 2000 року",
       "holdingInstead": "Якби просто тримати активи",
       "invested": "Інвестовано",
@@ -1831,7 +1830,6 @@
       "runs": "{count, plural, one {# паперовий запуск} few {# паперові запуски} many {# паперових запусків} other {# паперового запуску}}"
     },
     "detail": {
-      "rulesCard": "Картка правил",
       "settings": "Налаштування",
       "settingsAside": "Лише в межах, які дозволяє стратегія",
       "yourLimits": "Ваші ліміти",
@@ -1882,7 +1880,8 @@
       "whatHappened": "Що сталося",
       "nothingYet": "Поки нічого.",
       "limits": "Ліміти",
-      "reading": "{value} проти {threshold}"
+      "reading": "{value} проти {threshold}",
+      "howItWorks": "Як працюють правила"
     },
     "event": {
       "created": "Почато",
