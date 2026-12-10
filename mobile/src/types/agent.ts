@@ -71,6 +71,8 @@ export type AgentArtifact =
   | { type: 'trading_calendar'; data: TradingCalendarResponse }
   | { type: 'trading_calendar_day'; data: TradingCalendarDayResponse }
   | { type: 'vaults'; data: AgentVaultSummary }
+  | { type: 'strategy_draft'; data: import('./strategies').StrategyDraftArtifact }
+  | { type: 'strategy_run_proposal'; data: import('./strategies').StrategyRunProposal }
 
 export interface AgentDisplayMessage {
   id: string

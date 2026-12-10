@@ -5,7 +5,8 @@ import { useDrawerProgress, useDrawerStatus, type DrawerContentComponentProps } 
 import Animated, { interpolate, useAnimatedStyle } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { haptic } from '@/services/haptics'
-import { Bell, PieChart, Search, SquarePen, X } from 'lucide-react-native'
+import { Bell, PieChart, Route, Search, SquarePen, X } from 'lucide-react-native'
+import { useStrategyAccess } from '@/store/strategies-queries'
 import { cn } from 'heroui-native/utils'
 import { Fade } from '@/components/ui/fade'
 import { IconButton } from '@/components/ui/icon-button'
@@ -16,7 +17,7 @@ import { useWalletStore } from '@/store/wallet-store'
 import { groupThreads } from './thread-groups'
 
 type Icon = ComponentType<{ size?: number; color?: string }>
-type Href = '/' | '/portfolio' | '/alerts' | '/settings'
+type Href = '/' | '/portfolio' | '/alerts' | '/strategies' | '/settings'
 
 /** How far left the sidebar starts, so it drifts into place as the screen card slides off it. */
 const PARALLAX = 56
@@ -33,6 +34,8 @@ export function DrawerContent({ navigation }: DrawerContentComponentProps) {
   const colors = useColors()
   const status = useDrawerStatus()
   const progress = useDrawerProgress()
+  // Strategies are open to a few accounts first, so the entry shows only for them.
+  const strategiesOpen = useStrategyAccess().data === true
   const recentThreads = useAgentStore((s) => s.recentThreads)
   const activeThread = useAgentStore((s) => s.threadId)
   const newChat = useAgentStore((s) => s.newChat)
@@ -123,6 +126,14 @@ export function DrawerContent({ navigation }: DrawerContentComponentProps) {
               onPress={() => go('/portfolio')}
             />
             <NavItem icon={Bell} label="Alerts" active={pathname === '/alerts'} onPress={() => go('/alerts')} />
+            {strategiesOpen ? (
+              <NavItem
+                icon={Route}
+                label="Strategies"
+                active={pathname === '/strategies'}
+                onPress={() => go('/strategies')}
+              />
+            ) : null}
             <View className="mx-3 my-3 h-px bg-border" />
           </>
         )}

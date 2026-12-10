@@ -16,6 +16,7 @@ export function useColors() {
     link,
     borderStrong,
     danger,
+    warning,
   ] = useCSSVariable([
     '--color-foreground',
     '--color-muted',
@@ -30,6 +31,7 @@ export function useColors() {
     '--color-link',
     '--color-border-strong',
     '--color-danger',
+    '--color-warning',
   ]) as string[]
   return {
     foreground,
@@ -45,5 +47,6 @@ export function useColors() {
     link,
     borderStrong,
     danger,
+    warning,
   }
 }

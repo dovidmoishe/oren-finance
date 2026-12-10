@@ -1,6 +1,8 @@
 import { View } from 'react-native'
 import { PortfolioCard } from './portfolio-card'
 import { StockCard } from './stock-card'
+import { StrategyDraftCard } from './strategy-draft-card'
+import { StrategyProposalCard } from './strategy-proposal-card'
 import { TradeCard } from './trade-card'
 import type { AgentArtifact, QuoteResponse } from '@/types'
 
@@ -22,6 +24,10 @@ export function ArtifactList({ artifacts }: { artifacts: AgentArtifact[] }) {
         return [<PortfolioCard key={key} portfolio={artifact.data} />]
       case 'prepared_swap':
         return [<TradeCard key={key} prepared={artifact.data} quote={quoteFor(artifact.data.quoteId)} />]
+      case 'strategy_draft':
+        return [<StrategyDraftCard key={key} artifact={artifact.data} />]
+      case 'strategy_run_proposal':
+        return [<StrategyProposalCard key={key} proposal={artifact.data} />]
       case 'quote':
         // Shown inside the trade card of the prepared swap it belongs to.
         return []

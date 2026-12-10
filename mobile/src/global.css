@@ -29,6 +29,9 @@
   --color-chart-down: var(--chart-down);
   --color-positive-soft: var(--positive-soft);
   --color-negative-soft: var(--negative-soft);
+  /* Held runs and cautions: amber, quieter than the loss red. */
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
   --color-brand: var(--brand);
   --color-brand-text: var(--brand-text);
   --color-brand-soft: var(--brand-soft);
@@ -70,6 +73,8 @@
       --negative: #d3343b;
       --positive-soft: #e7f6ee;
       --negative-soft: #fdecec;
+      --warning: #9a5b0b;
+      --warning-soft: #fcf1df;
       --brand: #6e5ba1;
       --brand-text: #574683;
       --brand-soft: #f3f0fc;
@@ -117,6 +122,8 @@
       --negative: #f87171;
       --positive-soft: #10281b;
       --negative-soft: #2d1515;
+      --warning: #f0b35b;
+      --warning-soft: #2a1f0f;
       --brand: #b5a8dc;
       --brand-text: #c7bde7;
       --brand-soft: #1d1830;

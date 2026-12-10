@@ -50,6 +50,7 @@ export default function DrawerLayout() {
       <Drawer.Screen name="chat/[threadId]" options={{ headerShown: false }} />
       <Drawer.Screen name="portfolio" options={{ title: 'Portfolio' }} />
       <Drawer.Screen name="alerts" options={{ title: 'Alerts' }} />
+      <Drawer.Screen name="strategies" options={{ title: 'Strategies' }} />
       <Drawer.Screen name="settings" options={{ title: 'Settings' }} />
     </Drawer>
   )
