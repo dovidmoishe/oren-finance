@@ -114,17 +114,16 @@ describe("strategy draft card", () => {
     expect(await screen.findByText("Draft 3 missed a check · rewriting it")).toBeInTheDocument();
   });
 
-  it("shows the gated rules with limits first and no headline return", async () => {
+  it("keeps a gated draft short and links to its strategy page", async () => {
     mocks.getDraft.mockResolvedValue(gated());
     renderWithProviders(<AgentArtifacts artifacts={[draftArtifact]} {...handlers()} />);
-    const stop = await screen.findByText("This run stops at 25% down from its peak.");
-    const name = screen.getByText("QQQ 200 Switch");
-    expect(stop.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByText("You asked to check daily; it checks once a week.")).toBeInTheDocument();
-    expect(screen.getByText(/allowed: 50 to 250/)).toBeInTheDocument();
-    expect(screen.getByRole("row", { name: /2008–2016/ })).toHaveTextContent(/\+2\.5% a year.*worst drop 30\.7%.*\+11% a year.*worst drop 49\.4%/);
-    expect(screen.getByText("Written by GPT-5.5. Passed every gate.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Start on paper" })).toHaveAttribute("href", `/app/strategies/${VERSION_ID}`);
+    expect(await screen.findByText("QQQ 200 Switch")).toBeInTheDocument();
+    expect(screen.getByText("Ready · passed every check")).toBeInTheDocument();
+    expect(screen.getByText("Written by GPT-5.5")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open strategy" })).toHaveAttribute("href", `/app/strategies/${VERSION_ID}`);
+    // The limits, changes, settings and backtest moved to the strategy page.
+    expect(screen.queryByText("You asked to check daily; it checks once a week.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
   it("asks Oren to change something with the version id", async () => {

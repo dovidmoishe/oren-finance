@@ -17,6 +17,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useOrenAuth } from "@/components/auth/auth-context";
+import { useStrategyAccessQuery } from "@/hooks/queries/strategies";
 import { OrenLogo } from "@/components/brand/oren-logo";
 import { ThemeMenu } from "@/components/theme/theme-menu";
 import { PendingApprovalNotice } from "@/components/trading/pending-approval-notice";
@@ -67,7 +68,12 @@ const navigationGroups: { label: MessageKey; items: NavigationItem[] }[] = [
     ],
   },
 ];
-const navigation = navigationGroups.flatMap(({ items }) => items);
+/** Shown in the Invest group only to accounts the API lets use strategies; the waitlist link takes its place for everyone else. */
+const strategiesItem: NavigationItem = { href: "/app/strategies", label: "strategies.title", icon: "autonomous" };
+
+function withStrategies(groups: typeof navigationGroups) {
+  return groups.map((group, index) => (index === 0 ? { ...group, items: [...group.items, strategiesItem] } : group));
+}
 
 const headerButton = "inline-flex h-10 shrink-0 items-center justify-center rounded-full text-muted hover:bg-panel-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus pointer-coarse:h-11";
 const iconButton = cn(headerButton, "w-10 lg:border lg:border-border pointer-coarse:w-11");
@@ -77,7 +83,12 @@ function Icon({ icon, size = 18 }: { icon: LucideIcon; size?: number }) {
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { depositOpen } = useOrenAuth();
+  const auth = useOrenAuth();
+  const { depositOpen } = auth;
+  const strategyAccess = useStrategyAccessQuery(auth.authenticated ? auth.userId : undefined, auth.getAccessToken);
+  const showStrategies = strategyAccess.data?.enabled === true;
+  const groups = showStrategies ? withStrategies(navigationGroups) : navigationGroups;
+  const navigation = groups.flatMap(({ items }) => items);
   const pathname = usePathname();
   const t = useT();
   const agentOpen = useAgentStore((state) => state.panelOpen && state.hydrated);
@@ -141,7 +152,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const width = Math.min(copilotWidth, maxCopilotWidth);
   const docked = agentOpen && !agentExpanded;
 
-  function navigationLink(item: (typeof navigation)[number], compact = false, highlightId?: string) {
+  function navigationLink(item: NavigationItem, compact = false, highlightId?: string) {
     return (
       <NavigationLink
         active={item.href === active?.href}
@@ -216,14 +227,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           label={t("nav.wrapped")}
         />
         <nav aria-label={t("nav.navigation")} className="-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto px-1 py-0.5">
-          {navigationGroups.map((group, index) => (
+          {groups.map((group, index) => (
             <div className={cn("flex flex-col gap-1", index > 0 && (collapsed ? "mt-3 border-t border-border pt-3" : "mt-5"))} key={group.label}>
               {collapsed ? null : <p className="mb-1 px-3 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-2">{t(group.label)}</p>}
               {group.items.map((item) => navigationLink(item, collapsed, "sidebar-highlight"))}
             </div>
           ))}
           <div className="mt-auto flex flex-col gap-1 pt-4">
-            {collapsed ? autonomousLink(true) : <AutonomousCard />}
+            {showStrategies ? null : collapsed ? autonomousLink(true) : <AutonomousCard />}
             {navigationLink(settings, collapsed, "sidebar-highlight")}
           </div>
         </nav>
@@ -244,7 +255,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   onNavigate={() => mobileMenu.current?.hidePopover()}
                 />
                 {navigation.map((item) => navigationLink(item))}
-                <div className="mt-1 border-t border-border pt-1">{autonomousLink()}{navigationLink(settings)}</div>
+                <div className="mt-1 border-t border-border pt-1">{showStrategies ? null : autonomousLink()}{navigationLink(settings)}</div>
               </nav>
             </div>
             <div className="min-w-0 flex-1">
