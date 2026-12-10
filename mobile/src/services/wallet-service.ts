@@ -8,9 +8,10 @@ export interface WalletAdapter {
   connect: () => Promise<{ address: Address }>
   disconnect: () => Promise<void>
   /**
-   * Authorizes, asks `buildMessage` for the text to sign (Privy's SIWS message, which needs
-   * the address first), and signs it, all in one wallet session. Two back-to-back MWA
-   * sessions get cancelled on Android, so this cannot be connect() then signMessage().
+   * Connects, asks `buildMessage` for the text to sign (Privy's SIWS message, which needs
+   * the address first), then signs it. The message is fetched between two wallet sessions,
+   * once the app is back in the foreground: network calls made while the wallet is on
+   * screen never resolve because React Native pauses timers in the background.
    */
   signInWithMessage: (
     buildMessage: (address: string) => Promise<string>,
@@ -47,6 +48,21 @@ export function disconnectWallet() {
 
 export function signInWithWalletMessage(buildMessage: (address: string) => Promise<string>) {
   return requireAdapter().signInWithMessage(buildMessage)
+}
+
+const SIGNATURE_BYTES = 64
+
+/**
+ * Mobile Wallet Adapter returns a "signed payload" for each message. Some wallets return the
+ * bare 64-byte signature and others append it to the message. Privy's SIWS login wants only
+ * the signature, so return the last 64 bytes when the payload is the message plus signature.
+ */
+export function detachedSignature(message: Uint8Array, payload: Uint8Array): Uint8Array {
+  if (payload.length === SIGNATURE_BYTES) return payload
+  const carriesMessage =
+    payload.length === message.length + SIGNATURE_BYTES && message.every((byte, index) => payload[index] === byte)
+  if (carriesMessage) return payload.slice(message.length)
+  throw new Error('The wallet returned a signature Oren cannot read.')
 }
 
 export function signWalletMessage(text: string) {

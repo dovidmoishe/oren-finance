@@ -1,9 +1,17 @@
-import { View } from 'react-native'
+import { ChevronDown } from 'lucide-react-native'
+import { useState } from 'react'
+import { Pressable, View } from 'react-native'
 import { Text } from '@/components/ui/text'
+import { useColors } from '@/components/ui/use-colors'
+import { splitReplyDetails } from './reply-details'
 
-/** Minimal markdown for agent replies: paragraphs, bullet lines and **bold**. Figures use Geist, as on the web. */
+/**
+ * Minimal markdown for agent replies: paragraphs, bullet lines and **bold**. Figures use Geist, as on the web.
+ * The indicator readout in `:::details` fences folds into a Details row, as on the web.
+ */
 export function RichText({ content }: { content: string }) {
-  const blocks = content.split(/\n{2,}/)
+  const { text, details } = splitReplyDetails(content)
+  const blocks = text ? text.split(/\n{2,}/) : []
   return (
     <View className="gap-2">
       {blocks.map((block, b) => {
@@ -25,6 +33,36 @@ export function RichText({ content }: { content: string }) {
         }
         return <Inline key={b} text={block} />
       })}
+      {details.length > 0 ? <Details lines={details} /> : null}
+    </View>
+  )
+}
+
+function Details({ lines }: { lines: string[] }) {
+  const [open, setOpen] = useState(false)
+  const colors = useColors()
+  return (
+    <View className="gap-1.5">
+      <Pressable
+        onPress={() => setOpen((value) => !value)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        className="flex-row items-center gap-1 self-start py-1 active:opacity-60"
+      >
+        <Text className="text-[13px] font-medium text-muted">Details</Text>
+        <View className={open ? 'rotate-180' : undefined}>
+          <ChevronDown size={14} color={colors.muted} />
+        </View>
+      </Pressable>
+      {open ? (
+        <View className="gap-1">
+          {lines.map((line, i) => (
+            <Text key={i} className="font-money text-[12px] leading-[17px] text-muted tabular-nums">
+              {line}
+            </Text>
+          ))}
+        </View>
+      ) : null}
     </View>
   )
 }

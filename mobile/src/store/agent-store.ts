@@ -67,29 +67,49 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     if (!walletAddress || !text || isSending) return
 
     const request: AgentRequest = { walletAddress, threadId, message: text, context }
+    const now = new Date().toISOString()
     const userMessage: AgentDisplayMessage = {
-      id: `local-${Date.now()}`,
+      id: `local-user-${Date.now()}`,
       role: 'user',
       content: text,
-      createdAt: new Date().toISOString(),
+      createdAt: now,
+    }
+    // The reply streams into this placeholder; turn_completed swaps in the server's copy.
+    const replyMessage: AgentDisplayMessage = {
+      id: `local-reply-${Date.now()}`,
+      role: 'assistant',
+      content: '',
+      createdAt: now,
+      streaming: true,
+      activities: [],
+      artifacts: [],
     }
     activeController = new AbortController()
     const controller = activeController
     set((state) => ({
-      messages: [...state.messages, userMessage],
+      messages: [...state.messages, userMessage, replyMessage],
       isSending: true,
       error: undefined,
       lastRequest: request,
     }))
 
     try {
-      await streamAgentMessage(request, (event) => set((state) => applyEvent(state, event)), controller.signal)
+      await streamAgentMessage(
+        request,
+        (event) =>
+          set((state) => {
+            const next = applyEvent({ messages: state.messages, userMessageId: userMessage.id }, event)
+            return event.type === 'turn_started'
+              ? { ...next, recentThreads: rememberThread(state, event.threadId) }
+              : next
+          }),
+        controller.signal,
+      )
     } catch (error) {
-      if (controller.signal.aborted) {
-        set((state) => ({ messages: markInterrupted(state.messages) }))
-      } else {
-        set({ error: messageOf(error) })
-      }
+      set((state) => ({
+        messages: markInterrupted(state.messages),
+        error: controller.signal.aborted ? state.error : messageOf(error),
+      }))
     } finally {
       if (activeController === controller) activeController = undefined
       set({ isSending: false })
@@ -103,25 +123,32 @@ export const useAgentStore = create<AgentState>((set, get) => ({
   async retry() {
     const last = get().lastRequest
     if (!last) return
-    // Drop the failed user turn so it is not shown twice.
-    set((state) => ({ messages: state.messages.slice(0, -1) }))
+    // Drop the failed turn (question and partial reply) so it is not shown twice.
+    set((state) => {
+      const lastQuestion = state.messages.findLastIndex((m) => m.role === 'user')
+      return { messages: lastQuestion < 0 ? state.messages : state.messages.slice(0, lastQuestion) }
+    })
     await get().send(last.message, last.context)
   },
 }))
 
-function applyEvent(state: AgentState, event: AgentStreamEvent): Partial<AgentState> {
+interface StreamState {
+  messages: AgentDisplayMessage[]
+  /** Local id of the question this turn answers; turn_started swaps in the server's copy. */
+  userMessageId: string
+}
+
+/** Applies one stream event to the chat. Pure, so the turn lifecycle is testable without a network. */
+export function applyEvent(
+  state: StreamState,
+  event: AgentStreamEvent,
+): { messages: AgentDisplayMessage[]; threadId?: string; error?: string } {
   switch (event.type) {
-    case 'turn_started': {
-      const recentThreads = rememberThread(state, event.threadId)
+    case 'turn_started':
       return {
         threadId: event.threadId,
-        recentThreads,
-        messages: [
-          ...state.messages,
-          { ...event.message, content: '', streaming: true, activities: [], artifacts: [] },
-        ],
+        messages: state.messages.map((m) => (m.id === state.userMessageId ? event.message : m)),
       }
-    }
     case 'assistant_delta':
       return { messages: updateStreaming(state.messages, (m) => ({ ...m, content: m.content + event.delta })) }
     case 'assistant_reset':
