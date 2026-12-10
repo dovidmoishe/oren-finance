@@ -1768,7 +1768,6 @@
       "notChecked": "Nicht geprüft",
       "assets": "Werte: {assets}",
       "changed": "Was sie an deiner Idee geändert hat",
-      "conditions": "Jede Entscheidung meldet diese Bedingungen",
       "worstDrop": "Größter Rückgang seit 2000",
       "holdingInstead": "Stattdessen die Werte halten",
       "invested": "Investiert",
@@ -1818,7 +1817,6 @@
       "runs": "{count, plural, one {# Papierlauf} other {# Papierläufe}}"
     },
     "detail": {
-      "rulesCard": "Regelkarte",
       "settings": "Einstellungen",
       "settingsAside": "Nur innerhalb der Bereiche, die die Strategie erlaubt",
       "yourLimits": "Deine Limits",
@@ -1879,7 +1877,8 @@
       "whatHappened": "Was passiert ist",
       "nothingYet": "Noch nichts.",
       "limits": "Limits",
-      "reading": "{value} gegenüber {threshold}"
+      "reading": "{value} gegenüber {threshold}",
+      "howItWorks": "So funktionieren die Regeln"
     },
     "event": {
       "created": "Gestartet",
