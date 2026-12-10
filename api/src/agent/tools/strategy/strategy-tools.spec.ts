@@ -37,6 +37,7 @@ function setup(
     create: jest.fn(() => Promise.resolve(view())),
     revise: jest.fn(() => Promise.resolve(view({ revisesVersionId: VERSION }))),
     list: jest.fn(() => Promise.resolve([view()])),
+    draftableTickers: jest.fn(() => ['AAPL', 'NVDA', 'QQQ', 'XLE']),
   };
   const schema = {
     average_days: {
@@ -143,6 +144,15 @@ describe('strategy chat tools', () => {
       'draftStrategy',
     );
     expect(names(registry, { userId: 'did:privy:other' } as never)).toEqual([]);
+  });
+
+  it('tells the agent to pick fitting assets from the draftable tickers', () => {
+    const { registry } = setup();
+    const draft = registry
+      .getSchemas(caller)
+      .find((d) => d.name === 'draftStrategy');
+    expect(draft?.description).toMatch(/Choose the assets yourself/);
+    expect(draft?.description).toContain('AAPL, NVDA, QQQ, XLE');
   });
 
   it('refuses dispatch for a caller without a session', async () => {
