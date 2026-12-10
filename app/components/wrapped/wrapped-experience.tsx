@@ -7,10 +7,9 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { XLogo } from "./x-logo";
+import { FAILURE_COPY, useWrappedLookup, type Ready } from "@/hooks/use-wrapped-lookup";
 import { kindWords, personaCopy, sceneImagePath, wrappedShareText, wrappedShareUrl, wrappedVideoPath } from "@/lib/wrapped";
-import { ApiError } from "@/services/api-client";
-import { readWrappedByAddress, startWrappedByAddress } from "@/services/wrapped-service";
-import type { Wrapped, WrappedAddressResponse, WrappedChoices, WrappedKind, WrappedPrivateStats } from "@/types/wrapped";
+import type { Wrapped, WrappedChoices, WrappedKind, WrappedPrivateStats } from "@/types/wrapped";
 import { WrappedAddressForm } from "./wrapped-address-form";
 import { createTrack, type Track } from "./track";
 import { WrappedCard } from "./wrapped-card";
@@ -18,50 +17,6 @@ import { FadeUp, EASE, Kinetic } from "./story-parts";
 import { useDialog } from "./use-dialog";
 import { AllCards } from "./all-cards";
 import { deliverFetched, deliverImage, fetchImage, preloadPaintings, WrappedStory } from "./wrapped-story";
-
-type Ready = { wrapped: Wrapped; choices: WrappedChoices; shareId?: string; token: string };
-
-type Phase =
-  | { kind: "landing" }
-  | { kind: "building"; scanned: number; total: number | null; misses?: number; token?: string }
-  | ({ kind: "ready" } & Ready)
-  | { kind: "empty"; year: number }
-  | { kind: "failed"; reason?: "slow" | "limit"; message?: string };
-
-const MAX_POLL_MISSES = 6;
-
-const FAILURE_COPY = {
-  slow: "The blockchain was slow to answer. Give it another go.",
-  limit: "You've looked up enough wallets for now. You can open one you've already viewed, and another opens up as time passes.",
-} as const;
-
-/** Why a request failed, in terms the person can act on. */
-function failureReason(error: unknown): keyof typeof FAILURE_COPY {
-  if (error instanceof ApiError && error.status === 429) return "limit";
-  return "slow";
-}
-
-function failureMessage(error: unknown, reason: keyof typeof FAILURE_COPY) {
-  if (reason === "limit" && error instanceof ApiError && error.message) return error.message;
-  return FAILURE_COPY[reason];
-}
-
-function addressReady(status: Extract<WrappedAddressResponse, { status: "ready" }>): Ready {
-  const shareId = status.wrapped.shareId;
-  return {
-    shareId,
-    token: status.token,
-    choices: status.choices,
-    wrapped: {
-      id: shareId ?? "address-preview",
-      number: status.wrapped.number ?? 0,
-      walletShort: status.wrapped.walletShort,
-      stats: status.wrapped.stats,
-      ...(status.wrapped.ranks ? { ranks: status.wrapped.ranks } : {}),
-      createdAt: status.wrapped.createdAt,
-    },
-  };
-}
 
 function timeZone() {
   try {
@@ -86,8 +41,7 @@ const DEFAULT_HERO: WrappedHero = {
 };
 
 export function WrappedExperience({ hero = DEFAULT_HERO }: { hero?: WrappedHero }) {
-  const [phase, setPhase] = useState<Phase>({ kind: "landing" });
-  const [wallet, setWallet] = useState<string>();
+  const { phase, wallet, lookup, openKind, dismiss } = useWrappedLookup();
   const [story, setStory] = useState<Ready | null>(null);
   const [switching, setSwitching] = useState<WrappedKind | null>(null);
   const [replays, setReplays] = useState(0);
@@ -114,47 +68,6 @@ export function WrappedExperience({ hero = DEFAULT_HERO }: { hero?: WrappedHero 
     preloadPaintings(readyWrapped);
   }, [readyWrapped]);
 
-  const applyAddress = useCallback((status: WrappedAddressResponse) => {
-    if (status.status === "ready") setPhase({ kind: "ready", ...addressReady(status) });
-    else if (status.status === "building") setPhase({ kind: "building", token: status.token, scanned: status.scanned, total: status.total });
-    else if (status.status === "empty") setPhase({ kind: "empty", year: status.year });
-    else setPhase({ kind: "failed" });
-  }, []);
-
-  const lookup = useCallback(async (address: string) => {
-    setWallet(address);
-    setPhase({ kind: "building", scanned: 0, total: null });
-    try {
-      applyAddress(await startWrappedByAddress(address));
-    } catch (error) {
-      const reason = failureReason(error);
-      setPhase({ kind: "failed", reason, message: failureMessage(error, reason) });
-    }
-  }, [applyAddress]);
-
-  // While the year is being read, check in every couple of seconds. Errors back off, and
-  // after a run of them the build is reported as failed.
-  useEffect(() => {
-    if (phase.kind !== "building" || !phase.token) return;
-    const misses = phase.misses ?? 0;
-    const token = phase.token;
-    const controller = new AbortController();
-    const timer = setTimeout(() => {
-      readWrappedByAddress(token, undefined, controller.signal)
-        .then(applyAddress)
-        .catch((error: unknown) => {
-          if (controller.signal.aborted) return;
-          const reason = failureReason(error);
-          if (reason !== "slow" || misses + 1 >= MAX_POLL_MISSES) setPhase({ kind: "failed", reason, message: failureMessage(error, reason) });
-          else setPhase((current) => (current.kind === "building" ? { ...current, misses: misses + 1 } : current));
-        });
-    }, Math.min(2_000 * 2 ** misses, 15_000));
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [phase, applyAddress]);
-
   /** Plays the chosen kind, reading that view of the pasted address first when it's the other one. */
   const play = async (ready: Ready, kind: WrappedKind) => {
     if (ready.wrapped.stats.kind === kind) {
@@ -168,10 +81,7 @@ export function WrappedExperience({ hero = DEFAULT_HERO }: { hero?: WrappedHero 
     track.current.unlock();
     setSwitching(kind);
     try {
-      const status = await readWrappedByAddress(ready.token, kind);
-      if (status.status !== "ready") throw new Error("not ready");
-      const next = addressReady(status);
-      setPhase({ kind: "ready", ...next });
+      const next = await openKind(ready, kind);
       startTrack();
       setStory(next);
     } catch {
@@ -221,7 +131,7 @@ export function WrappedExperience({ hero = DEFAULT_HERO }: { hero?: WrappedHero 
         <HandOfScenes cards={hero.hand} />
       </div>
 
-      {phase.kind === "ready" && !story ? <ReadyScreen busy={switching} onClose={() => setPhase({ kind: "landing" })} onPlay={(kind) => void play(phase, kind)} ready={phase} /> : null}
+      {phase.kind === "ready" && !story ? <ReadyScreen busy={switching} onClose={dismiss} onPlay={(kind) => void play(phase, kind)} ready={phase} /> : null}
 
       {story && trackReady ? (
         <WrappedStory

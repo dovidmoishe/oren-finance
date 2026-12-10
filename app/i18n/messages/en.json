@@ -1959,5 +1959,12 @@
       "testedSetup": "The history and holdings below use the tested default settings on {assets}.",
       "notYourSetup": "You changed the settings or assets, so the results below don't show them. Test on the last 2 weeks to see your settings."
     }
+  },
+  "wrapped": {
+    "addressLabel": "Paste your Solana wallet address",
+    "addressPlaceholder": "Paste your Solana wallet address",
+    "submit": "View Wrapped",
+    "quota": "A few addresses a day from this network. Opening one again doesn't use another.",
+    "invalidAddress": "That doesn't look like a Solana address."
   }
 }

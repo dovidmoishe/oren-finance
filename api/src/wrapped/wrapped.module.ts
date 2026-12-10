@@ -6,6 +6,7 @@ import { ExecutionModule } from '../execution/execution.module';
 import { PortfolioModule } from '../portfolio/portfolio.module';
 import { TokensModule } from '../tokens/tokens.module';
 import { WrappedController } from './wrapped.controller';
+import { WrappedLookupService } from './wrapped-lookup.service';
 import { WrappedPersonaWriter } from './wrapped.persona-writer';
 import { WrappedPrices } from './wrapped.prices';
 import { WrappedRepository } from './wrapped.repository';
@@ -26,6 +27,7 @@ import { WrappedService } from './wrapped.service';
     WrappedRepository,
     WrappedScanner,
     WrappedService,
+    WrappedLookupService,
     WrappedPrices,
     WrappedPersonaWriter,
   ],

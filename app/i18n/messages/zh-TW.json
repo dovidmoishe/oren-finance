@@ -1959,5 +1959,12 @@
       "testedSetup": "下方的歷史和持倉使用已測試的預設設定，資產為 {assets}。",
       "notYourSetup": "你改了設定或資產，所以下方結果並未反映它們。在最近 2 週上測試即可查看你的設定。"
     }
+  },
+  "wrapped": {
+    "addressLabel": "貼上你的 Solana 錢包地址",
+    "addressPlaceholder": "貼上你的 Solana 錢包地址",
+    "submit": "查看 Wrapped",
+    "quota": "此網路每天可查看幾個地址。再次開啟同一個不會另計一次。",
+    "invalidAddress": "這看起來不像 Solana 地址。"
   }
 }

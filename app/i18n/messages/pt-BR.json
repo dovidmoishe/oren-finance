@@ -1959,5 +1959,12 @@
       "testedSetup": "O histórico e as posições abaixo usam os ajustes padrão testados em {assets}.",
       "notYourSetup": "Você mudou os ajustes ou os ativos, então os resultados abaixo não os refletem. Teste nas últimas 2 semanas para ver seus ajustes."
     }
+  },
+  "wrapped": {
+    "addressLabel": "Cole o endereço da sua carteira Solana",
+    "addressPlaceholder": "Cole o endereço da sua carteira Solana",
+    "submit": "Ver Wrapped",
+    "quota": "Alguns endereços por dia nesta rede. Abrir de novo um já visto não usa outro.",
+    "invalidAddress": "Isso não parece um endereço Solana."
   }
 }
