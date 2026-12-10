@@ -1830,7 +1830,17 @@
       "start": "Mulai dengan uang simulasi {amount}",
       "testFunds": "Uang kertas awal",
       "testFundsError": "Uang kertas awal harus antara {min} dan {max}",
-      "testStart": "Tes pada 2 minggu terakhir",
+      "testPeriod": "Periode tes",
+      "testPeriodUnit": {
+        "week": "{count}M",
+        "month": "{count}B",
+        "year": "{count}T"
+      },
+      "testPeriodCustom": "Kustom",
+      "testFrom": "Dari",
+      "testTo": "Sampai",
+      "testDatesError": "Pilih tanggal mulai dan tanggal akhir setelahnya",
+      "testStart": "Tes dengan harga lalu",
       "testStarting": "Memulai…",
       "testFailed": "Tes tidak dapat dimulai",
       "recentTests": "Tes terbaru"
@@ -1893,7 +1903,7 @@
     },
     "test": {
       "title": "Tes pada data lampau",
-      "running": "Mengetes pada 2 minggu terakhir…",
+      "running": "Mengetes dengan harga lalu…",
       "runningNote": "Mengambil harga dan memutar ulang setiap hari pasar. Biasanya hanya beberapa detik.",
       "failed": "Tes tidak selesai",
       "summary": "Ringkasan",

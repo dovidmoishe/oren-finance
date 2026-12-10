@@ -16,12 +16,13 @@ import {
 } from '../agent-loop/agent-loop.module';
 import { defaultLimits } from './limits';
 import type { StrategySandbox } from './sandbox';
-import {
-  completedSessions,
-  runStrategyTest,
-  TEST_ROUND_TRIP_BPS,
-} from './strategy-test';
+import { runStrategyTest, TEST_ROUND_TRIP_BPS } from './strategy-test';
 import { StrategyTestData, TestDataError } from './strategy-test-data';
+import {
+  InvalidTestWindowError,
+  testWindow,
+  type TestPeriod,
+} from './test-window';
 import {
   DEFAULT_SUMMARY_MODEL,
   summarizeTest,
@@ -52,13 +53,18 @@ export interface StartTestInput {
   startingUsd?: number;
   params?: Params;
   assets?: string[];
+  /** A preset window; ignored when `from` and `to` are given. Default 2w. */
+  period?: TestPeriod;
+  /** A custom window, YYYY-MM-DD, both inclusive. */
+  from?: string;
+  to?: string;
   /** Gateway model id for the summary; defaults to a small, cheap one. */
   model?: string;
 }
 
 /**
- * Starts two-week tests and runs them in the background: load CoinGecko
- * closes, replay the version over the last ten sessions, then summarise. The
+ * Starts strategy tests and runs them in the background: load CoinGecko
+ * closes, replay the version over the chosen window, then summarise. The
  * client polls the row; a test whose worker died is marked failed.
  */
 @Injectable()
@@ -110,7 +116,15 @@ export class StrategyTestService {
       input.params ?? {},
       assets,
     );
-    const sessions = completedSessions(+now);
+    const sessions = (() => {
+      try {
+        return testWindow(+now, input);
+      } catch (e) {
+        if (e instanceof InvalidTestWindowError)
+          throw new BadRequestException(e.message);
+        throw e;
+      }
+    })();
     // The early count is a cheap refusal; this claim is the one that holds
     // under concurrent starts.
     const row = await this.store
@@ -175,7 +189,7 @@ export class StrategyTestService {
       now: Date;
     },
   ) {
-    const data = await this.data.load(row.assets, v.sessions[0], v.now);
+    const data = await this.data.load(row.assets, v.sessions, v.now);
     const result = runStrategyTest({
       strategy: this.sandbox.load(v.source),
       params: row.params,

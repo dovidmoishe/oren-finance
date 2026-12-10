@@ -8,10 +8,10 @@ import { useOrenAuth } from "@/components/auth/auth-context";
 import { Button } from "@/components/ui";
 import { useStartStrategyRun, useStrategiesQuery, useStrategyVersionQuery } from "@/hooks/queries/strategies";
 import { useI18n } from "@/i18n/i18n";
-import { TEST_FUNDS, formatUsd, type ParamValue, type RunLimits } from "@/lib/strategies";
+import { TEST_FUNDS, formatUsd, type ParamValue, type RunLimits, type TestWindow } from "@/lib/strategies";
 import { Disclosure, FormErrors, Gate, LimitsForm, ParamsForm, Pill, limitErrors, paramErrors } from "./parts";
 import { HistoryCompare, LatestHoldings } from "./strategy-history";
-import { RecentTests, TestButton, fundsErrors, useTestLauncher } from "./test-launcher";
+import { RecentTests, TestButton, TestPeriodPicker, fundsErrors, useTestLauncher, windowErrors } from "./test-launcher";
 
 /** Paper runs start with this much test money. */
 const PAPER_STARTING_USD = 10_000;
@@ -41,6 +41,8 @@ export function StrategyDetail({ versionId, initialParams = null, initialAssets 
   const [paramsDraft, setParams] = useState<Record<string, ParamValue> | null>(initialParams);
   const [limitsDraft, setLimits] = useState<RunLimits | null>(null);
   const [funds, setFunds] = useState<number>(TEST_FUNDS.default);
+  // Null until the user picks: the default period comes from the API.
+  const [windowDraft, setTestWindow] = useState<TestWindow | null>(null);
   // Stays on after a successful start, while the page moves to the new run.
   const [started, setStarted] = useState(false);
 
@@ -60,6 +62,8 @@ export function StrategyDetail({ versionId, initialParams = null, initialAssets 
   }
 
   const { card, history } = version;
+  const testPeriods = strategies.data?.testPeriods ?? null;
+  const testWindow = windowDraft ?? { period: testPeriods?.defaultPeriod ?? "", from: "", to: "" };
   const submitting = start.isPending || started;
   const params = { ...Object.fromEntries(Object.entries(version.paramsSchema).map(([k, s]) => [k, s.default])), ...paramsDraft };
   const assets = initialAssets?.length ? initialAssets : card.assets.length ? card.assets : version.defaultAssets;
@@ -72,10 +76,13 @@ export function StrategyDetail({ versionId, initialParams = null, initialAssets 
     ...settingErrors,
     ...fundsErrors(funds, t("strategies.detail.testFundsError", { min: formatUsd(TEST_FUNDS.min, locale), max: formatUsd(TEST_FUNDS.max, locale) })),
   ];
+  // Shown only once both dates are in, so half-typed dates do not flash an error.
+  const windowProblems = windowErrors(testWindow, t("strategies.detail.testDatesError"));
   const failures = [
     ...new Set([
       ...runErrors,
       ...testErrors,
+      ...(testWindow.from && testWindow.to ? windowProblems : []),
       ...(start.error ? [start.error.message || t("strategies.detail.startFailed")] : []),
       ...(test.error ? [test.error.message || t("strategies.detail.testFailed")] : []),
     ]),
@@ -127,8 +134,9 @@ export function StrategyDetail({ versionId, initialParams = null, initialAssets 
               <PlayIcon className="size-4" aria-hidden />
               {submitting ? t("strategies.detail.starting") : t("strategies.detail.start", { amount: formatUsd(PAPER_STARTING_USD, locale) })}
             </Button>
-            <TestButton busy={test.busy} disabled={testErrors.length > 0} onClick={() => test.run({ startingUsd: funds, params, assets })} />
+            <TestButton busy={test.busy} disabled={testErrors.length > 0 || windowProblems.length > 0} onClick={() => test.run({ startingUsd: funds, params, assets }, testWindow)} />
           </div>
+          {testPeriods && <div className="mt-3"><TestPeriodPicker onChange={setTestWindow} periods={testPeriods.periods} value={testWindow} /></div>}
           <p className="mt-2.5 text-xs text-muted">{t("strategies.page.actionsNote")}</p>
           {!runnable && <p className="mt-2 text-sm text-warning">{t("strategies.detail.notRunnable")}</p>}
           {failures.length > 0 && <div className="mt-2"><FormErrors errors={failures} /></div>}

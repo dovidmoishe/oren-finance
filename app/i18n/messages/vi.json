@@ -1830,7 +1830,17 @@
       "start": "Bắt đầu với {amount} tiền giả lập",
       "testFunds": "Tiền giấy ban đầu",
       "testFundsError": "Tiền giấy ban đầu phải từ {min} đến {max}",
-      "testStart": "Thử trên 2 tuần gần nhất",
+      "testPeriod": "Khoảng thời gian thử",
+      "testPeriodUnit": {
+        "week": "{count} tuần",
+        "month": "{count} tháng",
+        "year": "{count} năm"
+      },
+      "testPeriodCustom": "Tùy chọn",
+      "testFrom": "Từ",
+      "testTo": "Đến",
+      "testDatesError": "Chọn ngày bắt đầu và ngày kết thúc sau đó",
+      "testStart": "Thử trên giá trong quá khứ",
       "testStarting": "Đang bắt đầu…",
       "testFailed": "Không thể bắt đầu lần thử",
       "recentTests": "Các lần thử gần đây"
@@ -1893,7 +1903,7 @@
     },
     "test": {
       "title": "Thử trên dữ liệu quá khứ",
-      "running": "Đang thử trên 2 tuần gần nhất…",
+      "running": "Đang thử trên giá trong quá khứ…",
       "runningNote": "Đang lấy giá và chạy lại từng ngày giao dịch. Thường chỉ mất vài giây.",
       "failed": "Lần thử chưa hoàn tất",
       "summary": "Tóm tắt",
