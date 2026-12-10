@@ -31,9 +31,9 @@ export const AGENTS_TITLE = "Connect Claude or Cursor to tokenized stock researc
 export const AGENTS_DESCRIPTION =
   "Connect Claude, Cursor, Codex or Grok Bot to research tokenized stocks on Solana. Agent trading inside limits you set is rolling out with a waitlist.";
 
-export const AUTONOMOUS_TITLE = "AI trading agent on Solana with limits you set";
+export const AUTONOMOUS_TITLE = "AI trading agent for tokenized stocks on Solana";
 export const AUTONOMOUS_DESCRIPTION =
-  "Set the rules and your agent trades tokenized stocks only inside them. Autonomous trading is rolling out, so join the waitlist for early access.";
+  "Research tokenized stocks on Solana, then let an AI trading agent trade inside limits you set. Agent trading on rules is rolling out. Join the waitlist.";
 
 export const TOKEN_TITLE = "$OREN token: holder access and utility";
 export const TOKEN_DESCRIPTION =
