@@ -32,6 +32,8 @@ const groups: { title: string; links: FooterLink[] }[] = [
 
 const linkClass = "inline-flex min-h-[32px] items-center text-[14.5px] text-valley-muted transition-colors hover:text-valley-ink focus-visible:rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--focus) at-most-700:min-h-[40px]";
 
+const legalLinkClass = "inline-flex min-h-[32px] items-center transition-colors hover:text-valley-ink focus-visible:rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--focus)";
+
 /** Plain footer: brand and one line on the left, three link columns, then a quiet bottom row. */
 export function LandingFooter() {
   return <footer className="border-t border-valley-line bg-paper-50" id="footer">
@@ -58,9 +60,11 @@ export function LandingFooter() {
         </nav>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-[24px] gap-y-[8px] border-t border-valley-line pt-[22px] text-[13.5px] text-paper-500">
-        <div className="flex items-center gap-[20px]">
+        <div className="flex flex-wrap items-center gap-x-[20px]">
           <p>© {new Date().getFullYear()} Oren</p>
-          <CookieSettingsButton className="inline-flex min-h-[32px] items-center transition-colors hover:text-valley-ink focus-visible:rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--focus)">Cookie settings</CookieSettingsButton>
+          <Link className={legalLinkClass} href="/terms">Terms</Link>
+          <Link className={legalLinkClass} href="/privacy">Privacy</Link>
+          <CookieSettingsButton className={legalLinkClass}>Cookie settings</CookieSettingsButton>
         </div>
         <p>Built on Solana</p>
       </div>

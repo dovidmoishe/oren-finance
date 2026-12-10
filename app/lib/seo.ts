@@ -43,6 +43,14 @@ export const ROADMAP_TITLE = "Oren roadmap: what shipped and what is next";
 export const ROADMAP_DESCRIPTION =
   "What Oren has shipped and what comes next, including autonomous trading on a waitlist, subscription tiers, and the Oren app on Seeker and the App Store.";
 
+export const TERMS_TITLE = "Terms of Service";
+export const TERMS_DESCRIPTION =
+  "The terms for using Oren, an AI terminal for tokenized stocks on Solana: eligibility, wallets, trading grants, fees, risks and your responsibilities.";
+
+export const PRIVACY_TITLE = "Privacy Policy";
+export const PRIVACY_DESCRIPTION =
+  "What data Oren collects, why, who we share it with, how long we keep it, how cookies and analytics work, and how to use your privacy rights.";
+
 export type SocialImage = { url: string; alt: string; width?: number; height?: number };
 
 /**
@@ -379,7 +387,7 @@ export function stockJsonLd({ path, name, faq }: { path: string; name: string; f
   };
 }
 
-const STATIC_ROUTES =["/", "/agents", "/autonomous", "/token", "/roadmap", "/brand", "/changelog", "/blog", NVIDIA_GUIDE_PATH, ...BLOG_POST_PATHS, "/app/markets", ...WRAPPED_PATHS];
+const STATIC_ROUTES =["/", "/agents", "/autonomous", "/token", "/roadmap", "/brand", "/changelog", "/blog", NVIDIA_GUIDE_PATH, ...BLOG_POST_PATHS, "/app/markets", ...WRAPPED_PATHS, "/terms", "/privacy"];
 
 export function sitemapEntries({
   changelog,
