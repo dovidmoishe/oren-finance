@@ -1,8 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import {
   BadRequestException,
-  HttpException,
-  HttpStatus,
   Inject,
   Injectable,
   Logger,
@@ -12,7 +10,6 @@ import {
 } from '@nestjs/common';
 import type {
   Wrapped,
-  WrappedAddressResponse,
   WrappedChoices,
   WrappedFeature,
   WrappedFeaturedResponse,
@@ -31,7 +28,6 @@ import {
   PrivyWalletAuth,
   type AuthCredentials,
 } from '../auth/privy-wallet-auth';
-import { InvalidWalletAddressError } from '../common/errors/provider.errors';
 import { WalletAddressPipe } from '../common/pipes/wallet-address.pipe';
 import { PortfolioService } from '../portfolio/portfolio.service';
 import {
@@ -55,12 +51,8 @@ import {
   type StockTrade,
 } from './wrapped.stats';
 import {
-  ADDRESS_LOOKUP_LIMIT_MESSAGE,
-  hashLookupIp,
   LOOKUP_FAIL_COOLDOWN_MS,
-  LOOKUP_IP_PEPPER,
   LOOKUP_MAX_ACTIVE_BUILDS,
-  lookupLimitKey,
   WRAPPED_LOOKUP_OWNER,
 } from './wrapped.address-limit';
 import { WSOL_MINT } from './wrapped.trades';
@@ -73,7 +65,7 @@ export const BUILD_DEADLINE_MS = 4.5 * 60_000;
 export const REBUILD_AFTER_MS = 6 * 60 * 60_000;
 /** Scans running at once in one API process; each reads up to thousands of transactions. */
 export const MAX_ACTIVE_BUILDS = 4;
-const ID_PATTERN = /^[A-Za-z0-9_-]{12}$/;
+export const ID_PATTERN = /^[A-Za-z0-9_-]{12}$/;
 /** Below this many cards of a kind, a "top X%" would mean little. */
 export const MIN_RANKED_CARDS = 20;
 /** Below this many cards sharing a number one, its "top X%" would mean little. */
@@ -178,108 +170,6 @@ export class WrappedService {
     );
     this.inFlight.set(started.id, build);
     return { status: 'building', scanned: 0, total: null };
-  }
-
-  /**
-   * Public Wrapped for a pasted address. On-chain stats only, from a lookup card
-   * that is never an owner's card. Days are UTC. Claiming and scanning happen
-   * here, on POST, and never on the status read.
-   */
-  async lookup(ip: string, body: unknown): Promise<WrappedAddressResponse> {
-    const wallet = this.lookupWallet(body);
-    const kind = this.lookupKind(body);
-    const pepper = this.lookupPepper();
-    const year = currentYear('UTC');
-    const found = await this.cards.findActiveByWallet(wallet, year, 'lookup');
-    const existing =
-      found?.privyUserId === WRAPPED_LOOKUP_OWNER ? found : undefined;
-    const restart =
-      !!existing &&
-      !this.lookupInFlight.has(existing.id) &&
-      canRestartLookup(existing);
-    const start = !existing || restart;
-    if (start && !this.reserveLookup())
-      throw new ServiceUnavailableException(
-        'Wrapped is busy. Try again shortly.',
-      );
-    let row: WrappedRow | undefined;
-    let handoff = false;
-    try {
-      const gate = await this.cards.beginAddressLookup({
-        ipHash: hashLookupIp(lookupLimitKey(ip), pepper),
-        wallet,
-        scan: start,
-        budget: this.env?.WRAPPED_LOOKUP_SCANS_PER_HOUR ?? 30,
-      });
-      if (gate === 'limited')
-        throw new HttpException(
-          {
-            statusCode: HttpStatus.TOO_MANY_REQUESTS,
-            message: ADDRESS_LOOKUP_LIMIT_MESSAGE,
-            error: 'ADDRESS_LOOKUP_LIMIT',
-          },
-          HttpStatus.TOO_MANY_REQUESTS,
-        );
-      if (gate === 'busy')
-        throw new ServiceUnavailableException(
-          'Wrapped is busy. Try again shortly.',
-        );
-      await this.cards.pruneAddressLookups().catch((error: unknown) => {
-        this.logger.warn(`Wrapped lookup prune skipped: ${message(error)}`);
-      });
-      if (existing && !restart) return this.addressStatus(existing, kind);
-      const identity = { name: null, username: null, avatarUrl: null };
-      row = existing
-        ? await this.cards.restart(
-            existing.id,
-            existing.updatedAt,
-            WRAPPED_LOOKUP_OWNER,
-            identity,
-          )
-        : await this.cards.insertBuilding({
-            id: randomBytes(9).toString('base64url'),
-            privyUserId: WRAPPED_LOOKUP_OWNER,
-            wallet,
-            year,
-            ...identity,
-          });
-      if (!row || this.lookupInFlight.has(row.id)) {
-        const current =
-          row ?? (await this.cards.findActiveByWallet(wallet, year, 'lookup'));
-        if (!current || current.privyUserId !== WRAPPED_LOOKUP_OWNER)
-          throw new ServiceUnavailableException(
-            'Wrapped is busy. Try again shortly.',
-          );
-        return this.addressStatus(current, kind);
-      }
-      handoff = true;
-    } finally {
-      // The reservation is only the gap before the build is in lookupInFlight.
-      if (start) this.lookupReserved -= 1;
-    }
-    const started = row;
-    if (!handoff || !started)
-      throw new ServiceUnavailableException(
-        'Wrapped is busy. Try again shortly.',
-      );
-    const build = this.build(started, 'UTC').finally(() =>
-      this.lookupInFlight.delete(started.id),
-    );
-    this.lookupInFlight.set(started.id, build);
-    return { status: 'building', token: started.id, scanned: 0, total: null };
-  }
-
-  /** Status of a lookup card. No claim, no scan, and no owner card. */
-  async readLookup(
-    id: string,
-    kind?: unknown,
-  ): Promise<WrappedAddressResponse> {
-    const wanted = this.lookupKind({ kind });
-    if (!ID_PATTERN.test(id)) throw new NotFoundException('Wrapped not found');
-    const row = await this.cards.findActive(id);
-    if (!row || row.privyUserId !== WRAPPED_LOOKUP_OWNER)
-      throw new NotFoundException('Wrapped not found');
-    return this.addressStatus(row, wanted);
   }
 
   /** The signed-in owner's view of a wallet's card for this year. */
@@ -410,44 +300,6 @@ export class WrappedService {
     return this.status(row);
   }
 
-  /** Public-safe status. Dollar figures, X identity and the account id stay off it. */
-  private async addressStatus(
-    row: WrappedRow,
-    kind?: WrappedKind,
-  ): Promise<WrappedAddressResponse> {
-    const token = row.id;
-    if (row.status === 'building') {
-      return isStale(row)
-        ? { status: 'failed', token }
-        : { status: 'building', token, scanned: row.scanned, total: row.total };
-    }
-    if (row.status === 'empty')
-      return { status: 'empty', token, year: row.year };
-    if (row.status !== 'ready') return { status: 'failed', token };
-    const view = kind ? views(row)[kind] : chosenView(row);
-    if (!view) {
-      throw new BadRequestException(
-        kind === 'crypto'
-          ? 'This wallet has no crypto trades this year.'
-          : 'This wallet has no stock trades this year.',
-      );
-    }
-    const ranks = await this.ranks(row, view);
-    const shareId = lookupShareId(row);
-    return {
-      status: 'ready',
-      token,
-      choices: choices(row),
-      wrapped: {
-        walletShort: `${row.wallet.slice(0, 4)}…${row.wallet.slice(-4)}`,
-        stats: view.stats,
-        ...(ranks ? { ranks } : {}),
-        createdAt: row.createdAt.toISOString(),
-        ...(shareId ? { shareId, number: row.serial } : {}),
-      },
-    };
-  }
-
   /** The owner's status, with ranks on a ready card. */
   private async status(
     row: WrappedRow | undefined,
@@ -511,8 +363,37 @@ export class WrappedService {
       ]);
   }
 
+  /** Whether this process is already building that lookup card. */
+  lookupBuildActive(id: string): boolean {
+    return this.lookupInFlight.has(id);
+  }
+
+  /** Drops the anonymous scan reservation taken by `reserveLookup`. */
+  releaseLookupReservation(): void {
+    this.lookupReserved -= 1;
+  }
+
+  /**
+   * Runs the UTC build for a pasted-address card and tracks it until it
+   * finishes. The reservation is already released; `drain` waits on this.
+   */
+  startTrackedLookupBuild(row: WrappedRow): void {
+    const build = this.build(row, 'UTC').finally(() => {
+      this.lookupInFlight.delete(row.id);
+    });
+    this.lookupInFlight.set(row.id, build);
+  }
+
+  /** Ranks for a public lookup card. Missing counts leave the card unranked. */
+  ranksForLookup(
+    row: WrappedRow,
+    view: { stats: WrappedStats; private: WrappedPrivateStats },
+  ): Promise<WrappedRanks | undefined> {
+    return this.ranks(row, view);
+  }
+
   /** A slot for one anonymous scan. Signed-in builds do not use this counter. */
-  private reserveLookup(): boolean {
+  reserveLookup(): boolean {
     if (
       this.lookupInFlight.size + this.lookupReserved >=
       LOOKUP_MAX_ACTIVE_BUILDS
@@ -520,36 +401,6 @@ export class WrappedService {
       return false;
     this.lookupReserved += 1;
     return true;
-  }
-
-  /** Production without a hash key refuses the path. Other environments use a dev pepper. */
-  private lookupPepper(): string {
-    const key = this.env?.GROWTH_HASH_KEY?.trim();
-    if (key) return key;
-    if (this.env?.DEPLOYMENT_ENV === 'production')
-      throw new ServiceUnavailableException('Wrapped lookup is unavailable.');
-    return LOOKUP_IP_PEPPER;
-  }
-
-  private lookupWallet(body: unknown): string {
-    const wallet = (body as { wallet?: unknown } | null)?.wallet;
-    if (typeof wallet !== 'string')
-      throw new BadRequestException('Enter a Solana address.');
-    try {
-      return walletPipe.transform(wallet);
-    } catch (error) {
-      if (error instanceof InvalidWalletAddressError)
-        throw new BadRequestException('Enter a Solana address.');
-      throw error;
-    }
-  }
-
-  private lookupKind(body: unknown): WrappedKind | undefined {
-    const kind = (body as { kind?: unknown } | null)?.kind;
-    if (kind === undefined) return undefined;
-    if (kind !== 'stocks' && kind !== 'crypto')
-      throw new BadRequestException('kind must be stocks or crypto');
-    return kind;
   }
 
   private async build(row: WrappedRow, timeZone: string): Promise<void> {
@@ -801,7 +652,7 @@ function currentYear(timeZone = 'UTC', now = Date.now()): number {
   return localYear(now, timeZone);
 }
 
-function isStale(row: WrappedRow, now = Date.now()): boolean {
+export function isStale(row: WrappedRow, now = Date.now()): boolean {
   return (
     row.status === 'building' && now - row.updatedAt.getTime() > BUILD_STALE_MS
   );

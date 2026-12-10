@@ -1950,5 +1950,12 @@
       "testedSetup": "L’historique et les positions ci-dessous utilisent les réglages testés par défaut sur {assets}.",
       "notYourSetup": "Vous avez modifié les réglages ou les actifs, les résultats ci-dessous n’en tiennent donc pas compte. Testez sur les 2 dernières semaines pour voir vos réglages."
     }
+  },
+  "wrapped": {
+    "addressLabel": "Collez l'adresse de votre portefeuille Solana",
+    "addressPlaceholder": "Collez l'adresse de votre portefeuille Solana",
+    "submit": "Voir le Wrapped",
+    "quota": "Quelques adresses par jour depuis ce réseau. En rouvrir une ne compte pas une fois de plus.",
+    "invalidAddress": "Cela ne ressemble pas à une adresse Solana."
   }
 }

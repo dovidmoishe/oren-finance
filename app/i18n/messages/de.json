@@ -1950,5 +1950,12 @@
       "testedSetup": "Verlauf und Bestände unten nutzen die getesteten Standardeinstellungen mit {assets}.",
       "notYourSetup": "Du hast Einstellungen oder Werte geändert, deshalb zeigen die Ergebnisse unten sie nicht. Teste die letzten 2 Wochen, um deine Einstellungen zu sehen."
     }
+  },
+  "wrapped": {
+    "addressLabel": "Solana-Wallet-Adresse einfügen",
+    "addressPlaceholder": "Solana-Wallet-Adresse einfügen",
+    "submit": "Wrapped ansehen",
+    "quota": "Ein paar Adressen pro Tag aus diesem Netz. Dieselbe noch einmal zu öffnen verbraucht keine weitere.",
+    "invalidAddress": "Das sieht nicht nach einer Solana-Adresse aus."
   }
 }

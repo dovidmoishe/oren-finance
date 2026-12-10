@@ -19,6 +19,7 @@ import { CurrentSession } from '../auth/current-session.decorator';
 import { Public } from '../auth/public.decorator';
 import { clientIp } from '../common/rate-limit';
 import { WalletAddressPipe } from '../common/pipes/wallet-address.pipe';
+import { WrappedLookupService } from './wrapped-lookup.service';
 import { WrappedService } from './wrapped.service';
 
 class CreateWrappedDto {
@@ -50,7 +51,10 @@ class UpdateWrappedDto {
 
 @Controller('wrapped')
 export class WrappedController {
-  constructor(private readonly wrapped: WrappedService) {}
+  constructor(
+    private readonly wrapped: WrappedService,
+    private readonly lookups: WrappedLookupService,
+  ) {}
 
   /** Starts reading the wallet's year on-chain, or returns the card it already has. */
   @Post()
@@ -98,7 +102,7 @@ export class WrappedController {
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   lookup(@Req() request: Request, @Body() body: LookupWrappedDto) {
-    return this.wrapped.lookup(clientIp(request), body);
+    return this.lookups.lookup(clientIp(request), body);
   }
 
   /**
@@ -109,7 +113,7 @@ export class WrappedController {
   @Get('address/:token')
   @Header('Cache-Control', 'no-store')
   readLookup(@Param('token') token: string, @Query('kind') kind?: string) {
-    return this.wrapped.readLookup(token, kind);
+    return this.lookups.readLookup(token, kind);
   }
 
   // Public: the cards featured on the Wrapped page. Declared before `:id` on purpose.

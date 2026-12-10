@@ -1950,5 +1950,12 @@
       "testedSetup": "Riwayat dan kepemilikan di bawah memakai pengaturan default yang diuji pada {assets}.",
       "notYourSetup": "Anda mengubah pengaturan atau aset, jadi hasil di bawah tidak mencerminkannya. Uji pada 2 minggu terakhir untuk melihat pengaturan Anda."
     }
+  },
+  "wrapped": {
+    "addressLabel": "Tempel alamat dompet Solana Anda",
+    "addressPlaceholder": "Tempel alamat dompet Solana Anda",
+    "submit": "Lihat Wrapped",
+    "quota": "Beberapa alamat sehari dari jaringan ini. Membuka yang sama lagi tidak memakai jatah lain.",
+    "invalidAddress": "Ini tidak terlihat seperti alamat Solana."
   }
 }

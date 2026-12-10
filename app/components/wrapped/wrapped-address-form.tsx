@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/i18n/i18n";
 import { parseSolanaAddress } from "@/lib/solana-address";
 
 /** Paste a Solana address and open its Wrapped. This is the only way in. */
@@ -14,9 +15,10 @@ export function WrappedAddressForm({
   error?: string;
   disabled?: boolean;
 }) {
+  const t = useT();
   const [value, setValue] = useState("");
   const [invalid, setInvalid] = useState(false);
-  const message = invalid ? "That doesn't look like a Solana address." : error;
+  const message = invalid ? t("wrapped.invalidAddress") : error;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -32,7 +34,7 @@ export function WrappedAddressForm({
   return (
     <form className="w-full max-w-[520px] at-most-1023:mx-auto" onSubmit={submit}>
       <label className="sr-only" htmlFor="wrapped-address">
-        Paste your Solana wallet address
+        {t("wrapped.addressLabel")}
       </label>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <input
@@ -48,16 +50,16 @@ export function WrappedAddressForm({
             setValue(event.target.value);
             setInvalid(false);
           }}
-          placeholder="Paste your Solana wallet address"
+          placeholder={t("wrapped.addressPlaceholder")}
           spellCheck={false}
           value={value}
         />
         <Button disabled={disabled} size="xl" type="submit" variant="primary">
-          View Wrapped
+          {t("wrapped.submit")}
         </Button>
       </div>
       <p className="mt-3 text-[13px] leading-[1.5] text-valley-muted">
-        A few addresses a day from this network. Opening one again doesn&apos;t use another.
+        {t("wrapped.quota")}
       </p>
       {message ? (
         <p className="mt-2 text-[13.5px] leading-[1.5] text-[#9a3b2f]" role="alert">

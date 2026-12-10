@@ -1950,5 +1950,12 @@
       "testedSetup": "Lịch sử và danh mục bên dưới dùng cài đặt mặc định đã kiểm tra trên {assets}.",
       "notYourSetup": "Bạn đã đổi cài đặt hoặc tài sản, nên kết quả bên dưới không phản ánh chúng. Hãy test 2 tuần gần nhất để xem cài đặt của bạn."
     }
+  },
+  "wrapped": {
+    "addressLabel": "Dán địa chỉ ví Solana của bạn",
+    "addressPlaceholder": "Dán địa chỉ ví Solana của bạn",
+    "submit": "Xem Wrapped",
+    "quota": "Vài địa chỉ mỗi ngày từ mạng này. Mở lại một địa chỉ đã xem không tốn thêm lượt.",
+    "invalidAddress": "Địa chỉ này không giống địa chỉ Solana."
   }
 }
