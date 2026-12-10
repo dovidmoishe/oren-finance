@@ -1,0 +1,16 @@
+# Refreshes the strategy gates' price history from Tiingo.
+# Installed by scripts/ops/install-strategy-history.sh; started by
+# oren-strategy-history.timer. The script arrives with each production deploy.
+[Unit]
+Description=Refresh Oren strategy price history
+After=docker.service network-online.target
+Wants=docker.service network-online.target
+ConditionPathExists=/opt/oren/scripts/ops/refresh-strategy-history.sh
+ConditionPathExists=/opt/oren/secrets/tiingo-token
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/oren/scripts/ops/refresh-strategy-history.sh
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=50min

@@ -23,6 +23,9 @@ Every script that edits an env file first writes a timestamped copy to
 | Restricted Postgres roles | database | provision-signer-gate-roles |
 | Deploy/kill serialization | `/opt/oren/.compose.lock` (flock) | deploy-production, kill-owner-buy |
 | Daily image cleanup timer | `/etc/systemd/system/oren-image-cleanup.{service,timer}` | `scripts/ops/install-image-cleanup.sh` (bootstrap, or once by hand) |
+| Hourly strategy history timer | `/etc/systemd/system/oren-strategy-history.{service,timer}` | `scripts/ops/install-strategy-history.sh` (bootstrap, or once by hand) |
+| Strategy price history and its index | `/opt/oren/strategy-history/` | `oren-strategy-history.timer` |
+| Tiingo token | `/opt/oren/secrets/tiingo-token` (root, 600) | by hand |
 | Database signing halt (`signing_controls`) | database | kill-owner-buy (halt), enable-owner-buy (resume), by hand |
 
 Secrets never go in the repo, so the flags inside those env files stay host
@@ -192,6 +195,38 @@ systemctl list-timers oren-image-cleanup.timer
 
 Undo: `sudo systemctl disable --now oren-image-cleanup.timer` stops the daily
 run. A removed image comes back with `docker pull` from GHCR.
+
+## Strategy price history
+
+Strategy drafts are tested on years of daily prices. Live prices, two-week
+tests and paper runs use CoinGecko and tokens data; only these history checks
+use Tiingo's split-adjusted daily closes.
+
+- `oren-strategy-history.timer` runs `scripts/ops/refresh-strategy-history.sh`
+  every hour. It runs the production API image with no app secrets, mounting
+  only `/opt/oren/strategy-history` and the token file, and lists the stocks
+  from `https://api.oren.finance/api/stocks`.
+- Each run fetches at most `MAX_REQUESTS` (default 40) tickers: the benchmarks
+  (QQQ, SPY, sector ETFs) first, then never-fetched stocks by liquidity, then
+  files older than `MAX_AGE_DAYS` (default 7). That stays under Tiingo's 50
+  requests an hour and 1,000 a day. It stops at a rate limit and resumes next
+  hour.
+- Tickers Tiingo has no history for, such as private companies, are listed in
+  `missing.json` and asked again after 30 days.
+- `universe.json` indexes each saved ticker's name, liquidity and span. The
+  agent's `listStrategyAssets` tool reads it; the API mounts the directory
+  read-only.
+
+```bash
+# Install the timer (once, as root):
+sudo bash /opt/oren/scripts/ops/install-strategy-history.sh
+# Run now:
+sudo systemctl start oren-strategy-history.service
+journalctl -u oren-strategy-history.service -n 50
+```
+
+Undo: `sudo systemctl disable --now oren-strategy-history.timer` stops the
+refresh; the files already saved stay and drafting keeps using them.
 
 ## Adding a new operational change
 

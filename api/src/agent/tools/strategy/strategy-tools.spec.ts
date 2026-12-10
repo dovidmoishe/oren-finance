@@ -37,7 +37,40 @@ function setup(
     create: jest.fn(() => Promise.resolve(view())),
     revise: jest.fn(() => Promise.resolve(view({ revisesVersionId: VERSION }))),
     list: jest.fn(() => Promise.resolve([view()])),
-    draftableTickers: jest.fn(() => ['AAPL', 'NVDA', 'QQQ', 'XLE']),
+    assetUniverse: jest.fn(() => [
+      {
+        ticker: 'QQQ',
+        name: 'Invesco QQQ',
+        liquidityUsd: null,
+        from: '1999-03-10',
+        to: '2026-12-09',
+        sessions: 6990,
+      },
+      {
+        ticker: 'XOM',
+        name: 'Exxon Mobil',
+        liquidityUsd: 80_000.4,
+        from: '1998-01-02',
+        to: '2026-12-09',
+        sessions: 7280,
+      },
+      {
+        ticker: 'NVDA',
+        name: 'NVIDIA',
+        liquidityUsd: 2_500_000,
+        from: '1999-01-22',
+        to: '2026-12-09',
+        sessions: 7020,
+      },
+      {
+        ticker: 'NEWCO',
+        name: 'NEWCO',
+        liquidityUsd: null,
+        from: '',
+        to: '',
+        sessions: 0,
+      },
+    ]),
   };
   const schema = {
     average_days: {
@@ -107,6 +140,7 @@ const STRATEGY_TOOLS = new Set([
   'draftStrategy',
   'reviseStrategy',
   'listMyStrategies',
+  'listStrategyAssets',
   'getStrategyRun',
   'proposeRunChange',
 ]);
@@ -122,6 +156,7 @@ describe('strategy chat tools', () => {
       'draftStrategy',
       'reviseStrategy',
       'listMyStrategies',
+      'listStrategyAssets',
       'getStrategyRun',
       'proposeRunChange',
     ]);
@@ -146,13 +181,47 @@ describe('strategy chat tools', () => {
     expect(names(registry, { userId: 'did:privy:other' } as never)).toEqual([]);
   });
 
-  it('tells the agent to pick fitting assets from the draftable tickers', () => {
+  it('tells the agent to pick fitting assets from listStrategyAssets', () => {
     const { registry } = setup();
     const draft = registry
       .getSchemas(caller)
       .find((d) => d.name === 'draftStrategy');
     expect(draft?.description).toMatch(/Choose the assets yourself/);
-    expect(draft?.description).toContain('AAPL, NVDA, QQQ, XLE');
+    expect(draft?.description).toContain('call listStrategyAssets');
+  });
+
+  it('lists the testable assets most liquid first, with years of history', async () => {
+    const { registry } = setup();
+    const result = await registry.dispatch('listStrategyAssets', {}, caller);
+    expect(result.output).toEqual({
+      columns: ['ticker', 'name', 'years', 'liquidityUsd'],
+      count: 4,
+      rows: [
+        ['NVDA', 'NVIDIA', 27.9, 2_500_000],
+        ['XOM', 'Exxon Mobil', 28.9, 80_000],
+        ['NEWCO', 'NEWCO', null, null],
+        ['QQQ', 'Invesco QQQ', 27.8, null],
+      ],
+    });
+  });
+
+  it('filters the testable assets by ticker or name', async () => {
+    const { registry } = setup();
+    const byName = await registry.dispatch(
+      'listStrategyAssets',
+      { search: 'exxon' },
+      caller,
+    );
+    expect(byName.output).toMatchObject({
+      count: 1,
+      rows: [['XOM', 'Exxon Mobil', 28.9, 80_000]],
+    });
+    const byTicker = await registry.dispatch(
+      'listStrategyAssets',
+      { search: 'qq' },
+      caller,
+    );
+    expect(byTicker.output).toMatchObject({ count: 1 });
   });
 
   it('refuses dispatch for a caller without a session', async () => {
@@ -247,10 +316,11 @@ describe('strategy chat tools', () => {
         'draftStrategy',
         'reviseStrategy',
         'listMyStrategies',
+        'listStrategyAssets',
         'getStrategyRun',
         'proposeRunChange',
       ].filter((n) => registry.terminalSafe(n)),
-    ).toEqual(['listMyStrategies', 'getStrategyRun']);
+    ).toEqual(['listMyStrategies', 'listStrategyAssets', 'getStrategyRun']);
   });
 
   describe('proposeRunChange', () => {

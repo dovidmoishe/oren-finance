@@ -43,3 +43,29 @@ new hosts; run it once by hand on a host bootstrapped before the timer existed:
 sudo bash /opt/oren/scripts/ops/install-image-cleanup.sh
 systemctl list-timers oren-image-cleanup.timer
 ```
+
+## `refresh-strategy-history.sh`
+
+Fetches daily price history from Tiingo for the stocks Oren lists, into
+`/opt/oren/strategy-history`, where the strategy gates read it. Each run fetches
+at most `MAX_REQUESTS` stale tickers, so it runs hourly from
+`oren-strategy-history.timer`. It exits 0 without a token at
+`/opt/oren/secrets/tiingo-token`. See
+[the runbook](../../infra/runbooks/README.md#strategy-price-history).
+
+| Variable | Default | Meaning |
+|----------|---------|---------|
+| `MAX_REQUESTS` | `40` | Tiingo requests per run |
+| `MAX_AGE_DAYS` | `7` | A ticker's file older than this is fetched again |
+| `HISTORY_DIR` | `/opt/oren/strategy-history` | Where the files go |
+| `TOKEN_FILE` | `/opt/oren/secrets/tiingo-token` | Tiingo token, read only inside the container |
+
+## `install-strategy-history.sh`
+
+Installs `infra/production/oren-strategy-history.{service,timer}` and starts the
+hourly timer. Safe to run again. `infra/vps-bootstrap.sh` calls it.
+
+```bash
+sudo bash /opt/oren/scripts/ops/install-strategy-history.sh
+systemctl list-timers oren-strategy-history.timer
+```
