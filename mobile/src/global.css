@@ -6,8 +6,8 @@
 
 /* Oren tokens, mirrored from app/app/styles/theme.css. Light is the default. */
 @theme inline static {
-  /* Fonts match the web: Onest for text, Geist for money figures. Linked by the expo-font plugin in app.json. */
-  --font-sans: 'Onest';
+  /* Inter for text (close to SF Pro, as in Messages), Geist for money figures as on the web. Linked by the expo-font plugin in app.json. */
+  --font-sans: 'Inter';
   --font-money: 'Geist';
 
   --color-panel: var(--panel);
@@ -24,6 +24,8 @@
   --color-ink: var(--ink);
   --color-ink-foreground: var(--ink-foreground);
   --color-link: var(--link);
+  /* Oren's side of the chat, the grey of a received message in Messages warmed to the page. */
+  --color-bubble: var(--bubble);
   --color-valley-mist: #fefbf5;
   --color-valley-sky: #fdcda2;
   --color-valley-sun: #fdd793;
@@ -64,6 +66,7 @@
       --accent: #111111;
       --accent-foreground: #ffffff;
       --default: #f3f3f1;
+      --bubble: #ebebe7;
       --default-foreground: #111111;
       --success: #138a4b;
       --danger: #d3343b;
@@ -102,6 +105,7 @@
       --accent: #ededed;
       --accent-foreground: #0d0d0d;
       --default: #1b1b1b;
+      --bubble: #262626;
       --default-foreground: #ededed;
       --success: #3ecf7e;
       --danger: #f87171;

@@ -3,7 +3,7 @@ import { cn } from 'heroui-native/utils'
 
 /**
  * React Native has no inherited default font, so every label goes through here.
- * Onest by default; pass `font-money` for prices and amounts (Geist, as on the web).
+ * Inter by default; pass `font-money` for prices and amounts (Geist, as on the web).
  */
 export function Text({ className, ...props }: TextProps) {
   return <NativeText className={withFont(className)} {...props} />

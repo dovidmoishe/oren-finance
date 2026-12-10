@@ -60,7 +60,7 @@ export function TypingBubble() {
     <View
       accessibilityLabel="Oren is typing"
       style={TYPING_SHAPE}
-      className="h-[34px] flex-row items-center gap-1 self-start bg-default px-3"
+      className="h-[34px] flex-row items-center gap-1 self-start bg-bubble px-3"
     >
       <Dot delay={0} />
       <Dot delay={160} />

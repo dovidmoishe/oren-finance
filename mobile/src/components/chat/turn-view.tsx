@@ -7,7 +7,7 @@ import { ArtifactList } from '@/components/cards/artifact-list'
 import { Mascot } from '@/components/ui/mascot'
 import { Text } from '@/components/ui/text'
 import { followUpsFor, type ChatTurn } from '@/lib/chat-turns'
-import { RichText } from './rich-text'
+import { BubbleContent, useReplyBubbles } from './rich-text'
 import { TypingBubble } from './thinking-dots'
 import { ToolActivity } from './tool-activity'
 import type { AgentDisplayMessage } from '@/types'
@@ -47,8 +47,8 @@ export const TurnView = memo(function TurnView({
       {turn.question ? (
         <Animated.View entering={SEND} className="items-end pl-14">
           <CopyablePress text={turn.question.content}>
-            <View style={tails.mine} className="bg-ink px-3.5 py-2">
-              <Text className="text-[15px] leading-[21px] text-ink-foreground">{turn.question.content}</Text>
+            <View style={tails.mine} className="bg-ink px-3.5 py-[7px]">
+              <Text className="text-[16px] leading-[22px] text-ink-foreground">{turn.question.content}</Text>
             </View>
           </CopyablePress>
         </Animated.View>
@@ -82,21 +82,30 @@ const SEND = FadeInDown.duration(240).easing(Easing.out(Easing.cubic))
 function Reply({ message }: { message: AgentDisplayMessage }) {
   const typing = message.streaming && !message.content
   const hasCards = Boolean(message.artifacts?.length)
+  const bubbles = useReplyBubbles(message.content)
   return (
     <View className="mt-2">
       <View className="flex-row items-end gap-2 pr-10">
         <Mascot size={AVATAR} />
         {typing ? (
           <TypingBubble />
-        ) : message.content ? (
-          <Animated.View entering={FadeIn.duration(200)} className="shrink">
-            <CopyablePress text={message.content}>
-              <View style={tails.oren} className="bg-default px-3.5 py-2">
-                <RichText content={message.content} />
-              </View>
-            </CopyablePress>
-          </Animated.View>
-        ) : null}
+        ) : (
+          // Like Messages, a long answer arrives as a few bubbles; only the last has the tail.
+          <View className="shrink gap-0.5">
+            {bubbles.map((blocks, index) => (
+              <Animated.View key={index} entering={FadeIn.duration(200)} className="self-start">
+                <CopyablePress text={message.content}>
+                  <View
+                    style={index === bubbles.length - 1 ? tails.oren : tails.none}
+                    className="bg-bubble px-3.5 py-[7px]"
+                  >
+                    <BubbleContent blocks={blocks} />
+                  </View>
+                </CopyablePress>
+              </Animated.View>
+            ))}
+          </View>
+        )}
       </View>
       <View className={BUBBLE_INSET}>
         <ToolActivity activities={message.activities ?? []} done={!message.streaming} />
@@ -148,4 +157,5 @@ function timeLabel(iso: string) {
 const tails = StyleSheet.create({
   mine: { borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomLeftRadius: 18, borderBottomRightRadius: 5 },
   oren: { borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomRightRadius: 18, borderBottomLeftRadius: 5 },
+  none: { borderTopLeftRadius: 18, borderTopRightRadius: 18, borderBottomRightRadius: 18, borderBottomLeftRadius: 18 },
 })

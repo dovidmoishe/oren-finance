@@ -70,10 +70,10 @@ function WatchlistWidget({ snapshot, width, height, palette }: Props & { palette
         <ImageWidget image={mark} imageWidth={20} imageHeight={20} radius={10} />
         <TextWidget
           text="Oren"
-          style={{ marginLeft: 7, fontSize: 13, fontFamily: 'Onest-SemiBold', color: palette.foreground }}
+          style={{ marginLeft: 7, fontSize: 13, fontFamily: 'Inter-SemiBold', color: palette.foreground }}
         />
         <FlexWidget style={{ flex: 1 }} />
-        <TextWidget text={stamp(snapshot)} style={{ fontSize: 11, fontFamily: 'Onest-Medium', color: palette.muted }} />
+        <TextWidget text={stamp(snapshot)} style={{ fontSize: 11, fontFamily: 'Inter-Medium', color: palette.muted }} />
       </FlexWidget>
 
       {rows.length ? (
@@ -82,7 +82,7 @@ function WatchlistWidget({ snapshot, width, height, palette }: Props & { palette
         <FlexWidget style={{ flex: 1, width: 'match_parent', justifyContent: 'center' }}>
           <TextWidget
             text="Open Oren to load prices"
-            style={{ fontSize: 13, fontFamily: 'Onest-Medium', color: palette.muted }}
+            style={{ fontSize: 13, fontFamily: 'Inter-Medium', color: palette.muted }}
           />
         </FlexWidget>
       )}
@@ -110,14 +110,14 @@ function Row({ row, roomy, palette }: { row: WidgetRow; roomy: boolean; palette:
       <FlexWidget style={{ flex: 1, flexDirection: 'column' }}>
         <TextWidget
           text={row.ticker}
-          style={{ fontSize: 14, fontFamily: 'Onest-SemiBold', color: palette.foreground }}
+          style={{ fontSize: 14, fontFamily: 'Inter-SemiBold', color: palette.foreground }}
         />
         {roomy ? (
           <TextWidget
             text={row.name}
             maxLines={1}
             truncate="END"
-            style={{ fontSize: 11, fontFamily: 'Onest-Regular', color: palette.muted }}
+            style={{ fontSize: 11, fontFamily: 'Inter-Regular', color: palette.muted }}
           />
         ) : null}
       </FlexWidget>

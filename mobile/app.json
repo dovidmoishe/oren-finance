@@ -54,22 +54,22 @@
           "android": {
             "fonts": [
               {
-                "fontFamily": "Onest",
+                "fontFamily": "Inter",
                 "fontDefinitions": [
                   {
-                    "path": "./assets/fonts/Onest-Regular.ttf",
+                    "path": "./assets/fonts/Inter-Regular.ttf",
                     "weight": 400
                   },
                   {
-                    "path": "./assets/fonts/Onest-Medium.ttf",
+                    "path": "./assets/fonts/Inter-Medium.ttf",
                     "weight": 500
                   },
                   {
-                    "path": "./assets/fonts/Onest-SemiBold.ttf",
+                    "path": "./assets/fonts/Inter-SemiBold.ttf",
                     "weight": 600
                   },
                   {
-                    "path": "./assets/fonts/Onest-Bold.ttf",
+                    "path": "./assets/fonts/Inter-Bold.ttf",
                     "weight": 700
                   }
                 ]
@@ -99,10 +99,10 @@
           },
           "ios": {
             "fonts": [
-              "./assets/fonts/Onest-Regular.ttf",
-              "./assets/fonts/Onest-Medium.ttf",
-              "./assets/fonts/Onest-SemiBold.ttf",
-              "./assets/fonts/Onest-Bold.ttf",
+              "./assets/fonts/Inter-Regular.ttf",
+              "./assets/fonts/Inter-Medium.ttf",
+              "./assets/fonts/Inter-SemiBold.ttf",
+              "./assets/fonts/Inter-Bold.ttf",
               "./assets/fonts/Geist-Regular.ttf",
               "./assets/fonts/Geist-Medium.ttf",
               "./assets/fonts/Geist-SemiBold.ttf",
@@ -118,9 +118,9 @@
         "react-native-android-widget",
         {
           "fonts": [
-            "./assets/fonts/Onest-Regular.ttf",
-            "./assets/fonts/Onest-Medium.ttf",
-            "./assets/fonts/Onest-SemiBold.ttf",
+            "./assets/fonts/Inter-Regular.ttf",
+            "./assets/fonts/Inter-Medium.ttf",
+            "./assets/fonts/Inter-SemiBold.ttf",
             "./assets/fonts/Geist-Medium.ttf",
             "./assets/fonts/Geist-SemiBold.ttf"
           ],

@@ -12,11 +12,12 @@ import {
   type AgentInline,
   type TableAlign,
 } from '@/lib/agent-markdown'
+import { groupBubbles } from './reply-bubbles'
 import { holdOpenDetails } from './reply-details'
 import { columnWidths, tableShape } from './table-layout'
 
-const BODY = 'text-[15px] leading-[22px] text-foreground'
-const HEADING = { 1: 'text-[18px] leading-[24px]', 2: 'text-[16px] leading-[22px]', 3: 'text-[15px] leading-[22px]' }
+const BODY = 'text-[16px] leading-[22px] text-foreground'
+const HEADING = { 1: 'text-[18px] leading-[24px]', 2: 'text-[17px] leading-[23px]', 3: 'text-[16px] leading-[22px]' }
 /** Bullets step down in weight as lists nest: a dot, a ring, then a small square. */
 const BULLETS = [
   'size-[5px] rounded-full bg-foreground',
@@ -28,12 +29,16 @@ const BULLETS = [
  * Agent replies, formatted with the web app's markdown parser: headings, bold, italic, struck
  * and inline code, links, nested and numbered lists, quotes, code blocks, tables and rules.
  * Dollar amounts and percentages use Geist, as on the web. The raw indicator readout in
- * `:::details` fences folds into a Details row.
+ * `:::details` fences folds into a Details row. A reply is split into several bubbles.
  */
-export function RichText({ content }: { content: string }) {
-  const blocks = useMemo(() => parseAgentMessage(holdOpenDetails(content)), [content])
+export function useReplyBubbles(content: string): AgentBlock[][] {
+  return useMemo(() => groupBubbles(parseAgentMessage(holdOpenDetails(content))), [content])
+}
+
+/** The blocks of one bubble. */
+export function BubbleContent({ blocks }: { blocks: AgentBlock[] }) {
   return (
-    <View className="gap-2.5">
+    <View className="gap-2">
       {blocks.map((block, index) => (
         <Block key={index} block={block} first={index === 0} />
       ))}
@@ -109,7 +114,7 @@ function List({ block }: { block: Extract<AgentBlock, { type: 'list' }> }) {
         return (
           <View key={index} className="flex-row gap-2.5 pr-1" style={{ paddingLeft: depth * 18 }}>
             {block.ordered && depth === 0 ? (
-              <Text className="min-w-[18px] font-money text-[15px] leading-[22px] text-muted tabular-nums">
+              <Text className="min-w-[18px] font-money text-[16px] leading-[22px] text-muted tabular-nums">
                 {number}.
               </Text>
             ) : (
@@ -117,7 +122,7 @@ function List({ block }: { block: Extract<AgentBlock, { type: 'list' }> }) {
                 <View className={BULLETS[Math.min(depth, BULLETS.length - 1)]} />
               </View>
             )}
-            <Text className={cn(BODY, 'flex-1')}>
+            <Text className={cn(BODY, 'shrink')}>
               <Inlines inlines={item.inlines} />
             </Text>
           </View>
