@@ -1,3 +1,4 @@
+import type { ComponentRef, Ref } from 'react'
 import { Text as NativeText, TextInput as NativeTextInput, type TextInputProps, type TextProps } from 'react-native'
 import { cn } from 'heroui-native/utils'
 
@@ -10,8 +11,10 @@ export function Text({ className, ...props }: TextProps) {
   return <NativeText className={withFont(className)} {...props} />
 }
 
-export function TextInput({ className, ...props }: TextInputProps) {
-  return <NativeTextInput className={withFont(className)} {...props} />
+export type TextInputHandle = ComponentRef<typeof NativeTextInput>
+
+export function TextInput({ className, ref, ...props }: TextInputProps & { ref?: Ref<TextInputHandle> }) {
+  return <NativeTextInput ref={ref} className={withFont(className)} {...props} />
 }
 
 function withFont(className?: string) {

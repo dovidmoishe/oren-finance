@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { haptic } from '@/services/haptics'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -6,10 +6,12 @@ import { ArrowUp, AudioLines, Square } from 'lucide-react-native'
 import { cn } from 'heroui-native/utils'
 import { Glass } from 'oren-glass'
 import { useGlassTint } from '@/components/ui/glass-theme'
-import { TextInput } from '@/components/ui/text'
+import { TextInput, type TextInputHandle } from '@/components/ui/text'
 import { useColors } from '@/components/ui/use-colors'
+import { useComposerDraft } from '@/store/composer-draft-store'
 
 const MAX_LENGTH = 4_000
+const FOCUS_AFTER_MS = 350
 
 /** Floating pill composer; the main control turns into Stop while Oren is answering. */
 export function Composer({
@@ -28,6 +30,22 @@ export function Composer({
   const insets = useSafeAreaInsets()
   const [text, setText] = useState('')
   const hasText = text.trim().length > 0
+  const input = useRef<TextInputHandle>(null)
+
+  // Another screen handed over a starting line ("Buy "): take it once and open the keyboard.
+  // A subscription, so a composer that is already mounted (the drawer keeps screens alive) sees it too.
+  useEffect(() => {
+    const take = ({ draft, clear }: ReturnType<typeof useComposerDraft.getState>) => {
+      if (draft === null) return
+      clear()
+      setText(draft)
+      // After the screen change settles: focusing mid-transition leaves the keyboard closed.
+      setTimeout(() => input.current?.focus(), FOCUS_AFTER_MS)
+    }
+    // And once after mount, for a draft set before this composer existed.
+    queueMicrotask(() => take(useComposerDraft.getState()))
+    return useComposerDraft.subscribe(take)
+  }, [])
 
   const send = () => {
     if (!hasText || busy) return
@@ -49,6 +67,7 @@ export function Composer({
         className="flex-row items-end gap-1 py-1 pl-4 pr-1"
       >
         <TextInput
+          ref={input}
           value={text}
           onChangeText={setText}
           placeholder="Message Oren"

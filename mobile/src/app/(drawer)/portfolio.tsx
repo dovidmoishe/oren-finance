@@ -1,8 +1,11 @@
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 import { useRouter } from 'expo-router'
-import { ChartPie, Wallet, type LucideIcon } from 'lucide-react-native'
+import { ArrowUpRight, ChartPie, Plus, Wallet, type LucideIcon } from 'lucide-react-native'
+import { useState } from 'react'
+import { DepositSheet } from '@/components/portfolio/deposit-sheet'
 import { ChangeText } from '@/components/ui/change-text'
+import { FloatingBar, useFloatingBarSpace, type FloatingAction } from '@/components/ui/floating-bar'
 import { DemoBadge } from '@/components/ui/demo-badge'
 import { Money } from '@/components/ui/money'
 import { StockLogo } from '@/components/ui/stock-logo'
@@ -10,6 +13,7 @@ import { Text } from '@/components/ui/text'
 import { useColors } from '@/components/ui/use-colors'
 import { formatAmount } from '@/lib/format'
 import { usePortfolio } from '@/store/portfolio-queries'
+import { useComposerDraft } from '@/store/composer-draft-store'
 import { useWalletStore } from '@/store/wallet-store'
 import type { PortfolioPosition } from '@/types'
 import { haptic } from '@/services/haptics'
@@ -20,6 +24,22 @@ export default function PortfolioScreen() {
   const address = useWalletStore((s) => s.address)
   const { data: portfolio, isPending, error, refetch } = usePortfolio(address)
   const pull = usePullRefresh(refetch)
+  const router = useRouter()
+  const startDraft = useComposerDraft((s) => s.start)
+  const space = useFloatingBarSpace()
+  const [depositing, setDepositing] = useState(false)
+  const actions: FloatingAction[] = [
+    ...(address ? [{ label: 'Deposit', icon: Plus, onPress: () => setDepositing(true) }] : []),
+    {
+      label: 'Buy',
+      icon: ArrowUpRight,
+      onPress: () => {
+        // Buying happens in chat, where Oren quotes it and you approve it.
+        startDraft('Buy ')
+        router.navigate('/')
+      },
+    },
+  ]
 
   if (!portfolio && isPending) {
     return (
@@ -32,41 +52,45 @@ export default function PortfolioScreen() {
   const stocksValue = portfolio?.positions.reduce((sum, p) => sum + p.valueUsd, 0)
 
   return (
-    <FlatList
-      className="flex-1 bg-background"
-      contentContainerClassName="pb-8"
-      data={portfolio?.positions ?? []}
-      keyExtractor={(p) => p.assetId}
-      refreshControl={<RefreshControl {...pull} />}
-      ListHeaderComponent={
-        <View className="px-5 pb-2 pt-5">
-          <Text className="text-[15px] text-muted">Total value</Text>
-          <Money value={portfolio?.totalValueUsd} className="mt-1 text-[52px] font-semibold leading-[58px]" />
-          {portfolio?.changePct !== undefined ? (
-            <View className="mt-1.5 flex-row items-center gap-1.5">
-              <ChangeText value={portfolio.changePct} className="text-[15px]" />
-              <Text className="text-[15px] text-muted">today</Text>
-            </View>
-          ) : null}
-          <DemoBadge className="mt-2" />
-          {error ? <Text className="mt-2 text-sm text-negative">{error.message}</Text> : null}
-
-          <View className="mt-7 flex-row gap-2.5">
-            <SummaryTile icon={Wallet} label="Cash" value={portfolio?.cashValueUsd} index={0} />
-            <SummaryTile icon={ChartPie} label="Stocks" value={stocksValue} index={1} />
-          </View>
-
-          <View className="mb-1 mt-9 flex-row items-baseline justify-between">
-            <Text className="font-display text-[20px] font-bold tracking-tight text-foreground">Holdings</Text>
-            {portfolio?.positions.length ? (
-              <Text className="font-money text-[13px] tabular-nums text-muted">{portfolio.positions.length}</Text>
+    <View className="flex-1 bg-background">
+      <FlatList
+        className="flex-1 bg-background"
+        contentContainerStyle={{ paddingBottom: space }}
+        data={portfolio?.positions ?? []}
+        keyExtractor={(p) => p.assetId}
+        refreshControl={<RefreshControl {...pull} />}
+        ListHeaderComponent={
+          <View className="px-5 pb-2 pt-5">
+            <Text className="text-[15px] text-muted">Total value</Text>
+            <Money value={portfolio?.totalValueUsd} className="mt-1 text-[52px] font-semibold leading-[58px]" />
+            {portfolio?.changePct !== undefined ? (
+              <View className="mt-1.5 flex-row items-center gap-1.5">
+                <ChangeText value={portfolio.changePct} className="text-[15px]" />
+                <Text className="text-[15px] text-muted">today</Text>
+              </View>
             ) : null}
+            <DemoBadge className="mt-2" />
+            {error ? <Text className="mt-2 text-sm text-negative">{error.message}</Text> : null}
+
+            <View className="mt-7 flex-row gap-2.5">
+              <SummaryTile icon={Wallet} label="Cash" value={portfolio?.cashValueUsd} index={0} />
+              <SummaryTile icon={ChartPie} label="Stocks" value={stocksValue} index={1} />
+            </View>
+
+            <View className="mb-1 mt-9 flex-row items-baseline justify-between">
+              <Text className="font-display text-[20px] font-bold tracking-tight text-foreground">Holdings</Text>
+              {portfolio?.positions.length ? (
+                <Text className="font-money text-[13px] tabular-nums text-muted">{portfolio.positions.length}</Text>
+              ) : null}
+            </View>
           </View>
-        </View>
-      }
-      ListEmptyComponent={<EmptyHoldings />}
-      renderItem={({ item, index }) => <HoldingRow position={item} index={index} />}
-    />
+        }
+        ListEmptyComponent={<EmptyHoldings />}
+        renderItem={({ item, index }) => <HoldingRow position={item} index={index} />}
+      />
+      <FloatingBar actions={actions} />
+      {address ? <DepositSheet open={depositing} address={address} onClose={() => setDepositing(false)} /> : null}
+    </View>
   )
 }
 

@@ -2,7 +2,9 @@ import { Pressable, RefreshControl, ScrollView, View } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 import { useRouter } from 'expo-router'
 import { cn } from 'heroui-native/utils'
+import { Plus } from 'lucide-react-native'
 import { ChangeText } from '@/components/ui/change-text'
+import { FloatingBar, useFloatingBarSpace } from '@/components/ui/floating-bar'
 import { Money } from '@/components/ui/money'
 import { Text } from '@/components/ui/text'
 import { Loading, StrategyGate } from '@/components/strategies/parts'
@@ -10,6 +12,7 @@ import { TickerStack } from '@/components/strategies/ticker-stack'
 import { usePullRefresh } from '@/hooks/use-pull-refresh'
 import { RUN_STATUS_LABEL, changePct } from '@/lib/strategies'
 import { haptic } from '@/services/haptics'
+import { useComposerDraft } from '@/store/composer-draft-store'
 import { useStrategies, useStrategyRuns } from '@/store/strategies-queries'
 import type { RunStatus, StrategyRunSummary, StrategySummary } from '@/types/strategies'
 
@@ -25,6 +28,14 @@ function StrategiesHome() {
   const strategies = useStrategies()
   const runs = useStrategyRuns()
   const pull = usePullRefresh(() => Promise.all([strategies.refetch(), runs.refetch()]))
+  const router = useRouter()
+  const startDraft = useComposerDraft((s) => s.start)
+  const space = useFloatingBarSpace()
+  // Strategies are written in chat, where Oren drafts the rules and tests them.
+  const newStrategy = () => {
+    startDraft('Write me a strategy that ')
+    router.navigate('/')
+  }
 
   if (strategies.isPending || runs.isPending) return <Loading />
 
@@ -34,37 +45,41 @@ function StrategiesHome() {
   const error = strategies.error ?? runs.error
 
   return (
-    <ScrollView
-      className="flex-1 bg-background"
-      contentContainerClassName="gap-9 px-5 pb-14 pt-4"
-      refreshControl={<RefreshControl {...pull} />}
-    >
-      {error ? <Text className="text-[14px] text-negative">{error.message}</Text> : null}
+    <View className="flex-1 bg-background">
+      <ScrollView
+        className="flex-1 bg-background"
+        contentContainerClassName="gap-9 px-5 pt-4"
+        contentContainerStyle={{ paddingBottom: space }}
+        refreshControl={<RefreshControl {...pull} />}
+      >
+        {error ? <Text className="text-[14px] text-negative">{error.message}</Text> : null}
 
-      {runs.data?.length ? (
-        <Group title="On paper">
-          {runs.data.map((run, index) => (
-            <RunRow key={run.id} run={run} index={index} />
-          ))}
+        {runs.data?.length ? (
+          <Group title="On paper">
+            {runs.data.map((run, index) => (
+              <RunRow key={run.id} run={run} index={index} />
+            ))}
+          </Group>
+        ) : null}
+
+        <Group title="Yours">
+          {mine.length ? (
+            mine.map((s, index) => <StrategyRow key={s.id} strategy={s} index={index} />)
+          ) : (
+            <Text className="text-[15px] text-muted">Ask Oren in chat to write one.</Text>
+          )}
         </Group>
-      ) : null}
 
-      <Group title="Yours">
-        {mine.length ? (
-          mine.map((s, index) => <StrategyRow key={s.id} strategy={s} index={index} />)
-        ) : (
-          <Text className="text-[15px] text-muted">Ask Oren in chat to write one.</Text>
-        )}
-      </Group>
-
-      {builtIn.length ? (
-        <Group title="From Oren">
-          {builtIn.map((s, index) => (
-            <StrategyRow key={s.id} strategy={s} index={index} />
-          ))}
-        </Group>
-      ) : null}
-    </ScrollView>
+        {builtIn.length ? (
+          <Group title="From Oren">
+            {builtIn.map((s, index) => (
+              <StrategyRow key={s.id} strategy={s} index={index} />
+            ))}
+          </Group>
+        ) : null}
+      </ScrollView>
+      <FloatingBar actions={[{ label: 'New strategy', icon: Plus, onPress: newStrategy }]} />
+    </View>
   )
 }
 
