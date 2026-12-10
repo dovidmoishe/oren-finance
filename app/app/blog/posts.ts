@@ -2,6 +2,35 @@ export const postDate = "2026-11-30";
 
 export const posts = [
   {
+    slug: "claude-stock-research-oren",
+    title: "Claude for stock research and trading inside your limits",
+    metaTitle: "Claude stock research and MCP trading with Oren",
+    summary:
+      "Connect Claude to Oren over MCP for stock research, then let it place the trades you ask for within limits you sign with your wallet.",
+    date: "2026-12-11",
+    stocks: [
+      { slug: "nvidia", label: "Nvidia" },
+      { slug: "tesla", label: "Tesla" },
+      { slug: "apple", label: "Apple" },
+      { slug: "microsoft", label: "Microsoft" },
+    ],
+  },
+  {
+    slug: "how-to-buy-tokenized-stocks",
+    title: "How to buy tokenized stocks on Solana, step by step",
+    metaTitle: "How to buy tokenized stocks on Solana, step by step",
+    summary:
+      "How to buy tokenized stocks on Solana with Oren: sign in, add USDC, research a stock, review the quote and fees, and what pre-IPO tokens are.",
+    date: "2026-12-11",
+    stocks: [
+      { slug: "nvidia", label: "Nvidia" },
+      { slug: "tesla", label: "Tesla" },
+      { slug: "apple", label: "Apple" },
+      { slug: "openai", label: "OpenAI" },
+      { slug: "spacex", label: "SpaceX" },
+    ],
+  },
+  {
     slug: "what-is-an-ai-trading-agent",
     title: "What is an AI trading agent? How limits keep it in check",
     metaTitle: "What is an AI trading agent? How limits keep it in check",
