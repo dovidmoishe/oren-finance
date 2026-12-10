@@ -18,7 +18,10 @@
     "ios": {
       "icon": "./assets/images/icon.png",
       "bundleIdentifier": "finance.oren.mobile",
-      "usesAppleSignIn": true
+      "usesAppleSignIn": true,
+      "infoPlist": {
+        "UIViewControllerBasedStatusBarAppearance": false
+      }
     },
     "name": "Oren",
     "orientation": "portrait",
