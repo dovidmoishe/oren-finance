@@ -17,6 +17,15 @@
   --color-positive: var(--positive);
   --color-negative: var(--negative);
   --color-danger: var(--danger);
+  /* Price charts, as on the web. */
+  --color-chart-text: var(--chart-text);
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-crosshair: var(--chart-crosshair);
+  --color-chart-crosshair-soft: var(--chart-crosshair-soft);
+  --color-chart-line: var(--chart-line);
+  --color-chart-area: var(--chart-area);
+  --color-chart-up: var(--chart-up);
+  --color-chart-down: var(--chart-down);
   --color-positive-soft: var(--positive-soft);
   --color-negative-soft: var(--negative-soft);
   --color-brand: var(--brand);
@@ -47,6 +56,14 @@
       --muted-2: #8a8a84;
       --border: #ededea;
       --border-strong: #dcdcd7;
+      --chart-text: #62625d;
+      --chart-grid: #eeeeea;
+      --chart-crosshair: #d6d6d0;
+      --chart-crosshair-soft: #c9c9c2;
+      --chart-line: #353531;
+      --chart-area: #5c596c;
+      --chart-up: #21c978;
+      --chart-down: #ff4d4d;
       --separator: #ededea;
       --positive: #138a4b;
       --negative: #d3343b;
@@ -86,6 +103,14 @@
       --muted-2: #8f8f8f;
       --border: #262626;
       --border-strong: #363636;
+      --chart-text: #a3a3a3;
+      --chart-grid: #232323;
+      --chart-crosshair: #404040;
+      --chart-crosshair-soft: #525252;
+      --chart-line: #d4d4d4;
+      --chart-area: #a99acb;
+      --chart-up: #2fd884;
+      --chart-down: #ff6161;
       --separator: #262626;
       --positive: #3ecf7e;
       --negative: #f87171;

@@ -3,11 +3,12 @@ import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, View } from '
 import * as Haptics from 'expo-haptics'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ArrowLeft, Bell, BellRing, Share2, Sparkles } from 'lucide-react-native'
+import { ArrowLeft, Bell, BellRing, ChartCandlestick, ChartLine, Share2, Sparkles } from 'lucide-react-native'
 import { Glass, GlassTarget, useGlassTarget } from 'oren-glass'
 import { cn } from 'heroui-native/utils'
 import { CoinGeckoAttribution } from '@/components/cards/coingecko-attribution'
-import { AreaChart } from '@/components/stock/area-chart'
+import { PriceChart } from '@/components/stock/price-chart'
+import type { ChartMode } from '@/components/stock/price-chart-geometry'
 import { Button } from '@/components/ui/button'
 import { ChangePill } from '@/components/ui/change-pill'
 import { useGlassTint } from '@/components/ui/glass-theme'
@@ -19,7 +20,7 @@ import { useAgentStore } from '@/store/agent-store'
 import { alertTarget } from '@/services/alerts-service'
 import { useCreatePriceAlert, usePriceAlerts } from '@/store/alerts-queries'
 import { useStock, useStockChart, useStockCoinGecko } from '@/store/stock-queries'
-import type { ChartRange, TokenizedEquityVariant } from '@/types'
+import type { ChartRange, MarketCandle, TokenizedEquityVariant } from '@/types'
 
 const RANGES: ChartRange[] = ['1D', '1W', '1M', '3M', '1Y']
 const RANGE_LABEL: Record<ChartRange, string> = {
@@ -38,6 +39,7 @@ export default function StockScreen() {
   const colors = useColors()
   const [range, setRange] = useState<ChartRange>('1D')
   const [scrubIndex, setScrubIndex] = useState<number | null>(null)
+  const [mode, setMode] = useState<ChartMode>('line')
   const detail = useStock(assetId)
   const chart = useStockChart(assetId, range)
   const { data: coingecko } = useStockCoinGecko(assetId)
@@ -68,6 +70,7 @@ export default function StockScreen() {
     range === '1D' || !first ? stock?.change24hPct : ((closes[closes.length - 1] - first) / first) * 100
   const shownChange = scrubIndex !== null && first ? ((closes[scrubIndex] - first) / first) * 100 : rangeChange
   const caption = scrubIndex !== null ? formatTime(candles[scrubIndex]?.timestamp, range) : RANGE_LABEL[range]
+  const scrubbed = scrubIndex !== null ? candles[scrubIndex] : undefined
 
   const askOren = (prompt: string) => {
     newChat()
@@ -132,34 +135,58 @@ export default function StockScreen() {
                   </Text>
                   <ChangePill value={shownChange} />
                 </View>
-                <Text className="text-[14px] text-muted">{caption}</Text>
+                {/* Candles swap the caption for the bar's prices, so the page doesn't shift. */}
+                {mode === 'candles' && scrubbed ? (
+                  <Ohlc candle={scrubbed} />
+                ) : (
+                  <Text className="text-[14px] text-muted">{caption}</Text>
+                )}
               </View>
             </View>
 
             <View className="mt-4">
               {closes.length > 1 ? (
-                <AreaChart values={closes} height={280} interactive onScrub={setScrubIndex} change={rangeChange} />
+                <PriceChart candles={candles} mode={mode} range={range} height={300} onScrub={setScrubIndex} />
               ) : (
-                <View className="h-[280px] items-center justify-center">
+                <View className="h-[300px] items-center justify-center">
                   <ActivityIndicator color={colors.muted} />
                 </View>
               )}
             </View>
 
-            <View className="mx-5 mt-3 flex-row rounded-full bg-panel-subtle p-1">
-              {RANGES.map((r) => (
-                <Pressable
-                  key={r}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: r === range }}
-                  onPress={() => setRange(r)}
-                  className={cn('flex-1 items-center rounded-full py-2', r === range && 'bg-background')}
-                >
-                  <Text className={cn('text-[13px] font-semibold', r === range ? 'text-foreground' : 'text-muted')}>
-                    {r}
-                  </Text>
-                </Pressable>
-              ))}
+            <View className="mx-5 mt-3 flex-row gap-2">
+              <View className="flex-1 flex-row rounded-full bg-panel-subtle p-1">
+                {RANGES.map((r) => (
+                  <Pressable
+                    key={r}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: r === range }}
+                    onPress={() => setRange(r)}
+                    className={cn('flex-1 items-center rounded-full py-2', r === range && 'bg-background')}
+                  >
+                    <Text className={cn('text-[13px] font-semibold', r === range ? 'text-foreground' : 'text-muted')}>
+                      {r}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+              <View className="flex-row rounded-full bg-panel-subtle p-1">
+                {(['line', 'candles'] as const).map((m) => {
+                  const Icon = m === 'line' ? ChartLine : ChartCandlestick
+                  return (
+                    <Pressable
+                      key={m}
+                      accessibilityRole="tab"
+                      accessibilityLabel={m === 'line' ? 'Line chart' : 'Candlestick chart'}
+                      accessibilityState={{ selected: m === mode }}
+                      onPress={() => setMode(m)}
+                      className={cn('h-9 w-10 items-center justify-center rounded-full', m === mode && 'bg-background')}
+                    >
+                      <Icon size={17} color={m === mode ? colors.foreground : colors.muted} />
+                    </Pressable>
+                  )
+                })}
+              </View>
             </View>
 
             <Pressable
@@ -286,7 +313,12 @@ export default function StockScreen() {
           className="flex-row gap-2 p-2"
         >
           {/* Pills sit concentric with the round glass bar. */}
-          <Button variant="secondary" shape="pill" className="flex-1" onPress={() => askOren(`Sell my ${stock.ticker}`)}>
+          <Button
+            variant="secondary"
+            shape="pill"
+            className="flex-1"
+            onPress={() => askOren(`Sell my ${stock.ticker}`)}
+          >
             Sell
           </Button>
           <Button shape="pill" className="flex-1" onPress={() => askOren(`Buy $25 of ${stock.ticker}`)}>
@@ -318,6 +350,25 @@ function formatGap(gapPct?: number) {
 function issuerOf(variant: TokenizedEquityVariant) {
   if (variant.issuer && variant.issuer !== variant.symbol) return variant.issuer
   return variant.name.split(' - ')[1]?.trim() || undefined
+}
+
+/** The scrubbed candle's open, high, low and close, under the headline. */
+function Ohlc({ candle }: { candle: MarketCandle }) {
+  const fields = [
+    ['O', candle.open],
+    ['H', candle.high],
+    ['L', candle.low],
+    ['C', candle.close],
+  ] as const
+  return (
+    <View className="h-5 flex-row items-center gap-3">
+      {fields.map(([label, value]) => (
+        <Text key={label} className="text-[12px] text-muted">
+          {label} <Text className="font-money text-[12px] tabular-nums text-foreground">{formatUsd(value)}</Text>
+        </Text>
+      ))}
+    </View>
+  )
 }
 
 function formatTime(iso: string | undefined, range: ChartRange) {
