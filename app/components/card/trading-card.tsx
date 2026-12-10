@@ -104,7 +104,8 @@ export function TradingCard({ card, className, rarity: forcedRarity }: { card: T
           </span>
         </div>
 
-        <div className="mt-[11px] px-[2px]">
+        {/* Two lines of the largest size (2 × 26px × 1.08) on every card, so cards side by side stay the same height. */}
+        <div className="mt-[11px] flex min-h-[57px] items-center px-[2px]">
           <p className={cn("line-clamp-2 break-words font-semibold leading-[1.08] tracking-[-.035em] text-balance", HERO_TEXT[heroSize(hero)])}>{hero}</p>
         </div>
 

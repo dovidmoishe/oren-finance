@@ -101,7 +101,6 @@ export function useCardWall() {
   return { ...query, cards, total: query.data?.pages[0]?.total };
 }
 
-/** Opts a handle out of cards. Public: anyone may, as it only removes. */
 /** Opts a handle out; the wall is dropped so the next visit refetches it without that handle's cards. */
 export function useOptOutXCard() {
   const client = useQueryClient();
