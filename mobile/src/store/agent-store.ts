@@ -134,7 +134,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
 
 interface StreamState {
   messages: AgentDisplayMessage[]
-  /** Local id of the question this turn answers; turn_started swaps in the server's copy. */
+  /** Local id of the question this turn answers; turn_started fills in the server's copy under it. */
   userMessageId: string
 }
 
@@ -147,7 +147,9 @@ export function applyEvent(
     case 'turn_started':
       return {
         threadId: event.threadId,
-        messages: state.messages.map((m) => (m.id === state.userMessageId ? event.message : m)),
+        // The server's copy keeps the local id: the id keys the turn on screen, and a new one
+        // would remount the turn and play its entry animation a second time.
+        messages: state.messages.map((m) => (m.id === state.userMessageId ? { ...event.message, id: m.id } : m)),
       }
     case 'assistant_delta':
       return { messages: updateStreaming(state.messages, (m) => ({ ...m, content: m.content + event.delta })) }
@@ -183,6 +185,8 @@ export function applyEvent(
         messages: updateStreaming(state.messages, (m) => ({
           ...m,
           ...event.message,
+          // Keeps the placeholder's id for the same reason as turn_started: no remount, no second fade.
+          id: m.id,
           activities: m.activities,
           artifacts: event.artifacts ?? event.message.artifacts ?? m.artifacts,
           streaming: false,

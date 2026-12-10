@@ -2,7 +2,7 @@ import { memo, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import * as Clipboard from 'expo-clipboard'
 import * as Haptics from 'expo-haptics'
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated'
+import Animated, { Easing, FadeIn, FadeInDown } from 'react-native-reanimated'
 import { ArtifactList } from '@/components/cards/artifact-list'
 import { Mascot } from '@/components/ui/mascot'
 import { Text } from '@/components/ui/text'
@@ -45,7 +45,7 @@ export const TurnView = memo(function TurnView({
         <Text className="mb-2.5 text-center text-[11px] font-medium text-muted">{timeLabel(stamp)}</Text>
       ) : null}
       {turn.question ? (
-        <Animated.View entering={FadeInDown.springify().damping(18).stiffness(220)} className="items-end pl-14">
+        <Animated.View entering={SEND} className="items-end pl-14">
           <CopyablePress text={turn.question.content}>
             <View style={tails.mine} className="bg-ink px-3.5 py-2">
               <Text className="text-[15px] leading-[21px] text-ink-foreground">{turn.question.content}</Text>
@@ -75,6 +75,9 @@ export const TurnView = memo(function TurnView({
     </View>
   )
 })
+
+/** A sent question rises into place once, eased out with no overshoot. */
+const SEND = FadeInDown.duration(240).easing(Easing.out(Easing.cubic))
 
 function Reply({ message }: { message: AgentDisplayMessage }) {
   const typing = message.streaming && !message.content

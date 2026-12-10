@@ -102,6 +102,13 @@
   "private": true,
   "jest": {
     "preset": "jest-expo",
+    "roots": [
+      "<rootDir>",
+      "<rootDir>/../app/components/agent"
+    ],
+    "modulePaths": [
+      "<rootDir>/node_modules"
+    ],
     "moduleNameMapper": {
       "^@/(.*)$": "<rootDir>/src/$1"
     },

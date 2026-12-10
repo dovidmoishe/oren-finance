@@ -35,7 +35,8 @@ describe('applyEvent', () => {
     ] as AgentStreamEvent[])
 
     expect(messages).toHaveLength(2)
-    expect(messages[0]).toEqual(serverQuestion)
+    // The server's copy, under the local id so the turn is not remounted.
+    expect(messages[0]).toEqual({ ...serverQuestion, id: question.id })
     expect(messages[1]).toMatchObject({ role: 'assistant', content: 'Apple is up today.', streaming: true })
   })
 
@@ -51,6 +52,7 @@ describe('applyEvent', () => {
       { ...base, sequence: 1, type: 'turn_completed', threadId: 'thread-1', message: final },
     ] as AgentStreamEvent[])
 
-    expect(messages[1]).toMatchObject({ id: 'server-reply-1', content: 'Apple is up today.', streaming: false })
+    expect(messages[1]).toMatchObject({ content: 'Apple is up today.', streaming: false })
+    expect(messages[1].id).not.toBe('server-reply-1')
   })
 })

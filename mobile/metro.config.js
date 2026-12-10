@@ -5,6 +5,10 @@ const path = require('path')
 /** @type {import('expo/metro-config').MetroConfig} */
 const config = getDefaultConfig(__dirname)
 
+// The chat uses the web app's markdown parser as is (pure TypeScript, no imports), so both clients
+// read the agent's replies the same way. Metro only sees files in folders it watches.
+config.watchFolders = [...(config.watchFolders ?? []), path.resolve(__dirname, '../app/components/agent')]
+
 // Privy: `jose` must resolve to its browser build (its node build needs zlib), and
 // `isows` needs its non-exports entry, per Privy's Expo setup guide.
 const defaultResolveRequest = config.resolver.resolveRequest

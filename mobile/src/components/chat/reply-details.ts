@@ -1,25 +1,15 @@
-const CLOSED_DETAILS = /:::details\b[ \t]*\n?([\s\S]*?)\n?:::/gi
-const OPEN_DETAILS = /:::details\b[\s\S]*$/i
+const OPEN = /:::details\b/gi
+const CLOSE = /\n?:::(?!details)/
 
 /**
- * The agent puts the raw indicator readout in `:::details ... :::` fences, which the web
- * folds away. Splits a reply into the text to show and the detail lines to fold.
- * A fence still streaming in (opened, not yet closed) is held back until it closes.
+ * The agent puts its raw indicator readout in a `:::details ... :::` fence, which folds away.
+ * While a reply streams, a fence can be opened but not yet closed; that tail is held back
+ * until it closes, so the raw readout never flashes on screen.
  */
-export function splitReplyDetails(content: string): { text: string; details: string[] } {
-  const details: string[] = []
-  const withoutClosed = content.replace(CLOSED_DETAILS, (_match, body: string) => {
-    details.push(
-      ...body
-        .split('\n')
-        .map((line) => line.trim())
-        .filter(Boolean),
-    )
-    return ''
-  })
-  const text = withoutClosed
-    .replace(OPEN_DETAILS, '')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
-  return { text, details }
+export function holdOpenDetails(content: string): string {
+  let lastOpen = -1
+  for (const match of content.matchAll(OPEN)) lastOpen = match.index ?? -1
+  if (lastOpen < 0) return content
+  const after = content.slice(lastOpen + ':::details'.length)
+  return CLOSE.test(after) ? content : content.slice(0, lastOpen).trimEnd()
 }
