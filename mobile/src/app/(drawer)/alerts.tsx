@@ -6,6 +6,7 @@ import { formatUsd } from '@/lib/format'
 import { useDeletePriceAlert, usePriceAlerts } from '@/store/alerts-queries'
 import type { PriceAlert } from '@/types'
 import { haptic } from '@/services/haptics'
+import { usePullRefresh } from '@/hooks/use-pull-refresh'
 
 const STATE_LABEL: Record<PriceAlert['state'], string> = {
   active: 'Watching',
@@ -15,7 +16,8 @@ const STATE_LABEL: Record<PriceAlert['state'], string> = {
 
 export default function AlertsScreen() {
   const colors = useColors()
-  const { data, isPending, isRefetching, error, refetch } = usePriceAlerts()
+  const { data, isPending, error, refetch } = usePriceAlerts()
+  const pull = usePullRefresh(refetch)
   const remove = useDeletePriceAlert()
 
   if (isPending) {
@@ -32,7 +34,7 @@ export default function AlertsScreen() {
       data={data?.alerts ?? []}
       keyExtractor={(a) => a.id}
       contentContainerClassName="grow"
-      refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}
+      refreshControl={<RefreshControl {...pull} />}
       ListEmptyComponent={
         <View className="flex-1 items-center justify-center gap-3 px-8">
           <Bell size={28} color={colors.muted} />

@@ -13,11 +13,13 @@ import { usePortfolio } from '@/store/portfolio-queries'
 import { useWalletStore } from '@/store/wallet-store'
 import type { PortfolioPosition } from '@/types'
 import { haptic } from '@/services/haptics'
+import { usePullRefresh } from '@/hooks/use-pull-refresh'
 
 export default function PortfolioScreen() {
   const colors = useColors()
   const address = useWalletStore((s) => s.address)
-  const { data: portfolio, isPending, isRefetching, error, refetch } = usePortfolio(address)
+  const { data: portfolio, isPending, error, refetch } = usePortfolio(address)
+  const pull = usePullRefresh(refetch)
 
   if (!portfolio && isPending) {
     return (
@@ -35,7 +37,7 @@ export default function PortfolioScreen() {
       contentContainerClassName="pb-8"
       data={portfolio?.positions ?? []}
       keyExtractor={(p) => p.assetId}
-      refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}
+      refreshControl={<RefreshControl {...pull} />}
       ListHeaderComponent={
         <View className="px-5 pb-2 pt-5">
           <Text className="text-[15px] text-muted">Total value</Text>
