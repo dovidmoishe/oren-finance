@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native'
-import Animated, { FadeInDown } from 'react-native-reanimated'
+import Animated, { FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated'
+import { useKeyboardState } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChartLine, PieChart, ShoppingBag, Zap } from 'lucide-react-native'
 import { MarketTiles } from '@/components/home/market-tiles'
@@ -25,11 +26,16 @@ export function ChatEmptyState({ bottomInset, onPick }: { bottomInset: number; o
   const { height } = useWindowDimensions()
   const insets = useSafeAreaInsets()
   const colors = useColors()
+  // While typing, the market tiles step aside so the greeting and starters sit just above the
+  // composer instead of under it.
+  const typing = useKeyboardState((state) => state.isVisible)
+  const keyboard = useKeyboardState((state) => state.height)
+  const lift = typing ? Math.max(0, keyboard - insets.bottom) : 0
 
   return (
     <ScrollView
       className="flex-1"
-      contentContainerStyle={{ flexGrow: 1, paddingBottom: bottomInset + 8 }}
+      contentContainerStyle={{ flexGrow: 1, paddingBottom: bottomInset + lift + 8 }}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >
@@ -46,9 +52,13 @@ export function ChatEmptyState({ bottomInset, onPick }: { bottomInset: number; o
           </Text>
         </Animated.View>
 
-        <MarketTiles />
+        {typing ? null : (
+          <Animated.View exiting={FadeOut.duration(150)} entering={FadeInDown.duration(260)}>
+            <MarketTiles />
+          </Animated.View>
+        )}
 
-        <View className="flex-row flex-wrap gap-2 px-4">
+        <Animated.View layout={LinearTransition.duration(260)} className="flex-row flex-wrap gap-2 px-4">
           {STARTERS.map((s, i) => (
             <Animated.View key={s.id} entering={FadeInDown.delay(320 + i * 50).duration(360)}>
               <Pressable
@@ -62,7 +72,7 @@ export function ChatEmptyState({ bottomInset, onPick }: { bottomInset: number; o
               </Pressable>
             </Animated.View>
           ))}
-        </View>
+        </Animated.View>
       </View>
     </ScrollView>
   )
