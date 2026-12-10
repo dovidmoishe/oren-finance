@@ -13,7 +13,7 @@ import {
   ValidateBy,
 } from 'class-validator';
 import type { Params } from '../../types/strategies';
-import { TEST_PERIODS, type TestPeriod } from './strategy-test';
+import { TEST_PERIODS, type TestPeriod } from './test-window';
 
 const MESSAGE =
   'Expected optional startingUsd (100 to 100000), params, assets, period, from, to and model';

@@ -9,7 +9,7 @@ import { Button, formatDate } from "@/components/ui";
 import { PillSwitch } from "@/components/ui/pill-switch";
 import { useStartStrategyTest, useStrategyTestsQuery } from "@/hooks/queries/strategies";
 import { useI18n } from "@/i18n/i18n";
-import { TEST_FUNDS, TEST_PERIODS, TEST_STATUS_LABEL, formatUsd, testWindowBody, type ParamValue, type TestWindow } from "@/lib/strategies";
+import { CUSTOM_PERIOD, TEST_FUNDS, TEST_STATUS_LABEL, formatUsd, testWindowBody, type ParamValue, type TestPeriodOption, type TestWindow } from "@/lib/strategies";
 import { Pill } from "./parts";
 
 /** Errors for the starting paper money of a test. */
@@ -48,8 +48,8 @@ export function windowErrors(window: TestWindow, message: string) {
   return testWindowBody(window) ? [] : [message];
 }
 
-/** The test window: preset periods, or two dates when Custom is chosen. */
-export function TestPeriodPicker({ value, onChange }: { value: TestWindow; onChange: (next: TestWindow) => void }) {
+/** The test window: the periods the API serves, or two dates when Custom is chosen. */
+export function TestPeriodPicker({ periods, value, onChange }: { periods: TestPeriodOption[]; value: TestWindow; onChange: (next: TestWindow) => void }) {
   const { t } = useI18n();
   const today = new Date().toISOString().slice(0, 10);
   const input = "h-9 w-full min-w-0 rounded-lg border border-border bg-panel px-3 text-sm outline-none focus-visible:outline-2 focus-visible:outline-focus";
@@ -61,12 +61,15 @@ export function TestPeriodPicker({ value, onChange }: { value: TestWindow; onCha
           id="strategy-test-period"
           label={t("strategies.detail.testPeriod")}
           onChange={(period) => onChange({ ...value, period })}
-          options={TEST_PERIODS.map((id) => ({ id, label: t(`strategies.detail.testPeriods.${id}`) }))}
+          options={[
+            ...periods.map((p) => ({ id: p.id, label: t(`strategies.detail.testPeriodUnit.${p.unit}`, { count: p.count }) })),
+            { id: CUSTOM_PERIOD, label: t("strategies.detail.testPeriodCustom") },
+          ]}
           size="sm"
           value={value.period}
         />
       </div>
-      {value.period === "custom" && (
+      {value.period === CUSTOM_PERIOD && (
         <div className="grid grid-cols-2 gap-2 sm:max-w-sm">
           <label className="space-y-1 text-xs text-muted">
             <span>{t("strategies.detail.testFrom")}</span>

@@ -1833,14 +1833,12 @@
       "testFunds": "Dinheiro fictício inicial",
       "testFundsError": "O dinheiro fictício inicial deve estar entre {min} e {max}",
       "testPeriod": "Período do teste",
-      "testPeriods": {
-        "2w": "2 sem",
-        "1m": "1 mês",
-        "3m": "3 meses",
-        "6m": "6 meses",
-        "1y": "1 ano",
-        "custom": "Personalizado"
+      "testPeriodUnit": {
+        "week": "{count} sem",
+        "month": "{count} m",
+        "year": "{count} a"
       },
+      "testPeriodCustom": "Personalizado",
       "testFrom": "De",
       "testTo": "Até",
       "testDatesError": "Escolha uma data de início e uma data final depois dela",

@@ -1833,14 +1833,12 @@
       "testFunds": "Starting paper money",
       "testFundsError": "Starting paper money must be between {min} and {max}",
       "testPeriod": "Test period",
-      "testPeriods": {
-        "2w": "2W",
-        "1m": "1M",
-        "3m": "3M",
-        "6m": "6M",
-        "1y": "1Y",
-        "custom": "Custom"
+      "testPeriodUnit": {
+        "week": "{count}W",
+        "month": "{count}M",
+        "year": "{count}Y"
       },
+      "testPeriodCustom": "Custom",
       "testFrom": "From",
       "testTo": "To",
       "testDatesError": "Pick a start date and an end date after it",

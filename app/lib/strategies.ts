@@ -85,6 +85,7 @@ export interface StrategiesResponse {
   strategies: StrategySummary[];
   limitLabels: Record<Exclude<keyof RunLimits, "version">, string>;
   maxCostBudgetPct: number;
+  testPeriods: TestPeriods | null;
 }
 
 export interface VersionView {
@@ -277,18 +278,54 @@ export interface StrategyTestView {
 /** Paper money a test may start with, in USD. */
 export const TEST_FUNDS = { min: 100, max: 100_000, default: 10_000 } as const;
 
-/** Test windows: presets counted back from the last close, or custom dates. */
-export const TEST_PERIODS = ["2w", "1m", "3m", "6m", "1y", "custom"] as const;
-export type TestPeriodChoice = (typeof TEST_PERIODS)[number];
+/** A preset test window, as the API serves it with the strategies. */
+export interface TestPeriodOption {
+  id: string;
+  unit: "week" | "month" | "year";
+  count: number;
+  sessions: number;
+}
+export interface TestPeriods {
+  periods: TestPeriodOption[];
+  defaultPeriod: string;
+  customSessions: { min: number; max: number };
+}
+/** The picker's own choice for custom dates; never sent as a period. */
+export const CUSTOM_PERIOD = "custom";
 export interface TestWindow {
-  period: TestPeriodChoice;
+  period: string;
   from: string;
   to: string;
 }
 
-/** The request fields for a window; custom dates are checked here and again by the server. */
-export function testWindowBody(w: TestWindow): { period: Exclude<TestPeriodChoice, "custom"> } | { from: string; to: string } | null {
-  if (w.period !== "custom") return { period: w.period };
+const UNITS = ["week", "month", "year"] as const;
+const isUnit = (v: unknown): v is TestPeriodOption["unit"] => typeof v === "string" && (UNITS as readonly string[]).includes(v);
+
+/**
+ * The test periods from `GET /strategies`; the API is their only definition.
+ * Null when it sends none (an older API), and the page then tests the
+ * server's default window.
+ */
+export function parseTestPeriods(raw: unknown): TestPeriods | null {
+  const r = isRecord(raw) ? raw : {};
+  const periods = (Array.isArray(r.periods) ? r.periods : []).flatMap((p: unknown): TestPeriodOption[] =>
+    isRecord(p) && typeof p.id === "string" && p.id !== CUSTOM_PERIOD && isUnit(p.unit) && typeof p.count === "number" && typeof p.sessions === "number"
+      ? [{ id: p.id, unit: p.unit, count: p.count, sessions: p.sessions }]
+      : [],
+  );
+  const custom = isRecord(r.customSessions) ? r.customSessions : {};
+  if (!periods.length || typeof custom.min !== "number" || typeof custom.max !== "number") return null;
+  const defaultPeriod = typeof r.defaultPeriod === "string" && periods.some((p) => p.id === r.defaultPeriod) ? r.defaultPeriod : periods[0].id;
+  return { periods, defaultPeriod, customSessions: { min: custom.min, max: custom.max } };
+}
+
+/**
+ * The request fields for a window; custom dates are checked here and again
+ * by the server. No period means the server's default.
+ */
+export function testWindowBody(w: TestWindow): { period?: string } | { from: string; to: string } | null {
+  if (!w.period) return {};
+  if (w.period !== CUSTOM_PERIOD) return { period: w.period };
   const date = /^\d{4}-\d{2}-\d{2}$/;
   return date.test(w.from) && date.test(w.to) && w.from <= w.to ? { from: w.from, to: w.to } : null;
 }

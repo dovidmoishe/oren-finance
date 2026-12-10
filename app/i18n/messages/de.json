@@ -1833,14 +1833,12 @@
       "testFunds": "Startkapital (Papiergeld)",
       "testFundsError": "Das Startkapital muss zwischen {min} und {max} liegen",
       "testPeriod": "Testzeitraum",
-      "testPeriods": {
-        "2w": "2W",
-        "1m": "1M",
-        "3m": "3M",
-        "6m": "6M",
-        "1y": "1J",
-        "custom": "Eigener"
+      "testPeriodUnit": {
+        "week": "{count}W",
+        "month": "{count}M",
+        "year": "{count}J"
       },
+      "testPeriodCustom": "Eigener",
       "testFrom": "Von",
       "testTo": "Bis",
       "testDatesError": "Wähle ein Startdatum und ein späteres Enddatum",

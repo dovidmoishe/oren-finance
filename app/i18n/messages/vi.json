@@ -1833,14 +1833,12 @@
       "testFunds": "Tiền giấy ban đầu",
       "testFundsError": "Tiền giấy ban đầu phải từ {min} đến {max}",
       "testPeriod": "Khoảng thời gian thử",
-      "testPeriods": {
-        "2w": "2 tuần",
-        "1m": "1 tháng",
-        "3m": "3 tháng",
-        "6m": "6 tháng",
-        "1y": "1 năm",
-        "custom": "Tùy chọn"
+      "testPeriodUnit": {
+        "week": "{count} tuần",
+        "month": "{count} tháng",
+        "year": "{count} năm"
       },
+      "testPeriodCustom": "Tùy chọn",
       "testFrom": "Từ",
       "testTo": "Đến",
       "testDatesError": "Chọn ngày bắt đầu và ngày kết thúc sau đó",

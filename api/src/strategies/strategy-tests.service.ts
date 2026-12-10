@@ -16,14 +16,13 @@ import {
 } from '../agent-loop/agent-loop.module';
 import { defaultLimits } from './limits';
 import type { StrategySandbox } from './sandbox';
+import { runStrategyTest, TEST_ROUND_TRIP_BPS } from './strategy-test';
+import { StrategyTestData, TestDataError } from './strategy-test-data';
 import {
   InvalidTestWindowError,
-  runStrategyTest,
-  TEST_ROUND_TRIP_BPS,
   testWindow,
   type TestPeriod,
-} from './strategy-test';
-import { StrategyTestData, TestDataError } from './strategy-test-data';
+} from './test-window';
 import {
   DEFAULT_SUMMARY_MODEL,
   summarizeTest,

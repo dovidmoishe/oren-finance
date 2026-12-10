@@ -41,7 +41,8 @@ export function StrategyDetail({ versionId, initialParams = null, initialAssets 
   const [paramsDraft, setParams] = useState<Record<string, ParamValue> | null>(initialParams);
   const [limitsDraft, setLimits] = useState<RunLimits | null>(null);
   const [funds, setFunds] = useState<number>(TEST_FUNDS.default);
-  const [testWindow, setTestWindow] = useState<TestWindow>({ period: "2w", from: "", to: "" });
+  // Null until the user picks: the default period comes from the API.
+  const [windowDraft, setTestWindow] = useState<TestWindow | null>(null);
   // Stays on after a successful start, while the page moves to the new run.
   const [started, setStarted] = useState(false);
 
@@ -61,6 +62,8 @@ export function StrategyDetail({ versionId, initialParams = null, initialAssets 
   }
 
   const { card, history } = version;
+  const testPeriods = strategies.data?.testPeriods ?? null;
+  const testWindow = windowDraft ?? { period: testPeriods?.defaultPeriod ?? "", from: "", to: "" };
   const submitting = start.isPending || started;
   const params = { ...Object.fromEntries(Object.entries(version.paramsSchema).map(([k, s]) => [k, s.default])), ...paramsDraft };
   const assets = initialAssets?.length ? initialAssets : card.assets.length ? card.assets : version.defaultAssets;
@@ -133,7 +136,7 @@ export function StrategyDetail({ versionId, initialParams = null, initialAssets 
             </Button>
             <TestButton busy={test.busy} disabled={testErrors.length > 0 || windowProblems.length > 0} onClick={() => test.run({ startingUsd: funds, params, assets }, testWindow)} />
           </div>
-          <div className="mt-3"><TestPeriodPicker onChange={setTestWindow} value={testWindow} /></div>
+          {testPeriods && <div className="mt-3"><TestPeriodPicker onChange={setTestWindow} periods={testPeriods.periods} value={testWindow} /></div>}
           <p className="mt-2.5 text-xs text-muted">{t("strategies.page.actionsNote")}</p>
           {!runnable && <p className="mt-2 text-sm text-warning">{t("strategies.detail.notRunnable")}</p>}
           {failures.length > 0 && <div className="mt-2"><FormErrors errors={failures} /></div>}

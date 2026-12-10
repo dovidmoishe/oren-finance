@@ -1833,14 +1833,12 @@
       "testFunds": "Uang kertas awal",
       "testFundsError": "Uang kertas awal harus antara {min} dan {max}",
       "testPeriod": "Periode tes",
-      "testPeriods": {
-        "2w": "2M",
-        "1m": "1B",
-        "3m": "3B",
-        "6m": "6B",
-        "1y": "1T",
-        "custom": "Kustom"
+      "testPeriodUnit": {
+        "week": "{count}M",
+        "month": "{count}B",
+        "year": "{count}T"
       },
+      "testPeriodCustom": "Kustom",
       "testFrom": "Dari",
       "testTo": "Sampai",
       "testDatesError": "Pilih tanggal mulai dan tanggal akhir setelahnya",

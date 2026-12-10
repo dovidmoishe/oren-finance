@@ -1,7 +1,7 @@
 import {
   parseStrategyTest,
   type ParamValue,
-  type TestPeriodChoice,
+  parseTestPeriods,
   type RunLimits,
   type RunSummary,
   type RunView,
@@ -36,7 +36,9 @@ export const getStrategyAccess = (t: AccessToken, signal?: AbortSignal) =>
   }));
 
 export const listStrategies = (t: AccessToken, signal?: AbortSignal) =>
-  authenticated<StrategiesResponse>(t, "/strategies", { signal });
+  authenticated<Omit<StrategiesResponse, "testPeriods"> & { testPeriods?: unknown }>(t, "/strategies", { signal }).then(
+    (r): StrategiesResponse => ({ ...r, testPeriods: parseTestPeriods(r.testPeriods) }),
+  );
 
 export const getVersion = (t: AccessToken, id: string, signal?: AbortSignal) =>
   authenticated<Omit<VersionView, "history"> & { report?: unknown }>(t, `/strategies/versions/${encodeURIComponent(id)}`, { signal }).then(
@@ -77,7 +79,8 @@ export const startTest = (
     startingUsd: number;
     params: Record<string, ParamValue>;
     assets?: string[];
-    period?: Exclude<TestPeriodChoice, "custom">;
+    /** An id from the served `testPeriods`. */
+    period?: string;
     from?: string;
     to?: string;
   },

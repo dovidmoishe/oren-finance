@@ -1833,14 +1833,12 @@
       "testFunds": "初始模拟资金",
       "testFundsError": "初始模拟资金必须在 {min} 到 {max} 之间",
       "testPeriod": "测试区间",
-      "testPeriods": {
-        "2w": "2周",
-        "1m": "1个月",
-        "3m": "3个月",
-        "6m": "6个月",
-        "1y": "1年",
-        "custom": "自定义"
+      "testPeriodUnit": {
+        "week": "{count}周",
+        "month": "{count}个月",
+        "year": "{count}年"
       },
+      "testPeriodCustom": "自定义",
       "testFrom": "开始",
       "testTo": "结束",
       "testDatesError": "请选择开始日期和在其之后的结束日期",

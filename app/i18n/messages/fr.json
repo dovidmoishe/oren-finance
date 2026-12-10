@@ -1833,14 +1833,12 @@
       "testFunds": "Argent fictif de départ",
       "testFundsError": "L'argent fictif de départ doit être compris entre {min} et {max}",
       "testPeriod": "Période du test",
-      "testPeriods": {
-        "2w": "2 sem.",
-        "1m": "1 mois",
-        "3m": "3 mois",
-        "6m": "6 mois",
-        "1y": "1 an",
-        "custom": "Personnalisée"
+      "testPeriodUnit": {
+        "week": "{count} sem.",
+        "month": "{count} mois",
+        "year": "{count} an"
       },
+      "testPeriodCustom": "Personnalisée",
       "testFrom": "Du",
       "testTo": "Au",
       "testDatesError": "Choisissez une date de début et une date de fin postérieure",

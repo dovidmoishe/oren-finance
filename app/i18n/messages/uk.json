@@ -1833,14 +1833,12 @@
       "testFunds": "Початкові паперові гроші",
       "testFundsError": "Початкові паперові гроші мають бути від {min} до {max}",
       "testPeriod": "Період тесту",
-      "testPeriods": {
-        "2w": "2 тиж",
-        "1m": "1 міс",
-        "3m": "3 міс",
-        "6m": "6 міс",
-        "1y": "1 рік",
-        "custom": "Свій"
+      "testPeriodUnit": {
+        "week": "{count} тиж",
+        "month": "{count} міс",
+        "year": "{count} р."
       },
+      "testPeriodCustom": "Свій",
       "testFrom": "З",
       "testTo": "До",
       "testDatesError": "Виберіть дату початку і пізнішу дату кінця",
