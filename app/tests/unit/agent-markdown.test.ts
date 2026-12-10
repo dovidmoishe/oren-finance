@@ -198,7 +198,7 @@ describe("parseAgentMessage", () => {
             {
               type: "link",
               label: "AI Computing | NVIDIA",
-              href: "https://nvidia.com",
+              href: "https://nvidia.com/",
             },
           ],
         ],
