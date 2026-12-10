@@ -1,5 +1,6 @@
 import { Drawer } from 'expo-router/drawer'
 import { useEffect } from 'react'
+import { useWindowDimensions } from 'react-native'
 import { DrawerContent } from '@/components/drawer/drawer-content'
 import { useColors } from '@/components/ui/use-colors'
 import { useAgentStore } from '@/store/agent-store'
@@ -9,6 +10,7 @@ import { useWalletStore } from '@/store/wallet-store'
 
 export default function DrawerLayout() {
   const colors = useColors()
+  const { width } = useWindowDimensions()
   const address = useWalletStore((s) => s.address)
   const initializeAgent = useAgentStore((s) => s.initialize)
   const flushConfirms = useTradeStore((s) => s.flushConfirms)
@@ -31,9 +33,15 @@ export default function DrawerLayout() {
         headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.foreground,
         headerTitleStyle: { fontFamily: 'Onest', fontWeight: '600' },
-        drawerStyle: { backgroundColor: colors.background, width: 300 },
+        // Like a chat app's sidebar: the whole screen slides right to reveal it, the part
+        // left showing dims and closes it on tap, and a swipe from anywhere opens it.
+        // The drawer's pan already fails on vertical movement, so scrolling a reply never opens it.
+        drawerType: 'slide',
+        drawerStyle: { backgroundColor: colors.background, width: Math.min(width * 0.84, 380) },
+        overlayColor: 'rgba(0, 0, 0, 0.28)',
         sceneStyle: { backgroundColor: colors.background },
-        swipeEdgeWidth: 48,
+        swipeEdgeWidth: width,
+        swipeMinDistance: 24,
       }}
     >
       <Drawer.Screen name="index" options={{ headerShown: false }} />

@@ -35,3 +35,14 @@ export function relativeTime(iso: string) {
   if (hours < 24) return `${hours}h`
   return `${Math.round(hours / 24)}d`
 }
+
+/**
+ * Splits a dollar amount into the whole part and the cents, so the cents can be drawn quieter
+ * ("$23,531" and ".00"). Unknown amounts are "—" with no cents: unknown is not zero.
+ */
+export function splitUsd(value?: number): { whole: string; cents: string } {
+  const text = formatUsd(value)
+  const dot = text.lastIndexOf('.')
+  if (text.startsWith('<') || dot < 0 || !/^\.\d{2}$/.test(text.slice(dot))) return { whole: text, cents: '' }
+  return { whole: text.slice(0, dot), cents: text.slice(dot) }
+}

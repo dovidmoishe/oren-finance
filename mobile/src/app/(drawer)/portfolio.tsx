@@ -1,15 +1,19 @@
-import { ActivityIndicator, FlatList, Image, Pressable, RefreshControl, View } from 'react-native'
-import { Text } from '@/components/ui/text'
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from 'react-native'
+import Animated, { FadeInDown } from 'react-native-reanimated'
 import { useRouter } from 'expo-router'
+import { ChartPie, Wallet, type LucideIcon } from 'lucide-react-native'
 import { ChangeText } from '@/components/ui/change-text'
 import { DemoBadge } from '@/components/ui/demo-badge'
+import { Money } from '@/components/ui/money'
+import { StockLogo } from '@/components/ui/stock-logo'
+import { Text } from '@/components/ui/text'
 import { useColors } from '@/components/ui/use-colors'
-import { formatAmount, formatUsd } from '@/lib/format'
+import { formatAmount } from '@/lib/format'
 import { usePortfolio } from '@/store/portfolio-queries'
 import { useWalletStore } from '@/store/wallet-store'
+import type { PortfolioPosition } from '@/types'
 
 export default function PortfolioScreen() {
-  const router = useRouter()
   const colors = useColors()
   const address = useWalletStore((s) => s.address)
   const { data: portfolio, isPending, isRefetching, error, refetch } = usePortfolio(address)
@@ -22,51 +26,98 @@ export default function PortfolioScreen() {
     )
   }
 
+  const stocksValue = portfolio?.positions.reduce((sum, p) => sum + p.valueUsd, 0)
+
   return (
     <FlatList
       className="flex-1 bg-background"
+      contentContainerClassName="pb-8"
       data={portfolio?.positions ?? []}
       keyExtractor={(p) => p.assetId}
       refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />}
       ListHeaderComponent={
-        <View className="gap-1 px-4 pb-4 pt-2">
-          <Text className="text-sm text-muted">Total value</Text>
-          <Text className="text-4xl font-semibold font-money tabular-nums text-foreground">
-            {formatUsd(portfolio?.totalValueUsd)}
-          </Text>
-          <Text className="text-sm text-muted">Cash {formatUsd(portfolio?.cashValueUsd)}</Text>
-          <View className="mt-2">
-            <DemoBadge />
-          </View>
+        <View className="px-4 pb-2 pt-4">
+          <Text className="text-[13px] text-muted">Total value</Text>
+          <Money value={portfolio?.totalValueUsd} className="mt-1 text-[44px] font-semibold leading-[50px]" />
+          {portfolio?.changePct !== undefined ? (
+            <View className="mt-1 flex-row items-center gap-1.5">
+              <ChangeText value={portfolio.changePct} className="text-[14px]" />
+              <Text className="text-[14px] text-muted">today</Text>
+            </View>
+          ) : null}
+          <DemoBadge className="mt-2" />
           {error ? <Text className="mt-2 text-sm text-negative">{error.message}</Text> : null}
+
+          <View className="mt-6 flex-row gap-2.5">
+            <SummaryTile icon={Wallet} label="Cash" value={portfolio?.cashValueUsd} index={0} />
+            <SummaryTile icon={ChartPie} label="Stocks" value={stocksValue} index={1} />
+          </View>
+
+          <Text className="mb-1 mt-7 text-[13px] font-medium text-muted">Holdings</Text>
         </View>
       }
       ListEmptyComponent={<Text className="px-4 text-base text-muted">No stocks yet. Ask Oren to find one.</Text>}
-      renderItem={({ item }) => (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push({ pathname: '/stock/[assetId]', params: { assetId: item.assetId } })}
-          className="flex-row items-center gap-3 px-4 py-3 active:bg-default"
-        >
-          {item.logoUrl ? (
-            <Image source={{ uri: item.logoUrl }} className="size-10 rounded-full bg-default" />
-          ) : (
-            <View className="size-10 items-center justify-center rounded-full bg-default">
-              <Text className="text-xs font-bold text-foreground">{item.ticker.slice(0, 2)}</Text>
-            </View>
-          )}
+      renderItem={({ item, index }) => <HoldingRow position={item} index={index} />}
+    />
+  )
+}
+
+function SummaryTile({
+  icon: Icon,
+  label,
+  value,
+  index,
+}: {
+  icon: LucideIcon
+  label: string
+  value?: number
+  index: number
+}) {
+  const colors = useColors()
+  return (
+    <Animated.View entering={FadeInDown.delay(60 * index).duration(320)} className="flex-1">
+      <View className="gap-3 rounded-[20px] border border-border bg-panel p-3.5">
+        <View className="size-8 items-center justify-center rounded-full bg-brand-soft">
+          <Icon size={16} color={colors.brand} strokeWidth={2} />
+        </View>
+        <View>
+          <Text className="text-[13px] text-muted">{label}</Text>
+          <Money value={value} className="text-[20px] font-semibold" />
+        </View>
+      </View>
+    </Animated.View>
+  )
+}
+
+function HoldingRow({ position: p, index }: { position: PortfolioPosition; index: number }) {
+  const router = useRouter()
+  // Allocation is a 0–100 share computed by the server; clamp so a rounding overshoot never spills the track.
+  const share = Math.max(0, Math.min(100, p.allocationPct))
+  return (
+    <Animated.View entering={FadeInDown.delay(40 * Math.min(index, 8)).duration(280)}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push({ pathname: '/stock/[assetId]', params: { assetId: p.assetId } })}
+        className="gap-2.5 px-4 py-3 active:bg-default"
+      >
+        <View className="flex-row items-center gap-3">
+          <StockLogo ticker={p.ticker} uri={p.logoUrl} size={40} />
           <View className="flex-1">
-            <Text className="text-base font-semibold text-foreground">{item.ticker}</Text>
-            <Text className="text-sm text-muted">{formatAmount(item.quantity, 4)} shares</Text>
+            <Text className="text-[15px] font-semibold text-foreground">{p.ticker}</Text>
+            <Text className="font-money text-[12px] tabular-nums text-muted">{formatAmount(p.quantity, 4)} shares</Text>
           </View>
           <View className="items-end">
-            <Text className="text-base font-medium font-money tabular-nums text-foreground">
-              {formatUsd(item.valueUsd)}
-            </Text>
-            <ChangeText value={item.change24hPct} className="text-sm" />
+            <Money value={p.valueUsd} className="text-[15px] font-medium" />
+            <ChangeText value={p.change24hPct} className="text-[12px]" />
           </View>
-        </Pressable>
-      )}
-    />
+        </View>
+        <View className="flex-row items-center gap-2 pl-[52px]">
+          <View className="h-1 flex-1 overflow-hidden rounded-full bg-default">
+            <View className="h-full rounded-full bg-brand" style={{ width: `${share}%` }} />
+          </View>
+          <Text className="w-9 text-right font-money text-[11px] tabular-nums text-muted">{share.toFixed(0)}%</Text>
+        </View>
+      </Pressable>
+    </Animated.View>
   )
 }
