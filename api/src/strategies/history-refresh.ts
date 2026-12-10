@@ -125,9 +125,14 @@ function readJson(path: string): unknown {
   }
 }
 
-function writeJsonAtomic(path: string, value: unknown) {
-  writeFileSync(`${path}.tmp`, JSON.stringify(value));
-  renameSync(`${path}.tmp`, path);
+/**
+ * Writes beside the target under a name no reader matches (the loader picks
+ * `tiingo-*.json` files), then renames into place.
+ */
+function writeJsonAtomic(dir: string, name: string, value: unknown) {
+  const temp = join(dir, `.partial-${name}`);
+  writeFileSync(temp, JSON.stringify(value));
+  renameSync(temp, join(dir, name));
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -188,6 +193,9 @@ function spanOf(
     : null;
 }
 
+/** Oren's spelling, kept as the asset's identity: BRK.B stays BRK.B. */
+const orenTicker = (ticker: string) => ticker.trim().toUpperCase();
+
 /** Benchmarks first, then Oren's stocks by liquidity, one row per ticker. */
 export function refreshOrder(stocks: StockListing[]): StockListing[] {
   const seen = new Set<string>();
@@ -195,107 +203,120 @@ export function refreshOrder(stocks: StockListing[]): StockListing[] {
     (a, b) => (b.liquidityUsd ?? -1) - (a.liquidityUsd ?? -1),
   );
   return [...BENCHMARKS, ...byLiquidity].flatMap((s) => {
-    const ticker = tiingoTicker(s.ticker);
+    const ticker = orenTicker(s.ticker);
     if (seen.has(ticker)) return [];
     seen.add(ticker);
-    const listed = stocks.find((x) => tiingoTicker(x.ticker) === ticker);
+    const listed = stocks.find((x) => orenTicker(x.ticker) === ticker);
     return [{ ...s, ...listed, ticker }];
   });
 }
 
-export async function refreshHistory(
-  o: RefreshOptions,
-): Promise<RefreshResult> {
-  mkdirSync(o.dir, { recursive: true });
-  const today = day(o.now);
-  const files = savedFiles(o.dir);
-  const missing = readMissing(o.dir);
-  const universe = readUniverse(o.dir);
-  const ageDays = (date: string) => (+o.now - Date.parse(date)) / DAY_MS;
+/** The date in a ticker's newest saved file, or null if it has none. */
+function savedOn(files: Map<string, string[]>, ticker: string) {
+  const last = files.get(ticker)?.at(-1);
+  return (last && FILE_RE.exec(last)?.[2]) || null;
+}
 
-  const listings = refreshOrder(o.stocks);
-  const due = listings
+/**
+ * Tickers to fetch, in order: benchmarks first (the gates need them), then
+ * never-saved tickers, then the stalest file. Skips files newer than
+ * maxAgeDays and tickers recently found to have no history.
+ */
+export function dueTickers(
+  listings: StockListing[],
+  files: Map<string, string[]>,
+  missing: Map<string, string>,
+  o: Pick<RefreshOptions, 'now' | 'maxAgeDays' | 'retryMissingDays'>,
+): StockListing[] {
+  const ageDays = (date: string) => (+o.now - Date.parse(date)) / DAY_MS;
+  const benchmark = new Set(BENCHMARKS.map((b) => b.ticker));
+  const rank = (s: StockListing) => [
+    benchmark.has(s.ticker) ? 0 : 1,
+    savedOn(files, s.ticker) ?? '',
+  ];
+  return listings
     .filter((s) => {
       const checked = missing.get(s.ticker);
       if (checked && ageDays(checked) < o.retryMissingDays) return false;
-      const last = files.get(s.ticker)?.at(-1);
-      const saved = last ? FILE_RE.exec(last)?.[2] : undefined;
+      const saved = savedOn(files, s.ticker);
       return !saved || ageDays(saved) >= o.maxAgeDays;
     })
-    // Never-fetched tickers first, then the stalest.
-    .sort((a, b) => {
-      const at = (t: string) => files.get(t)?.at(-1) ?? '';
-      return at(a.ticker).localeCompare(at(b.ticker));
-    });
+    .map((s, i) => ({ s, i, r: rank(s) }))
+    .sort(
+      (a, b) =>
+        Number(a.r[0]) - Number(b.r[0]) ||
+        String(a.r[1]).localeCompare(String(b.r[1])) ||
+        a.i - b.i,
+    )
+    .map((x) => x.s);
+}
 
-  const result: RefreshResult = {
-    fetched: [],
-    missing: [],
-    failed: [],
-    rateLimited: false,
-    remaining: 0,
-    universe: 0,
-  };
-  let requests = 0;
-  for (const stock of due) {
-    if (requests >= o.maxRequests) break;
-    if (requests > 0) await o.sleep(o.delayMs);
-    requests += 1;
-    try {
-      const bars = await o.fetchDaily(stock.ticker, HISTORY_START, today);
-      if (bars.length < MIN_SESSIONS) {
-        missing.set(stock.ticker, today);
-        result.missing.push(stock.ticker);
-        continue;
-      }
-      const name = fileName(stock.ticker, today);
-      writeJsonAtomic(join(o.dir, name), {
-        savedAt: o.now.toISOString(),
-        value: bars,
-      });
-      for (const old of files.get(stock.ticker) ?? [])
-        if (old !== name) rmSync(join(o.dir, old), { force: true });
-      files.set(stock.ticker, [name]);
-      missing.delete(stock.ticker);
-      universe.set(stock.ticker, {
-        ...stock,
-        from: bars[0].date.slice(0, 10),
-        to: (bars.at(-1) ?? bars[0]).date.slice(0, 10),
-        sessions: bars.length,
-      });
-      result.fetched.push(stock.ticker);
-    } catch (error) {
-      if (error instanceof TiingoRateLimitError) {
-        result.rateLimited = true;
-        o.log('Tiingo rate limit reached; stopping this run', {
-          ticker: stock.ticker,
-        });
-        break;
-      }
-      if (error instanceof TiingoUnknownTickerError) {
-        missing.set(stock.ticker, today);
-        result.missing.push(stock.ticker);
-        continue;
-      }
-      result.failed.push(stock.ticker);
-      o.log('History fetch failed', {
-        ticker: stock.ticker,
-        error:
-          error instanceof Error
-            ? `${error.name}: ${error.message}`
-            : 'unknown',
-      });
-    }
+type Outcome =
+  | { kind: 'saved'; entry: UniverseEntry; file: string }
+  | { kind: 'missing' }
+  | { kind: 'failed'; error: string }
+  | { kind: 'rateLimited' };
+
+/** Fetches one ticker and, when it has enough history, saves it. */
+async function refreshOne(
+  stock: StockListing,
+  o: RefreshOptions,
+): Promise<Outcome> {
+  const today = day(o.now);
+  let bars: DailyBar[];
+  try {
+    bars = await o.fetchDaily(tiingoTicker(stock.ticker), HISTORY_START, today);
+  } catch (error) {
+    if (error instanceof TiingoRateLimitError) return { kind: 'rateLimited' };
+    if (error instanceof TiingoUnknownTickerError) return { kind: 'missing' };
+    return {
+      kind: 'failed',
+      error:
+        error instanceof Error ? `${error.name}: ${error.message}` : 'unknown',
+    };
   }
-  result.remaining = due.length - result.fetched.length - result.missing.length;
+  if (bars.length < MIN_SESSIONS) return { kind: 'missing' };
+  const file = fileName(stock.ticker, today);
+  writeJsonAtomic(o.dir, file, { savedAt: o.now.toISOString(), value: bars });
+  return {
+    kind: 'saved',
+    file,
+    entry: {
+      ...stock,
+      from: bars[0].date.slice(0, 10),
+      to: (bars.at(-1) ?? bars[0]).date.slice(0, 10),
+      sessions: bars.length,
+    },
+  };
+}
 
-  // Index every saved ticker, with the latest names and liquidity.
+/** Removes a ticker's older files, and any saved under Tiingo's spelling. */
+function pruneOld(
+  dir: string,
+  files: Map<string, string[]>,
+  ticker: string,
+  keep: string,
+) {
+  for (const key of new Set([ticker, tiingoTicker(ticker)])) {
+    for (const old of files.get(key) ?? [])
+      if (old !== keep) rmSync(join(dir, old), { force: true });
+    files.delete(key);
+  }
+  files.set(ticker, [keep]);
+}
+
+/** One index row per saved ticker, with the latest names and liquidity. */
+export function buildIndex(
+  dir: string,
+  files: Map<string, string[]>,
+  listings: StockListing[],
+  known: Map<string, UniverseEntry>,
+): UniverseEntry[] {
   const listed = new Map(listings.map((s) => [s.ticker, s]));
   const entries: UniverseEntry[] = [];
   for (const [ticker, names] of files) {
-    const meta = listed.get(ticker) ?? universe.get(ticker);
-    const known = universe.get(ticker);
-    const span = known ?? spanOf(join(o.dir, names.at(-1) ?? ''));
+    const meta = listed.get(ticker) ?? known.get(ticker);
+    const span = known.get(ticker) ?? spanOf(join(dir, names.at(-1) ?? ''));
     if (!span) continue;
     entries.push({
       ticker,
@@ -306,9 +327,59 @@ export async function refreshHistory(
       sessions: span.sessions,
     });
   }
-  entries.sort((a, b) => a.ticker.localeCompare(b.ticker));
-  writeJsonAtomic(join(o.dir, UNIVERSE_FILE), entries);
-  writeJsonAtomic(join(o.dir, MISSING_FILE), Object.fromEntries(missing));
+  return entries.sort((a, b) => a.ticker.localeCompare(b.ticker));
+}
+
+export async function refreshHistory(
+  o: RefreshOptions,
+): Promise<RefreshResult> {
+  mkdirSync(o.dir, { recursive: true });
+  const today = day(o.now);
+  const files = savedFiles(o.dir);
+  const missing = readMissing(o.dir);
+  const universe = readUniverse(o.dir);
+  const listings = refreshOrder(o.stocks);
+  const due = dueTickers(listings, files, missing, o);
+
+  const result: RefreshResult = {
+    fetched: [],
+    missing: [],
+    failed: [],
+    rateLimited: false,
+    remaining: 0,
+    universe: 0,
+  };
+  for (const [i, stock] of due.slice(0, o.maxRequests).entries()) {
+    if (i > 0) await o.sleep(o.delayMs);
+    const outcome = await refreshOne(stock, o);
+    if (outcome.kind === 'rateLimited') {
+      result.rateLimited = true;
+      o.log('Tiingo rate limit reached; stopping this run', {
+        ticker: stock.ticker,
+      });
+      break;
+    }
+    if (outcome.kind === 'missing') {
+      missing.set(stock.ticker, today);
+      result.missing.push(stock.ticker);
+    } else if (outcome.kind === 'failed') {
+      result.failed.push(stock.ticker);
+      o.log('History fetch failed', {
+        ticker: stock.ticker,
+        error: outcome.error,
+      });
+    } else {
+      pruneOld(o.dir, files, stock.ticker, outcome.file);
+      missing.delete(stock.ticker);
+      universe.set(stock.ticker, outcome.entry);
+      result.fetched.push(stock.ticker);
+    }
+  }
+  result.remaining = due.length - result.fetched.length - result.missing.length;
+
+  const entries = buildIndex(o.dir, files, listings, universe);
+  writeJsonAtomic(o.dir, UNIVERSE_FILE, entries);
+  writeJsonAtomic(o.dir, MISSING_FILE, Object.fromEntries(missing));
   result.universe = entries.length;
   return result;
 }

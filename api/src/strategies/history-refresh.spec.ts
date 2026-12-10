@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { cachedTickers, loadAsset } from './history-cache';
 import {
   BENCHMARKS,
+  dueTickers,
   refreshHistory,
   refreshOrder,
   type RefreshOptions,
@@ -90,7 +91,7 @@ const universe = () =>
   }>; // written by refreshHistory in this test
 
 describe('refreshOrder', () => {
-  it('puts the benchmarks first, then stocks by liquidity, spelled as Tiingo does', () => {
+  it('puts the benchmarks first, then stocks by liquidity, spelled as Oren does', () => {
     const order = refreshOrder([
       stock('AAPL', 10),
       stock('BRK.B', 50),
@@ -100,7 +101,7 @@ describe('refreshOrder', () => {
     expect(order.slice(0, BENCHMARKS.length)).toEqual(
       BENCHMARKS.map((b) => b.ticker),
     );
-    expect(order.slice(BENCHMARKS.length)).toEqual(['BRK-B', 'AAPL', 'PRIV']);
+    expect(order.slice(BENCHMARKS.length)).toEqual(['BRK.B', 'AAPL', 'PRIV']);
   });
 });
 
@@ -112,7 +113,7 @@ describe('refreshHistory', () => {
     const result = await promise;
 
     expect(result.fetched).toContain('XOM');
-    expect(result.fetched).toContain('BRK-B');
+    expect(result.fetched).toContain('BRK.B');
     expect(cachedTickers(dir)).toContain('XOM');
     const asset = loadAsset('XOM', 75, dir);
     expect(asset.daily.length).toBeGreaterThan(50);
@@ -233,5 +234,58 @@ describe('refreshHistory', () => {
       ticker: 'SPY',
       error: 'TiingoRequestError: Tiingo request failed with 500',
     });
+  });
+
+  it("keeps Oren's spelling and replaces a file saved under Tiingo's", async () => {
+    writeFileSync(
+      join(dir, 'tiingo-BRK-B-1998-01-01-2026-11-01.json'),
+      JSON.stringify({ savedAt: '2026-11-01', value: bars() }),
+    );
+    const { promise, fetchDaily } = run({ stocks: [stock('BRK.B', 5)] });
+    await promise;
+
+    expect(fetchDaily.mock.calls.map((c) => c[0])).toContain('BRK-B');
+    expect(cachedTickers(dir)).toContain('BRK.B');
+    expect(cachedTickers(dir)).not.toContain('BRK-B');
+    expect(loadAsset('BRK.B', 75, dir).ticker).toBe('BRK.B');
+    expect(universe().map((e) => e.ticker)).not.toContain('BRK-B');
+  });
+
+  it('never leaves a partial file the loader could pick up', async () => {
+    let seen: string[] = [];
+    const { promise } = run({
+      stocks: [stock('XOM', 1)],
+      fetchDaily: () => {
+        seen = readdirSync(dir);
+        return Promise.resolve(bars());
+      },
+    });
+    await promise;
+    expect(readdirSync(dir).filter((f) => f.includes('partial'))).toEqual([]);
+    expect(seen.filter((f) => f.includes('partial'))).toEqual([]);
+    // A stray partial or temp file does not shadow the saved one.
+    writeFileSync(join(dir, 'tiingo-XOM-1998-01-01-2026-12-10.json.tmp'), '{');
+    expect(loadAsset('XOM', 75, dir).daily.length).toBeGreaterThan(50);
+  });
+});
+
+describe('dueTickers', () => {
+  const files = new Map([
+    ['AAA', ['tiingo-AAA-1998-01-01-2026-12-01.json']],
+    ['ZZZ', ['tiingo-ZZZ-1998-01-01-2026-11-01.json']],
+    ['QQQ', ['tiingo-QQQ-1998-01-01-2026-12-02.json']],
+    ['NEW', []],
+  ]);
+  const due = (listings: StockListing[]) =>
+    dueTickers(listings, files, new Map(), {
+      now: NOW,
+      maxAgeDays: 7,
+      retryMissingDays: 30,
+    }).map((s) => s.ticker);
+
+  it('orders benchmarks first, then never-saved, then the stalest file by date', () => {
+    expect(
+      due([stock('AAA'), stock('ZZZ'), stock('NEW'), { ...BENCHMARKS[0] }]),
+    ).toEqual(['QQQ', 'NEW', 'ZZZ', 'AAA']);
   });
 });
