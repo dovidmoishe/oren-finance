@@ -2,6 +2,19 @@ export const postDate = "2026-11-30";
 
 export const posts = [
   {
+    slug: "what-is-an-ai-trading-agent",
+    title: "What is an AI trading agent? How limits keep it in check",
+    metaTitle: "What is an AI trading agent? How limits keep it in check",
+    summary:
+      "What an AI trading agent does, how it differs from a trading bot, where it goes wrong, and how limits you set keep its trades in check.",
+    date: "2026-12-10",
+    stocks: [
+      { slug: "nvidia", label: "Nvidia" },
+      { slug: "tesla", label: "Tesla" },
+      { slug: "apple", label: "Apple" },
+    ],
+  },
+  {
     slug: "what-are-tokenized-stocks",
     title: "What are tokenized stocks? How they work on Solana",
     metaTitle: "What are tokenized stocks? How they work on Solana",
