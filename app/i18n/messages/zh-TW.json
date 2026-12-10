@@ -1942,7 +1942,9 @@
       "conditionsSummary": "{count, plural, other {# 個條件}}",
       "codeSummary": "版本 {version}",
       "testsSummary": "此版本的 2 週測試",
-      "noTests": "還沒有測試。"
+      "noTests": "還沒有測試。",
+      "testedSetup": "下方的歷史和持倉使用已測試的預設設定，資產為 {assets}。",
+      "notYourSetup": "你改了設定或資產，所以下方結果並未反映它們。在最近 2 週上測試即可查看你的設定。"
     }
   }
 }

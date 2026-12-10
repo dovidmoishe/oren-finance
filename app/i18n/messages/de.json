@@ -1942,7 +1942,9 @@
       "conditionsSummary": "{count, plural, one {# Bedingung} other {# Bedingungen}}",
       "codeSummary": "Version {version}",
       "testsSummary": "2-Wochen-Tests dieser Version",
-      "noTests": "Noch keine Tests."
+      "noTests": "Noch keine Tests.",
+      "testedSetup": "Verlauf und Bestände unten nutzen die getesteten Standardeinstellungen mit {assets}.",
+      "notYourSetup": "Du hast Einstellungen oder Werte geändert, deshalb zeigen die Ergebnisse unten sie nicht. Teste die letzten 2 Wochen, um deine Einstellungen zu sehen."
     }
   }
 }

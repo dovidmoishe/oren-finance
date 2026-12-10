@@ -1942,7 +1942,9 @@
       "conditionsSummary": "{count, plural, one {# condition} other {# conditions}}",
       "codeSummary": "Version {version}",
       "testsSummary": "Tests sur 2 semaines de cette version",
-      "noTests": "Aucun test pour l’instant."
+      "noTests": "Aucun test pour l’instant.",
+      "testedSetup": "L’historique et les positions ci-dessous utilisent les réglages testés par défaut sur {assets}.",
+      "notYourSetup": "Vous avez modifié les réglages ou les actifs, les résultats ci-dessous n’en tiennent donc pas compte. Testez sur les 2 dernières semaines pour voir vos réglages."
     }
   }
 }

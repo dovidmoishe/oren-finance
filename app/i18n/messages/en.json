@@ -1942,7 +1942,9 @@
       "conditionsSummary": "{count, plural, one {# condition} other {# conditions}}",
       "codeSummary": "Version {version}",
       "testsSummary": "2-week tests of this version",
-      "noTests": "No tests yet."
+      "noTests": "No tests yet.",
+      "testedSetup": "The history and holdings below use the tested default settings on {assets}.",
+      "notYourSetup": "You changed the settings or assets, so the results below don't show them. Test on the last 2 weeks to see your settings."
     }
   }
 }

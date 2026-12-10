@@ -81,6 +81,9 @@ export function StrategyDetail({ versionId, initialParams = null, initialAssets 
     ]),
   ];
   const changedParams = Object.entries(version.paramsSchema).filter(([k, s]) => params[k] !== s.default).length;
+  // The gate report behind the history and holdings ran the default settings on the card's assets.
+  const testedAssets = card.assets.length ? card.assets : version.defaultAssets;
+  const onTestedSetup = changedParams === 0 && sameAssets(assets, testedAssets);
 
   function startRun() {
     if (runErrors.length || !runnable) return;
@@ -131,6 +134,17 @@ export function StrategyDetail({ versionId, initialParams = null, initialAssets 
           {failures.length > 0 && <div className="mt-2"><FormErrors errors={failures} /></div>}
         </div>
       </div>
+
+      {history && (history.periods.length > 0 || history.latest) && (
+        <div className="space-y-2">
+          <p className="text-xs text-muted">{t("strategies.page.testedSetup", { assets: testedAssets.join(", ") })}</p>
+          {!onTestedSetup && (
+            <p className="rounded-xl border border-warning-border bg-warning-surface px-3 py-2 text-sm text-warning" role="note">
+              {t("strategies.page.notYourSetup")}
+            </p>
+          )}
+        </div>
+      )}
 
       {history && history.periods.length > 0 && (
         <section className="space-y-3">
@@ -215,4 +229,10 @@ function RecentTestsRow({ versionId }: { versionId: string }) {
       <RecentTests versionId={versionId} empty={<p className="text-sm text-muted">{t("strategies.page.noTests")}</p>} />
     </Disclosure>
   );
+}
+
+/** Same assets regardless of order. */
+function sameAssets(a: string[], b: string[]) {
+  const set = new Set(b);
+  return a.length === b.length && a.every((x) => set.has(x));
 }

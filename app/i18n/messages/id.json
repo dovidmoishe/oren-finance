@@ -1942,7 +1942,9 @@
       "conditionsSummary": "{count, plural, other {# kondisi}}",
       "codeSummary": "Versi {version}",
       "testsSummary": "Tes 2 minggu versi ini",
-      "noTests": "Belum ada tes."
+      "noTests": "Belum ada tes.",
+      "testedSetup": "Riwayat dan kepemilikan di bawah memakai pengaturan default yang diuji pada {assets}.",
+      "notYourSetup": "Anda mengubah pengaturan atau aset, jadi hasil di bawah tidak mencerminkannya. Uji pada 2 minggu terakhir untuk melihat pengaturan Anda."
     }
   }
 }

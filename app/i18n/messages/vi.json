@@ -1942,7 +1942,9 @@
       "conditionsSummary": "{count, plural, other {# điều kiện}}",
       "codeSummary": "Phiên bản {version}",
       "testsSummary": "Các bài test 2 tuần của phiên bản này",
-      "noTests": "Chưa có bài test."
+      "noTests": "Chưa có bài test.",
+      "testedSetup": "Lịch sử và danh mục bên dưới dùng cài đặt mặc định đã kiểm tra trên {assets}.",
+      "notYourSetup": "Bạn đã đổi cài đặt hoặc tài sản, nên kết quả bên dưới không phản ánh chúng. Hãy test 2 tuần gần nhất để xem cài đặt của bạn."
     }
   }
 }
