@@ -1294,6 +1294,19 @@
     },
     "summary": {
       "pnl": "你的盈亏 {value}"
+    },
+    "guide": {
+      "heading": "美国股市日历",
+      "intro": "本日历显示美国股市的开市时间，包括纽约证券交易所的假期、提前收盘和交易时段。它还列出美国官方经济数据发布，例如 FOMC 利率决议、CPI、就业报告、GDP、PCE 和每周初请失业金人数，并附上各机构公布的日期和时间。美国现货交易时段休市时，代币化股票仍可在 Solana 上交易。",
+      "releasesHeading": "未来 {days} 天的美国官方数据发布",
+      "closuresHeading": "纽约证券交易所假期与提前收盘",
+      "marketClosed": "休市",
+      "earlyCloseAt": "{time} 提前收盘",
+      "provisional": "{detail}（暂定）",
+      "usualTime": "{time}，惯常时间",
+      "sourcesFrom": "日期和时间来自<links>{agencies}</links>。",
+      "tokenizedStocksHeading": "Oren 上的代币化股票",
+      "allTokenizedStocks": "所有代币化股票"
     }
   },
   "theme": {

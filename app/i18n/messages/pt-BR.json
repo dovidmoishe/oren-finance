@@ -1294,6 +1294,19 @@
     },
     "summary": {
       "pnl": "Seu P&L {value}"
+    },
+    "guide": {
+      "heading": "Calendário do mercado dos EUA",
+      "intro": "Este calendário mostra quando a bolsa dos EUA está aberta, com feriados da NYSE, fechamentos antecipados e horários de pregão. Ele também lista as divulgações econômicas oficiais dos EUA, como as decisões do FOMC, o CPI, o relatório de emprego, o PIB, o PCE e os pedidos semanais de seguro-desemprego, com as datas e horários publicados pelas agências. Ações tokenizadas podem ser negociadas na Solana enquanto o pregão à vista dos EUA está fechado.",
+      "releasesHeading": "Divulgações oficiais dos EUA nos próximos {days} dias",
+      "closuresHeading": "Feriados e fechamentos antecipados da NYSE",
+      "marketClosed": "Mercado fechado",
+      "earlyCloseAt": "Fechamento antecipado às {time}",
+      "provisional": "{detail} (provisório)",
+      "usualTime": "{time}, horário habitual",
+      "sourcesFrom": "Datas e horários de <links>{agencies}</links>.",
+      "tokenizedStocksHeading": "Ações tokenizadas na Oren",
+      "allTokenizedStocks": "Todas as ações tokenizadas"
     }
   },
   "theme": {

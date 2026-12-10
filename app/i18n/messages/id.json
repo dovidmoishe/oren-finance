@@ -1294,6 +1294,19 @@
     },
     "summary": {
       "pnl": "P&L Anda {value}"
+    },
+    "guide": {
+      "heading": "Kalender pasar AS",
+      "intro": "Kalender ini menunjukkan kapan pasar saham AS buka, dengan hari libur NYSE, penutupan lebih awal, dan jam sesi. Kalender ini juga mencantumkan rilis ekonomi resmi AS, seperti keputusan FOMC, CPI, laporan ketenagakerjaan, PDB, PCE, dan klaim pengangguran mingguan, beserta tanggal dan waktu yang dipublikasikan oleh lembaga terkait. Saham tertokenisasi dapat diperdagangkan di Solana saat sesi pasar tunai AS tutup.",
+      "releasesHeading": "Rilis resmi AS dalam {days} hari ke depan",
+      "closuresHeading": "Hari libur dan penutupan lebih awal NYSE",
+      "marketClosed": "Pasar tutup",
+      "earlyCloseAt": "Tutup lebih awal pukul {time}",
+      "provisional": "{detail} (sementara)",
+      "usualTime": "{time}, waktu biasa",
+      "sourcesFrom": "Tanggal dan waktu dari <links>{agencies}</links>.",
+      "tokenizedStocksHeading": "Saham tertokenisasi di Oren",
+      "allTokenizedStocks": "Semua saham tertokenisasi"
     }
   },
   "theme": {

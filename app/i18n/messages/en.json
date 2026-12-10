@@ -1294,6 +1294,19 @@
     },
     "summary": {
       "pnl": "Your P&L {value}"
+    },
+    "guide": {
+      "heading": "US market calendar",
+      "intro": "This calendar shows when the US stock market is open, with NYSE holidays, early closes and session hours. It also lists official US economic releases, such as FOMC decisions, CPI, the jobs report, GDP, PCE and weekly jobless claims, with the dates and times the agencies publish. Tokenized stocks can trade on Solana while the US cash session is closed.",
+      "releasesHeading": "Official US releases in the next {days} days",
+      "closuresHeading": "NYSE holidays and early closes",
+      "marketClosed": "Market closed",
+      "earlyCloseAt": "Early close at {time}",
+      "provisional": "{detail} (provisional)",
+      "usualTime": "{time}, usual time",
+      "sourcesFrom": "Dates and times from <links>{agencies}</links>.",
+      "tokenizedStocksHeading": "Tokenized stocks on Oren",
+      "allTokenizedStocks": "All tokenized stocks"
     }
   },
   "theme": {
