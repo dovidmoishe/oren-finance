@@ -3,6 +3,7 @@ import { PortfolioCard } from './portfolio-card'
 import { StockCard } from './stock-card'
 import { StrategyDraftCard } from './strategy-draft-card'
 import { StrategyProposalCard } from './strategy-proposal-card'
+import { QuoteCard } from './quote-card'
 import { TradeCard } from './trade-card'
 import type { AgentArtifact, QuoteResponse } from '@/types'
 
@@ -13,6 +14,7 @@ import type { AgentArtifact, QuoteResponse } from '@/types'
  */
 export function ArtifactList({ artifacts }: { artifacts: AgentArtifact[] }) {
   const quotes = artifacts.filter((a): a is Extract<AgentArtifact, { type: 'quote' }> => a.type === 'quote')
+  const prepared = new Set(artifacts.flatMap((a) => (a.type === 'prepared_swap' ? [a.data.quoteId] : [])))
   const quoteFor = (quoteId: string): QuoteResponse | undefined => quotes.find((q) => q.data.id === quoteId)?.data
 
   const cards = artifacts.flatMap((artifact, index) => {
@@ -29,8 +31,9 @@ export function ArtifactList({ artifacts }: { artifacts: AgentArtifact[] }) {
       case 'strategy_run_proposal':
         return [<StrategyProposalCard key={key} proposal={artifact.data} />]
       case 'quote':
-        // Shown inside the trade card of the prepared swap it belongs to.
-        return []
+        // A quote that already has its prepared swap shows inside that trade card; any other
+        // quote is the agent's offer and gets its own card with Review.
+        return prepared.has(artifact.data.id) ? [] : [<QuoteCard key={key} quote={artifact.data} />]
       default:
         return []
     }

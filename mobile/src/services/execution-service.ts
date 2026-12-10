@@ -14,11 +14,27 @@ import type {
   ConfirmExecutionRequest,
   ExecutionPreparedTransaction,
   ExecutionStatus,
+  PrepareExecutionRequest,
   QuoteResponse,
+  TradeIntent,
   WalletKind,
 } from '@/types'
 
 const rpc = createSolanaRpc(SOLANA_RPC_URL)
+
+/** A fresh quote for the same trade, for when the one in chat has expired. */
+export function getQuote(intent: TradeIntent) {
+  return apiRequest<QuoteResponse>('/execution/quote', { method: 'POST', body: intent })
+}
+
+/** The unsigned transaction for a reviewed quote, built by the API for the signed-in wallet. */
+export function prepareExecution(request: PrepareExecutionRequest) {
+  return apiRequest<ExecutionPreparedTransaction>('/execution/prepare', {
+    method: 'POST',
+    body: request,
+    authenticated: true,
+  })
+}
 
 /**
  * Signs the API-prepared trade with the wallet that owns it and broadcasts it;
