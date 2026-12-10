@@ -40,7 +40,7 @@ export function ChatEmptyState({ bottomInset, onPick }: { bottomInset: number; o
       <View className="-mt-20 flex-1 justify-between gap-6">
         <Animated.View entering={FadeInDown.duration(450)} className="flex-row items-end gap-3 px-5">
           <Mascot size={40} />
-          <Text className="flex-1 text-[26px] font-semibold leading-[30px] tracking-tight text-foreground">
+          <Text className="flex-1 font-display text-[26px] font-bold leading-[30px] tracking-tight text-foreground">
             What are we{'\n'}looking at?
           </Text>
         </Animated.View>

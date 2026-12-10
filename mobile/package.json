@@ -1,6 +1,7 @@
 {
   "name": "oren-mobile",
   "scripts": {
+    "postinstall": "node scripts/fetch-fonts.mjs",
     "android": "expo run:android",
     "android:build": "expo prebuild -p android",
     "build": "tsc --noEmit && npm run android:build",

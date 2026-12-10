@@ -6,8 +6,9 @@
 
 /* Oren tokens, mirrored from app/app/styles/theme.css. Light is the default. */
 @theme inline static {
-  /* Inter for text (close to SF Pro, as in Messages), Geist for money figures as on the web. Linked by the expo-font plugin in app.json. */
-  --font-sans: 'Inter';
+  /* Familjen Grotesk for text, Cabinet Grotesk for headings, Geist for money figures as on the web. Linked by the expo-font plugin in app.json. */
+  --font-sans: 'Familjen Grotesk';
+  --font-display: 'Cabinet Grotesk';
   --font-money: 'Geist';
 
   --color-panel: var(--panel);

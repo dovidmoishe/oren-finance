@@ -50,7 +50,7 @@ export default function CodeScreen() {
       </Scene>
       <KeyboardAvoidingView behavior="padding" className="flex-1 justify-between px-6">
         <View className="gap-2 px-1">
-          <Text className="text-[28px] font-bold tracking-tight text-foreground">Check your email</Text>
+          <Text className="font-display text-[28px] font-bold tracking-tight text-foreground">Check your email</Text>
           <Text className="text-[16px] leading-6 text-muted">
             Enter the code we sent to <Text className="text-[16px] font-medium text-foreground">{email}</Text>.
             {PRIVY_ENABLED ? '' : ' Demo mode accepts any six digits.'}

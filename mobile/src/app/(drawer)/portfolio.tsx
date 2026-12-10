@@ -54,7 +54,7 @@ export default function PortfolioScreen() {
           </View>
 
           <View className="mb-1 mt-9 flex-row items-baseline justify-between">
-            <Text className="text-[20px] font-semibold tracking-tight text-foreground">Holdings</Text>
+            <Text className="font-display text-[20px] font-bold tracking-tight text-foreground">Holdings</Text>
             {portfolio?.positions.length ? (
               <Text className="font-money text-[13px] tabular-nums text-muted">{portfolio.positions.length}</Text>
             ) : null}

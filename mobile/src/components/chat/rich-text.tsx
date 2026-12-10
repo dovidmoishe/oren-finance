@@ -56,7 +56,11 @@ function Block({ block, first, label }: { block: AgentBlock; first: boolean; lab
       return (
         <Text
           accessibilityRole="header"
-          className={cn('font-semibold tracking-tight text-foreground', HEADING[block.level], !first && 'pt-1')}
+          className={cn(
+            'font-display font-bold tracking-tight text-foreground',
+            HEADING[block.level],
+            !first && 'pt-1',
+          )}
         >
           <Inlines inlines={block.inlines} />
         </Text>

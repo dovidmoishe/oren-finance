@@ -56,7 +56,7 @@ export default function WelcomeScreen() {
 
       <View className="flex-1 justify-between px-6" style={{ paddingBottom: insets.bottom + 12 }}>
         <View className="gap-2 px-1">
-          <Text className="text-[32px] font-bold leading-[36px] tracking-tight text-foreground">
+          <Text className="font-display text-[32px] font-bold leading-[36px] tracking-tight text-foreground">
             Stocks, in a chat.
           </Text>
           <Text className="text-[16px] leading-6 text-muted">

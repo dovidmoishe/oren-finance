@@ -36,7 +36,7 @@ export default function EmailScreen() {
       </Scene>
       <KeyboardAvoidingView behavior="padding" className="flex-1 justify-between px-6">
         <View className="gap-2 px-1">
-          <Text className="text-[28px] font-bold tracking-tight text-foreground">What is your email?</Text>
+          <Text className="font-display text-[28px] font-bold tracking-tight text-foreground">What is your email?</Text>
           <Text className="text-[16px] leading-6 text-muted">We will send you a 6-digit code.</Text>
           <TextInput
             value={email}

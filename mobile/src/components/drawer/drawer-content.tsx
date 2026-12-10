@@ -100,7 +100,7 @@ export function DrawerContent({ navigation }: DrawerContentComponentProps) {
         </View>
       ) : (
         <View className="h-12 flex-row items-center justify-between pl-5 pr-3">
-          <Text className="text-[26px] font-bold tracking-tight text-foreground">Oren</Text>
+          <Text className="font-display text-[26px] font-bold tracking-tight text-foreground">Oren</Text>
           <IconButton label="Search chats" onPress={() => setSearching(true)}>
             <Search size={20} color={colors.foreground} />
           </IconButton>

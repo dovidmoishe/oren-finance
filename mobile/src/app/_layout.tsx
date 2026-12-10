@@ -53,7 +53,7 @@ function RootStack() {
         headerShadowVisible: false,
         headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.foreground,
-        headerTitleStyle: { fontFamily: 'Inter', fontWeight: '600' },
+        headerTitleStyle: { fontFamily: 'Familjen Grotesk', fontWeight: '600' },
         contentStyle: { backgroundColor: colors.background },
       }}
     >

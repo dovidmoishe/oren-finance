@@ -49,3 +49,6 @@ app-example
 # Local env
 .env
 .env.local
+
+# Cabinet Grotesk: licensed for embedding, not redistribution; scripts/fetch-fonts.mjs downloads it
+assets/fonts/CabinetGrotesk-*.ttf

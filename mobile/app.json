@@ -54,23 +54,40 @@
           "android": {
             "fonts": [
               {
-                "fontFamily": "Inter",
+                "fontFamily": "Familjen Grotesk",
                 "fontDefinitions": [
                   {
-                    "path": "./assets/fonts/Inter-Regular.ttf",
+                    "path": "./assets/fonts/FamiljenGrotesk-Regular.ttf",
                     "weight": 400
                   },
                   {
-                    "path": "./assets/fonts/Inter-Medium.ttf",
+                    "path": "./assets/fonts/FamiljenGrotesk-Medium.ttf",
                     "weight": 500
                   },
                   {
-                    "path": "./assets/fonts/Inter-SemiBold.ttf",
+                    "path": "./assets/fonts/FamiljenGrotesk-SemiBold.ttf",
                     "weight": 600
                   },
                   {
-                    "path": "./assets/fonts/Inter-Bold.ttf",
+                    "path": "./assets/fonts/FamiljenGrotesk-Bold.ttf",
                     "weight": 700
+                  }
+                ]
+              },
+              {
+                "fontFamily": "Cabinet Grotesk",
+                "fontDefinitions": [
+                  {
+                    "path": "./assets/fonts/CabinetGrotesk-Medium.ttf",
+                    "weight": 500
+                  },
+                  {
+                    "path": "./assets/fonts/CabinetGrotesk-Bold.ttf",
+                    "weight": 700
+                  },
+                  {
+                    "path": "./assets/fonts/CabinetGrotesk-Extrabold.ttf",
+                    "weight": 800
                   }
                 ]
               },
@@ -99,10 +116,13 @@
           },
           "ios": {
             "fonts": [
-              "./assets/fonts/Inter-Regular.ttf",
-              "./assets/fonts/Inter-Medium.ttf",
-              "./assets/fonts/Inter-SemiBold.ttf",
-              "./assets/fonts/Inter-Bold.ttf",
+              "./assets/fonts/FamiljenGrotesk-Regular.ttf",
+              "./assets/fonts/FamiljenGrotesk-Medium.ttf",
+              "./assets/fonts/FamiljenGrotesk-SemiBold.ttf",
+              "./assets/fonts/FamiljenGrotesk-Bold.ttf",
+              "./assets/fonts/CabinetGrotesk-Medium.ttf",
+              "./assets/fonts/CabinetGrotesk-Bold.ttf",
+              "./assets/fonts/CabinetGrotesk-Extrabold.ttf",
               "./assets/fonts/Geist-Regular.ttf",
               "./assets/fonts/Geist-Medium.ttf",
               "./assets/fonts/Geist-SemiBold.ttf",
@@ -118,9 +138,9 @@
         "react-native-android-widget",
         {
           "fonts": [
-            "./assets/fonts/Inter-Regular.ttf",
-            "./assets/fonts/Inter-Medium.ttf",
-            "./assets/fonts/Inter-SemiBold.ttf",
+            "./assets/fonts/FamiljenGrotesk-Regular.ttf",
+            "./assets/fonts/FamiljenGrotesk-Medium.ttf",
+            "./assets/fonts/FamiljenGrotesk-SemiBold.ttf",
             "./assets/fonts/Geist-Medium.ttf",
             "./assets/fonts/Geist-SemiBold.ttf"
           ],

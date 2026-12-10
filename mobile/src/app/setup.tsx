@@ -80,7 +80,7 @@ function WalletStep() {
   return (
     <View className="flex-1 justify-between">
       <Animated.View entering={FadeInDown.duration(400)} className="gap-2 px-1">
-        <Text className="text-[28px] font-bold tracking-tight text-foreground">
+        <Text className="font-display text-[28px] font-bold tracking-tight text-foreground">
           {address ? 'Your wallet is ready' : 'Your Oren wallet'}
         </Text>
         <Text className="text-[16px] leading-6 text-muted">
@@ -153,7 +153,7 @@ function AlertsStep() {
   return (
     <View className="flex-1 justify-between">
       <Animated.View entering={FadeInDown.duration(400)} className="gap-2 px-1">
-        <Text className="text-[28px] font-bold tracking-tight text-foreground">Know when it moves</Text>
+        <Text className="font-display text-[28px] font-bold tracking-tight text-foreground">Know when it moves</Text>
         <Text className="text-[16px] leading-6 text-muted">Set a price. Oren tells you when it gets there.</Text>
       </Animated.View>
       <View className="gap-1">
