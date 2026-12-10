@@ -1,6 +1,5 @@
 import { analysisArtifact } from './analysis-card';
 import { basketArtifact } from './basket-card';
-import { bitgetMarketArtifact } from './bitget-market-card';
 import { copyPortfolioArtifact } from './copy-portfolio-card';
 import { limitOrderArtifact } from './limit-order-card';
 import { limitOrdersArtifact } from './limit-orders-card';
@@ -22,7 +21,6 @@ export const artifactRegistry: ArtifactRegistry = {
   research: researchArtifact,
   portfolio: portfolioArtifact,
   stock: stockArtifact,
-  bitget_market: bitgetMarketArtifact,
   analysis: analysisArtifact,
   opportunities: opportunitiesArtifact,
   quote: quoteArtifact,

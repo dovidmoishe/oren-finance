@@ -18,7 +18,6 @@ import { GetTradingSkillTool } from './research/get-trading-skill.tool';
 import { GetLeaderboardTool } from './social/get-leaderboard.tool';
 import { GetTraderProfileTool } from './social/get-trader-profile.tool';
 import { PrepareCopyPortfolioTool } from './social/prepare-copy-portfolio.tool';
-import { GetBitgetMarketContextTool } from './stock/get-bitget-market-context.tool';
 import { GetStockChartTool } from './stock/get-stock-chart.tool';
 import { GetStockNewsTool } from './stock/get-stock-news.tool';
 import { GetStockTool } from './stock/get-stock.tool';
@@ -52,7 +51,6 @@ export const AGENT_TOOL_TYPES: readonly Type<AgentTool>[] = [
   GetTradingCalendarTool,
   GetTradingCalendarDayTool,
   GetStockTool,
-  GetBitgetMarketContextTool,
   GetStockChartTool,
   GetStockNewsTool,
   AnalyzeStockTool,

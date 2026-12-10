@@ -1,5 +1,4 @@
 import { Test } from '@nestjs/testing';
-import { BitgetService } from '../../bitget/bitget.service';
 import { PaidProviderToolBudget } from '../../common/rate-limit';
 import { DripService } from '../../drip/drip.service';
 import { ExecutionService } from '../../execution/execution.service';
@@ -28,7 +27,6 @@ describe('agent tool providers', () => {
     const env = { STRATEGY_PAPER_ENABLED: true };
     const drafts = { assetUniverse: () => [] };
     const services = [
-      BitgetService,
       ExecutionService,
       IntelligenceService,
       MarketCalendarService,
@@ -67,6 +65,6 @@ describe('agent tool providers', () => {
       strategies: { env, drafts },
     }).getSchemas(caller);
     expect(fromNest).toEqual(fromTest);
-    expect(fromNest).toHaveLength(34);
+    expect(fromNest).toHaveLength(33);
   });
 });
