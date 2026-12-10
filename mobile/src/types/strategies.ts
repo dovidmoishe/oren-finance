@@ -24,6 +24,8 @@ export type {
   StrategyTestView,
   StrategyVersionView,
   TestDay,
+  TestPeriodOption,
+  TestPeriods,
   TestPlay,
   TestPlayKind,
   VersionStatus,

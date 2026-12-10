@@ -82,7 +82,7 @@ export function useStartRun() {
 export function useStartTest(versionId: string) {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (request: { startingUsd: number; params: Params; assets?: string[] }) => startTest(versionId, request),
+    mutationFn: (request: Parameters<typeof startTest>[1]) => startTest(versionId, request),
     onSettled: () => client.invalidateQueries({ queryKey: queryKeys.strategyTests(versionId) }),
   })
 }

@@ -59,7 +59,13 @@ export async function setRunLimits(id: string, limits: RunLimitsDoc) {
   await apiRequest(`/me/strategy-runs/${encodeURIComponent(id)}/limits`, { ...me, method: 'PUT', body: { limits } })
 }
 
-export const startTest = (versionId: string, request: { startingUsd: number; params: Params; assets?: string[] }) =>
+/** A test window: a preset id from the served periods, or custom dates; empty for the server's default. */
+export type TestWindowRequest = { period?: string } | { from: string; to: string }
+
+export const startTest = (
+  versionId: string,
+  request: { startingUsd: number; params: Params; assets?: string[] } & TestWindowRequest,
+) =>
   apiRequest<StrategyTestView>(`/me/strategies/versions/${encodeURIComponent(versionId)}/tests`, {
     ...me,
     method: 'POST',

@@ -10,9 +10,11 @@ import { Disclosure, DisclosureGroup } from '@/components/strategies/disclosure'
 import { LimitsEditor } from '@/components/strategies/limits-editor'
 import { ParamsEditor } from '@/components/strategies/params-editor'
 import { KeyNumbers, Lines, Loading, Notice, StrategyGate, cardWarnings } from '@/components/strategies/parts'
+import { TestWindowPicker } from '@/components/strategies/test-window-picker'
 import { TickerStack } from '@/components/strategies/ticker-stack'
 import { formatUsd } from '@/lib/format'
 import { TEST_FUNDS, changePct, initialParams, limitErrors, paramErrors } from '@/lib/strategies'
+import { CUSTOM_PERIOD, periodPhrase, rangeLabel, testWindowBody, type TestWindow } from '@/lib/test-window'
 import { haptic } from '@/services/haptics'
 import {
   useStartRun,
@@ -141,7 +143,7 @@ function VersionPlan({
           </Notice>
         ))}
 
-        <LastTest versionId={version.id} params={params} assets={assets} disabled={errors.length > 0} />
+        <TestLauncher versionId={version.id} params={params} assets={assets} disabled={errors.length > 0} />
 
         <DisclosureGroup>
           {card.changesFromThesis.length ? (
@@ -190,8 +192,8 @@ function VersionPlan({
   )
 }
 
-/** The latest two-week test as one row, and a button for a fresh one. */
-function LastTest({
+/** The latest test as one row, the window to test next, and a button that starts it. */
+function TestLauncher({
   versionId,
   params,
   assets,
@@ -205,21 +207,36 @@ function LastTest({
   const router = useRouter()
   const tests = useStrategyTests(versionId)
   const start = useStartTest(versionId)
+  const periods = useStrategies().data?.testPeriods
+  const [picked, setPicked] = useState<TestWindow | null>(null)
+  const window = picked ?? { period: periods?.defaultPeriod ?? '', from: '', to: '' }
+  const range = testWindowBody(window)
+  const preset = periods?.periods.find((p) => p.id === window.period)
   const latest = tests.data?.[0]
   const open = (test: StrategyTestView) =>
     router.push({ pathname: '/strategy/test/[testId]', params: { testId: test.id } })
 
-  const run = () =>
+  const run = () => {
+    if (!range) return
     start.mutate(
-      { startingUsd: TEST_FUNDS.default, params, assets },
+      { startingUsd: TEST_FUNDS.default, params, assets, ...range },
       { onSuccess: open, onError: () => haptic.error() },
     )
+  }
+
+  const label =
+    window.period === CUSTOM_PERIOD
+      ? range
+        ? 'Test these dates'
+        : 'Pick both dates'
+      : `Test ${preset ? periodPhrase(preset) : 'recent days'}`
 
   return (
-    <View className="gap-2">
+    <View className="gap-2.5">
       {latest ? <TestRow test={latest} onPress={() => open(latest)} /> : null}
-      <Button variant="secondary" size="sm" disabled={disabled} loading={start.isPending} onPress={run}>
-        {latest ? 'Test again on the last 2 weeks' : 'Test on the last 2 weeks'}
+      {periods ? <TestWindowPicker periods={periods.periods} value={window} onChange={setPicked} /> : null}
+      <Button variant="secondary" size="sm" disabled={disabled || !range} loading={start.isPending} onPress={run}>
+        {label}
       </Button>
       {start.error ? <Text className="text-[13px] text-negative">{start.error.message}</Text> : null}
     </View>
@@ -239,7 +256,7 @@ function TestRow({ test, onPress }: { test: StrategyTestView; onPress: () => voi
       className="flex-row items-center gap-3 rounded-[18px] border border-border bg-panel px-4 py-3.5 active:opacity-70"
     >
       <View className="flex-1 gap-0.5">
-        <Text className="text-[13px] text-muted">Last 2 weeks</Text>
+        <Text className="text-[13px] text-muted">{rangeLabel(test.windowStart, test.windowEnd) ?? 'Latest test'}</Text>
         <Text className="font-money text-[17px] font-semibold tabular-nums text-foreground">
           {test.status === 'done'
             ? formatUsd(test.endUsd ?? undefined)

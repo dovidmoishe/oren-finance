@@ -385,10 +385,27 @@ export interface StrategySummary {
   createdAt: string;
 }
 
+/** A preset test window, counted back from the last completed close. */
+export interface TestPeriodOption {
+  id: string;
+  unit: 'week' | 'month' | 'year';
+  count: number;
+  sessions: number;
+}
+
+/** The windows a test can replay: presets, or custom dates within these session bounds. */
+export interface TestPeriods {
+  periods: TestPeriodOption[];
+  defaultPeriod: string;
+  customSessions: { min: number; max: number };
+}
+
 export interface StrategiesResponse {
   strategies: StrategySummary[];
   limitLabels: Record<Exclude<keyof RunLimitsDoc, 'version'>, string>;
   maxCostBudgetPct: number;
+  /** Absent from an older API; clients then test the server's default window. */
+  testPeriods?: TestPeriods;
 }
 
 /** `GET /me/strategies/versions/:id`: the card a user approves, with default limits. */

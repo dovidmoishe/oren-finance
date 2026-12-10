@@ -15,6 +15,7 @@ import { haptic } from '@/services/haptics'
 import { useTickerLogos } from '@/store/stock-queries'
 import { TestChart } from '@/components/strategies/test-chart'
 import { formatUsd } from '@/lib/format'
+import { rangeLabel } from '@/lib/test-window'
 import { changePct } from '@/lib/strategies'
 import { useStrategyTest } from '@/store/strategies-queries'
 import type { StrategyTestResult, StrategyTestView, TestDay, TestPlayKind } from '@/types/strategies'
@@ -40,6 +41,12 @@ function TestLoader() {
   return <TestView test={test.data} />
 }
 
+/** "Testing Nov 24 – Dec 5, 2026…" once the server has fixed the window. */
+const testingLine = (test: StrategyTestView) => {
+  const range = rangeLabel(test.windowStart, test.windowEnd)
+  return range ? `Testing ${range}…` : 'Testing…'
+}
+
 function TestView({ test }: { test: StrategyTestView }) {
   const colors = useColors()
   if (test.status === 'running')
@@ -47,7 +54,7 @@ function TestView({ test }: { test: StrategyTestView }) {
       <View className="flex-1 items-center justify-center gap-3 bg-background px-10">
         <ActivityIndicator color={colors.brand} />
         <Text className="text-center font-display text-[20px] font-bold tracking-tight text-foreground">
-          Testing on the last 2 weeks…
+          {testingLine(test)}
         </Text>
         <Text className="text-center text-[15px] text-muted">
           Fetching prices and replaying each market day. This usually takes a few seconds.
@@ -129,9 +136,7 @@ function TestResult({ test, result }: { test: StrategyTestView; result: Strategy
             </Disclosure>
           </DisclosureGroup>
         ) : null}
-        <Text className="text-[12px] leading-[17px] text-muted">
-          A test on two weeks of past data. It is not a prediction.
-        </Text>
+        <Text className="text-[12px] leading-[17px] text-muted">A test on past prices. It is not a prediction.</Text>
       </ScrollView>
 
       <View

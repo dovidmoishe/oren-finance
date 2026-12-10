@@ -60,7 +60,7 @@ export const PLAY_LABEL: Record<TestPlayKind, string> = {
   error: 'Error',
 }
 
-/** Paper money a two-week test may start with. */
+/** Paper money a test may start with. */
 export const TEST_FUNDS = { min: 100, max: 100_000, default: 10_000 } as const
 
 /** Change from `from` to `value` in percent, or null when either is unknown. */
