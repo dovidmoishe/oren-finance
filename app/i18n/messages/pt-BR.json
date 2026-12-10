@@ -2030,7 +2030,7 @@
     "headingAccent": "em ações.",
     "intro": "Digite um nome de usuário do X e a Oren transforma os posts públicos recentes da conta em um card colecionável: as três ações para as quais eles apontam, uma raridade e um número.",
     "make": "Criar o card",
-    "readOnly": "Nada para conectar. A Oren lê uma vez até {posts} posts públicos recentes e guarda só o card. Por diversão, não é recomendação.",
+    "readOnly": "A Oren lê uma vez até {posts} posts públicos recentes e guarda só o card. Por diversão, não é recomendação.",
     "exampleCard": "Card de exemplo",
     "openingPack": "Abrindo o pacote",
     "makingLabel": "Criando o card",
@@ -2137,7 +2137,8 @@
       "main": "Navegação principal",
       "home": "Início da Oren",
       "agents": "Agentes",
-      "card": "Card"
+      "card": "Card",
+      "wall": "Mural"
     },
     "shared": {
       "heading": "A timeline de @{username},",
@@ -2164,8 +2165,54 @@
       "limitedTitle": "São muitos cards novos daqui.",
       "limitedMinutes": "Tente de novo em {count, plural, one {# minuto} other {# minutos}}. Cards já criados continuam abrindo normalmente.",
       "limitedHours": "Tente de novo em {count, plural, one {# hora} other {# horas}}. Cards já criados continuam abrindo normalmente.",
-      "tooManyTries": "Tentativas demais. Tente de novo daqui a pouco."
+      "tooManyTries": "Tentativas demais. Tente de novo daqui a pouco.",
+      "optedOutTitle": "@{username} optou por ficar fora dos cards da Oren.",
+      "optedOutBody": "A Oren não lê esta conta nem faz cards dela. Tente outro nome de usuário."
     },
-    "lastCard": "Seu último card: @{username}"
+    "lastCard": "Seu último card: @{username}",
+    "trust": "Só um nome de usuário do X. Nada para conectar, nada para assinar.",
+    "wallCount": "{count, plural, one {# card no mural} other {# cards no mural}}",
+    "queue": {
+      "title": "A prensa de cards da Oren está ocupada.",
+      "body": "O card de @{username} é o próximo da fila. Ele começa sozinho, você não precisa fazer nada.",
+      "seconds": "{count}s",
+      "startsIn": "Tentando de novo em {count, plural, one {# segundo} other {# segundos}}.",
+      "pickInterests": "Escolher três interesses"
+    },
+    "meanwhile": {
+      "kicker": "Enquanto isso na Oren",
+      "line": "{username} tirou {tickers}"
+    },
+    "wall": {
+      "heading": "{count, plural, one {# timeline do X,} other {# timelines do X,}}",
+      "headingPlain": "Timelines do X,",
+      "headingAccent": "em ações.",
+      "intro": "Todo card que a Oren fez a partir dos posts de alguém, os mais novos primeiro. Cards feitos a partir de interesses escolhidos ficam fora do mural.",
+      "loading": "Carregando cards",
+      "failedTitle": "O mural não carregou.",
+      "failedBody": "A Oren não conseguiu buscar os cards agora. Tente de novo daqui a pouco.",
+      "emptyTitle": "O mural ainda está vazio.",
+      "emptyBody": "Cards feitos a partir de posts do X aparecem aqui. O seu pode ser o primeiro.",
+      "makeFirst": "Fazer um card",
+      "listLabel": "Cards no mural",
+      "open": "Abrir o card de @{username}",
+      "showMore": "Mostrar mais",
+      "moreFailed": "Mais cards não carregaram. Tente de novo.",
+      "optOut": "Quer tirar seu card do mural?"
+    },
+    "optOut": {
+      "heading": "Deixe uma conta",
+      "headingAccent": "fora dos cards da Oren.",
+      "intro": "A Oren só lê posts públicos do X. Tirar uma conta:",
+      "deletes": "Apaga todos os cards feitos com ela.",
+      "wall": "Tira a conta do mural.",
+      "reads": "Faz a Oren não ler mais os posts dela.",
+      "submit": "Tirar conta",
+      "anyone": "Qualquer pessoa pode tirar uma conta, porque isso só remove. Não precisa entrar.",
+      "doneTitle": "@{username} está fora.",
+      "doneBody": "Os cards foram apagados, a conta saiu do mural e a Oren não vai lê-la de novo.",
+      "failedBody": "A conta não foi retirada. Tente de novo.",
+      "backToWall": "Voltar ao mural"
+    }
   }
 }

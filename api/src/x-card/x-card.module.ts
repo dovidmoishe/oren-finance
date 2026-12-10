@@ -14,7 +14,10 @@ import { XCardController } from './x-card.controller';
 import { XCreditMonitor } from './x-card.credits';
 import { X_API_CLIENT, XCardReader } from './x-card.reader';
 import { XCardRepository } from './x-card.repository';
+import { XCardReportRepository } from './x-card-report.repository';
 import { XCardService } from './x-card.service';
+import { XCardWallRepository } from './x-card-wall.repository';
+import { XCardWallService } from './x-card-wall.service';
 import { XCardTagger } from './x-card.tagger';
 import { XCardWeigher } from './x-card.weigher';
 import { XCreditRepository } from './x-credit.repository';
@@ -31,6 +34,9 @@ import { XCreditRepository } from './x-credit.repository';
         env.X_API_BEARER_TOKEN ? new XApiClient(env.X_API_BEARER_TOKEN) : null,
     },
     XCardRepository,
+    XCardReportRepository,
+    XCardWallRepository,
+    XCardWallService,
     XCreditRepository,
     XCreditMonitor,
     XCardTagger,
@@ -40,6 +46,6 @@ import { XCreditRepository } from './x-credit.repository';
     XCardBasketRepository,
     XCardBasketService,
   ],
-  exports: [XCardRepository, XCreditMonitor, XCardBasketRepository],
+  exports: [XCardReportRepository, XCreditMonitor, XCardBasketRepository],
 })
 export class XCardModule {}

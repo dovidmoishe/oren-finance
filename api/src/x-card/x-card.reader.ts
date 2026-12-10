@@ -27,6 +27,15 @@ export const X_API_CLIENT = Symbol('X_API_CLIENT');
 
 const ONE_PROFILE: XReadParts = { profiles: 1, posts: 0 };
 
+/**
+ * Busy, for an attempt that cost the visitor nothing: no limiter charge kept and
+ * nothing X may have billed. The web retries only these by itself.
+ */
+export const FREE_BUSY = { status: 'busy', retryable: true } as const;
+
+/** A read's profile and posts, and whether this attempt paid X for them. */
+export type XReadResult = XRead & { paid: boolean };
+
 /** One request to read an X account's posts by username. */
 export interface XReadRequest {
   /** The normalised username, as typed (any case). */
@@ -79,17 +88,21 @@ export class XCardReader {
   async read(
     client: XApiClient,
     request: XReadRequest,
-  ): Promise<XRead | CreateXCardResponse> {
+  ): Promise<XReadResult | CreateXCardResponse> {
     const kept = this.memory.read(handleKey(request.username));
-    if (kept?.posts) return { profile: kept.profile, posts: kept.posts };
+    if (kept?.posts)
+      return { profile: kept.profile, posts: kept.posts, paid: false };
     const charge = await this.charge(request);
     if (!charge.ok)
       return 'status' in charge
-        ? { status: charge.status }
+        ? FREE_BUSY
         : { status: 'limited', retryAfterSeconds: charge.retryAfterSeconds };
     const cost: AttemptCost = { billed: false };
     try {
-      return await this.paidRead(client, request, kept, cost);
+      const result = await this.paidRead(client, request, kept, cost);
+      if (!('status' in result)) return { ...result, paid: true };
+      // Unbilled: the charge is handed back below, so the attempt was free.
+      return result.status === 'busy' && !cost.billed ? FREE_BUSY : result;
     } finally {
       if (!cost.billed) await this.limiter.release(charge.ticket);
     }

@@ -17,8 +17,11 @@ function useObjectUrl(file: File | undefined) {
   return url;
 }
 
-/** Share the card as an image or as the reveal video, which is encoded the first time it's picked. */
-export function CardSharePanel({ card }: { card: XCard }) {
+/**
+ * Share the card as an image or as the reveal video, which is encoded the first time it's
+ * picked. `mine` says this browser made the card, so the post speaks in the first person.
+ */
+export function CardSharePanel({ card, mine }: { card: XCard; mine: boolean }) {
   const t = useT();
   const [format, setFormat] = useState<"image" | "video">("image");
   const [wantsVideo, setWantsVideo] = useState(false);
@@ -49,8 +52,8 @@ export function CardSharePanel({ card }: { card: XCard }) {
         <video aria-label={t("card.result.videoLabel", { username: card.username })} className="mt-4 aspect-4/5 w-full max-w-[300px] rounded-3xl" controls playsInline preload="auto" src={videoUrl} />
       ) : null}
       <div className="mt-4 flex w-full flex-col items-center gap-3 lg:items-start">
-        {format === "image" ? <ShareActions card={card} /> : video.data && videoUrl ? (
-          <VideoShareActions card={card} video={{ file: video.data, url: videoUrl }} />
+        {format === "image" ? <ShareActions card={card} mine={mine} /> : video.data && videoUrl ? (
+          <VideoShareActions card={card} mine={mine} video={{ file: video.data, url: videoUrl }} />
         ) : video.isError ? (
           <div role="status">
             <p className="mb-2 text-sm text-valley-muted">{videoWait === undefined ? t("card.result.videoFailed") : t("card.result.videoLimited", { minutes: videoWait })}</p>

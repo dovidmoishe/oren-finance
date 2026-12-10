@@ -1,7 +1,7 @@
-import { randomBytes } from 'node:crypto';
 import {
   BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import type {
@@ -13,20 +13,29 @@ import type { ClientIdentity } from '../abuse/client-identity';
 import { ClientLimiter } from '../abuse/client-limiter';
 import { StockCatalogRepository } from '../tokens/stock-catalog.repository';
 import type { XApiClient, XProfile } from './x-api.client';
-import { planForCard } from './x-card.basket-plan';
-import { normaliseXHandle } from './x-card.handle';
+import {
+  ID_PATTERN,
+  newCardId,
+  parseHandle,
+  referral,
+  toCard,
+} from './x-card.card';
 import {
   interestLabel,
   interestPicks,
   parseInterests,
 } from './x-card.interests';
-import { XCardReader } from './x-card.reader';
+import { FREE_BUSY, XCardReader } from './x-card.reader';
 import {
   accountKey,
   handleKey,
   TAG_ATTEMPTS_PER_READ,
 } from './x-card.read-memory';
-import { XCardRepository, type XCardRow } from './x-card.repository';
+import {
+  XCardOptedOutError,
+  XCardRepository,
+  type XCardRow,
+} from './x-card.repository';
 import {
   cleanCopy,
   LABEL_MAX,
@@ -41,7 +50,8 @@ export const CARD_REFRESH_DAYS = 30;
 const CARD_REFRESH_MS = CARD_REFRESH_DAYS * 24 * 60 * 60_000;
 // The tagger lists every ticker twice as a strict-schema enum; OpenAI allows 1,000 enum values in all.
 const CATALOG_LIMIT = 400;
-export const ID_PATTERN = /^[A-Za-z0-9_-]{12}$/;
+
+const OPTED_OUT = { status: 'opted_out' } as const;
 
 /** Who asked for a card. Anonymous visitors are welcome; `userId` only records who made it. */
 export interface XCardRequester {
@@ -66,6 +76,7 @@ interface CreateOutcome {
 
 @Injectable()
 export class XCardService {
+  private readonly logger = new Logger(XCardService.name);
   /** One card is made at a time per typed username (see `exclusive`). */
   private readonly inFlight = new Map<string, Promise<unknown>>();
   /** Requests for a username, running or waiting: simultaneous ones share one. */
@@ -88,6 +99,7 @@ export class XCardService {
    * Simultaneous requests for one username share one answer, except one that came from
    * the asking client being limited (`limited`, or the older card shown in its place):
    * that belongs to the client that was refused, so the others try for themselves.
+   * An opted-out handle answers `opted_out` before anything else is looked at.
    */
   async create(
     requester: XCardRequester,
@@ -95,6 +107,7 @@ export class XCardService {
     ref?: string,
   ): Promise<CreateXCardResponse> {
     const handle = parseHandle(username);
+    if (await this.cards.isOptedOut(handle)) return OPTED_OUT;
     const key = handle.toLowerCase();
     const shared = this.postsInFlight.get(key);
     if (shared) {
@@ -124,6 +137,7 @@ export class XCardService {
     const handle = parseHandle(username);
     const interests = parseInterests(picked);
     if (!interests) throw new BadRequestException('Pick three interests.');
+    if (await this.cards.isOptedOut(handle)) return OPTED_OUT;
     const picks = interestPicks(interests, await this.tradableStocks());
     if (!picks.length) return { status: 'no_match' };
 
@@ -149,8 +163,28 @@ export class XCardService {
     } catch (error) {
       // No card was made: the client isn't charged for it.
       await this.limiter.release(charge.ticket);
+      // The handle opted out while this card was being made.
+      if (error instanceof XCardOptedOutError) return OPTED_OUT;
       throw error;
     }
+  }
+
+  /**
+   * Opts a handle out of cards: its cards (posts and interests) are deleted, it leaves
+   * the wall and it is never read from X again. Anyone may do it, as it only removes.
+   * Kept reads and settled answers for the handle and its X account are forgotten. A
+   * read already running for it ends without a card: storing one re-checks the list
+   * under the handle's lock, and requests sharing that read get its `opted_out`.
+   */
+  async optOut(username: string): Promise<{ ok: true }> {
+    const handle = parseHandle(username);
+    const removed = await this.cards.optOut(handle);
+    const memory = this.reader.memory;
+    memory.forget(handleKey(handle));
+    for (const xUserId of removed.xUserIds) memory.forget(accountKey(xUserId));
+    // Counts only: the handle is never logged next to who asked.
+    this.logger.log({ msg: 'X card handle opted out', cards: removed.cards });
+    return { ok: true };
   }
 
   /** Counts a share-button click. Public: it only increments a counter on the card. */
@@ -185,9 +219,12 @@ export class XCardService {
     const result: CreateXCardResponse = client
       ? await this.build(client, requester, handle, ref)
       : { status: 'unavailable' };
+    // The old card stands in only if the handle didn't opt out (deleting it) meanwhile.
     const response: CreateXCardResponse =
       UNREAD.has(result.status) && existing
-        ? { status: 'ready', card: toCard(existing) }
+        ? (await this.cards.isOptedOut(handle))
+          ? OPTED_OUT
+          : { status: 'ready', card: toCard(existing) }
         : result;
     // A waiting request whose own client isn't limited may still refresh the card.
     return { response, limited: result.status === 'limited' };
@@ -227,7 +264,7 @@ export class XCardService {
     if (settled) return { status: settled };
     // Checked before paying: without stocks there is nothing to tag the posts against.
     const stocks = await this.tradableStocks();
-    if (!stocks.length) return { status: 'busy' };
+    if (!stocks.length) return FREE_BUSY;
     const read = await this.reader.read(client, {
       username: handle,
       userId: requester.userId,
@@ -235,8 +272,11 @@ export class XCardService {
       afterProfile: (profile) => this.afterProfile(handle, profile),
     });
     if ('status' in read) return read;
-    const { profile, posts } = read;
+    const { profile, posts, paid } = read;
     const keys = [key, accountKey(profile.id)];
+    // A kept read skips `afterProfile`: its handle or account may have opted out since.
+    if (await this.cards.isOptedOut(profile.username, profile.id))
+      return this.forgetOptedOut(keys);
     if (!posts.length && !profile.description.trim())
       return this.reader.settle(keys, 'no_posts');
 
@@ -251,12 +291,13 @@ export class XCardService {
       // model call it is settled as busy for the day.
       if (attempt >= TAG_ATTEMPTS_PER_READ)
         return this.reader.settle(keys, 'busy');
-      return { status: 'busy' };
+      // From kept posts nothing new was paid, so trying again is free.
+      return paid ? { status: 'busy' } : FREE_BUSY;
     }
     const picks = rankPicks(tagging, stocks, posts.length);
     if (!picks.length) return this.reader.settle(keys, 'no_match');
 
-    const row = await this.cards.replace({
+    const row = await this.storeOrOptedOut({
       id: newCardId(),
       createdBy: requester.userId ?? null,
       xUserId: profile.id,
@@ -270,22 +311,43 @@ export class XCardService {
       postsRead: posts.length,
       referredBy: await this.referrer(ref, profile.id, requester.userId),
     });
-    // The card is made: the posts are no longer needed.
+    // The card is made (or the handle opted out): the posts are no longer needed.
     for (const done of keys) this.reader.memory.forget(done);
-    return { status: 'ready', card: toCard(row) };
+    return row ? { status: 'ready', card: toCard(row) } : OPTED_OUT;
+  }
+
+  /** Stores the posts card, or undefined when its handle opted out meanwhile. */
+  private async storeOrOptedOut(
+    card: Parameters<XCardRepository['replace']>[0],
+  ): Promise<XCardRow | undefined> {
+    try {
+      return await this.cards.replace(card);
+    } catch (error) {
+      if (error instanceof XCardOptedOutError) return undefined;
+      throw error;
+    }
+  }
+
+  /** Answers `opted_out` and drops what was kept for these keys. */
+  private forgetOptedOut(keys: string[]): CreateXCardResponse {
+    for (const done of keys) this.reader.memory.forget(done);
+    return OPTED_OUT;
   }
 
   /**
    * Decides from the profile alone, before any posts are paid for: an answer already
    * settled for this X account (asked for under another handle), a protected account,
    * or a fresh card the account already has under its old handle (it now shows the
-   * new handle, name and picture).
+   * new handle, name and picture). An account that opted out, or whose current
+   * username did (it was typed by an old name), answers `opted_out`.
    */
   private async afterProfile(
     handle: string,
     profile: XProfile,
   ): Promise<CreateXCardResponse | undefined> {
     const keys = [handleKey(handle), accountKey(profile.id)];
+    if (await this.cards.isOptedOut(profile.username, profile.id))
+      return this.forgetOptedOut(keys);
     const settled = this.reader.memory.outcome(accountKey(profile.id));
     if (settled) return this.reader.settle(keys, settled);
     if (profile.protected) return this.reader.settle(keys, 'no_posts');
@@ -300,10 +362,14 @@ export class XCardService {
       card.xUsername === identity.xUsername &&
       card.xName === identity.xName &&
       card.avatarUrl === identity.avatarUrl;
-    const shown = unchanged
-      ? card
-      : ((await this.cards.rename(profile.id, identity)) ?? card);
-    return { status: 'ready', card: toCard(shown) };
+    if (unchanged) return { status: 'ready', card: toCard(card) };
+    try {
+      const shown = (await this.cards.rename(profile.id, identity)) ?? card;
+      return { status: 'ready', card: toCard(shown) };
+    } catch (error) {
+      if (error instanceof XCardOptedOutError) return this.forgetOptedOut(keys);
+      throw error;
+    }
   }
 
   /**
@@ -343,49 +409,6 @@ export class XCardService {
   }
 }
 
-export function toCard(row: XCardRow): XCard {
-  return {
-    id: row.id,
-    number: row.serial,
-    username: row.xUsername,
-    name: row.xName,
-    ...(row.avatarUrl ? { avatarUrl: row.avatarUrl } : {}),
-    ...(row.label ? { label: row.label } : {}),
-    picks: row.picks.map(({ assetId, ticker, name, logo, theme, posts }) => ({
-      assetId,
-      ticker,
-      name,
-      ...(logo ? { logo } : {}),
-      ...(theme ? { theme } : {}),
-      posts,
-    })),
-    source: row.source,
-    postsRead: row.postsRead,
-    // Cards made before baskets have no stored plan: they read as an equal split.
-    basket: planForCard(row.picks, row.basket),
-    createdAt: row.createdAt.toISOString(),
-  };
-}
-
-/** The username in what was typed, or a 400 that says what is accepted. */
-function parseHandle(input: string): string {
-  const handle = normaliseXHandle(input);
-  if (!handle)
-    throw new BadRequestException(
-      'Enter an X username (letters, numbers and _, up to 15) or an x.com profile link.',
-    );
-  return handle;
-}
-
 function isFresh(row: XCardRow, now = Date.now()): boolean {
   return now - row.createdAt.getTime() < CARD_REFRESH_MS;
-}
-
-function newCardId(): string {
-  return randomBytes(9).toString('base64url');
-}
-
-/** A referral is only ever a card id; anything else is ignored rather than refused. */
-function referral(ref: string | undefined): string | undefined {
-  return ref && ID_PATTERN.test(ref) ? ref : undefined;
 }

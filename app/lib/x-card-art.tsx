@@ -6,7 +6,7 @@ import { inlineImage } from "@/lib/inline-image";
 import { RenderBusyError, renderQueue } from "@/lib/render-queue";
 import { VisitorLimitError, type Admission } from "@/lib/visitor-quota";
 import type { XCard, XCardPick } from "@/types/x-card";
-import { cardNumber, cardRarity, displayName, RARITY_FOIL, withArticle, type Rarity } from "@/lib/x-card";
+import { cardHero, cardNumber, cardRarity, clip, displayName, heroSize, ownerLineSize, RARITY_FOIL, withArticle, type Rarity } from "@/lib/x-card";
 import { CAPTION_HEIGHT } from "@/lib/x-card-video";
 
 // Satori draws these images and only understands inline style objects, so this file is
@@ -20,6 +20,10 @@ const MUTED = "#6f685e";
 const MIST = "254, 251, 245";
 const CARD_W = 380;
 const CARD_H = 532;
+/** The picture window's height: shorter than it was so the hero line has room for two lines. */
+const WINDOW_H = 220;
+/** Hero line sizes per `heroSize` step, as on the page's card. */
+const HERO_PX = { lg: 26, md: 22, sm: 19 } as const;
 
 type Font = { name: string; data: Buffer; weight: 400 | 500 | 600 | 700; style: "normal" };
 let fonts: Promise<Font[]> | undefined;
@@ -50,10 +54,19 @@ function loadAssets() {
 // The bundled font covers Latin scripts. Other names fall back to the @handle.
 const LATIN_TEXT = /^[\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]+$/u;
 
+/** Text the bundled font can draw, without emoji; undefined when nothing drawable is left. */
+function drawable(text: string) {
+  const clean = text.replace(/\p{Extended_Pictographic}|️|‍/gu, "").replace(/\s+/g, " ").trim();
+  return clean && LATIN_TEXT.test(clean) ? clean : undefined;
+}
+
 function cardName(card: XCard) {
-  const name = displayName(card).replace(/\p{Extended_Pictographic}|️|‍/gu, "").trim();
-  const safe = name && LATIN_TEXT.test(name) ? name : `@${card.username}`;
-  return safe.length > 24 ? `${safe.slice(0, 23).trimEnd()}…` : safe;
+  return clip(drawable(displayName(card)) ?? `@${card.username}`, 30);
+}
+
+/** The hero line: the label, else the name (both cut to what two lines can hold). */
+function heroLine(card: XCard) {
+  return clip(drawable(cardHero(card)) ?? cardName(card), 44);
 }
 
 function foil(rarity: Rarity) {
@@ -95,6 +108,8 @@ function CardArt({ card, rarity, avatar, logos, mark, meadow, scale, shadow = tr
   const u = (n: number) => Math.round(n * scale * 100) / 100;
   const colors = RARITY_FOIL[rarity];
   const windowW = CARD_W - 18 - 24;
+  const hero = heroLine(card);
+  const heroPx = HERO_PX[heroSize(hero)];
   return (
     <div style={{ display: "flex", width: u(CARD_W), height: u(CARD_H), padding: u(9), borderRadius: u(30), backgroundImage: foil(rarity), ...(shadow ? { boxShadow: `0 ${u(40)}px ${u(80)}px -${u(30)}px rgba(30, 20, 50, 0.7)` } : {}) }}>
       <div style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", borderRadius: u(22), background: INK, padding: `${u(10)}px ${u(12)}px ${u(11)}px`, color: "#ffffff" }}>
@@ -107,13 +122,13 @@ function CardArt({ card, rarity, avatar, logos, mark, meadow, scale, shadow = tr
           <div style={{ display: "flex", fontSize: u(11), color: SOFT, letterSpacing: u(0.6) }}>{cardNumber(card.number)}</div>
         </div>
 
-        <div style={{ display: "flex", position: "relative", marginTop: u(8), width: u(windowW), height: u(220), borderRadius: u(16), overflow: "hidden", background: "#2a221a" }}>
+        <div style={{ display: "flex", position: "relative", marginTop: u(8), width: u(windowW), height: u(WINDOW_H), borderRadius: u(16), overflow: "hidden", background: "#2a221a" }}>
           {/* eslint-disable-next-line @next/next/no-img-element -- Satori image, not a page element. */}
-          <img alt="" height={u(220)} src={avatar ?? meadow} style={{ position: "absolute", top: 0, left: 0, objectFit: "cover" }} width={u(windowW)} />
+          <img alt="" height={u(WINDOW_H)} src={avatar ?? meadow} style={{ position: "absolute", top: 0, left: 0, objectFit: "cover" }} width={u(windowW)} />
           {avatar ? null : (
-            <div style={{ position: "absolute", top: 0, left: 0, width: u(windowW), height: u(220), display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <div style={{ position: "absolute", top: 0, left: 0, width: u(windowW), height: u(WINDOW_H), display: "flex", alignItems: "center", justifyContent: "center" }}>
               {/* eslint-disable-next-line @next/next/no-img-element -- Satori image, not a page element. */}
-              <img alt="" height={u(116)} src={mark} width={u(116)} />
+              <img alt="" height={u(100)} src={mark} width={u(100)} />
             </div>
           )}
           <div style={{ position: "absolute", left: 0, bottom: 0, width: u(windowW), height: u(90), display: "flex", backgroundImage: "linear-gradient(0deg, rgba(21, 17, 13, 0.55), rgba(21, 17, 13, 0))" }} />
@@ -123,20 +138,14 @@ function CardArt({ card, rarity, avatar, logos, mark, meadow, scale, shadow = tr
             </div>
           </div>
           <div style={{ position: "absolute", left: 0, bottom: 0, width: u(windowW), display: "flex", justifyContent: "center" }}>
-            <div style={{ display: "flex", padding: `${u(6)}px ${u(16)}px ${u(3)}px`, borderRadius: `${u(14)}px ${u(14)}px 0 0`, background: INK, fontSize: u(13), fontWeight: 600 }}>
-              {`@${card.username}`}
+            <div style={{ display: "flex", maxWidth: u(windowW * 0.78), padding: `${u(6)}px ${u(16)}px ${u(3)}px`, borderRadius: `${u(14)}px ${u(14)}px 0 0`, background: INK, fontSize: u(13), fontWeight: 600 }}>
+              {`@${clip(card.username, 20)}`}
             </div>
           </div>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", marginTop: u(11), padding: `0 ${u(2)}px` }}>
-          <div style={{ display: "flex", fontSize: u(22), fontWeight: 600, letterSpacing: -u(0.6), lineHeight: 1.15 }}>{cardName(card)}</div>
-          {card.label ? (
-            <div style={{ display: "flex", alignItems: "center", gap: u(6), marginTop: u(3), fontSize: u(12.5), color: "#c9c1b5" }}>
-              <div style={{ display: "flex", width: u(6), height: u(6), borderRadius: 999, backgroundImage: foil(rarity) }} />
-              {card.label}
-            </div>
-          ) : null}
+          <div style={{ display: "block", fontSize: u(heroPx), fontWeight: 600, letterSpacing: -u(heroPx * 0.035), lineHeight: 1.08, maxHeight: u(heroPx * 1.08 * 2 + 1), overflow: "hidden", lineClamp: 2 }}>{hero}</div>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", marginTop: u(10), padding: `${u(8)}px ${u(10)}px`, borderRadius: u(16), background: PANEL, flex: 1 }}>
@@ -178,7 +187,9 @@ function Landscape(art: Art) {
             {`${art.rarity} card ${cardNumber(art.card.number)}`}
           </div>
           <div style={{ display: "flex", flexDirection: "column", marginTop: 24, fontSize: 66, fontWeight: 500, letterSpacing: -3.4, lineHeight: 1.02 }}>
-            <div style={{ display: "flex" }}>{art.card.source === "interests" ? "My interests," : "My X timeline,"}</div>
+            {/* Anyone can make any account's card, so the preview names the account, never "my". */}
+            <div style={{ display: "flex", fontSize: ownerLineSize(art.card.username) }}>{`@${art.card.username}'s`}</div>
+            <div style={{ display: "flex" }}>{art.card.source === "interests" ? "interests," : "X timeline,"}</div>
             <div style={{ display: "flex", color: MUTED }}>in stocks.</div>
           </div>
           <div style={{ display: "flex", marginTop: 22, fontSize: 24, color: "#474139" }}>

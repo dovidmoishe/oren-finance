@@ -75,6 +75,8 @@ export const queryKeys = {
   card: {
     image: (id: string) => ["card", id, "image"] as const,
     video: (id: string) => ["card", id, "video"] as const,
+    /** The public wall of posts cards, newest first; the same for every viewer. */
+    wall: () => ["card", "wall"] as const,
   },
   social: {
     leaderboard: (timeframe: SocialTimeframe) => ["social", "leaderboard", timeframe] as const,

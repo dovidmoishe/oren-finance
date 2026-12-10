@@ -32,7 +32,10 @@ describe("the shared card page", () => {
     window.localStorage.setItem("oren.card.last", JSON.stringify({ id: card.id, username: "dave" }));
     renderWithProviders(<SharedCardIntro card={card} />);
     expect(screen.getByRole("heading", { name: /You pulled/ })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Post on X" })).toHaveAttribute("href", expect.stringContaining("x.com/intent/post"));
+    const post = screen.getByRole("link", { name: "Post on X" });
+    expect(post).toHaveAttribute("href", expect.stringContaining("x.com/intent/post"));
+    // Made here, so the post speaks in the first person.
+    expect(new URL(post.getAttribute("href") ?? "").searchParams.get("text")).toMatch(/^my X timeline in stocks, by @orenfinance_/);
     expect(screen.getByRole("link", { name: "Download image" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Make another card" })).toHaveAttribute("href", "/card");
   });

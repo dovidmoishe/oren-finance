@@ -2030,7 +2030,7 @@
     "headingAccent": "in stocks.",
     "intro": "Type an X username and Oren turns the account’s recent public posts into a collectible card: the three stocks they point to, a rarity and a number.",
     "make": "Make the card",
-    "readOnly": "Nothing to connect. Oren reads up to {posts} recent public posts once and keeps only the card. For fun, not a recommendation.",
+    "readOnly": "Oren reads up to {posts} recent public posts once and keeps only the card. For fun, not a recommendation.",
     "exampleCard": "Example card",
     "openingPack": "Opening the pack",
     "makingLabel": "Making the card",
@@ -2137,7 +2137,8 @@
       "main": "Main navigation",
       "home": "Oren home",
       "agents": "Agents",
-      "card": "Card"
+      "card": "Card",
+      "wall": "Wall"
     },
     "shared": {
       "heading": "@{username}’s timeline,",
@@ -2164,8 +2165,54 @@
       "limitedTitle": "That’s a lot of new cards from here.",
       "limitedMinutes": "Try again in {count, plural, one {# minute} other {# minutes}}. Cards already made still open as usual.",
       "limitedHours": "Try again in {count, plural, one {# hour} other {# hours}}. Cards already made still open as usual.",
-      "tooManyTries": "Too many tries. Try again in a moment."
+      "tooManyTries": "Too many tries. Try again in a moment.",
+      "optedOutTitle": "@{username} opted out of Oren cards.",
+      "optedOutBody": "Oren doesn’t read this account or make cards for it. Try another username."
     },
-    "lastCard": "Your last card: @{username}"
+    "lastCard": "Your last card: @{username}",
+    "trust": "Only an X username. Nothing to connect, nothing to sign.",
+    "wallCount": "{count, plural, one {# card on the wall} other {# cards on the wall}}",
+    "queue": {
+      "title": "Oren’s card press is busy.",
+      "body": "@{username}’s card is next in line and starts by itself.",
+      "seconds": "{count}s",
+      "startsIn": "Trying again in {count, plural, one {# second} other {# seconds}}.",
+      "pickInterests": "Pick three interests instead"
+    },
+    "meanwhile": {
+      "kicker": "Meanwhile on Oren",
+      "line": "{username} pulled {tickers}"
+    },
+    "wall": {
+      "heading": "{count, plural, one {# X timeline,} other {# X timelines,}}",
+      "headingPlain": "X timelines,",
+      "headingAccent": "in stocks.",
+      "intro": "Every card Oren made from someone’s posts, newest first. Cards made from picked interests stay off the wall.",
+      "loading": "Loading cards",
+      "failedTitle": "The wall didn’t load.",
+      "failedBody": "Oren couldn’t fetch the cards just now. Try again in a moment.",
+      "emptyTitle": "The wall is empty so far.",
+      "emptyBody": "Cards made from X posts show up here. Yours could be the first.",
+      "makeFirst": "Make a card",
+      "listLabel": "Cards on the wall",
+      "open": "Open @{username}’s card",
+      "showMore": "Show more",
+      "moreFailed": "More cards didn’t load. Try again.",
+      "optOut": "Want your card off the wall?"
+    },
+    "optOut": {
+      "heading": "Keep a handle",
+      "headingAccent": "off Oren cards.",
+      "intro": "Oren only reads public X posts. Opting a handle out:",
+      "deletes": "Deletes every card made under it.",
+      "wall": "Takes it off the wall.",
+      "reads": "Stops Oren from reading its posts again.",
+      "submit": "Opt out",
+      "anyone": "Anyone can opt a handle out, since it only removes. No sign-in needed.",
+      "doneTitle": "@{username} is opted out.",
+      "doneBody": "Its cards are deleted, it’s off the wall and Oren won’t read it again.",
+      "failedBody": "The handle wasn’t opted out. Try again.",
+      "backToWall": "Back to the wall"
+    }
   }
 }

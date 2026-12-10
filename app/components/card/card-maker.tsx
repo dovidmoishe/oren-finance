@@ -1,14 +1,18 @@
 "use client";
 
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, LayoutGrid } from "lucide-react";
 import Link from "next/link";
 import { useId } from "react";
 import { useOrenAuth } from "@/components/auth/auth-context";
+import { useCardWall } from "@/hooks/queries/x-card";
 import { useCardMaker } from "@/hooks/use-card-maker";
 import { useT } from "@/i18n/i18n";
-import { cardPath, type Rarity } from "@/lib/x-card";
+import { cardPath, CARD_WALL_PATH, type Rarity } from "@/lib/x-card";
+import { cardHeading } from "./card-button";
 import { FoilPack, MakingSteps } from "./card-making";
+import { CardMeanwhile } from "./card-meanwhile";
 import { CardNotice } from "./card-notice";
+import { CardQueue } from "./card-queue";
 import { UsernameForm } from "./username-form";
 import { InterestPicker } from "./interest-picker";
 import { TradingCard, type TradingCardData } from "./trading-card";
@@ -33,6 +37,8 @@ const EXAMPLE_CARD: TradingCardData = {
   username: "yourhandle",
   name: "You",
   label: "Coffee-fuelled builder",
+  source: "posts",
+  postsRead: POSTS_READ,
   picks: [
     { assetId: "", ticker: "NVDA", name: "NVIDIA", logo: LOGOS.NVDA, theme: "late-night coding sessions", posts: 6 },
     { assetId: "", ticker: "SBUX", name: "Starbucks", logo: LOGOS.SBUX, theme: "morning coffee runs", posts: 4 },
@@ -51,6 +57,8 @@ const FAN_CARDS: { card: TradingCardData; rarity: Rarity; className: string }[] 
       username: "gamerhandle",
       name: "Night shift",
       label: "Patch-notes reader",
+      source: "posts",
+      postsRead: POSTS_READ,
       picks: [
         { assetId: "", ticker: "NFLX", name: "Netflix", logo: LOGOS.NFLX, theme: "binge weekends", posts: 7 },
         { assetId: "", ticker: "AAPL", name: "Apple", logo: LOGOS.AAPL, theme: "new phone takes", posts: 5 },
@@ -67,6 +75,8 @@ const FAN_CARDS: { card: TradingCardData; rarity: Rarity; className: string }[] 
       username: "onchain",
       name: "Early",
       label: "Always on Solana",
+      source: "posts",
+      postsRead: POSTS_READ,
       picks: [
         { assetId: "", ticker: "COIN", name: "Coinbase", logo: LOGOS.COIN, theme: "exchange listings", posts: 9 },
         { assetId: "", ticker: "NVDA", name: "NVIDIA", logo: LOGOS.NVDA, theme: "AI launches", posts: 4 },
@@ -76,8 +86,8 @@ const FAN_CARDS: { card: TradingCardData; rarity: Rarity; className: string }[] 
   },
 ];
 
-export const cardHeading = "text-[clamp(2.4rem,5vw,3.9rem)] font-medium leading-[1] tracking-[-.055em] text-balance";
 const cardGrid = "grid grid-cols-[minmax(0,1fr)] items-center gap-[44px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-[48px]";
+const quietLink = "inline-flex min-h-[36px] items-center gap-[4px] text-[13.5px] text-valley-muted underline-offset-4 hover:text-valley-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 const cardColumn = "mx-auto flex w-full max-w-[520px] flex-col items-center text-center lg:mx-0 lg:items-start lg:text-left";
 
 export function CardMaker() {
@@ -87,6 +97,7 @@ export function CardMaker() {
   const maker = useCardMaker(auth.authenticated ? auth.getAccessToken : undefined);
   const { view } = maker;
   const noticeId = useId();
+  const { total } = useCardWall();
 
   return (
     <div className={cardGrid}>
@@ -97,29 +108,46 @@ export function CardMaker() {
         <p className="mt-[18px] max-w-[440px] text-pretty text-[16px] leading-[1.6] text-[#474139] at-most-767:text-[15px]">{t("card.intro")}</p>
 
         <div aria-live="polite" className="mt-[28px] flex w-full flex-col items-center lg:items-start">
-          {view.kind === "form" ? (
+          {view.kind === "form" || view.kind === "queue" ? (
             <>
-              <UsernameForm draft={maker.draft} invalid={view.notice?.kind === "invalid"} noticeId={view.notice ? noticeId : undefined} onChange={maker.setDraft} onSubmit={maker.submit} />
-              {view.notice ? <CardNotice id={noticeId} notice={view.notice} onRetry={maker.submit} /> : null}
+              <UsernameForm
+                draft={maker.draft}
+                invalid={view.kind === "form" && view.notice?.kind === "invalid"}
+                noticeId={view.kind === "queue" || view.notice ? noticeId : undefined}
+                onChange={maker.setDraft}
+                onSubmit={maker.submit}
+              />
+              <p className="mt-[10px] w-full max-w-[460px] text-pretty text-center text-[13px] leading-[1.5] text-[#6f685e] lg:text-left">{t("card.trust")}</p>
+              {view.kind === "form" && view.notice ? <CardNotice id={noticeId} notice={view.notice} onRetry={maker.submit} /> : null}
+              {view.kind === "queue" ? <CardQueue id={noticeId} key={view.turn} onPickInterests={maker.skipQueue} seconds={view.seconds} username={view.username} /> : null}
             </>
           ) : null}
-          {view.kind === "making" ? <MakingSteps from={view.from} key={view.from} /> : null}
+          {view.kind === "making" ? (
+            <>
+              <MakingSteps from={view.from} key={view.from} />
+              <CardMeanwhile />
+            </>
+          ) : null}
           {view.kind === "interests" ? (
             <InterestPicker failed={view.failed} onBack={maker.back} onPick={maker.pickInterests} reason={view.reason} username={view.username} />
           ) : null}
         </div>
 
-        {view.kind === "form" ? (
+        {view.kind === "form" || view.kind === "queue" ? (
           <>
             <p className="mt-[18px] max-w-[440px] text-pretty text-[12.5px] leading-[1.6] text-[#8a8378]">{t("card.readOnly", { posts: POSTS_READ })}</p>
-            {maker.lastCard ? (
-              <Link
-                className="mt-[12px] inline-flex min-h-[36px] items-center gap-[4px] text-[13.5px] text-valley-muted underline-offset-4 hover:text-valley-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                href={cardPath(maker.lastCard.id)}
-              >
-                {t("card.lastCard", { username: maker.lastCard.username })} <ArrowUpRight aria-hidden className="size-[14px]" />
-              </Link>
-            ) : null}
+            <div className="mt-[12px] flex flex-wrap items-center justify-center gap-x-[18px] gap-y-[2px] lg:justify-start">
+              {total ? (
+                <Link className={quietLink} href={CARD_WALL_PATH}>
+                  <LayoutGrid aria-hidden className="size-[14px]" /> {t("card.wallCount", { count: total })}
+                </Link>
+              ) : null}
+              {maker.lastCard ? (
+                <Link className={quietLink} href={cardPath(maker.lastCard.id)}>
+                  {t("card.lastCard", { username: maker.lastCard.username })} <ArrowUpRight aria-hidden className="size-[14px]" />
+                </Link>
+              ) : null}
+            </div>
           </>
         ) : null}
       </div>

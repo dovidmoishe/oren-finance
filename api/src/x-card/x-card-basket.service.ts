@@ -20,7 +20,7 @@ import { TokensService } from '../tokens/tokens.service';
 import { keptWeights, planForCard, splitCents } from './x-card.basket-plan';
 import { XCardBasketRepository } from './x-card-basket.repository';
 import { XCardRepository, type XCardRow } from './x-card.repository';
-import { ID_PATTERN } from './x-card.service';
+import { ID_PATTERN } from './x-card.card';
 
 /** The signed-in account building a basket. */
 export interface XCardBasketCaller {

@@ -6,11 +6,14 @@ import { useRef, type CSSProperties, type PointerEvent, type ReactNode } from "r
 import { StockLogo } from "@/components/stock/stock-logo";
 import { cn } from "@/components/ui/utils";
 import { useT } from "@/i18n/i18n";
-import { cardNumber, cardRarity, displayName, RARITY_FOIL, type Rarity } from "@/lib/x-card";
+import { cardHero, cardNumber, cardRarity, displayName, heroSize, RARITY_FOIL, type Rarity } from "@/lib/x-card";
 import type { XCard, XCardPick } from "@/types/x-card";
 import { XLogo } from "./x-logo";
 
-export type TradingCardData = Pick<XCard, "id" | "number" | "username" | "name" | "avatarUrl" | "label" | "picks"> & { source?: XCard["source"] };
+export type TradingCardData = Pick<XCard, "id" | "number" | "username" | "name" | "avatarUrl" | "label" | "picks"> & { source?: XCard["source"]; postsRead?: number };
+
+/** The hero line's size steps (see `heroSize`): a long label drops a step and wraps to two lines at most. */
+const HERO_TEXT = { lg: "text-[26px]", md: "text-[22px]", sm: "text-[19px]" } as const;
 
 function foilStyle(rarity: Rarity): CSSProperties {
   const foil = RARITY_FOIL[rarity];
@@ -63,6 +66,7 @@ export function TradingCard({ card, className, rarity: forcedRarity }: { card: T
   const foil = RARITY_FOIL[rarity];
   const t = useT();
   const name = displayName(card);
+  const hero = cardHero(card);
   const interests = card.source === "interests";
   return (
     <TiltFrame className={cn("w-full max-w-[380px]", className)} rarity={rarity}>
@@ -78,7 +82,7 @@ export function TradingCard({ card, className, rarity: forcedRarity }: { card: T
           <span className="font-mono text-[11px] tracking-[.06em] text-[#a59d91]">{cardNumber(card.number)}</span>
         </header>
 
-        <div className="relative mt-[8px] aspect-[4/3] overflow-hidden rounded-[16px] bg-[#2a221a]">
+        <div className="relative mt-[8px] aspect-[3/2] overflow-hidden rounded-[16px] bg-[#2a221a]">
           <Image alt="" aria-hidden className="object-cover" fill sizes="380px" src="/card/meadow.jpg" />
           {card.avatarUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- X profile pictures come from pbs.twimg.com at their own size.
@@ -101,13 +105,7 @@ export function TradingCard({ card, className, rarity: forcedRarity }: { card: T
         </div>
 
         <div className="mt-[11px] px-[2px]">
-          <p className="truncate text-[22px] font-semibold leading-[1.15] tracking-[-.03em]">{name}</p>
-          {card.label ? (
-            <p className="mt-[3px] flex items-center gap-[6px] text-[12.5px] text-[#c9c1b5]">
-              <span aria-hidden className="size-[6px] shrink-0 rounded-full" style={foilStyle(rarity)} />
-              <span className="truncate">{card.label}</span>
-            </p>
-          ) : null}
+          <p className={cn("line-clamp-2 break-words font-semibold leading-[1.08] tracking-[-.035em] text-balance", HERO_TEXT[heroSize(hero)])}>{hero}</p>
         </div>
 
         <div className="mt-[10px] rounded-[16px] bg-[#221c16] px-[10px] pb-[8px] pt-[8px]">

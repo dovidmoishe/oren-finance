@@ -27,6 +27,13 @@ export function CardNotice({ id, notice, onRetry }: { id?: string; notice: Notic
           <p className={body}>{t("card.notice.notFoundBody")}</p>
         </div>
       );
+    case "optedOut":
+      return (
+        <div className={box} id={id} role="status">
+          <p className={title}>{t("card.notice.optedOutTitle", { username: notice.username })}</p>
+          <p className={body}>{t("card.notice.optedOutBody")}</p>
+        </div>
+      );
     case "limited": {
       const wait = retryWait(notice.retryAfterSeconds);
       return (

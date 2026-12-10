@@ -1,5 +1,5 @@
-import type { CreateInterestsCardRequest, CreateXCardRequest, CreateXCardResponse, XCard, XCardAction } from "@/types/x-card";
-import { cardImagePath, cardVideoPath, parseCreateXCardResponse } from "@/lib/x-card";
+import type { CreateInterestsCardRequest, CreateXCardRequest, CreateXCardResponse, XCard, XCardAction, XCardOptOutRequest, XCardWallResponse } from "@/types/x-card";
+import { cardImagePath, cardVideoPath, parseCreateXCardResponse, parseOptOutResponse, parseXCardWall } from "@/lib/x-card";
 import { apiRequest } from "./api-client";
 
 type TokenGetter = () => Promise<string | null>;
@@ -35,6 +35,16 @@ export async function createInterestsCard(request: CreateInterestsCardRequest, g
       headers: await optionalAuthorization(getAccessToken),
     }),
   );
+}
+
+/** One page of the public wall: posts cards, newest first. `before` is the last page's `next`. */
+export async function getXCardWall(before: string | undefined, signal?: AbortSignal): Promise<XCardWallResponse> {
+  return parseXCardWall(await apiRequest<unknown>("x-card/wall", { query: { before }, signal }));
+}
+
+/** Opts a handle out of cards: its cards are deleted, it leaves the wall and it is never read again. */
+export async function optOutXCard(request: XCardOptOutRequest): Promise<{ ok: true }> {
+  return parseOptOutResponse(await apiRequest<unknown>("x-card/opt-out", { method: "POST", cache: "no-store", body: request }));
 }
 
 /** Counts a share-button click. Fire and forget: `keepalive` lets it survive the page opening X. */

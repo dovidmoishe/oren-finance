@@ -7,6 +7,7 @@ import type { Database } from '../database/database.provider';
 import { asRawAmount } from '../common/amount';
 import type { AppEnv } from '../config/env.schema';
 import { XCreditMonitor } from './x-card.credits';
+import { XCardReportRepository } from './x-card-report.repository';
 import { XCardRepository, type NewPostsCard } from './x-card.repository';
 import { XCreditRepository, type XReadOwner } from './x-credit.repository';
 
@@ -48,6 +49,7 @@ databaseSuite('X cards in Postgres', () => {
   let client: ReturnType<typeof postgres>;
   let db: Database;
   let cards: XCardRepository;
+  let reports: XCardReportRepository;
 
   beforeAll(async () => {
     const target = new URL(url!);
@@ -62,6 +64,7 @@ databaseSuite('X cards in Postgres', () => {
     db = drizzle(client) as unknown as Database;
     await migrate(db, { migrationsFolder: resolve('lib/db/migrations') });
     cards = new XCardRepository(db);
+    reports = new XCardReportRepository(db);
   }, 90_000);
 
   afterAll(async () => {
@@ -111,7 +114,7 @@ databaseSuite('X cards in Postgres', () => {
 
   it('counts share clicks and reports referrals without account ids', async () => {
     const since = new Date(Date.now() - 1000);
-    const before = await cards.report(since);
+    const before = await reports.report(since);
     const sourceName = uniqueName();
     const source = await cards.replace(newCard({ xUsername: sourceName }));
     await cards.insertInterests(newInterests());
@@ -122,7 +125,7 @@ databaseSuite('X cards in Postgres', () => {
     expect(await cards.recordAction(source.id, 'download')).toBe(true);
     expect(await cards.recordAction('nonexistent1', 'post')).toBe(false);
 
-    const report = await cards.report(since);
+    const report = await reports.report(since);
     expect(report).toMatchObject({
       referred: 2,
       postClicks: 2,
@@ -164,7 +167,7 @@ databaseSuite('X cards in Postgres', () => {
     await cards.replace(newCard({ referredBy: current.id }));
     await cards.replace(newCard({ referredBy: current.id }));
 
-    const { topReferrers } = await cards.report(since);
+    const { topReferrers } = await reports.report(since);
     expect(topReferrers).toContainEqual({
       id: current.id,
       username: 'replacedReferer',
@@ -411,7 +414,7 @@ databaseSuite('X cards in Postgres', () => {
     const referrerName = uniqueName();
     const referrer = await cards.replace(newCard({ xUsername: referrerName }));
     const xUserId = `x-${randomBytes(6).toString('hex')}`;
-    const before = await cards.report(since);
+    const before = await reports.report(since);
     // One referred account's card is made and refreshed, every time through the
     // referrer's link.
     const made = await cards.replace(
@@ -423,7 +426,7 @@ databaseSuite('X cards in Postgres', () => {
     );
     expect(remade.referredBy).toBeNull();
 
-    const after = await cards.report(since);
+    const after = await reports.report(since);
     expect(after.referred - before.referred).toBe(1);
     expect(after.cards - before.cards).toBe(1);
     expect(after.topReferrers).toContainEqual({
@@ -490,7 +493,7 @@ databaseSuite('X cards in Postgres', () => {
   it("never treats an interests card as the handle's card", async () => {
     const since = new Date(Date.now() - 1000);
     const name = uniqueName();
-    const before = await cards.report(since);
+    const before = await reports.report(since);
     const first = await cards.insertInterests(newInterests(name));
     const second = await cards.insertInterests(newInterests(name));
     expect(first).toMatchObject({
@@ -504,7 +507,7 @@ databaseSuite('X cards in Postgres', () => {
     expect((await cards.findActiveByUsername(name))?.id).toBe(posts.id);
     expect((await cards.findLive(first.id))?.id).toBe(first.id);
     expect((await cards.findLive(second.id))?.id).toBe(second.id);
-    const after = await cards.report(since);
+    const after = await reports.report(since);
     expect(after.fromInterests - before.fromInterests).toBe(2);
     expect(after.cards - before.cards).toBe(3);
   });

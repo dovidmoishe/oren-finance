@@ -6,6 +6,7 @@ import {
   HttpCode,
   Param,
   Post,
+  Query,
 } from '@nestjs/common';
 import {
   IsArray,
@@ -19,13 +20,16 @@ import {
   type CreateInterestsCardRequest,
   type CreateXCardRequest,
   type XCardAction,
+  type XCardOptOutRequest,
   type XCardInterest,
 } from '../../types/x-card';
 import type { ClientIdentity } from '../abuse/client-identity';
+import { ClientLimit } from '../abuse/client-limit.decorator';
 import { RequestClient } from '../abuse/request-client.decorator';
 import { OptionalUserId } from '../auth/current-session.decorator';
 import { OptionalSession, Public } from '../auth/public.decorator';
 import { XCardService } from './x-card.service';
+import { XCardWallService } from './x-card-wall.service';
 
 class CreateXCardDto implements CreateXCardRequest {
   /** Normalised and checked by the service (a 400 names what is accepted). */
@@ -49,6 +53,21 @@ class CreateInterestsCardDto
   interests!: XCardInterest[];
 }
 
+class XCardOptOutDto implements XCardOptOutRequest {
+  /** Normalised and checked by the service (a 400 names what is accepted). */
+  @IsString({ message: 'Enter an X username.' })
+  @MaxLength(200, { message: 'Enter an X username.' })
+  username!: string;
+}
+
+class XCardWallQueryDto {
+  /** The `next` of the previous page; checked strictly by the wall service. */
+  @IsOptional()
+  @IsString({ message: 'Unknown wall page.' })
+  @MaxLength(64, { message: 'Unknown wall page.' })
+  before?: string;
+}
+
 class RecordXCardActionDto {
   @IsIn(X_CARD_ACTIONS, { message: 'Unknown card action' })
   action!: XCardAction;
@@ -56,7 +75,10 @@ class RecordXCardActionDto {
 
 @Controller('x-card')
 export class XCardController {
-  constructor(private readonly cards: XCardService) {}
+  constructor(
+    private readonly cards: XCardService,
+    private readonly wall: XCardWallService,
+  ) {}
 
   // Public: anyone can make the card of any public X account by typing its username;
   // no sign-in. Abuse of the paid X read is held back by the client limiter (charged
@@ -93,6 +115,33 @@ export class XCardController {
       body.username,
       body.interests,
     );
+  }
+
+  // Public: anyone may opt a handle out, because it can only remove data: the handle's
+  // cards are deleted and it is never read again; nothing is shown or returned. Each
+  // request is charged to the client limiter (`x-card-optout`) and the per-IP
+  // `x-card-optout` rule in common/rate-limit.ts.
+  @Public()
+  @ClientLimit('x-card-optout')
+  @Post('opt-out')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  optOut(@Body() body: XCardOptOutDto) {
+    return this.cards.optOut(body.username);
+  }
+
+  // Public: the wall lists only public posts cards (public X name, handle, picture and
+  // picks), never interests or deleted cards. Throttled per IP by `x-card-wall`.
+  // Declared before `:id` so `wall` is never read as a card id.
+  @Public()
+  @Get('wall')
+  // Browsers revalidate every time; a shared cache (none yet) may keep it 30 s.
+  @Header(
+    'Cache-Control',
+    'public, max-age=0, s-maxage=30, stale-while-revalidate=30',
+  )
+  getWall(@Query() query: XCardWallQueryDto) {
+    return this.wall.page(query.before);
   }
 
   // Public: share buttons on the public card page count clicks for anyone. It only

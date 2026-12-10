@@ -2030,7 +2030,7 @@
     "headingAccent": "dalam saham.",
     "intro": "Ketik nama pengguna X dan Oren mengubah postingan publik terbaru akun itu menjadi kartu koleksi: tiga saham yang mereka tunjuk, kelangkaan, dan nomor.",
     "make": "Buat kartunya",
-    "readOnly": "Tidak ada yang perlu dihubungkan. Oren membaca hingga {posts} postingan publik terbaru sekali dan hanya menyimpan kartunya. Untuk seru-seruan, bukan rekomendasi.",
+    "readOnly": "Oren membaca hingga {posts} postingan publik terbaru sekali dan hanya menyimpan kartunya. Untuk seru-seruan, bukan rekomendasi.",
     "exampleCard": "Contoh kartu",
     "openingPack": "Membuka paket",
     "makingLabel": "Membuat kartu",
@@ -2137,7 +2137,8 @@
       "main": "Navigasi utama",
       "home": "Beranda Oren",
       "agents": "Agen",
-      "card": "Kartu"
+      "card": "Kartu",
+      "wall": "Dinding"
     },
     "shared": {
       "heading": "Timeline @{username},",
@@ -2164,8 +2165,54 @@
       "limitedTitle": "Sudah banyak kartu baru dibuat dari sini.",
       "limitedMinutes": "Coba lagi dalam {count, plural, other {# menit}}. Kartu yang sudah dibuat tetap bisa dibuka seperti biasa.",
       "limitedHours": "Coba lagi dalam {count, plural, other {# jam}}. Kartu yang sudah dibuat tetap bisa dibuka seperti biasa.",
-      "tooManyTries": "Terlalu banyak percobaan. Coba lagi sebentar lagi."
+      "tooManyTries": "Terlalu banyak percobaan. Coba lagi sebentar lagi.",
+      "optedOutTitle": "@{username} memilih keluar dari kartu Oren.",
+      "optedOutBody": "Oren tidak membaca akun ini atau membuat kartu untuknya. Coba username lain."
     },
-    "lastCard": "Kartu terakhirmu: @{username}"
+    "lastCard": "Kartu terakhirmu: @{username}",
+    "trust": "Cukup username X. Tidak ada yang perlu dihubungkan atau ditandatangani.",
+    "wallCount": "{count, plural, other {# kartu di dinding}}",
+    "queue": {
+      "title": "Mesin cetak kartu Oren sedang sibuk.",
+      "body": "Kartu @{username} berikutnya dalam antrean. Kartu mulai sendiri, kamu tidak perlu melakukan apa-apa.",
+      "seconds": "{count} dtk",
+      "startsIn": "Mencoba lagi dalam {count, plural, other {# detik}}.",
+      "pickInterests": "Pilih tiga minat saja"
+    },
+    "meanwhile": {
+      "kicker": "Sementara itu di Oren",
+      "line": "{username} mendapat {tickers}"
+    },
+    "wall": {
+      "heading": "{count, plural, other {# timeline X,}}",
+      "headingPlain": "Timeline X,",
+      "headingAccent": "dalam saham.",
+      "intro": "Setiap kartu yang dibuat Oren dari postingan seseorang, yang terbaru lebih dulu. Kartu dari minat yang dipilih tidak masuk dinding.",
+      "loading": "Memuat kartu",
+      "failedTitle": "Dinding tidak termuat.",
+      "failedBody": "Oren tidak bisa mengambil kartu saat ini. Coba lagi sebentar lagi.",
+      "emptyTitle": "Dinding masih kosong.",
+      "emptyBody": "Kartu dari postingan X muncul di sini. Kartumu bisa jadi yang pertama.",
+      "makeFirst": "Buat kartu",
+      "listLabel": "Kartu di dinding",
+      "open": "Buka kartu @{username}",
+      "showMore": "Tampilkan lagi",
+      "moreFailed": "Kartu berikutnya tidak termuat. Coba lagi.",
+      "optOut": "Ingin kartumu keluar dari dinding?"
+    },
+    "optOut": {
+      "heading": "Jauhkan akun",
+      "headingAccent": "dari kartu Oren.",
+      "intro": "Oren hanya membaca postingan X publik. Mengeluarkan akun:",
+      "deletes": "Menghapus semua kartu atas namanya.",
+      "wall": "Menurunkannya dari dinding.",
+      "reads": "Membuat Oren tidak membaca postingannya lagi.",
+      "submit": "Keluarkan",
+      "anyone": "Siapa pun bisa mengeluarkan akun, karena ini hanya menghapus. Tidak perlu masuk.",
+      "doneTitle": "@{username} sudah dikeluarkan.",
+      "doneBody": "Kartunya dihapus, akun ini tidak ada di dinding dan Oren tidak akan membacanya lagi.",
+      "failedBody": "Akun belum dikeluarkan. Coba lagi.",
+      "backToWall": "Kembali ke dinding"
+    }
   }
 }

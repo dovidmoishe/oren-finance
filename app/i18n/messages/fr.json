@@ -2030,7 +2030,7 @@
     "headingAccent": "en actions.",
     "intro": "Saisis un nom d’utilisateur X et Oren transforme les posts publics récents du compte en carte à collectionner : les trois actions vers lesquelles ils pointent, une rareté et un numéro.",
     "make": "Créer la carte",
-    "readOnly": "Rien à connecter. Oren lit une fois jusqu’à {posts} posts publics récents et ne garde que la carte. Pour le plaisir, pas une recommandation.",
+    "readOnly": "Oren lit une fois jusqu’à {posts} posts publics récents et ne garde que la carte. Pour le plaisir, pas une recommandation.",
     "exampleCard": "Exemple de carte",
     "openingPack": "Ouverture du paquet",
     "makingLabel": "Création de la carte",
@@ -2137,7 +2137,8 @@
       "main": "Navigation principale",
       "home": "Accueil Oren",
       "agents": "Agents",
-      "card": "Carte"
+      "card": "Carte",
+      "wall": "Mur"
     },
     "shared": {
       "heading": "Le fil X de @{username},",
@@ -2164,8 +2165,54 @@
       "limitedTitle": "Ça fait beaucoup de nouvelles cartes depuis ici.",
       "limitedMinutes": "Réessaie dans {count, plural, one {# minute} other {# minutes}}. Les cartes déjà créées s’ouvrent comme d’habitude.",
       "limitedHours": "Réessaie dans {count, plural, one {# heure} other {# heures}}. Les cartes déjà créées s’ouvrent comme d’habitude.",
-      "tooManyTries": "Trop d’essais. Réessaie dans un instant."
+      "tooManyTries": "Trop d’essais. Réessaie dans un instant.",
+      "optedOutTitle": "@{username} a refusé les cartes Oren.",
+      "optedOutBody": "Oren ne lit pas ce compte et ne fait pas de carte pour lui. Essaie un autre nom d’utilisateur."
     },
-    "lastCard": "Ta dernière carte : @{username}"
+    "lastCard": "Ta dernière carte : @{username}",
+    "trust": "Juste un nom d’utilisateur X. Rien à connecter, rien à signer.",
+    "wallCount": "{count, plural, one {# carte sur le mur} other {# cartes sur le mur}}",
+    "queue": {
+      "title": "La presse à cartes d’Oren est occupée.",
+      "body": "La carte de @{username} est la prochaine. Elle démarre toute seule, rien à faire.",
+      "seconds": "{count} s",
+      "startsIn": "Nouvel essai dans {count, plural, one {# seconde} other {# secondes}}.",
+      "pickInterests": "Choisir trois centres d’intérêt à la place"
+    },
+    "meanwhile": {
+      "kicker": "Pendant ce temps sur Oren",
+      "line": "{username} a tiré {tickers}"
+    },
+    "wall": {
+      "heading": "{count, plural, one {# fil X,} other {# fils X,}}",
+      "headingPlain": "Des fils X,",
+      "headingAccent": "en actions.",
+      "intro": "Chaque carte qu’Oren a faite à partir des posts de quelqu’un, les plus récentes d’abord. Les cartes faites à partir de centres d’intérêt restent hors du mur.",
+      "loading": "Chargement des cartes",
+      "failedTitle": "Le mur ne s’est pas chargé.",
+      "failedBody": "Oren n’a pas pu récupérer les cartes. Réessaie dans un instant.",
+      "emptyTitle": "Le mur est encore vide.",
+      "emptyBody": "Les cartes faites à partir de posts X apparaissent ici. La tienne pourrait être la première.",
+      "makeFirst": "Faire une carte",
+      "listLabel": "Cartes sur le mur",
+      "open": "Ouvrir la carte de @{username}",
+      "showMore": "Afficher plus",
+      "moreFailed": "Les cartes suivantes ne se sont pas chargées. Réessaie.",
+      "optOut": "Tu veux retirer ta carte du mur ?"
+    },
+    "optOut": {
+      "heading": "Garder un compte",
+      "headingAccent": "hors des cartes Oren.",
+      "intro": "Oren ne lit que les posts X publics. Retirer un compte :",
+      "deletes": "Supprime toutes les cartes faites à son nom.",
+      "wall": "Le retire du mur.",
+      "reads": "Empêche Oren de relire ses posts.",
+      "submit": "Retirer",
+      "anyone": "Tout le monde peut retirer un compte, car cela ne fait que supprimer. Pas besoin de se connecter.",
+      "doneTitle": "@{username} est retiré.",
+      "doneBody": "Ses cartes sont supprimées, il n’est plus sur le mur et Oren ne le lira plus.",
+      "failedBody": "Le compte n’a pas été retiré. Réessaie.",
+      "backToWall": "Retour au mur"
+    }
   }
 }

@@ -5,14 +5,19 @@ import { useId, type FormEvent } from "react";
 import { useT } from "@/i18n/i18n";
 import { CardButton } from "./card-button";
 
-/** The X username field and "Make the card". The `@` is shown, so people type the bare handle. */
-export function UsernameForm({ draft, invalid, noticeId, onChange, onSubmit }: {
+/**
+ * The X username field and its button ("Make the card" unless `submitLabel` says otherwise).
+ * The `@` is shown, so people type the bare handle.
+ */
+export function UsernameForm({ draft, invalid, noticeId, onChange, onSubmit, submitLabel, busy = false }: {
   draft: string;
   invalid: boolean;
   /** The notice under the form, read with the field. */
   noticeId?: string;
   onChange: (value: string) => void;
   onSubmit: () => void;
+  submitLabel?: string;
+  busy?: boolean;
 }) {
   const t = useT();
   const id = useId();
@@ -45,7 +50,7 @@ export function UsernameForm({ draft, invalid, noticeId, onChange, onSubmit }: {
             value={draft}
           />
         </div>
-        <CardButton className="at-most-767:w-full" type="submit">{t("card.make")}</CardButton>
+        <CardButton busy={busy} className="at-most-767:w-full" type="submit">{submitLabel ?? t("card.make")}</CardButton>
       </div>
     </form>
   );

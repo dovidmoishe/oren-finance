@@ -1,11 +1,15 @@
-import { X_RESERVED_PATHS, X_USERNAME_PATTERN, type CreateXCardResponse, type XCard, type XCardBasketPlan, type XCardBasketWeight, type XCardPick } from "@/types/x-card";
-import { absoluteUrl } from "./seo";
+import { X_RESERVED_PATHS, X_USERNAME_PATTERN, type CreateXCardResponse, type XCard, type XCardBasketPlan, type XCardBasketWeight, type XCardPick, type XCardWallResponse } from "@/types/x-card";
+import { absoluteUrl, X_HANDLE } from "./seo";
 
 const CARD_ID = /^[A-Za-z0-9_-]{12}$/;
 
 export function isCardId(id: string) {
   return CARD_ID.test(id);
 }
+
+/** The public wall of posts cards, and the page that keeps a handle off cards. */
+export const CARD_WALL_PATH = "/card/wall";
+export const CARD_OPT_OUT_PATH = "/card/opt-out";
 
 export function cardPath(id: string) {
   return `/card/${id}`;
@@ -53,6 +57,14 @@ export function withArticle(rarity: Rarity) {
   return `${/^[AEIOU]/.test(rarity) ? "an" : "a"} ${rarity}`;
 }
 
+/**
+ * The preview headline's first line, "@handle's", scaled down for long handles so it stays
+ * on one line in the 560 px text column (about 0.55 em per character at this weight).
+ */
+export function ownerLineSize(username: string) {
+  return Math.min(66, Math.floor(560 / ((username.length + 3) * 0.55)));
+}
+
 export function cardNumber(number: number) {
   return `#${String(number).padStart(4, "0")}`;
 }
@@ -60,14 +72,22 @@ export function cardNumber(number: number) {
 type ShareCard = Pick<XCard, "id" | "picks" | "username"> & { source?: XCard["source"] };
 
 /**
- * The prefilled post. Anyone can make and share any account's card, so it names the handle
- * without an @ (no mention, so the account isn't pinged by every card made of it). Cashtags are
- * tappable on X; the link shows the card as a preview.
+ * The prefilled post, short and lowercase like a person typed it. `mine` (this browser made
+ * the card) speaks in the first person; otherwise it names the handle without an @, so the
+ * account isn't pinged by every card made of it. It tags Oren, lists the cashtags (tappable
+ * on X) and ends on "get yours:", which the link follows (the intent's `url`, or the next
+ * line of a caption). Pure.
  */
-export function shareText(card: ShareCard) {
+export function shareText(card: ShareCard, mine: boolean) {
   const tags = card.picks.map((pick) => `$${pick.ticker}`).join(" ");
-  const lead = card.source === "interests" ? `${card.username}’s Oren card` : `${card.username}’s X timeline in stocks`;
-  return `${lead}: ${tags}\n\nPulled ${withArticle(cardRarity(card.id))} card. What's yours?`;
+  const who = mine ? "my" : `${card.username}'s`;
+  const what = card.source === "interests" ? "Oren card" : "X timeline in stocks";
+  return `${who} ${what}, by ${X_HANDLE}\n\n${tags}\n\nget yours:`;
+}
+
+/** The caption for a share sheet or the clipboard: the text, then the link on its own line. */
+export function shareCaption(card: ShareCard, mine: boolean) {
+  return `${shareText(card, mine)}\n${cardShareUrl(card.id)}`;
 }
 
 /** The card link people share. Its tags let the site's visit reports credit the campaign. */
@@ -79,9 +99,9 @@ export function cardShareUrl(id: string) {
   return url.href;
 }
 
-export function shareIntentUrl(card: ShareCard) {
+export function shareIntentUrl(card: ShareCard, mine: boolean) {
   const url = new URL("https://x.com/intent/post");
-  url.searchParams.set("text", shareText(card));
+  url.searchParams.set("text", shareText(card, mine));
   url.searchParams.set("url", cardShareUrl(card.id));
   return url.href;
 }
@@ -153,7 +173,55 @@ export function parseXCard(value: unknown): XCard | undefined {
   };
 }
 
-const OTHER_STATUSES = ["busy", "no_posts", "no_match", "not_found", "unavailable"] as const;
+/**
+ * `GET /x-card/wall`. A card in the wrong shape is left off the wall rather than failing the
+ * page; a malformed page throws.
+ */
+export function parseXCardWall(value: unknown): XCardWallResponse {
+  if (!isObject(value) || !Array.isArray(value.cards)) throw new Error("Unexpected wall response");
+  const { total, next } = value;
+  if (typeof total !== "number" || !Number.isInteger(total) || total < 0) throw new Error("Unexpected wall response");
+  if (next !== undefined && next !== null && (typeof next !== "string" || !next)) throw new Error("Unexpected wall response");
+  const cards = value.cards.map(parseXCard).filter((card): card is XCard => card !== undefined);
+  return { total, cards, ...(typeof next === "string" ? { next } : {}) };
+}
+
+/** `POST /x-card/opt-out` answers `{ ok: true }`; anything else throws. */
+export function parseOptOutResponse(value: unknown): { ok: true } {
+  if (!isObject(value) || value.ok !== true) throw new Error("Unexpected opt-out response");
+  return { ok: true };
+}
+
+/** The card's hero line: its label, or the name on cards made before labels. Pure. */
+export function cardHero(card: Pick<XCard, "label" | "name" | "username">) {
+  return card.label?.trim() || displayName(card);
+}
+
+/**
+ * How big the hero line is drawn: the full size while it fits one line of the card, then
+ * smaller steps, so a 40-character label still fits in two lines. Pure.
+ */
+export function heroSize(text: string): "lg" | "md" | "sm" {
+  const length = [...text].length;
+  if (length <= 22) return "lg";
+  if (length <= 30) return "md";
+  return "sm";
+}
+
+/** Cuts text to `max` characters with an ellipsis, for images that can't measure text. Pure. */
+export function clip(text: string, max: number) {
+  const chars = [...text];
+  return chars.length > max ? `${chars.slice(0, max - 1).join("").trimEnd()}…` : text;
+}
+
+/** "dave pulled $NVDA $SBUX $TSLA" lines for the wait, from the wall's newest cards. Pure. */
+export function meanwhileLines(cards: readonly Pick<XCard, "id" | "username" | "picks">[]) {
+  return cards
+    .filter((card) => card.picks.length > 0)
+    .map((card) => ({ id: card.id, username: card.username, tickers: card.picks.map((pick) => `$${pick.ticker}`).join(" ") }));
+}
+
+const OTHER_STATUSES = ["no_posts", "no_match", "not_found", "opted_out", "unavailable"] as const;
 
 /** `POST /x-card` and `POST /x-card/interests`. Throws on a malformed answer or an unknown status. */
 export function parseCreateXCardResponse(value: unknown): CreateXCardResponse {
@@ -168,6 +236,10 @@ export function parseCreateXCardResponse(value: unknown): CreateXCardResponse {
     const wait = value.retryAfterSeconds;
     if (typeof wait !== "number" || !Number.isFinite(wait) || wait < 0) throw new Error("Unexpected card response");
     return { status, retryAfterSeconds: wait };
+  }
+  if (status === "busy") {
+    if (value.retryable !== undefined && value.retryable !== true) throw new Error("Unexpected card response");
+    return value.retryable ? { status, retryable: true } : { status };
   }
   const other = OTHER_STATUSES.find((known) => known === status);
   if (!other) throw new Error("Unexpected card response");

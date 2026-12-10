@@ -2030,7 +2030,7 @@
     "headingAccent": "bằng cổ phiếu.",
     "intro": "Nhập tên người dùng X và Oren biến các bài đăng công khai gần đây của tài khoản đó thành một thẻ sưu tầm: ba cổ phiếu mà chúng hướng tới, độ hiếm và số thứ tự.",
     "make": "Tạo thẻ",
-    "readOnly": "Không cần kết nối gì. Oren đọc tối đa {posts} bài đăng công khai gần đây một lần và chỉ giữ lại thẻ. Cho vui, không phải khuyến nghị.",
+    "readOnly": "Oren đọc tối đa {posts} bài đăng công khai gần đây một lần và chỉ giữ lại thẻ. Cho vui, không phải khuyến nghị.",
     "exampleCard": "Thẻ mẫu",
     "openingPack": "Đang mở gói",
     "makingLabel": "Đang tạo thẻ",
@@ -2137,7 +2137,8 @@
       "main": "Điều hướng chính",
       "home": "Trang chủ Oren",
       "agents": "Agent",
-      "card": "Thẻ"
+      "card": "Thẻ",
+      "wall": "Tường"
     },
     "shared": {
       "heading": "Dòng thời gian của @{username},",
@@ -2164,8 +2165,54 @@
       "limitedTitle": "Đã có quá nhiều thẻ mới được tạo từ đây.",
       "limitedMinutes": "Hãy thử lại sau {count, plural, other {# phút}}. Các thẻ đã tạo vẫn mở như bình thường.",
       "limitedHours": "Hãy thử lại sau {count, plural, other {# giờ}}. Các thẻ đã tạo vẫn mở như bình thường.",
-      "tooManyTries": "Thử quá nhiều lần. Hãy thử lại sau giây lát."
+      "tooManyTries": "Thử quá nhiều lần. Hãy thử lại sau giây lát.",
+      "optedOutTitle": "@{username} đã từ chối thẻ Oren.",
+      "optedOutBody": "Oren không đọc tài khoản này và không làm thẻ cho nó. Hãy thử tên người dùng khác."
     },
-    "lastCard": "Thẻ gần nhất của bạn: @{username}"
+    "lastCard": "Thẻ gần nhất của bạn: @{username}",
+    "trust": "Chỉ cần tên người dùng X. Không cần kết nối, không cần ký gì.",
+    "wallCount": "{count, plural, other {# thẻ trên tường}}",
+    "queue": {
+      "title": "Máy in thẻ của Oren đang bận.",
+      "body": "Thẻ của @{username} là thẻ tiếp theo. Thẻ tự bắt đầu, bạn không cần làm gì.",
+      "seconds": "{count} giây",
+      "startsIn": "Thử lại sau {count, plural, other {# giây}}.",
+      "pickInterests": "Chọn ba sở thích thay vào đó"
+    },
+    "meanwhile": {
+      "kicker": "Trong lúc đó trên Oren",
+      "line": "{username} đã rút {tickers}"
+    },
+    "wall": {
+      "heading": "{count, plural, other {# dòng thời gian X,}}",
+      "headingPlain": "Dòng thời gian X,",
+      "headingAccent": "bằng cổ phiếu.",
+      "intro": "Mọi thẻ Oren làm từ bài đăng của ai đó, mới nhất trước. Thẻ làm từ sở thích đã chọn không lên tường.",
+      "loading": "Đang tải thẻ",
+      "failedTitle": "Không tải được tường.",
+      "failedBody": "Oren chưa lấy được thẻ lúc này. Hãy thử lại sau giây lát.",
+      "emptyTitle": "Tường vẫn còn trống.",
+      "emptyBody": "Thẻ làm từ bài đăng X sẽ xuất hiện ở đây. Thẻ của bạn có thể là thẻ đầu tiên.",
+      "makeFirst": "Làm thẻ",
+      "listLabel": "Thẻ trên tường",
+      "open": "Mở thẻ của @{username}",
+      "showMore": "Xem thêm",
+      "moreFailed": "Không tải được thêm thẻ. Hãy thử lại.",
+      "optOut": "Muốn gỡ thẻ của bạn khỏi tường?"
+    },
+    "optOut": {
+      "heading": "Giữ một tài khoản",
+      "headingAccent": "ngoài thẻ Oren.",
+      "intro": "Oren chỉ đọc bài đăng X công khai. Khi gỡ một tài khoản:",
+      "deletes": "Xóa mọi thẻ làm dưới tên đó.",
+      "wall": "Gỡ nó khỏi tường.",
+      "reads": "Oren sẽ không đọc bài đăng của nó nữa.",
+      "submit": "Gỡ tài khoản",
+      "anyone": "Ai cũng có thể gỡ một tài khoản, vì việc này chỉ xóa. Không cần đăng nhập.",
+      "doneTitle": "Đã gỡ @{username}.",
+      "doneBody": "Thẻ đã bị xóa, tài khoản đã rời tường và Oren sẽ không đọc nó nữa.",
+      "failedBody": "Chưa gỡ được tài khoản. Hãy thử lại.",
+      "backToWall": "Quay lại tường"
+    }
   }
 }

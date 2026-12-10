@@ -161,6 +161,19 @@ export function defaultRateRules(): RateRule[] {
       limiter: new SlidingWindowLimiter(20, 10 * MINUTE),
     },
     {
+      // Opting an X handle out of cards. The client limiter (`x-card-optout`) also
+      // bounds each device and network per day.
+      name: 'x-card-optout',
+      matches: post(['/api/x-card/opt-out']),
+      limiter: new SlidingWindowLimiter(10, 10 * MINUTE),
+    },
+    {
+      // The public card wall: a visitor scrolling loads a page every few seconds.
+      name: 'x-card-wall',
+      matches: getMatching(/^\/api\/x-card\/wall$/),
+      limiter: new SlidingWindowLimiter(120, MINUTE),
+    },
+    {
       // Building a basket from an X card checks each stock with the token provider.
       // Signed-in only; XCardBasketService also caps each account per hour.
       name: 'x-card-basket',

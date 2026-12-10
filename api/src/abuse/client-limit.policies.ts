@@ -1,5 +1,6 @@
 /** Work the shared client limiter guards. Add an action here with its policy. */
-export type ClientLimitAction = 'x-card-read' | 'x-card-interests';
+export type ClientLimitAction =
+  'x-card-read' | 'x-card-interests' | 'x-card-optout';
 
 /**
  * How much one client may do in a rolling window. Each number is a separate
@@ -41,6 +42,15 @@ export const CLIENT_LIMIT_POLICIES: Record<
     perDevice: 10,
     perFingerprint: 10,
     perNetworkWithoutDevice: 5,
+  },
+  // Opting a handle out of cards: free, but each one deletes cards, so keep it rare.
+  'x-card-optout': {
+    action: 'x-card-optout',
+    windowMs: DAY,
+    perNetwork: 10,
+    perDevice: 5,
+    perFingerprint: 5,
+    perNetworkWithoutDevice: 3,
   },
 };
 

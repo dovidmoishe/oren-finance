@@ -10,7 +10,7 @@ import { APP_ENV } from '../../config/constants';
 import type { AppEnv } from '../../config/env.schema';
 import { XCreditMonitor } from '../../x-card/x-card.credits';
 import { XCardBasketRepository } from '../../x-card/x-card-basket.repository';
-import { XCardRepository } from '../../x-card/x-card.repository';
+import { XCardReportRepository } from '../../x-card/x-card-report.repository';
 import { Public } from '../../auth/public.decorator';
 import { ReportingAuthGuard } from './reporting-auth.guard';
 
@@ -22,7 +22,7 @@ import { ReportingAuthGuard } from './reporting-auth.guard';
 @UseGuards(ReportingAuthGuard)
 export class XCardReportController {
   constructor(
-    private readonly cards: XCardRepository,
+    private readonly cards: XCardReportRepository,
     private readonly credits: XCreditMonitor,
     private readonly baskets: XCardBasketRepository,
     @Inject(APP_ENV) private readonly env: AppEnv,

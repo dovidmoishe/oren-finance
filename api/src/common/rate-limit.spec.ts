@@ -119,6 +119,27 @@ describe('RateLimitGuard', () => {
       guard.canActivate(context('POST', '/api/x-card/abcdefghijkl/action').ctx),
     ).toBe(true);
   });
+  it('throttles X card opt-outs per address in their own bucket', () => {
+    const guard = new RateLimitGuard();
+    for (let i = 0; i < 10; i++)
+      guard.canActivate(context('POST', '/api/x-card/opt-out').ctx);
+    expect(() =>
+      guard.canActivate(context('POST', '/api/x-card/opt-out').ctx),
+    ).toThrow(HttpException);
+    // Making cards is a separate bucket.
+    expect(guard.canActivate(context('POST', '/api/x-card').ctx)).toBe(true);
+  });
+  it('throttles the public X card wall per address, apart from card reads', () => {
+    const guard = new RateLimitGuard();
+    for (let i = 0; i < 120; i++)
+      guard.canActivate(context('GET', '/api/x-card/wall').ctx);
+    expect(() =>
+      guard.canActivate(context('GET', '/API/X-Card/Wall/').ctx),
+    ).toThrow(HttpException);
+    expect(
+      guard.canActivate(context('GET', '/api/x-card/abcdefghijkl').ctx),
+    ).toBe(true);
+  });
   it('bounds combined news feed requests per address', () => {
     const guard = new RateLimitGuard();
     for (let i = 0; i < 15; i++)

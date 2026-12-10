@@ -2030,7 +2030,7 @@
     "headingAccent": "in Aktien.",
     "intro": "Gib einen X-Nutzernamen ein und Oren macht aus den letzten öffentlichen Posts des Kontos eine Sammelkarte: die drei Aktien, auf die sie zeigen, eine Seltenheit und eine Nummer.",
     "make": "Karte erstellen",
-    "readOnly": "Nichts zu verbinden. Oren liest einmal bis zu {posts} aktuelle öffentliche Posts und speichert nur die Karte. Zum Spaß, keine Empfehlung.",
+    "readOnly": "Oren liest einmal bis zu {posts} aktuelle öffentliche Posts und speichert nur die Karte. Zum Spaß, keine Empfehlung.",
     "exampleCard": "Beispielkarte",
     "openingPack": "Das Päckchen wird geöffnet",
     "makingLabel": "Karte wird erstellt",
@@ -2137,7 +2137,8 @@
       "main": "Hauptnavigation",
       "home": "Oren-Startseite",
       "agents": "Agenten",
-      "card": "Karte"
+      "card": "Karte",
+      "wall": "Wand"
     },
     "shared": {
       "heading": "Die Timeline von @{username},",
@@ -2164,8 +2165,54 @@
       "limitedTitle": "Das sind viele neue Karten von hier.",
       "limitedMinutes": "Versuch es in {count, plural, one {# Minute} other {# Minuten}} noch einmal. Bereits erstellte Karten öffnen sich wie gewohnt.",
       "limitedHours": "Versuch es in {count, plural, one {# Stunde} other {# Stunden}} noch einmal. Bereits erstellte Karten öffnen sich wie gewohnt.",
-      "tooManyTries": "Zu viele Versuche. Versuch es gleich noch einmal."
+      "tooManyTries": "Zu viele Versuche. Versuch es gleich noch einmal.",
+      "optedOutTitle": "@{username} hat Oren-Karten abgelehnt.",
+      "optedOutBody": "Oren liest dieses Konto nicht und macht keine Karten dafür. Versuch einen anderen Benutzernamen."
     },
-    "lastCard": "Deine letzte Karte: @{username}"
+    "lastCard": "Deine letzte Karte: @{username}",
+    "trust": "Nur ein X-Benutzername. Nichts zu verbinden, nichts zu signieren.",
+    "wallCount": "{count, plural, one {# Karte an der Wand} other {# Karten an der Wand}}",
+    "queue": {
+      "title": "Orens Kartenpresse ist gerade voll.",
+      "body": "Die Karte von @{username} ist als Nächstes dran. Sie startet von selbst, du musst nichts tun.",
+      "seconds": "{count} s",
+      "startsIn": "Neuer Versuch in {count, plural, one {# Sekunde} other {# Sekunden}}.",
+      "pickInterests": "Lieber drei Interessen wählen"
+    },
+    "meanwhile": {
+      "kicker": "Inzwischen auf Oren",
+      "line": "{username} hat {tickers} gezogen"
+    },
+    "wall": {
+      "heading": "{count, plural, one {# X-Timeline,} other {# X-Timelines,}}",
+      "headingPlain": "X-Timelines,",
+      "headingAccent": "in Aktien.",
+      "intro": "Jede Karte, die Oren aus den Posts von jemandem gemacht hat, die neuesten zuerst. Karten aus gewählten Interessen bleiben von der Wand fern.",
+      "loading": "Karten werden geladen",
+      "failedTitle": "Die Wand wurde nicht geladen.",
+      "failedBody": "Oren konnte die Karten gerade nicht abrufen. Versuch es gleich noch einmal.",
+      "emptyTitle": "Die Wand ist noch leer.",
+      "emptyBody": "Karten aus X-Posts erscheinen hier. Deine könnte die erste sein.",
+      "makeFirst": "Karte machen",
+      "listLabel": "Karten an der Wand",
+      "open": "Karte von @{username} öffnen",
+      "showMore": "Mehr anzeigen",
+      "moreFailed": "Weitere Karten wurden nicht geladen. Versuch es noch einmal.",
+      "optOut": "Soll deine Karte von der Wand?"
+    },
+    "optOut": {
+      "heading": "Einen Account",
+      "headingAccent": "von Oren-Karten fernhalten.",
+      "intro": "Oren liest nur öffentliche X-Posts. Wenn du einen Account abmeldest:",
+      "deletes": "Werden alle Karten unter ihm gelöscht.",
+      "wall": "Verschwindet er von der Wand.",
+      "reads": "Liest Oren seine Posts nicht mehr.",
+      "submit": "Abmelden",
+      "anyone": "Jeder kann einen Account abmelden, denn dabei wird nur entfernt. Keine Anmeldung nötig.",
+      "doneTitle": "@{username} ist abgemeldet.",
+      "doneBody": "Seine Karten sind gelöscht, er ist von der Wand und Oren liest ihn nicht mehr.",
+      "failedBody": "Der Account wurde nicht abgemeldet. Versuch es noch einmal.",
+      "backToWall": "Zurück zur Wand"
+    }
   }
 }

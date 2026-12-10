@@ -2030,7 +2030,7 @@
     "headingAccent": "變成股票。",
     "intro": "輸入一個 X 使用者名稱，Oren 會把該帳號最近的公開貼文變成一張收藏卡：它們指向的三檔股票、稀有度和編號。",
     "make": "產生卡片",
-    "readOnly": "不需連結任何帳號。Oren 只讀取一次最多 {posts} 則最近的公開貼文，並且只保留卡片。僅供娛樂，不構成推薦。",
+    "readOnly": "Oren 只讀取一次最多 {posts} 則最近的公開貼文，並且只保留卡片。僅供娛樂，不構成推薦。",
     "exampleCard": "範例卡片",
     "openingPack": "正在打開卡包",
     "makingLabel": "正在產生卡片",
@@ -2137,7 +2137,8 @@
       "main": "主導覽",
       "home": "Oren 首頁",
       "agents": "代理",
-      "card": "卡片"
+      "card": "卡片",
+      "wall": "卡片牆"
     },
     "shared": {
       "heading": "@{username} 的時間軸，",
@@ -2164,8 +2165,54 @@
       "limitedTitle": "這裡新產生的卡片太多了。",
       "limitedMinutes": "請在 {count, plural, other {# 分鐘}}後重試。已產生的卡片仍可照常開啟。",
       "limitedHours": "請在 {count, plural, other {# 小時}}後重試。已產生的卡片仍可照常開啟。",
-      "tooManyTries": "嘗試次數過多。請稍後再試。"
+      "tooManyTries": "嘗試次數過多。請稍後再試。",
+      "optedOutTitle": "@{username} 已選擇不參與 Oren 卡片。",
+      "optedOutBody": "Oren 不會讀取這個帳號，也不會為它製作卡片。試試其他使用者名稱。"
     },
-    "lastCard": "你上一張卡片：@{username}"
+    "lastCard": "你上一張卡片：@{username}",
+    "trust": "只需要一個 X 使用者名稱。不需連結，也不需簽署。",
+    "wallCount": "{count, plural, other {牆上已有 # 張卡片}}",
+    "queue": {
+      "title": "Oren 的卡片印製正忙。",
+      "body": "@{username} 的卡片排在下一個，會自動開始，你不用做什麼。",
+      "seconds": "{count} 秒",
+      "startsIn": "{count, plural, other {# 秒}}後重試。",
+      "pickInterests": "改為選擇三個興趣"
+    },
+    "meanwhile": {
+      "kicker": "此刻在 Oren",
+      "line": "{username} 抽到了 {tickers}"
+    },
+    "wall": {
+      "heading": "{count, plural, other {# 條 X 時間軸，}}",
+      "headingPlain": "X 時間軸，",
+      "headingAccent": "變成股票。",
+      "intro": "Oren 根據貼文製作的每一張卡片，最新的在前。根據所選興趣製作的卡片不會上牆。",
+      "loading": "正在載入卡片",
+      "failedTitle": "卡片牆沒有載入。",
+      "failedBody": "Oren 暫時無法取得卡片。請稍後再試。",
+      "emptyTitle": "卡片牆還是空的。",
+      "emptyBody": "根據 X 貼文製作的卡片會顯示在這裡。你的可能就是第一張。",
+      "makeFirst": "製作卡片",
+      "listLabel": "牆上的卡片",
+      "open": "開啟 @{username} 的卡片",
+      "showMore": "顯示更多",
+      "moreFailed": "更多卡片沒有載入。請再試一次。",
+      "optOut": "想把你的卡片從牆上撤下？"
+    },
+    "optOut": {
+      "heading": "讓一個帳號",
+      "headingAccent": "不再出現在 Oren 卡片中。",
+      "intro": "Oren 只讀取公開的 X 貼文。選擇退出後：",
+      "deletes": "刪除該帳號下的所有卡片。",
+      "wall": "將它從卡片牆撤下。",
+      "reads": "Oren 不再讀取它的貼文。",
+      "submit": "退出",
+      "anyone": "任何人都可以讓一個帳號退出，因為這只會刪除內容。無需登入。",
+      "doneTitle": "@{username} 已退出。",
+      "doneBody": "它的卡片已刪除，已從卡片牆撤下，Oren 不會再讀取它。",
+      "failedBody": "帳號沒有退出。請再試一次。",
+      "backToWall": "返回卡片牆"
+    }
   }
 }

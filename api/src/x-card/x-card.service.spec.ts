@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Logger, NotFoundException } from '@nestjs/common';
 import type { ClientIdentity } from '../abuse/client-identity';
 import type {
   ClientLimitAction,
@@ -17,8 +17,17 @@ import {
 } from './x-api.client';
 import type { XCreditMonitor } from './x-card.credits';
 import { XCardReader } from './x-card.reader';
-import { OUTCOME_KEEP_MS, READ_KEEP_MS } from './x-card.read-memory';
-import type { XCardRepository, XCardRow } from './x-card.repository';
+import {
+  accountKey,
+  handleKey,
+  OUTCOME_KEEP_MS,
+  READ_KEEP_MS,
+} from './x-card.read-memory';
+import {
+  XCardOptedOutError,
+  type XCardRepository,
+  type XCardRow,
+} from './x-card.repository';
 import {
   CARD_REFRESH_DAYS,
   XCardService,
@@ -100,6 +109,7 @@ class FakeLimiter {
   readonly limits: Record<ClientLimitAction, number> = {
     'x-card-read': 3,
     'x-card-interests': 10,
+    'x-card-optout': 5,
   };
   private readonly hits = new Map<number, string>();
   private next = 1;
@@ -135,7 +145,27 @@ class FakeLimiter {
 function setup(options: { tagger?: boolean; x?: boolean } = {}) {
   const reads = new Set<number>();
   let nextRead = 1;
+  /**
+   * Opted-out usernames (lowercased) and X accounts. Writes for them throw, as the
+   * repository's do. An opt-out records account 42, as if it deleted its posts card.
+   */
+  const optedOut = new Set<string>();
+  const optedOutAccounts = new Set<string>();
+  const isOut = (username?: string, xUserId?: string | null) =>
+    (username !== undefined && optedOut.has(username.toLowerCase())) ||
+    (xUserId != null && optedOutAccounts.has(xUserId));
+  const refuseOptedOut = (username?: string, xUserId?: string | null) => {
+    if (isOut(username, xUserId)) throw new XCardOptedOutError();
+  };
   const cards = {
+    isOptedOut: jest.fn((username: string, xUserId?: string) =>
+      Promise.resolve(isOut(username, xUserId)),
+    ),
+    optOut: jest.fn((username: string) => {
+      optedOut.add(username.toLowerCase());
+      optedOutAccounts.add('42');
+      return Promise.resolve({ cards: 2, xUserIds: ['42'] });
+    }),
     findLive: jest.fn().mockResolvedValue(undefined),
     findActiveByUsername: jest
       .fn<Promise<XCardRow | undefined>, [string]>()
@@ -143,17 +173,25 @@ function setup(options: { tagger?: boolean; x?: boolean } = {}) {
     findActiveByXUser: jest
       .fn<Promise<XCardRow | undefined>, [string]>()
       .mockResolvedValue(undefined),
-    replace: jest.fn((input: Partial<XCardRow>) =>
-      Promise.resolve(
-        row({ ...input, source: 'posts', createdAt: new Date() }),
-      ),
-    ),
+    replace: jest.fn(async (input: Partial<XCardRow>) => {
+      await Promise.resolve();
+      refuseOptedOut(input.xUsername, input.xUserId);
+      return row({ ...input, source: 'posts', createdAt: new Date() });
+    }),
     rename: jest.fn(
-      (xUserId: string, identity: Partial<XCardRow>): Promise<XCardRow> =>
-        Promise.resolve(row({ xUserId, ...identity })),
+      async (
+        xUserId: string,
+        identity: Partial<XCardRow>,
+      ): Promise<XCardRow> => {
+        await Promise.resolve();
+        refuseOptedOut(identity.xUsername, xUserId);
+        return row({ xUserId, ...identity });
+      },
     ),
-    insertInterests: jest.fn((input: Partial<XCardRow>) =>
-      Promise.resolve(
+    insertInterests: jest.fn(async (input: Partial<XCardRow>) => {
+      await Promise.resolve();
+      refuseOptedOut(input.xUsername);
+      return Promise.resolve(
         row({
           ...input,
           source: 'interests',
@@ -161,8 +199,8 @@ function setup(options: { tagger?: boolean; x?: boolean } = {}) {
           referredBy: null,
           createdAt: new Date(),
         }),
-      ),
-    ),
+      );
+    }),
     recordAction: jest.fn().mockResolvedValue(true),
   };
   const credits = {
@@ -243,7 +281,7 @@ function setup(options: { tagger?: boolean; x?: boolean } = {}) {
     new XCardWeigher(null, env),
     limiter as unknown as ClientLimiter,
   );
-  return { service, cards, catalog, tagger, x, credits, limiter };
+  return { service, cards, catalog, tagger, x, credits, limiter, reader };
 }
 
 /** A promise the test settles by hand. */
@@ -460,6 +498,7 @@ describe('XCardService.create from a typed username', () => {
     limiter.take.mockRejectedValueOnce(new Error('db down'));
     await expect(service.create(visitor, 'dave')).resolves.toEqual({
       status: 'busy',
+      retryable: true,
     });
     expect(x.profileByUsername).not.toHaveBeenCalled();
   });
@@ -485,6 +524,7 @@ describe('XCardService.create from a typed username', () => {
       credits.startRead.mockResolvedValueOnce({ refused });
       await expect(service.create(visitor, 'dave')).resolves.toEqual({
         status: 'busy',
+        retryable: true,
       });
       expect(x.profileByUsername).not.toHaveBeenCalled();
       expect(limiter.charged()).toBe(0);
@@ -520,6 +560,7 @@ describe('XCardService.create from a typed username', () => {
     catalog.listPage.mockResolvedValue({ items: [], total: 0, isFresh: true });
     await expect(service.create(visitor, 'dave')).resolves.toEqual({
       status: 'busy',
+      retryable: true,
     });
     expect(limiter.take).not.toHaveBeenCalled();
     expect(x.profileByUsername).not.toHaveBeenCalled();
@@ -886,6 +927,7 @@ describe('XCardService spend records and alerts', () => {
     broke.x.profileByUsername.mockRejectedValue(new XApiBusyError('402', 402));
     await expect(broke.service.create(visitor, 'dave')).resolves.toEqual({
       status: 'busy',
+      retryable: true,
     });
     expect(broke.credits.exhausted).toHaveBeenCalled();
     const limited = setup();
@@ -972,6 +1014,7 @@ describe('XCardService spend records and alerts', () => {
     credits.extendRead.mockResolvedValueOnce({ refused: 'cap' });
     await expect(service.create(visitor, 'dave')).resolves.toEqual({
       status: 'busy',
+      retryable: true,
     });
     expect(x.originalPosts).toHaveBeenCalledTimes(1);
     // The refused retry cost nothing: only the first attempt stays charged.
@@ -1105,5 +1148,303 @@ describe('XCardService saved reads', () => {
     const [a, b] = await Promise.all([first, second]);
     expect(a).toEqual(b);
     expect(cards.replace).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('XCardService opt-outs', () => {
+  const picks = ['ai', 'music', 'coffee'];
+
+  it('answers opted_out for an opted-out handle before the cache, the limiter or X', async () => {
+    const { service, cards, x, limiter, catalog } = setup();
+    await service.optOut('@Dave');
+    for (const typed of ['dave', 'DAVE', 'https://x.com/Dave'])
+      await expect(service.create(visitor, typed)).resolves.toEqual({
+        status: 'opted_out',
+      });
+    await expect(
+      service.createFromInterests(visitor, 'dave', picks),
+    ).resolves.toEqual({ status: 'opted_out' });
+    expect(cards.findActiveByUsername).not.toHaveBeenCalled();
+    expect(catalog.listPage).not.toHaveBeenCalled();
+    expect(x.profileByUsername).not.toHaveBeenCalled();
+    expect(limiter.take).not.toHaveBeenCalled();
+    expect(cards.replace).not.toHaveBeenCalled();
+    expect(cards.insertInterests).not.toHaveBeenCalled();
+  });
+
+  it('answers opted_out when an old name resolves to an opted-out account, without reading posts', async () => {
+    const { service, cards, x, credits } = setup();
+    await service.optOut('dave');
+    x.profileByUsername.mockResolvedValue(profile({ username: 'Dave' }));
+    await expect(service.create(visitor, 'olddave')).resolves.toEqual({
+      status: 'opted_out',
+    });
+    expect(x.originalPosts).not.toHaveBeenCalled();
+    expect(cards.findActiveByXUser).not.toHaveBeenCalled();
+    expect(cards.rename).not.toHaveBeenCalled();
+    expect(cards.replace).not.toHaveBeenCalled();
+    // The profile was paid for; the posts estimate is taken off.
+    expect(credits.release).toHaveBeenCalledWith(1, { profiles: 0, posts: 30 });
+  });
+
+  it('answers opted_out from a kept read whose account opted out since', async () => {
+    const { service, cards, tagger, x } = setup();
+    x.profileByUsername.mockResolvedValue(profile({ username: 'Dave' }));
+    tagger.tag.mockResolvedValueOnce(null);
+    // The posts are kept under the old name the visitor typed.
+    await expect(service.create(visitor, 'olddave')).resolves.toEqual({
+      status: 'busy',
+    });
+    await service.optOut('dave');
+    await expect(service.create(visitor, 'olddave')).resolves.toEqual({
+      status: 'opted_out',
+    });
+    expect(tagger.tag).toHaveBeenCalledTimes(1);
+    expect(x.originalPosts).toHaveBeenCalledTimes(1);
+    expect(cards.replace).not.toHaveBeenCalled();
+  });
+
+  it('answers opted_out instead of renaming a card to an opted-out username', async () => {
+    const { service, cards, x } = setup();
+    x.profileByUsername.mockResolvedValue(profile({ username: 'NewDave' }));
+    cards.findActiveByXUser.mockResolvedValue(
+      row({ xUsername: 'dave', createdAt: daysAgo(3) }),
+    );
+    // Opted out between the check and the rename: the repository refuses it.
+    cards.isOptedOut.mockResolvedValueOnce(false).mockResolvedValueOnce(false);
+    cards.rename.mockRejectedValueOnce(new XCardOptedOutError());
+    await expect(service.create(visitor, 'newdave')).resolves.toEqual({
+      status: 'opted_out',
+    });
+  });
+
+  it('forgets kept reads and settled answers for the handle and its X account', async () => {
+    const { service, tagger, reader } = setup();
+    tagger.tag.mockResolvedValueOnce(null);
+    await service.create(visitor, 'dave');
+    reader.memory.settle(accountKey('42'), 'no_match');
+    expect(reader.memory.read(handleKey('dave'))).toBeDefined();
+    await expect(service.optOut('DAVE')).resolves.toEqual({ ok: true });
+    expect(reader.memory.read(handleKey('dave'))).toBeUndefined();
+    expect(reader.memory.outcome(handleKey('dave'))).toBeUndefined();
+    expect(reader.memory.outcome(accountKey('42'))).toBeUndefined();
+  });
+
+  it('stores no card when the opt-out lands while the posts are being read', async () => {
+    const { service, cards, x, tagger } = setup();
+    const posts = deferred<{ id: string; text: string }[]>();
+    const reading = deferred<void>();
+    x.originalPosts.mockImplementationOnce(() => {
+      reading.resolve();
+      return posts.promise;
+    });
+    const making = service.create(visitor, 'dave');
+    const waiting = service.create({ client: laptop }, 'dave');
+    await reading.promise;
+    await service.optOut('dave');
+    posts.resolve([{ id: '1', text: 'coffee' }]);
+    await expect(making).resolves.toEqual({ status: 'opted_out' });
+    await expect(waiting).resolves.toEqual({ status: 'opted_out' });
+    expect(tagger.tag).not.toHaveBeenCalled();
+    expect(cards.replace).not.toHaveBeenCalled();
+    // A request after the opt-out never joins the one that started before it.
+    await expect(service.create(visitor, 'dave')).resolves.toEqual({
+      status: 'opted_out',
+    });
+    expect(x.profileByUsername).toHaveBeenCalledTimes(1);
+  });
+
+  it('stores no card when the opt-out lands after the last check, as the card is stored', async () => {
+    const { service, cards, tagger, reader } = setup();
+    const tagging = deferred<void>();
+    const tagged = deferred<unknown>();
+    tagger.tag.mockImplementationOnce(() => {
+      tagging.resolve();
+      return tagged.promise;
+    });
+    const making = service.create(visitor, 'dave');
+    await tagging.promise;
+    await service.optOut('dave');
+    tagged.resolve({
+      label: 'Coffee-fuelled builder',
+      tags: [{ post: 1, ticker: 'SBUX' }],
+      themes: [],
+    });
+    await expect(making).resolves.toEqual({ status: 'opted_out' });
+    // The repository refused the store inside its transaction.
+    expect(cards.replace).toHaveBeenCalledTimes(1);
+    await expect(cards.replace.mock.results[0].value).rejects.toBeInstanceOf(
+      XCardOptedOutError,
+    );
+    expect(reader.memory.read(handleKey('dave'))).toBeUndefined();
+  });
+
+  it('gives the interests charge back when the opt-out lands while the card is stored', async () => {
+    const { service, cards, limiter } = setup();
+    cards.insertInterests.mockRejectedValueOnce(new XCardOptedOutError());
+    await expect(
+      service.createFromInterests(visitor, 'dave', picks),
+    ).resolves.toEqual({ status: 'opted_out' });
+    expect(limiter.charged('x-card-interests')).toBe(0);
+  });
+
+  it('answers ok for a handle with no cards, refuses junk and logs counts only', async () => {
+    const { service, cards } = setup();
+    const log = jest
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation(() => undefined);
+    try {
+      cards.optOut.mockResolvedValueOnce({ cards: 0, xUserIds: [] });
+      await expect(service.optOut('nobodyhere')).resolves.toEqual({
+        ok: true,
+      });
+      expect(cards.optOut).toHaveBeenCalledWith('nobodyhere');
+      expect(log).toHaveBeenCalledWith({
+        msg: 'X card handle opted out',
+        cards: 0,
+      });
+      expect(JSON.stringify(log.mock.calls)).not.toContain('nobodyhere');
+      for (const typed of ['', 'dave smith', 'x.com/home', 'a'.repeat(16)])
+        await expect(service.optOut(typed)).rejects.toBeInstanceOf(
+          BadRequestException,
+        );
+      expect(cards.optOut).toHaveBeenCalledTimes(1);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  describe('by X account, after it renamed', () => {
+    /** Account 42 now shows as alice2; `dave` (its old handle) opted out. */
+    const renamed = () => profile({ id: '42', username: 'alice2' });
+
+    it('answers opted_out for the account under its new handle, before the posts', async () => {
+      const { service, cards, x } = setup();
+      await service.optOut('dave');
+      x.profileByUsername.mockResolvedValue(renamed());
+      cards.findActiveByXUser.mockResolvedValue(
+        row({ xUsername: 'dave', createdAt: daysAgo(3) }),
+      );
+      await expect(service.create(visitor, 'alice2')).resolves.toEqual({
+        status: 'opted_out',
+      });
+      expect(cards.isOptedOut).toHaveBeenLastCalledWith('alice2', '42');
+      expect(x.originalPosts).not.toHaveBeenCalled();
+      expect(cards.rename).not.toHaveBeenCalled();
+      expect(cards.replace).not.toHaveBeenCalled();
+    });
+
+    it('answers opted_out from a kept read of the account', async () => {
+      const { service, cards, tagger, x } = setup();
+      x.profileByUsername.mockResolvedValue(renamed());
+      tagger.tag.mockResolvedValueOnce(null);
+      await service.create(visitor, 'alice2');
+      await service.optOut('dave');
+      await expect(service.create(visitor, 'alice2')).resolves.toEqual({
+        status: 'opted_out',
+      });
+      expect(tagger.tag).toHaveBeenCalledTimes(1);
+      expect(cards.replace).not.toHaveBeenCalled();
+    });
+
+    it('stores no card when the account opts out while its card is being tagged', async () => {
+      const { service, cards, tagger, x } = setup();
+      x.profileByUsername.mockResolvedValue(renamed());
+      const tagging = deferred<void>();
+      const tagged = deferred<unknown>();
+      tagger.tag.mockImplementationOnce(() => {
+        tagging.resolve();
+        return tagged.promise;
+      });
+      const making = service.create(visitor, 'alice2');
+      await tagging.promise;
+      await service.optOut('dave');
+      tagged.resolve({
+        label: 'Coffee-fuelled builder',
+        tags: [{ post: 1, ticker: 'SBUX' }],
+        themes: [],
+      });
+      await expect(making).resolves.toEqual({ status: 'opted_out' });
+      await expect(cards.replace.mock.results[0].value).rejects.toBeInstanceOf(
+        XCardOptedOutError,
+      );
+    });
+  });
+
+  it('does not show the old card in place of a failed read once the handle opted out', async () => {
+    const { service, cards, x } = setup();
+    cards.findActiveByUsername.mockResolvedValue(
+      row({ createdAt: daysAgo(CARD_REFRESH_DAYS + 1) }),
+    );
+    x.profileByUsername.mockImplementationOnce(async () => {
+      await service.optOut('dave');
+      throw new XApiBusyError('429', 429);
+    });
+    await expect(service.create(visitor, 'dave')).resolves.toEqual({
+      status: 'opted_out',
+    });
+  });
+});
+
+describe('XCardService busy answers the web may retry', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('marks busy retryable when X refused a fresh read without billing', async () => {
+    const { service, x, limiter } = setup();
+    x.profileByUsername.mockRejectedValueOnce(new XApiBusyError('429', 429));
+    await expect(service.create(visitor, 'dave')).resolves.toEqual({
+      status: 'busy',
+      retryable: true,
+    });
+    expect(limiter.charged()).toBe(0);
+  });
+
+  it('never marks busy retryable when X may have billed the read', async () => {
+    const { service, x } = setup();
+    x.profileByUsername.mockRejectedValueOnce(
+      new XApiBusyError('X did not answer'),
+    );
+    await expect(service.create(visitor, 'dave')).resolves.toEqual({
+      status: 'busy',
+    });
+  });
+
+  it('never marks busy retryable when the profile was paid in the same attempt', async () => {
+    const { service, x } = setup();
+    x.originalPosts.mockRejectedValueOnce(new XApiBusyError('429', 429));
+    await expect(service.create(visitor, 'dave')).resolves.toEqual({
+      status: 'busy',
+    });
+  });
+
+  it('never marks busy retryable when the model failed on posts paid for now', async () => {
+    const { service, tagger } = setup();
+    tagger.tag.mockResolvedValueOnce(null);
+    await expect(service.create(visitor, 'dave')).resolves.toEqual({
+      status: 'busy',
+    });
+  });
+
+  it('marks busy retryable when the model failed on kept posts', async () => {
+    const { service, tagger, reader, x } = setup();
+    tagger.tag.mockResolvedValue(null);
+    await service.create(visitor, 'dave');
+    // More model calls allowed for this read than TAG_ATTEMPTS_PER_READ gives today.
+    jest.spyOn(reader.memory, 'tagAttempt').mockReturnValue(1);
+    await expect(service.create(visitor, 'dave')).resolves.toEqual({
+      status: 'busy',
+      retryable: true,
+    });
+    expect(x.originalPosts).toHaveBeenCalledTimes(1);
+  });
+
+  it('never marks a busy settled for the day retryable', async () => {
+    const { service, tagger } = setup();
+    tagger.tag.mockResolvedValue(null);
+    await service.create(visitor, 'dave');
+    for (let i = 0; i < 2; i++)
+      await expect(service.create(visitor, 'dave')).resolves.toEqual({
+        status: 'busy',
+      });
   });
 });

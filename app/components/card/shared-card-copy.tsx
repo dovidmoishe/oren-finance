@@ -37,7 +37,7 @@ export function SharedCardIntro({ card }: { card: XCard }) {
         </h1>
         <p className="mt-[16px] max-w-[420px] text-pretty text-[16px] leading-[1.6] text-[#474139]">{pulled}</p>
         <div className="mt-[24px] w-full">
-          <CardSharePanel card={card} />
+          <CardSharePanel card={card} mine={madeHere} />
         </div>
         <Link
           className="mt-[18px] inline-flex min-h-[36px] items-center gap-[6px] text-[13.5px] text-valley-muted underline-offset-4 hover:text-valley-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"

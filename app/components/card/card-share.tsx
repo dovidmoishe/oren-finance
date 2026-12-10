@@ -6,7 +6,7 @@ import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { cardImageQuery } from "@/hooks/queries/x-card";
 import { useAnchoredPopover } from "@/hooks/use-anchored-popover";
 import { useT } from "@/i18n/i18n";
-import { cardImagePath, cardShareUrl, shareIntentUrl, shareText } from "@/lib/x-card";
+import { cardImagePath, cardShareUrl, shareCaption, shareIntentUrl } from "@/lib/x-card";
 import { recordCardAction } from "@/services/x-card-service";
 import type { XCard } from "@/types/x-card";
 import { cardMenuLink, cardPrimaryLink, cardSecondaryLink } from "./card-button";
@@ -71,8 +71,9 @@ function MoreActions({ children }: { children: React.ReactNode }) {
 /**
  * Phones (and Safari) can hand the card image straight to the X app with the text, so
  * the post lands as a native image. Elsewhere, Post on X opens X with the text and link.
+ * `mine` (this browser made the card) writes the text in the first person.
  */
-export function ShareActions({ card }: { card: XCard }) {
+export function ShareActions({ card, mine }: { card: XCard; mine: boolean }) {
   const t = useT();
   const nativeShare = useSyncExternalStore(noop, canShareFiles, () => false);
   // Load the image ahead of the tap: share sheets (iOS Safari above all) refuse a share that
@@ -84,7 +85,7 @@ export function ShareActions({ card }: { card: XCard }) {
 
   const share = async (ready: File) => {
     try {
-      await navigator.share({ files: [ready], text: `${shareText(card)}\n${cardShareUrl(card.id)}` });
+      await navigator.share({ files: [ready], text: shareCaption(card, mine) });
       recordCardAction(card.id, "share");
     } catch (error) {
       // Cancelling the share sheet is fine. Anything else swaps in the Post on X link: opening
@@ -105,7 +106,7 @@ export function ShareActions({ card }: { card: XCard }) {
 
   const copyLabel = copied ? t("card.share.linkCopied") : t("card.share.copyLink");
   const postLink = (
-    <a className={file ? cardMenuLink : cardPrimaryLink} href={shareIntentUrl(card)} onClick={() => recordCardAction(card.id, "post")} rel="noopener noreferrer" target="_blank">
+    <a className={file ? cardMenuLink : cardPrimaryLink} href={shareIntentUrl(card, mine)} onClick={() => recordCardAction(card.id, "post")} rel="noopener noreferrer" target="_blank">
       <XLogo className="size-[15px]" /> {t("card.share.postOnX")}
     </a>
   );
@@ -133,13 +134,13 @@ export function ShareActions({ card }: { card: XCard }) {
 
 export type CardVideo = { file: File; url: string };
 
-export function VideoShareActions({ card, video }: { card: XCard; video: CardVideo }) {
+export function VideoShareActions({ card, mine, video }: { card: XCard; mine: boolean; video: CardVideo }) {
   const t = useT();
   const [sharing, setSharing] = useState(false);
   const [copied, setCopied] = useFlag();
   const [manualCopy, setManualCopy] = useState(false);
   const [shareFailed, setShareFailed] = useState(false);
-  const caption = `${shareText(card)}\n${cardShareUrl(card.id)}`;
+  const caption = shareCaption(card, mine);
   const native = !!navigator.canShare?.({ files: [video.file] });
 
   async function share() {

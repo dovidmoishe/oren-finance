@@ -39,6 +39,14 @@ describe('client limit policies', () => {
         perFingerprint: 10,
         perNetworkWithoutDevice: 5,
       },
+      'x-card-optout': {
+        action: 'x-card-optout',
+        windowMs: 86_400_000,
+        perNetwork: 10,
+        perDevice: 5,
+        perFingerprint: 5,
+        perNetworkWithoutDevice: 3,
+      },
     });
     expect(longestClientLimitWindowMs()).toBe(86_400_000);
   });

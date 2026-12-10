@@ -155,15 +155,42 @@ export interface CreateInterestsCardRequest extends CreateXCardRequest {
 
 export type CreateXCardResponse =
   | { status: 'ready'; card: XCard }
-  /** X can't be read right now (out of credits or rate limited). Offer the interests card. */
-  | { status: 'busy' }
+  /**
+   * X can't be read right now (out of credits or rate limited). Offer the interests card.
+   * `retryable` means this attempt cost the visitor nothing (no limiter charge kept, X not
+   * billed), so the web may try again by itself; without it, never retry automatically.
+   */
+  | { status: 'busy'; retryable?: true }
   /** The account has no public original posts we can read (new, protected or empty). */
   | { status: 'no_posts' }
   /** The posts did not point to any stock Oren lists. */
   | { status: 'no_match' }
   /** X has no account with this username (or it is suspended). */
   | { status: 'not_found' }
+  /** The account opted out of cards: nothing is read or made for it. */
+  | { status: 'opted_out' }
   /** This device or network made too many new cards; try again after `retryAfterSeconds`. */
   | { status: 'limited'; retryAfterSeconds: number }
   /** Cards are switched off (no X or model key on this deployment). */
   | { status: 'unavailable' };
+
+/**
+ * `GET /api/x-card/wall?before=<cursor>`: posts cards on the public wall, newest first.
+ * Interests cards never appear (anyone can make one under any handle).
+ */
+export interface XCardWallResponse {
+  /** Posts cards on the wall in all. */
+  total: number;
+  cards: XCard[];
+  /** Pass as `before` for the next page; absent on the last page. */
+  next?: string;
+}
+
+/**
+ * `POST /api/x-card/opt-out`, answered `{ ok: true }`. Anyone may opt a handle out, as
+ * it only removes: its cards are deleted, it leaves the wall and it is never read again.
+ */
+export interface XCardOptOutRequest {
+  /** An X username, `@username`, or an x.com profile link. */
+  username: string;
+}

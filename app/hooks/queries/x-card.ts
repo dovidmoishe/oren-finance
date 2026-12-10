@@ -1,9 +1,10 @@
 "use client";
 
-import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
+import { queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { queryKeys } from "@/lib/query/keys";
-import { CardRenderBusyError, createInterestsCard, createXCard, loadCardImage, loadCardVideo } from "@/services/x-card-service";
-import type { XCard, XCardInterest } from "@/types/x-card";
+import { CardRenderBusyError, createInterestsCard, createXCard, getXCardWall, loadCardImage, loadCardVideo, optOutXCard } from "@/services/x-card-service";
+import type { XCard, XCardInterest, XCardWallResponse } from "@/types/x-card";
 
 type TokenGetter = () => Promise<string | null>;
 
@@ -71,5 +72,41 @@ export function useCardVideo(card: Pick<XCard, "id" | "username">, enabled: bool
     enabled,
     staleTime: Infinity,
     ...renderRetry,
+  });
+}
+
+/** The API caches the wall for about 30 s, so reading it more often gains nothing. */
+const WALL_STALE_MS = 30_000;
+
+/** Later pages can repeat a card when new ones arrive in between; the first copy stays. Pure. */
+export function mergeWallPages(pages: readonly XCardWallResponse[]): XCard[] {
+  const seen = new Set<string>();
+  return pages.flatMap((page) => page.cards).filter((card) => (seen.has(card.id) ? false : (seen.add(card.id), true)));
+}
+
+/**
+ * The public wall of posts cards, newest first, 24 a page. The /card page reads the same
+ * query for its live count and the "meanwhile" lines, so one request serves all three.
+ */
+export function useCardWall() {
+  const query = useInfiniteQuery({
+    queryKey: queryKeys.card.wall(),
+    // The first page has no cursor ("").
+    queryFn: ({ pageParam, signal }) => getXCardWall(pageParam || undefined, signal),
+    initialPageParam: "",
+    getNextPageParam: (last) => last.next,
+    staleTime: WALL_STALE_MS,
+  });
+  const cards = useMemo(() => mergeWallPages(query.data?.pages ?? []), [query.data]);
+  return { ...query, cards, total: query.data?.pages[0]?.total };
+}
+
+/** Opts a handle out of cards. Public: anyone may, as it only removes. */
+/** Opts a handle out; the wall is dropped so the next visit refetches it without that handle's cards. */
+export function useOptOutXCard() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (username: string) => optOutXCard({ username }),
+    onSuccess: () => client.removeQueries({ queryKey: queryKeys.card.wall() }),
   });
 }

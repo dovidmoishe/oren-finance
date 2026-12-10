@@ -1635,8 +1635,37 @@ export const xCards = pgTable(
       .where(sql`${table.deletedAt} IS NULL AND ${table.source} = 'posts'`),
     index('x_cards_x_user_idx').on(table.xUserId, table.createdAt),
     index('x_cards_created_idx').on(table.createdAt),
+    index('x_cards_wall_idx')
+      .on(table.serial)
+      .where(sql`${table.deletedAt} IS NULL AND ${table.source} = 'posts'`),
   ],
 );
+
+/**
+ * X handles whose owners opted out of cards (migration 0054 also checks the value is
+ * a lowercased X username). An opted-out handle is never read from X and gets no card.
+ */
+export const xCardOptouts = pgTable(
+  'x_card_optouts',
+  {
+    usernameLower: text('username_lower').primaryKey(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index('x_card_optouts_created_idx').on(table.createdAt)],
+);
+
+/**
+ * X accounts whose posts card an opt-out deleted. The opt-out follows the account to
+ * any new handle: no card is stored for it and its old card links show nothing.
+ */
+export const xCardOptoutAccounts = pgTable('x_card_optout_accounts', {
+  xUserId: text('x_user_id').primaryKey(),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
 
 /**
  * One paid X read attempt and its estimated spend, for the daily spend cap. The row
