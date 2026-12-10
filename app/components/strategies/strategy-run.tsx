@@ -246,7 +246,7 @@ export function StrategyRun({ runId }: { runId: string }) {
         <ul className="space-y-1 text-sm">{run.limitLines.map((l) => <li key={l}>{l}</li>)}</ul>
       </Section>
 
-      <Section title={t("strategies.detail.rulesCard")}>
+      <Section title={t("strategies.run.howItWorks")}>
         <RulesCardView card={run.card} costBudgetPct={run.limits.maxCostPctPerYear} />
       </Section>
     </div>

@@ -1764,7 +1764,6 @@
       "notChecked": "Belum diperiksa",
       "assets": "Aset: {assets}",
       "changed": "Apa yang diubah dari ide Anda",
-      "conditions": "Setiap keputusan melaporkan syarat ini",
       "worstDrop": "Penurunan terburuk sejak 2000",
       "holdingInstead": "Jika memegang asetnya saja",
       "invested": "Berinvestasi",
@@ -1814,7 +1813,6 @@
       "runs": "{count, plural, other {# jalan kertas}}"
     },
     "detail": {
-      "rulesCard": "Kartu aturan",
       "settings": "Pengaturan",
       "settingsAside": "Hanya dalam rentang yang diizinkan strategi",
       "yourLimits": "Batas Anda",
@@ -1865,7 +1863,8 @@
       "whatHappened": "Apa yang terjadi",
       "nothingYet": "Belum ada.",
       "limits": "Batas",
-      "reading": "{value} vs {threshold}"
+      "reading": "{value} vs {threshold}",
+      "howItWorks": "Cara kerja aturannya"
     },
     "event": {
       "created": "Dimulai",

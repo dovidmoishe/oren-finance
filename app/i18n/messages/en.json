@@ -1764,7 +1764,6 @@
       "notChecked": "Not checked",
       "assets": "Assets: {assets}",
       "changed": "What it changed from your idea",
-      "conditions": "Every decision reports these conditions",
       "worstDrop": "Worst drop since 2000",
       "holdingInstead": "Holding the assets instead",
       "invested": "Invested",
@@ -1814,7 +1813,6 @@
       "runs": "{count, plural, one {# paper run} other {# paper runs}}"
     },
     "detail": {
-      "rulesCard": "Rules card",
       "settings": "Settings",
       "settingsAside": "Only within the ranges the strategy allows",
       "yourLimits": "Your limits",
@@ -1865,7 +1863,8 @@
       "whatHappened": "What happened",
       "nothingYet": "Nothing yet.",
       "limits": "Limits",
-      "reading": "{value} vs {threshold}"
+      "reading": "{value} vs {threshold}",
+      "howItWorks": "How the rules work"
     },
     "event": {
       "created": "Started",

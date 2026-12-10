@@ -1764,7 +1764,6 @@
       "notChecked": "Não verificada",
       "assets": "Ativos: {assets}",
       "changed": "O que ela mudou na sua ideia",
-      "conditions": "Toda decisão informa estas condições",
       "worstDrop": "Pior queda desde 2000",
       "holdingInstead": "Mantendo os ativos em vez disso",
       "invested": "Investida",
@@ -1814,7 +1813,6 @@
       "runs": "{count, plural, one {# execução no papel} other {# execuções no papel}}"
     },
     "detail": {
-      "rulesCard": "Cartão de regras",
       "settings": "Configurações",
       "settingsAside": "Apenas dentro das faixas que a estratégia permite",
       "yourLimits": "Seus limites",
@@ -1865,7 +1863,8 @@
       "whatHappened": "O que aconteceu",
       "nothingYet": "Nada ainda.",
       "limits": "Limites",
-      "reading": "{value} vs {threshold}"
+      "reading": "{value} vs {threshold}",
+      "howItWorks": "Como as regras funcionam"
     },
     "event": {
       "created": "Iniciada",

@@ -1764,7 +1764,6 @@
       "notChecked": "未检查",
       "assets": "资产：{assets}",
       "changed": "相对你的想法做了哪些改动",
-      "conditions": "每个决策都会报告这些条件",
       "worstDrop": "2000 年以来最大跌幅",
       "holdingInstead": "若直接持有这些资产",
       "invested": "投资时间",
@@ -1814,7 +1813,6 @@
       "runs": "{count, plural, other {# 次模拟运行}}"
     },
     "detail": {
-      "rulesCard": "规则卡",
       "settings": "设置",
       "settingsAside": "仅限策略允许的范围",
       "yourLimits": "你的限额",
@@ -1865,7 +1863,8 @@
       "whatHappened": "发生了什么",
       "nothingYet": "暂无。",
       "limits": "限额",
-      "reading": "{value} 对比 {threshold}"
+      "reading": "{value} 对比 {threshold}",
+      "howItWorks": "规则如何运作"
     },
     "event": {
       "created": "已开始",

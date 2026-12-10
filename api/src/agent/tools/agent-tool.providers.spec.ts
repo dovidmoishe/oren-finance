@@ -26,6 +26,7 @@ describe('agent tool providers', () => {
   it('wires every tool under the token in the order the test registry uses', async () => {
     const drip = { enabledFor: () => true };
     const env = { STRATEGY_PAPER_ENABLED: true };
+    const drafts = { draftableTickers: () => ['QQQ'] };
     const services = [
       BitgetService,
       ExecutionService,
@@ -40,7 +41,6 @@ describe('agent tool providers', () => {
       SocialService,
       VaultService,
       CompanyBriefService,
-      StrategyDraftService,
       StrategyRunStore,
       StrategyVersionStore,
     ].map((provide) => ({ provide, useValue: {} }));
@@ -49,6 +49,7 @@ describe('agent tool providers', () => {
         ...services,
         { provide: DripService, useValue: drip },
         { provide: APP_ENV, useValue: env },
+        { provide: StrategyDraftService, useValue: drafts },
         PaidProviderToolBudget,
         ...agentToolProviders,
         AgentToolRegistry,
@@ -63,7 +64,7 @@ describe('agent tool providers', () => {
       companyBrief: {},
       marketCalendar: {},
       marketDayRecap: {},
-      strategies: { env },
+      strategies: { env, drafts },
     }).getSchemas(caller);
     expect(fromNest).toEqual(fromTest);
     expect(fromNest).toHaveLength(33);

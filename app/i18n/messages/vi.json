@@ -1764,7 +1764,6 @@
       "notChecked": "Chưa kiểm tra",
       "assets": "Tài sản: {assets}",
       "changed": "Những gì nó đã thay đổi so với ý tưởng của bạn",
-      "conditions": "Mọi quyết định đều báo cáo các điều kiện này",
       "worstDrop": "Mức giảm tệ nhất từ năm 2000",
       "holdingInstead": "Nếu chỉ giữ các tài sản",
       "invested": "Đã đầu tư",
@@ -1814,7 +1813,6 @@
       "runs": "{count, plural, other {# lượt chạy giấy}}"
     },
     "detail": {
-      "rulesCard": "Thẻ quy tắc",
       "settings": "Cài đặt",
       "settingsAside": "Chỉ trong phạm vi chiến lược cho phép",
       "yourLimits": "Giới hạn của bạn",
@@ -1865,7 +1863,8 @@
       "whatHappened": "Điều đã xảy ra",
       "nothingYet": "Chưa có gì.",
       "limits": "Giới hạn",
-      "reading": "{value} so với {threshold}"
+      "reading": "{value} so với {threshold}",
+      "howItWorks": "Cách các quy tắc hoạt động"
     },
     "event": {
       "created": "Bắt đầu",
