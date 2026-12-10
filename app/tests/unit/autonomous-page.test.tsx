@@ -24,7 +24,7 @@ it("lists each grant limit and links research, agents and guides", () => {
   for (const limit of LIMITS) expect(screen.getByRole("heading", { name: limit.title })).toBeInTheDocument();
 
   const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
-  expect(hrefs).toEqual(expect.arrayContaining(["/app/markets", "/app/stocks/nvidia", "/app/stocks/tesla", "/agents", "/blog", "/blog/what-are-tokenized-stocks"]));
+  expect(hrefs).toEqual(expect.arrayContaining(["/app/markets", "/app/stocks/nvidia", "/app/stocks/tesla", "/agents", "/blog", "/blog/what-are-tokenized-stocks", "/blog/what-is-an-ai-trading-agent"]));
 });
 
 it("sends the waitlist button to the form at the top and keeps a risk note", () => {

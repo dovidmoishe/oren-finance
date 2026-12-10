@@ -72,7 +72,7 @@ export function ResearchSection() {
     <div className={`${tileClass} px-[26px] py-[26px]`}>
       <p className={eyebrowClass}>Claude and other agents</p>
       <h2 className="text-[24px] font-medium leading-[1.2] tracking-[-.04em]">Use the AI app you already have.</h2>
-      <p className={`mt-[10px] ${bodyClass}`}>Connect Claude, Cursor, Codex or Grok Bot to Oren. Your agent can read stock research and your portfolio, and with a trading grant it can already place trades you ask for, inside your limits.</p>
+      <p className={`mt-[10px] ${bodyClass}`}>Connect Claude, Cursor, Codex or Grok Bot to Oren. Your agent can read stock research and your portfolio, and with a trading grant it can already place trades you ask for, inside your limits. New to this? Read <Link className={linkClass} href="/blog/what-is-an-ai-trading-agent">what an AI trading agent is</Link> and how limits keep it in check.</p>
       <Link className="mt-[14px] inline-flex min-h-[40px] items-center gap-[6px] text-[13.5px] font-medium text-brand-text underline-offset-4 hover:underline" href="/agents">Connect an agent <LaunchArrow /></Link>
     </div>
   </section>;
