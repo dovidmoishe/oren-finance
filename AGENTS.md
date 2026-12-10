@@ -43,6 +43,14 @@ Do not leave completed work marked `pending` on the board.
   - Adding money is a reviewed approval (`private_add`): the server builds the deposit to the user's linked private account and the user authorizes that exact transaction. The client never supplies a transaction or a destination.
   - Cashing out is user-present only and pays the wallet the account was opened with. The server and the agent cannot spend a private balance.
   - Product copy says what is visible: adding and cashing out are public on Solana.
+- Autonomous trading: **the agent is the trader; the user owns the rules.**
+  - **Rules first.** The agent turns what the user wants into explicit, versioned rules (assets, entry and exit conditions, market switch, position size, spend and loss limits), and the user approves them before anything runs.
+  - **The agent executes.** Under the user's signer grant, it watches the market, prepares and places orders, and manages stops, partial exits and retries without asking for clicks. It skips fills the rules forbid, such as a spread above the cap or a closed market.
+  - **Every action is explained.** Each order and each skipped one comes with what happened, which rule triggered it and what would change it next, for example "Sold QQQ: it closed the month below its 200-day average; it buys back after a monthly close above it." Build explanations from recorded rule state and quotes, not from model recall.
+  - **Rules decide entries and exits.** The model may propose rule changes for the user to approve and may run as a paper-lab challenger (`api/src/paper`). It earns a say in live decisions only by beating the rules out of sample, with outliers capped and its best month removed.
+  - **Strategies are code; limits are data.** A strategy is sandboxed code with a declared params schema: users change params only within its bounds, and it returns target weights plus the checks behind them. Built-ins and agent-written strategies share one contract (`api/src/strategies`), and the same code runs in backtests, on paper and live. Strategies never see wallets, limits or orders; limits stay a declarative document the server enforces. A new version passes the gates in [`docs/strategy-templates.md`](docs/strategy-templates.md) before a user can approve it.
+  - **No promised returns.** Product copy describes the rules and their trade-offs, such as a crash switch that lags in strong rallies, and makes no return or performance claims.
+- The main checkout stays on `master`. Never check out or switch to another branch there; build every branch in its own worktree under `.worktrees/<name>`.
 - Prefer extending existing Nest modules under `api/src/` and types under `api/types/`.
 - Do not commit secrets (`.env`). Use `api/.env.example` as the template.
 - Do not commit `node_modules/`, `dist/`, `target/`, or `.env`.
