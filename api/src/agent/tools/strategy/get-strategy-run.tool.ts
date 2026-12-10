@@ -19,6 +19,10 @@ const RECENT_EVENTS = 20;
 @Injectable()
 export class GetStrategyRunTool implements AgentTool {
   readonly name = 'getStrategyRun';
+  readonly activity = {
+    running: 'Checking the paper run',
+    done: 'Checked the paper run',
+  };
   readonly terminalSafe = true;
   readonly definition = tool(
     this.name,

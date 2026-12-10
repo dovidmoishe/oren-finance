@@ -181,6 +181,31 @@ describe("parseAgentMessage", () => {
     });
   });
 
+  it("keeps an escaped pipe inside its table cell", () => {
+    const [table] = parseAgentMessage(
+      [
+        "| Item | Source |",
+        "| --- | --- |",
+        "| NVDA | [AI Computing \\| NVIDIA](https://nvidia.com) |",
+      ].join("\n"),
+    );
+    expect(table).toMatchObject({
+      type: "table",
+      rows: [
+        [
+          [{ text: "NVDA" }],
+          [
+            {
+              type: "link",
+              label: "AI Computing | NVIDIA",
+              href: "https://nvidia.com/",
+            },
+          ],
+        ],
+      ],
+    });
+  });
+
   it("treats an unclosed code fence as code while a reply streams", () => {
     expect(parseAgentMessage("Here:\n```\nline one")).toEqual([
       { type: "paragraph", lines: [[{ type: "text", text: "Here:" }]] },

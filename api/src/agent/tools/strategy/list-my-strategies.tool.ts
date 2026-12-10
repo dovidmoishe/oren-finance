@@ -14,6 +14,10 @@ import { NO_CLAIMS, StrategyToolAccess } from './strategy-tool-access';
 @Injectable()
 export class ListMyStrategiesTool implements AgentTool {
   readonly name = 'listMyStrategies';
+  readonly activity = {
+    running: 'Listing your strategies',
+    done: 'Listed your strategies',
+  };
   readonly terminalSafe = true;
   readonly definition = tool(
     this.name,

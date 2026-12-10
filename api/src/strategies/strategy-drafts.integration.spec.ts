@@ -20,6 +20,14 @@ import { StrategyVersionStore } from './strategy-versions.store';
 jest.setTimeout(30000);
 const url = process.env.PAPER_TEST_DATABASE_URL;
 
+/** Tokens catalog stand-in: QQQ trades as a token. */
+const tradable = (tickers: string[]) =>
+  Object.fromEntries(
+    tickers
+      .filter((t) => t === 'QQQ')
+      .map((t) => [t, { assetId: 'invesco-qqq', mint: 'qqq-mint' }]),
+  );
+
 const migration = (name: string) =>
   readFileSync(
     resolve(__dirname, '../../lib/db/migrations', name),
@@ -76,9 +84,13 @@ const migration = (name: string) =>
         available: () => true,
         kick: () => kicks.push(Date.now()),
       } as unknown as StrategyDraftWorker;
-      service = new StrategyDraftService(drafts, versions, worker, {
-        STRATEGY_HISTORY_DIR: historyDir,
-      } as never);
+      service = new StrategyDraftService(
+        drafts,
+        versions,
+        worker,
+        { STRATEGY_HISTORY_DIR: historyDir } as never,
+        { resolve: (t: string[]) => Promise.resolve(tradable(t)) },
+      );
     });
 
     afterAll(async () => {

@@ -15,6 +15,7 @@ import type {
   AgentStreamEvent,
   AgentThreadMessagesResponse,
   AgentToolActivity,
+  AgentToolStatus,
 } from '../../types/agent';
 import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
 import { AgentUnavailableError } from '../common/errors/provider.errors';
@@ -399,7 +400,13 @@ export class AgentService {
           const toolName = call.name;
           const callId = call.id;
           const toolStarted = Date.now();
-          activities.push({ callId, toolName, status: 'running' });
+          const running = this.tools.activityLabel(toolName, 'running');
+          activities.push({
+            callId,
+            toolName,
+            label: running,
+            status: 'running',
+          });
           yield {
             type: 'tool_started',
             turnId,
@@ -407,6 +414,7 @@ export class AgentService {
             timestamp: timestamp(),
             callId,
             toolName,
+            label: running,
           };
 
           let args: unknown = {};
@@ -435,8 +443,12 @@ export class AgentService {
             if (result.artifact) artifacts.push(result.artifact);
             if (result.companySources)
               companySources.push(...result.companySources);
+            const done = this.tools.activityLabel(toolName, 'completed');
             const activity = activities.find((item) => item.callId === callId);
-            if (activity) activity.status = 'completed';
+            if (activity) {
+              activity.status = 'completed';
+              activity.label = done;
+            }
             yield {
               type: 'tool_completed',
               turnId,
@@ -444,6 +456,7 @@ export class AgentService {
               timestamp: timestamp(),
               callId,
               toolName,
+              label: done,
               artifact: result.artifact,
             };
             const output = JSON.stringify(result.modelOutput ?? result.output);
@@ -472,6 +485,7 @@ export class AgentService {
               timestamp: timestamp(),
               callId,
               toolName,
+              label: running,
               error: payload.error,
             };
             const output = JSON.stringify(payload);
@@ -547,8 +561,10 @@ export class AgentService {
     );
     return {
       thread,
-      messages: toDisplayHistory(messages, (name, output) =>
-        this.tools.artifactFromOutput(name, output),
+      messages: toDisplayHistory(
+        messages,
+        (name, output) => this.tools.artifactFromOutput(name, output),
+        (name, status) => this.tools.activityLabel(name, status),
       ),
     };
   }
@@ -708,6 +724,7 @@ function toDisplayHistory(
     name: string,
     output: unknown,
   ) => AgentArtifact | undefined,
+  activityLabel?: (name: string, status: AgentToolStatus) => string,
 ): AgentDisplayMessage[] {
   const display: AgentDisplayMessage[] = [];
   let activities: AgentToolActivity[] = [];
@@ -720,10 +737,12 @@ function toDisplayHistory(
         isRecord(output) && typeof output.error === 'string'
           ? output.error
           : undefined;
+      const status = error ? 'failed' : 'completed';
       activities.push({
         callId: message.id,
         toolName: message.toolName,
-        status: error ? 'failed' : 'completed',
+        label: activityLabel?.(message.toolName, status),
+        status,
         error,
       });
       const artifact = error

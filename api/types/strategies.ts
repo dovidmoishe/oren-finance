@@ -345,3 +345,117 @@ export interface StrategyTestView {
   createdAt: string;
   finishedAt: string | null;
 }
+
+/*
+ * Response shapes of `src/strategies/strategies.controller.ts`, for clients.
+ * The controller builds them in `strategy-versions.store.ts` and
+ * `strategy-runs.store.ts`; keep these in step with those builders.
+ */
+
+export type RunStatus = 'running' | 'held' | 'ended';
+
+export type RunEventType =
+  | 'created'
+  | 'params'
+  | 'limits'
+  | 'hold'
+  | 'release'
+  | 'decision'
+  | 'order'
+  | 'fill'
+  | 'skip'
+  | 'summary'
+  | 'ended';
+
+/** One strategy in `GET /me/strategies`: its latest version, built-in or the user's. */
+export interface StrategySummary {
+  id: string;
+  slug: string | null;
+  name: string;
+  summary: string;
+  authorKind: StrategyAuthorKind;
+  thesis: string | null;
+  versionId: string;
+  version: number;
+  status: VersionStatus;
+  model: string | null;
+  changes: string[];
+  costPctPerYear: number | null;
+  defaultAssets: string[];
+  createdAt: string;
+}
+
+/** A preset test window, counted back from the last completed close. */
+export interface TestPeriodOption {
+  id: string;
+  unit: 'week' | 'month' | 'year';
+  count: number;
+  sessions: number;
+}
+
+/** The windows a test can replay: presets, or custom dates within these session bounds. */
+export interface TestPeriods {
+  periods: TestPeriodOption[];
+  defaultPeriod: string;
+  customSessions: { min: number; max: number };
+}
+
+export interface StrategiesResponse {
+  strategies: StrategySummary[];
+  limitLabels: Record<Exclude<keyof RunLimitsDoc, 'version'>, string>;
+  maxCostBudgetPct: number;
+  /** Absent from an older API; clients then test the server's default window. */
+  testPeriods?: TestPeriods;
+}
+
+/** `GET /me/strategies/versions/:id`: the card a user approves, with default limits. */
+export interface StrategyVersionView {
+  id: string;
+  version: number;
+  status: VersionStatus;
+  source: string;
+  paramsSchema: ParamSchema;
+  card: RulesCard;
+  defaultAssets: string[];
+  defaultLimits: RunLimitsDoc;
+}
+
+/** One run in `GET /me/strategy-runs`. */
+export interface StrategyRunSummary {
+  id: string;
+  versionId: string;
+  name: string;
+  version: number;
+  mode: 'paper' | 'live';
+  assets: string[];
+  status: RunStatus;
+  holdReasons: string[];
+  valueUsd: number | null;
+  startingUsd: number | null;
+  lastDecisionAt: string | null;
+  createdAt: string;
+}
+
+/** `GET /me/strategy-runs/:id`: a run with its last decision and recent events. */
+export interface StrategyRunView {
+  id: string;
+  status: RunStatus;
+  holdReasons: string[];
+  assets: string[];
+  params: Params;
+  paramsSchema: ParamSchema;
+  limits: RunLimitsDoc;
+  limitLines: string[];
+  book: PaperRunBook | null;
+  nextAt: string | null;
+  lastDecisionAt: string | null;
+  endedAt: string | null;
+  createdAt: string;
+  card: RulesCard;
+  decision: {
+    at: string;
+    targets: Record<string, number>;
+    checks: Check[];
+  } | null;
+  events: { id: number; at: string; type: RunEventType; explanation: string }[];
+}

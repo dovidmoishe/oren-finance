@@ -3,6 +3,7 @@
  * last completed close, or custom dates. Pure; the replay itself is in
  * `strategy-test.ts`.
  */
+import type { TestPeriods } from '../../types/strategies';
 import { isNyseTradingDay } from '../paper/market-data';
 
 const DAY = 86_400_000;
@@ -31,7 +32,7 @@ export const MIN_TEST_SESSIONS = 5;
 export const MAX_TEST_SESSIONS = TEST_PERIODS['1y'].sessions;
 
 /** The periods and custom bounds as the web app receives them. */
-export const testPeriodOptions = () => ({
+export const testPeriodOptions = (): TestPeriods => ({
   periods: Object.entries(TEST_PERIODS).map(([id, p]) => ({ id, ...p })),
   defaultPeriod: DEFAULT_TEST_PERIOD,
   customSessions: { min: MIN_TEST_SESSIONS, max: MAX_TEST_SESSIONS },

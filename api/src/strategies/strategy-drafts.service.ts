@@ -13,8 +13,13 @@ import { APP_ENV } from '../config/constants';
 import type { AppEnv } from '../config/env.schema';
 import { authorModelFor } from './author-model';
 import { cachedTickers } from './history-cache';
-import { readUniverse, type UniverseEntry } from './history-refresh';
+import {
+  readUniverse,
+  REFERENCE_ONLY,
+  type UniverseEntry,
+} from './history-refresh';
 import { defaultLimits, describeLimits } from './limits';
+import { TokensStrategyMarket } from './market';
 import { StrategyDraftStore, type DraftRow } from './strategy-drafts.store';
 import { StrategyDraftWorker } from './strategy-drafts.worker';
 import { StrategyVersionStore } from './strategy-versions.store';
@@ -52,6 +57,8 @@ export class StrategyDraftService {
     private readonly versions: StrategyVersionStore,
     private readonly worker: StrategyDraftWorker,
     @Inject(APP_ENV) private readonly env: AppEnv,
+    @Inject(TokensStrategyMarket)
+    private readonly market: Pick<TokensStrategyMarket, 'resolve'>,
   ) {}
 
   /** Tickers the gates have history for: the only assets a draft may use. */
@@ -67,17 +74,19 @@ export class StrategyDraftService {
   assetUniverse(): UniverseEntry[] {
     const dir = resolve(this.env.STRATEGY_HISTORY_DIR);
     const index = readUniverse(dir);
-    return this.draftableTickers().map(
-      (ticker) =>
-        index.get(ticker) ?? {
-          ticker,
-          name: ticker,
-          liquidityUsd: null,
-          from: '',
-          to: '',
-          sessions: 0,
-        },
-    );
+    return this.draftableTickers()
+      .filter((ticker) => !REFERENCE_ONLY.has(ticker))
+      .map(
+        (ticker) =>
+          index.get(ticker) ?? {
+            ticker,
+            name: ticker,
+            liquidityUsd: null,
+            from: '',
+            to: '',
+            sessions: 0,
+          },
+      );
   }
 
   async create(request: DraftRequest): Promise<StrategyDraftView> {
@@ -89,7 +98,7 @@ export class StrategyDraftService {
     const cadence = request.cadence?.trim()
       ? cleanText(request.cadence, 'cadence', 1, 120)
       : null;
-    const assets = this.checkAssets(
+    const assets = await this.checkAssets(
       request.assets?.length ? request.assets : ['QQQ'],
     );
     const row = await this.drafts.create({
@@ -123,7 +132,7 @@ export class StrategyDraftService {
       request.versionId,
       request.ownerId,
     );
-    const assets = this.checkAssets(
+    const assets = await this.checkAssets(
       view.defaultAssets.length ? view.defaultAssets : view.card.assets,
     );
     const row = await this.drafts.create({
@@ -152,7 +161,12 @@ export class StrategyDraftService {
     return this.view(await this.drafts.discard(id, ownerId));
   }
 
-  private checkAssets(given: string[]): string[] {
+  /**
+   * A draft may use only stocks the gates have long history for AND that Oren
+   * can trade as a tokenized stock, since tests and paper runs price and fill
+   * through that token. History alone let ETFs like XLK through.
+   */
+  private async checkAssets(given: string[]): Promise<string[]> {
     const assets = [...new Set(given.map((a) => a.trim().toUpperCase()))];
     if (!assets.length || assets.length > MAX_ASSETS)
       throw new InvalidDraftError(`Use 1 to ${MAX_ASSETS} assets.`);
@@ -163,6 +177,12 @@ export class StrategyDraftService {
     if (missing.length)
       throw new InvalidDraftError(
         `Strategies can't be tested on ${missing.join(', ')} yet: Oren has no long price history for ${missing.length > 1 ? 'them' : 'it'}. Call listStrategyAssets for the stocks that have it.`,
+      );
+    const refs = await this.market.resolve(assets);
+    const untradable = assets.filter((a) => !refs[a]);
+    if (untradable.length)
+      throw new InvalidDraftError(
+        `Oren can't trade ${untradable.join(', ')} as a tokenized stock, so a strategy can't hold ${untradable.length > 1 ? 'them' : 'it'}. Call listStrategyAssets for the ones it can.`,
       );
     return assets;
   }

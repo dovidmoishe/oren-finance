@@ -1,4 +1,4 @@
-import type { HoldKind, RunHold } from '../../types/strategies';
+import type { HoldKind, RunHold, RunStatus } from '../../types/strategies';
 
 /**
  * Run holds (machine-trading RFD 0006): a run steps unless something holds
@@ -24,8 +24,6 @@ export const LIFTED_BY: Record<HoldKind, HoldLifter> = {
 };
 
 export class HoldError extends Error {}
-
-export type RunStatus = 'running' | 'held' | 'ended';
 
 export function runStatus(
   holds: RunHold[],

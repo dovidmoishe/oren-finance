@@ -2,12 +2,13 @@ import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { PaidProviderToolBudget } from '../../common/rate-limit';
 import type { DripCaller } from '../../drip/drip-access';
 import { DripService } from '../../drip/drip.service';
-import type { AgentArtifact } from '../../../types/agent';
+import type { AgentArtifact, AgentToolStatus } from '../../../types/agent';
 import {
   AGENT_TOOLS,
   type AgentTool,
   type AgentToolContext,
   type AgentToolResult,
+  type ToolActivityText,
   type ToolDefinition,
 } from './agent-tool';
 import { asRecord } from './tool-input';
@@ -51,6 +52,15 @@ export class AgentToolRegistry {
     return this.byName.get(name)?.restoreArtifact?.(output);
   }
 
+  /**
+   * The user-facing text for a call in this status. A failed call keeps the step it was on.
+   * Unknown tools get a generic line, never their raw name.
+   */
+  activityLabel(name: string, status: AgentToolStatus): string {
+    const text = this.byName.get(name)?.activity ?? GENERIC_ACTIVITY;
+    return status === 'completed' ? text.done : text.running;
+  }
+
   dripEnabledFor(caller: DripCaller = {}): boolean {
     return this.drip.enabledFor(caller);
   }
@@ -70,6 +80,11 @@ export class AgentToolRegistry {
     return tool.execute(input, context);
   }
 }
+
+const GENERIC_ACTIVITY: ToolActivityText = {
+  running: 'Working on it',
+  done: 'Done',
+};
 
 function availableFor(tool: AgentTool, caller: DripCaller): boolean {
   return tool.availableFor?.(caller) ?? true;

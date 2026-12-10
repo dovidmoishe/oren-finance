@@ -14,6 +14,10 @@ import { optionalString, required } from '../tool-input';
 @Injectable()
 export class GetTraderProfileTool implements AgentTool {
   readonly name = 'getTraderProfile';
+  readonly activity = {
+    running: 'Opening the trader profile',
+    done: 'Opened the trader profile',
+  };
   readonly definition = tool(
     this.name,
     'Get a public trader profile, observed portfolio, chart history, and activity.',

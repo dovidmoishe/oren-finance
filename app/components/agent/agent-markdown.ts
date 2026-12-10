@@ -229,9 +229,10 @@ function cells(row: string): string[] {
   return row
     .trim()
     .replace(/^\|/, "")
-    .replace(/\|$/, "")
-    .split("|")
-    .map((cell) => cell.trim())
+    .replace(/(?<!\\)\|$/, "")
+    // GFM: an escaped pipe (\|) is part of the cell, as in a link label.
+    .split(/(?<!\\)\|/)
+    .map((cell) => cell.replace(/\\\|/g, "|").trim())
     .slice(0, MAX_COLUMNS);
 }
 

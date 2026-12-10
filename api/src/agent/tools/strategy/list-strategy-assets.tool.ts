@@ -27,6 +27,10 @@ const byLiquidity = (a: UniverseEntry, b: UniverseEntry) =>
 @Injectable()
 export class ListStrategyAssetsTool implements AgentTool {
   readonly name = 'listStrategyAssets';
+  readonly activity = {
+    running: 'Finding stocks for the strategy',
+    done: 'Found stocks for the strategy',
+  };
   readonly terminalSafe = true;
   readonly definition = tool(
     this.name,

@@ -40,6 +40,10 @@ export const draftModelOutput = (data: StrategyDraftArtifact) => ({
 @Injectable()
 export class DraftStrategyTool implements AgentTool {
   readonly name = 'draftStrategy';
+  readonly activity = {
+    running: 'Writing the strategy',
+    done: 'Wrote the strategy',
+  };
   constructor(
     private readonly access: StrategyToolAccess,
     private readonly drafts: StrategyDraftService,

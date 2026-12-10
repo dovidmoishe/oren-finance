@@ -15,6 +15,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
+import { COINGECKO_ETF_COINS } from '../coingecko/coingecko.client';
 import {
   TiingoRateLimitError,
   TiingoUnknownTickerError,
@@ -54,6 +55,14 @@ export const BENCHMARKS: readonly StockListing[] = [
     liquidityUsd: null,
   },
 ];
+
+/**
+ * Benchmarks the gates compare against but Oren cannot trade: only ETFs with a
+ * tokenized version (the reviewed xStock list) can be held by a strategy.
+ */
+export const REFERENCE_ONLY: ReadonlySet<string> = new Set(
+  BENCHMARKS.map((b) => b.ticker).filter((t) => !COINGECKO_ETF_COINS[t]),
+);
 
 /** A stock Oren lists, as the refresh needs it. */
 export interface StockListing {
