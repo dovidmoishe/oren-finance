@@ -13,6 +13,14 @@ describe('groupBubbles', () => {
     expect(shape('## Apple\n\nDown 1.3% today.\n\nVolume is light.')).toEqual([['heading', 'paragraph'], ['paragraph']])
   })
 
+  it('keeps a short label line with what follows it, like a heading', () => {
+    expect(shape("What's driving it\n\n- No holdings\n- No cash\n\nThat is all.")).toEqual([
+      ['paragraph', 'list'],
+      ['paragraph'],
+    ])
+    expect(shape('Observed (from your connected wallet)\n\nTotal value is $0.00.')).toEqual([['paragraph', 'paragraph']])
+  })
+
   it('keeps a line ending in a colon with its list', () => {
     expect(shape('A few takeaways:\n\n- Growth\n- Margins')).toEqual([['paragraph', 'list']])
     expect(shape('Takeaways.\n\n- Growth')).toEqual([['paragraph'], ['list']])

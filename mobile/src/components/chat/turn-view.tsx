@@ -53,8 +53,13 @@ export const TurnView = memo(function TurnView({
           </CopyablePress>
         </Animated.View>
       ) : null}
-      {turn.replies.map((message) => (
-        <Reply key={message.id} message={message} />
+      {turn.replies.map((message, index) => (
+        <Reply
+          key={message.id}
+          message={message}
+          continued={index > 0}
+          last={index === turn.replies.length - 1}
+        />
       ))}
       {followUps.length ? (
         <Animated.View entering={FadeIn.delay(150).duration(300)} className="-mx-3 mt-2.5">
@@ -79,14 +84,20 @@ export const TurnView = memo(function TurnView({
 /** A sent question rises into place once, eased out with no overshoot. */
 const SEND = FadeInDown.duration(240).easing(Easing.out(Easing.cubic))
 
-function Reply({ message }: { message: AgentDisplayMessage }) {
+/**
+ * `continued`: a later message in the same answer, which sits as close as its bubbles do.
+ * Only the `last` message carries the avatar and the tail, so the answer reads as one run.
+ */
+function Reply({ message, continued, last }: { message: AgentDisplayMessage; continued?: boolean; last?: boolean }) {
   const typing = message.streaming && !message.content
   const hasCards = Boolean(message.artifacts?.length)
   const bubbles = useReplyBubbles(message.content)
   return (
-    <View className="mt-2">
+    <View className={continued ? 'mt-0.5' : 'mt-2'}>
       <View className="flex-row items-end gap-2 pr-10">
-        <Mascot size={AVATAR} />
+        <View className={last ? undefined : 'opacity-0'}>
+          <Mascot size={AVATAR} />
+        </View>
         {typing ? (
           <TypingBubble />
         ) : (
@@ -96,7 +107,7 @@ function Reply({ message }: { message: AgentDisplayMessage }) {
               <Animated.View key={index} entering={FadeIn.duration(200)} className="self-start">
                 <CopyablePress text={message.content}>
                   <View
-                    style={index === bubbles.length - 1 ? tails.oren : tails.none}
+                    style={last && index === bubbles.length - 1 ? tails.oren : tails.none}
                     className="bg-bubble px-3.5 py-[7px]"
                   >
                     <BubbleContent blocks={blocks} />

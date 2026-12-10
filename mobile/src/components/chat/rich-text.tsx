@@ -12,7 +12,7 @@ import {
   type AgentInline,
   type TableAlign,
 } from '@/lib/agent-markdown'
-import { groupBubbles } from './reply-bubbles'
+import { groupBubbles, isLabel } from './reply-bubbles'
 import { holdOpenDetails } from './reply-details'
 import { columnWidths, tableShape } from './table-layout'
 
@@ -40,17 +40,18 @@ export function BubbleContent({ blocks }: { blocks: AgentBlock[] }) {
   return (
     <View className="gap-2">
       {blocks.map((block, index) => (
-        <Block key={index} block={block} first={index === 0} />
+        <Block key={index} block={block} first={index === 0} label={index < blocks.length - 1 && isLabel(block)} />
       ))}
     </View>
   )
 }
 
-function Block({ block, first }: { block: AgentBlock; first: boolean }) {
+/** `label`: a short line the agent wrote as a heading, set in the body's semibold. */
+function Block({ block, first, label }: { block: AgentBlock; first: boolean; label?: boolean }) {
   const colors = useColors()
   switch (block.type) {
     case 'paragraph':
-      return <Lines lines={block.lines} />
+      return <Lines lines={block.lines} strong={label} />
     case 'heading':
       return (
         <Text
@@ -90,9 +91,9 @@ function Block({ block, first }: { block: AgentBlock; first: boolean }) {
   }
 }
 
-function Lines({ lines, muted }: { lines: AgentInline[][]; muted?: boolean }) {
+function Lines({ lines, muted, strong }: { lines: AgentInline[][]; muted?: boolean; strong?: boolean }) {
   return (
-    <Text className={cn(BODY, muted && 'text-muted')}>
+    <Text className={cn(BODY, muted && 'text-muted', strong && 'font-semibold')}>
       {lines.map((line, index) => (
         <Text key={index}>
           {index > 0 ? '\n' : null}
