@@ -1441,19 +1441,6 @@
     "signals": "Сигнали та сильні сторони",
     "riskNote": "Ризик: {risk}. Оцінки — це детерміновані сигнали, а не гарантія прибутку.",
     "unclassified": "не класифіковано",
-    "bitget": "Bitget Reality",
-    "bitgetLive": "Майданчик токенізованих акцій наживо · {range}",
-    "bitgetNoMarket": "Немає відповідного ринку Bitget Reality",
-    "bitgetUnavailable": "Дані Bitget наживо недоступні",
-    "change24hMissing": "24 год —",
-    "turnover24h": "Оборот за 24 год",
-    "spread": "Спред купівлі / продажу",
-    "bps": "{value} б. п.",
-    "vsReference": "порівняно з еталоном Oren",
-    "weekendTradable": "Підтримується торгівля у вихідні",
-    "standardSessions": "Стандартні торгові сесії",
-    "bitgetCached": "Bitget Reality · резервний кеш {time}",
-    "bitgetObserved": "Bitget Reality · спостереження {time}",
     "topOpportunities": "Найкращі можливості",
     "limitProposal": "Пропозиція лімітного ордера",
     "buyLimit": "Ліміт на купівлю",
@@ -1501,7 +1488,6 @@
     "chipResearch": "Дослідження {ticker}",
     "chipPortfolio": "Портфель {value}",
     "chipAnalysis": "Аналіз {ticker}",
-    "chipBitget": "Bitget {symbol}",
     "chipOpportunities": "{count, plural, one {# можливість} few {# можливості} many {# можливостей} other {# можливості}}",
     "chipBuy": "Купити {ticker}",
     "chipSell": "Продати {ticker}",
@@ -1843,7 +1829,17 @@
       "start": "Почати з {amount} паперових грошей",
       "testFunds": "Початкові паперові гроші",
       "testFundsError": "Початкові паперові гроші мають бути від {min} до {max}",
-      "testStart": "Тест на останніх 2 тижнях",
+      "testPeriod": "Період тесту",
+      "testPeriodUnit": {
+        "week": "{count} тиж",
+        "month": "{count} міс",
+        "year": "{count} р."
+      },
+      "testPeriodCustom": "Свій",
+      "testFrom": "З",
+      "testTo": "До",
+      "testDatesError": "Виберіть дату початку і пізнішу дату кінця",
+      "testStart": "Тест на минулих цінах",
       "testStarting": "Запуск…",
       "testFailed": "Не вдалося запустити тест",
       "recentTests": "Останні тести"
@@ -1906,7 +1902,7 @@
     },
     "test": {
       "title": "Тест на минулих даних",
-      "running": "Тестування на останніх 2 тижнях…",
+      "running": "Тестування на минулих цінах…",
       "runningNote": "Завантажуємо ціни й відтворюємо кожен торговий день. Зазвичай це займає кілька секунд.",
       "failed": "Тест не завершився",
       "summary": "Підсумок",
@@ -1962,5 +1958,12 @@
       "testedSetup": "Історія та позиції нижче — для перевірених типових налаштувань на {assets}.",
       "notYourSetup": "Ви змінили налаштування або активи, тож результати нижче їх не враховують. Протестуйте на останніх 2 тижнях, щоб побачити свої налаштування."
     }
+  },
+  "wrapped": {
+    "addressLabel": "Вставте адресу гаманця Solana",
+    "addressPlaceholder": "Вставте адресу гаманця Solana",
+    "submit": "Переглянути Wrapped",
+    "quota": "Кілька адрес на день із цієї мережі. Повторне відкриття вже переглянутої не витрачає ще одну.",
+    "invalidAddress": "Це не схоже на адресу Solana."
   }
 }

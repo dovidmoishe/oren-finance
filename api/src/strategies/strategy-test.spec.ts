@@ -8,12 +8,12 @@ import { MARKET_SWITCH } from './builtin';
 import { defaultLimits } from './limits';
 import { StrategySandbox } from './sandbox';
 import {
-  completedSessions,
   runStrategyTest,
   sessionCloseAt,
   warmupSessions,
   type StrategyTestInput,
 } from './strategy-test';
+import { completedSessions } from './test-window';
 
 const DAY = 86_400_000;
 const NOW = Date.parse('2026-12-09T12:00:00Z');

@@ -35,6 +35,7 @@ import {
   WRAPPED_LOOKUP_OWNER,
 } from './wrapped.address-limit';
 import { yearStart } from './wrapped.stats';
+import { WrappedLookupService } from './wrapped-lookup.service';
 import {
   BUILD_DEADLINE_MS,
   BUILD_STALE_MS,
@@ -202,7 +203,21 @@ function setup(
     personaWriter as unknown as WrappedPersonaWriter,
     options.env,
   );
-  return { service, auth, cards, scanner, portfolio, prices, personaWriter };
+  const lookups = new WrappedLookupService(
+    cards as unknown as WrappedRepository,
+    service,
+    options.env,
+  );
+  return {
+    service,
+    lookups,
+    auth,
+    cards,
+    scanner,
+    portfolio,
+    prices,
+    personaWriter,
+  };
 }
 
 beforeAll(() => {
@@ -1255,12 +1270,12 @@ describe('WrappedService balances and deadline', () => {
   });
 });
 
-describe('WrappedService.lookup', () => {
+describe('WrappedLookupService.lookup', () => {
   const ip = '203.0.113.8';
 
   it('rejects a malformed address without echoing it or counting it', async () => {
-    const { service, cards, auth } = setup();
-    const error = await service
+    const { lookups, cards, auth } = setup();
+    const error = await lookups
       .lookup(ip, { wallet: 'not-a-wallet' })
       .catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(BadRequestException);
@@ -1272,8 +1287,8 @@ describe('WrappedService.lookup', () => {
   });
 
   it('accepts a real base58 public key and hashes the address bucket', async () => {
-    const { service, cards, auth } = setup({ existing: undefined });
-    const status = await service.lookup(ip, { wallet: `  ${WALLET}  ` });
+    const { lookups, cards, auth } = setup({ existing: undefined });
+    const status = await lookups.lookup(ip, { wallet: `  ${WALLET}  ` });
     expect(status).toEqual({
       status: 'building',
       token: 'abcdefghijkl',
@@ -1310,8 +1325,8 @@ describe('WrappedService.lookup', () => {
       },
       shareAmounts: true,
     });
-    const { service, cards, auth } = setup({ existing });
-    const status = await service.lookup(ip, { wallet: WALLET });
+    const { lookups, cards, auth } = setup({ existing });
+    const status = await lookups.lookup(ip, { wallet: WALLET });
     expect(cards.restart).not.toHaveBeenCalled();
     expect(cards.insertBuilding).toHaveBeenCalledWith(
       expect.objectContaining({ privyUserId: WRAPPED_LOOKUP_OWNER }),
@@ -1356,8 +1371,8 @@ describe('WrappedService.lookup', () => {
       avatarUrl: null,
       updatedAt: new Date(),
     });
-    const { service, cards } = setup({ existing });
-    const status = await service.lookup(ip, { wallet: WALLET });
+    const { lookups, cards } = setup({ existing });
+    const status = await lookups.lookup(ip, { wallet: WALLET });
     expect(cards.restart).not.toHaveBeenCalled();
     expect(cards.beginAddressLookup).toHaveBeenCalledWith(
       expect.objectContaining({ scan: false }),
@@ -1421,9 +1436,9 @@ describe('WrappedService.lookup', () => {
   });
 
   it('refuses another address without scanning and without naming the cap', async () => {
-    const { service, cards, scanner } = setup();
+    const { lookups, cards, scanner } = setup();
     cards.beginAddressLookup.mockResolvedValueOnce('limited');
-    const error = await service
+    const error = await lookups
       .lookup(ip, { wallet: WALLET })
       .catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(HttpException);
@@ -1439,7 +1454,7 @@ describe('WrappedService.lookup', () => {
   });
 
   it('does not claim a slot when the anonymous scan cap is full', async () => {
-    const { service, cards, scanner } = setup({ existing: undefined });
+    const { lookups, service, cards, scanner } = setup({ existing: undefined });
     let release = () => {};
     scanner.scan.mockReturnValue(
       new Promise((resolve) => {
@@ -1453,9 +1468,9 @@ describe('WrappedService.lookup', () => {
           });
       }),
     );
-    await service.lookup(ip, { wallet: WALLET });
+    await lookups.lookup(ip, { wallet: WALLET });
     cards.beginAddressLookup.mockClear();
-    const error = await service
+    const error = await lookups
       .lookup(ip, { wallet: FRIEND })
       .catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(ServiceUnavailableException);
@@ -1470,27 +1485,27 @@ describe('WrappedService.lookup', () => {
         lookupReserved: number;
         lookupInFlight: Map<string, Promise<void>>;
       };
-    const { service, cards } = setup({ existing: undefined });
-    expect((await service.lookup(ip, { wallet: WALLET })).status).toBe(
+    const { lookups, service, cards } = setup({ existing: undefined });
+    expect((await lookups.lookup(ip, { wallet: WALLET })).status).toBe(
       'building',
     );
     await service.drain();
     expect(slots(service).lookupReserved).toBe(0);
     expect(slots(service).lookupInFlight.size).toBe(0);
-    expect((await service.lookup(ip, { wallet: FRIEND })).status).toBe(
+    expect((await lookups.lookup(ip, { wallet: FRIEND })).status).toBe(
       'building',
     );
     await service.drain();
     expect(slots(service).lookupReserved).toBe(0);
 
     cards.beginAddressLookup.mockResolvedValueOnce('limited');
-    await expect(service.lookup(ip, { wallet: POOL })).rejects.toBeInstanceOf(
+    await expect(lookups.lookup(ip, { wallet: POOL })).rejects.toBeInstanceOf(
       HttpException,
     );
     expect(slots(service).lookupReserved).toBe(0);
     cards.beginAddressLookup.mockResolvedValueOnce('busy');
     await expect(
-      service.lookup(ip, { wallet: JUPITER_AUTHORITY }),
+      lookups.lookup(ip, { wallet: JUPITER_AUTHORITY }),
     ).rejects.toBeInstanceOf(ServiceUnavailableException);
     expect(slots(service).lookupReserved).toBe(0);
     expect(slots(service).lookupInFlight.size).toBe(0);
@@ -1505,8 +1520,8 @@ describe('WrappedService.lookup', () => {
       avatarUrl: null,
       updatedAt: new Date(),
     });
-    const { service, cards } = setup({ existing: recent });
-    const status = await service.lookup(ip, { wallet: WALLET });
+    const { lookups, cards } = setup({ existing: recent });
+    const status = await lookups.lookup(ip, { wallet: WALLET });
     expect(status).toMatchObject({ status: 'failed', token: recent.id });
     expect(cards.restart).not.toHaveBeenCalled();
     expect(cards.beginAddressLookup).toHaveBeenCalledWith(
@@ -1519,7 +1534,7 @@ describe('WrappedService.lookup', () => {
         updatedAt: new Date(Date.now() - LOOKUP_FAIL_COOLDOWN_MS - 1),
       }),
     );
-    await service.lookup(ip, { wallet: WALLET });
+    await lookups.lookup(ip, { wallet: WALLET });
     expect(cards.restart).toHaveBeenCalled();
   });
 
@@ -1537,8 +1552,8 @@ describe('WrappedService.lookup', () => {
       cryptoStats: crypto,
       cryptoPrivate: { volumeUsd: 9, biggestTradeUsd: 9 },
     });
-    const { service, cards } = setup({ existing });
-    const status = await service.readLookup(existing.id, 'crypto');
+    const { lookups, cards } = setup({ existing });
+    const status = await lookups.readLookup(existing.id, 'crypto');
     expect(cards.beginAddressLookup).not.toHaveBeenCalled();
     expect(cards.restart).not.toHaveBeenCalled();
     expect(cards.updateChoices).not.toHaveBeenCalled();
@@ -1546,30 +1561,30 @@ describe('WrappedService.lookup', () => {
     expect(status.wrapped.stats.kind).toBe('crypto');
     expect(status.wrapped.stats.trades).toBe(4);
     expect(JSON.stringify(status)).not.toContain('volumeUsd');
-    await expect(service.readLookup('not-an-id')).rejects.toBeInstanceOf(
+    await expect(lookups.readLookup('not-an-id')).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
 
   it('hides an owner card from the read-only lookup route', async () => {
-    const { service } = setup({ existing: row() });
-    await expect(service.readLookup(row().id)).rejects.toBeInstanceOf(
+    const { lookups } = setup({ existing: row() });
+    await expect(lookups.readLookup(row().id)).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
 
   it('refuses lookups in production when the hash key is unset', async () => {
-    const { service, cards } = setup({
+    const { lookups, cards } = setup({
       env: { DEPLOYMENT_ENV: 'production' } as never,
     });
-    await expect(service.lookup(ip, { wallet: WALLET })).rejects.toBeInstanceOf(
+    await expect(lookups.lookup(ip, { wallet: WALLET })).rejects.toBeInstanceOf(
       ServiceUnavailableException,
     );
     expect(cards.beginAddressLookup).not.toHaveBeenCalled();
   });
 
   it('asks chain balances only and ignores the caller time zone', async () => {
-    const { service, cards, portfolio, scanner } = setup({
+    const { lookups, service, cards, portfolio, scanner } = setup({
       existing: undefined,
     });
     cards.insertBuilding.mockImplementation(
@@ -1586,7 +1601,7 @@ describe('WrappedService.lookup', () => {
           }),
         ),
     );
-    await service.lookup(ip, {
+    await lookups.lookup(ip, {
       wallet: WALLET,
       timeZone: 'Pacific/Kiritimati',
     });

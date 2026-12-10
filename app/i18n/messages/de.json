@@ -1441,19 +1441,6 @@
     "signals": "Signale & Stärken",
     "riskNote": "Risiko: {risk}. Scores sind deterministische Signale, keine Garantie für Renditen.",
     "unclassified": "nicht eingestuft",
-    "bitget": "Bitget Reality",
-    "bitgetLive": "Live-Handelsplatz für tokenisierte Aktien · {range}",
-    "bitgetNoMarket": "Kein passender Bitget-Reality-Markt",
-    "bitgetUnavailable": "Live-Daten von Bitget nicht verfügbar",
-    "change24hMissing": "24 h —",
-    "turnover24h": "24-h-Umsatz",
-    "spread": "Geld-Brief-Spanne",
-    "bps": "{value} Bp.",
-    "vsReference": "vs. Oren-Referenz",
-    "weekendTradable": "Wochenendhandel unterstützt",
-    "standardSessions": "Standard-Handelszeiten",
-    "bitgetCached": "Bitget Reality · zwischengespeichert {time}",
-    "bitgetObserved": "Bitget Reality · beobachtet {time}",
     "topOpportunities": "Top-Chancen",
     "limitProposal": "Limit-Order-Vorschlag",
     "buyLimit": "Kauflimit",
@@ -1501,7 +1488,6 @@
     "chipResearch": "{ticker}-Analyse",
     "chipPortfolio": "Portfolio {value}",
     "chipAnalysis": "{ticker}-Analyse",
-    "chipBitget": "Bitget {symbol}",
     "chipOpportunities": "{count, plural, one {# Chance} other {# Chancen}}",
     "chipBuy": "{ticker} kaufen",
     "chipSell": "{ticker} verkaufen",
@@ -1843,7 +1829,17 @@
       "start": "Mit {amount} Papiergeld starten",
       "testFunds": "Startkapital (Papiergeld)",
       "testFundsError": "Das Startkapital muss zwischen {min} und {max} liegen",
-      "testStart": "Auf den letzten 2 Wochen testen",
+      "testPeriod": "Testzeitraum",
+      "testPeriodUnit": {
+        "week": "{count}W",
+        "month": "{count}M",
+        "year": "{count}J"
+      },
+      "testPeriodCustom": "Eigener",
+      "testFrom": "Von",
+      "testTo": "Bis",
+      "testDatesError": "Wähle ein Startdatum und ein späteres Enddatum",
+      "testStart": "Mit früheren Kursen testen",
       "testStarting": "Wird gestartet…",
       "testFailed": "Der Test konnte nicht gestartet werden",
       "recentTests": "Letzte Tests"
@@ -1906,7 +1902,7 @@
     },
     "test": {
       "title": "Test auf vergangenen Daten",
-      "running": "Test auf den letzten 2 Wochen läuft…",
+      "running": "Test mit früheren Kursen läuft…",
       "runningNote": "Kurse werden geladen und jeder Handelstag wird durchgespielt. Das dauert meist nur wenige Sekunden.",
       "failed": "Der Test wurde nicht abgeschlossen",
       "summary": "Zusammenfassung",
@@ -1962,5 +1958,12 @@
       "testedSetup": "Verlauf und Bestände unten nutzen die getesteten Standardeinstellungen mit {assets}.",
       "notYourSetup": "Du hast Einstellungen oder Werte geändert, deshalb zeigen die Ergebnisse unten sie nicht. Teste die letzten 2 Wochen, um deine Einstellungen zu sehen."
     }
+  },
+  "wrapped": {
+    "addressLabel": "Solana-Wallet-Adresse einfügen",
+    "addressPlaceholder": "Solana-Wallet-Adresse einfügen",
+    "submit": "Wrapped ansehen",
+    "quota": "Ein paar Adressen pro Tag aus diesem Netz. Dieselbe noch einmal zu öffnen verbraucht keine weitere.",
+    "invalidAddress": "Das sieht nicht nach einer Solana-Adresse aus."
   }
 }

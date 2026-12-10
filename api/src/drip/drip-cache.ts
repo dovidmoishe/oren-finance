@@ -4,7 +4,7 @@ interface CacheEntry<T> {
 }
 
 /**
- * Per-process memory cache. Same shape as the Bitget context cache: a hit
+ * Per-process memory cache: a hit
  * skips the provider, and concurrent misses share one request.
  */
 export class TtlCache {

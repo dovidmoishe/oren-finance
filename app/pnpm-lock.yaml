@@ -89,6 +89,9 @@ importers:
       satori:
         specifier: 0.29.0
         version: 0.29.0
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
       zustand:
         specifier: ^5.0.15
         version: 5.0.15(@types/react@19.3.0)(react@19.2.8)(use-sync-external-store@1.4.0(react@19.2.8))

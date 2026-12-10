@@ -6,9 +6,10 @@ import { useRouter } from "next/navigation";
 import { ChevronRightIcon, FlaskConicalIcon } from "lucide-react";
 import { useOrenAuth } from "@/components/auth/auth-context";
 import { Button, formatDate } from "@/components/ui";
+import { PillSwitch } from "@/components/ui/pill-switch";
 import { useStartStrategyTest, useStrategyTestsQuery } from "@/hooks/queries/strategies";
 import { useI18n } from "@/i18n/i18n";
-import { TEST_FUNDS, TEST_STATUS_LABEL, formatUsd, type ParamValue } from "@/lib/strategies";
+import { CUSTOM_PERIOD, TEST_FUNDS, TEST_STATUS_LABEL, formatUsd, testWindowBody, type ParamValue, type TestPeriodOption, type TestWindow } from "@/lib/strategies";
 import { Pill } from "./parts";
 
 /** Errors for the starting paper money of a test. */
@@ -17,9 +18,8 @@ export function fundsErrors(funds: number, message: string) {
 }
 
 /**
- * Starts a test of the chosen settings on the last 2 weeks and opens its page,
- * which follows it to the end. `errors` are the params and funds problems
- * the page already shows next to its actions.
+ * Starts a test of the chosen settings over the chosen window and opens its
+ * page, which follows it to the end.
  */
 export function useTestLauncher(versionId: string) {
   const router = useRouter();
@@ -30,8 +30,10 @@ export function useTestLauncher(versionId: string) {
   return {
     busy: start.isPending || opening,
     error: start.error,
-    run(body: { startingUsd: number; params: Record<string, ParamValue>; assets: string[] }) {
-      start.mutate(body, {
+    run(body: { startingUsd: number; params: Record<string, ParamValue>; assets: string[] }, window: TestWindow) {
+      const range = testWindowBody(window);
+      if (!range) return;
+      start.mutate({ ...body, ...range }, {
         onSuccess: (test) => {
           setOpening(true);
           router.push(`/app/strategies/tests/${test.id}`);
@@ -39,6 +41,48 @@ export function useTestLauncher(versionId: string) {
       });
     },
   };
+}
+
+/** Errors for the chosen window: custom dates need a start on or before the end. */
+export function windowErrors(window: TestWindow, message: string) {
+  return testWindowBody(window) ? [] : [message];
+}
+
+/** The test window: the periods the API serves, or two dates when Custom is chosen. */
+export function TestPeriodPicker({ periods, value, onChange }: { periods: TestPeriodOption[]; value: TestWindow; onChange: (next: TestWindow) => void }) {
+  const { t } = useI18n();
+  const today = new Date().toISOString().slice(0, 10);
+  const input = "h-9 w-full min-w-0 rounded-lg border border-border bg-panel px-3 text-sm outline-none focus-visible:outline-2 focus-visible:outline-focus";
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs text-muted">{t("strategies.detail.testPeriod")}</span>
+        <PillSwitch
+          id="strategy-test-period"
+          label={t("strategies.detail.testPeriod")}
+          onChange={(period) => onChange({ ...value, period })}
+          options={[
+            ...periods.map((p) => ({ id: p.id, label: t(`strategies.detail.testPeriodUnit.${p.unit}`, { count: p.count }) })),
+            { id: CUSTOM_PERIOD, label: t("strategies.detail.testPeriodCustom") },
+          ]}
+          size="sm"
+          value={value.period}
+        />
+      </div>
+      {value.period === CUSTOM_PERIOD && (
+        <div className="grid grid-cols-2 gap-2 sm:max-w-sm">
+          <label className="space-y-1 text-xs text-muted">
+            <span>{t("strategies.detail.testFrom")}</span>
+            <input className={input} max={value.to || today} onChange={(e) => onChange({ ...value, from: e.target.value })} type="date" value={value.from} />
+          </label>
+          <label className="space-y-1 text-xs text-muted">
+            <span>{t("strategies.detail.testTo")}</span>
+            <input className={input} max={today} min={value.from || undefined} onChange={(e) => onChange({ ...value, to: e.target.value })} type="date" value={value.to} />
+          </label>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function TestButton({ busy, disabled, onClick }: { busy: boolean; disabled: boolean; onClick: () => void }) {

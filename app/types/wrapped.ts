@@ -224,28 +224,3 @@ export interface WrappedFeaturedResponse {
   year: number;
   features: WrappedFeature[];
 }
-
-/**
- * On-chain Wrapped for a pasted address. Counts and shares only: no dollar amounts,
- * no linked X profile, and no Oren account id. Mirrors `api/types/wrapped.ts`.
- * The app image does not contain `api/`, so this copy stays in the web package.
- */
-export interface WrappedAddressCard {
-  walletShort: string;
-  stats: WrappedStats;
-  ranks?: WrappedRanks;
-  createdAt: string;
-  /**
-   * Set only when this lookup created the card and the card has no X identity and no
-   * shared amounts, so `/wrapped/:shareId` and its images stay public-safe.
-   */
-  shareId?: string;
-  /** Collector number. Present together with `shareId`. */
-  number?: number;
-}
-
-export type WrappedAddressResponse =
-  | { status: 'building'; token: string; scanned: number; total: number | null }
-  | { status: 'ready'; token: string; wrapped: WrappedAddressCard; choices: WrappedChoices }
-  | { status: 'empty'; token: string; year: number }
-  | { status: 'failed'; token: string };

@@ -1441,19 +1441,6 @@
     "signals": "Signals & strengths",
     "riskNote": "Risk: {risk}. Scores are deterministic signals, not a guarantee of returns.",
     "unclassified": "unclassified",
-    "bitget": "Bitget Reality",
-    "bitgetLive": "Live tokenized-stock venue · {range}",
-    "bitgetNoMarket": "No matching Bitget Reality market",
-    "bitgetUnavailable": "Live Bitget context unavailable",
-    "change24hMissing": "24h —",
-    "turnover24h": "24h turnover",
-    "spread": "Bid / ask spread",
-    "bps": "{value} bps",
-    "vsReference": "vs Oren reference",
-    "weekendTradable": "Weekend trading supported",
-    "standardSessions": "Standard supported sessions",
-    "bitgetCached": "Bitget Reality · cached fallback {time}",
-    "bitgetObserved": "Bitget Reality · observed {time}",
     "topOpportunities": "Top opportunities",
     "limitProposal": "Limit order proposal",
     "buyLimit": "Buy limit",
@@ -1501,7 +1488,6 @@
     "chipResearch": "{ticker} research",
     "chipPortfolio": "Portfolio {value}",
     "chipAnalysis": "{ticker} analysis",
-    "chipBitget": "Bitget {symbol}",
     "chipOpportunities": "{count, plural, one {# opportunity} other {# opportunities}}",
     "chipBuy": "Buy {ticker}",
     "chipSell": "Sell {ticker}",
@@ -1843,7 +1829,17 @@
       "start": "Start on {amount} of paper money",
       "testFunds": "Starting paper money",
       "testFundsError": "Starting paper money must be between {min} and {max}",
-      "testStart": "Test on the last 2 weeks",
+      "testPeriod": "Test period",
+      "testPeriodUnit": {
+        "week": "{count}W",
+        "month": "{count}M",
+        "year": "{count}Y"
+      },
+      "testPeriodCustom": "Custom",
+      "testFrom": "From",
+      "testTo": "To",
+      "testDatesError": "Pick a start date and an end date after it",
+      "testStart": "Test on past prices",
       "testStarting": "Starting…",
       "testFailed": "Could not start the test",
       "recentTests": "Recent tests"
@@ -1906,7 +1902,7 @@
     },
     "test": {
       "title": "Test on past data",
-      "running": "Testing on the last 2 weeks…",
+      "running": "Testing on past prices…",
       "runningNote": "Fetching prices and replaying each market day. This usually takes a few seconds.",
       "failed": "The test did not finish",
       "summary": "Summary",
@@ -1962,5 +1958,12 @@
       "testedSetup": "The history and holdings below use the tested default settings on {assets}.",
       "notYourSetup": "You changed the settings or assets, so the results below don't show them. Test on the last 2 weeks to see your settings."
     }
+  },
+  "wrapped": {
+    "addressLabel": "Paste your Solana wallet address",
+    "addressPlaceholder": "Paste your Solana wallet address",
+    "submit": "View Wrapped",
+    "quota": "A few addresses a day from this network. Opening one again doesn't use another.",
+    "invalidAddress": "That doesn't look like a Solana address."
   }
 }
