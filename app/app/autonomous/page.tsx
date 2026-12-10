@@ -9,14 +9,16 @@ import { LandingHeader } from "@/components/landing/landing-header";
 import { LaunchArrow } from "@/components/landing/launch-arrow";
 import { WaitlistForm } from "@/components/landing/waitlist-form";
 import { stockLogos } from "@/components/landing/stock-logos";
-import { pageMetadata } from "@/lib/seo";
+import { AUTONOMOUS_DESCRIPTION, AUTONOMOUS_TITLE, pageMetadata, withSiteName } from "@/lib/seo";
 import { NavAccountButton } from "@/components/landing/nav-account-button";
 
 export const metadata: Metadata = {
   ...pageMetadata({
-    title: "Autonomous trading waitlist",
-    description: "Autonomous trading is coming to Oren. Set the rules, and your agent trades only within them. Join the waitlist for early access.",
+    title: AUTONOMOUS_TITLE,
+    description: AUTONOMOUS_DESCRIPTION,
     path: "/autonomous",
+    socialTitle: withSiteName(AUTONOMOUS_TITLE),
+    socialDescription: AUTONOMOUS_DESCRIPTION,
   }),
   // Confirmation links carry a token in the URL; never pass it on to other sites.
   referrer: "no-referrer",

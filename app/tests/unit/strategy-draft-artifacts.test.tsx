@@ -97,9 +97,21 @@ describe("strategy draft card", () => {
   it("shows progress while Oren writes the draft", async () => {
     mocks.getDraft.mockResolvedValue(view());
     renderWithProviders(<AgentArtifacts artifacts={[draftArtifact]} {...handlers()} />);
-    expect(await screen.findByText(/Draft 2 · running the gates/)).toBeInTheDocument();
+    expect(await screen.findByText("Draft 2 · backtest, replay and every allowed setting")).toBeInTheDocument();
+    const stages = screen.getAllByRole("listitem").filter((item) => /code|prices since 2000|review/.test(item.textContent ?? ""));
+    expect(stages.map((item) => item.textContent)).toEqual([
+      expect.stringMatching(/Write the rules as code.*\(done\)/),
+      expect.stringMatching(/Test them on prices since 2000.*\(in progress\)/),
+      expect.stringMatching(/Save it for your review.*\(not started\)/),
+    ]);
     expect(screen.getByText("Hold QQQ above its 200-day average")).toBeInTheDocument();
     expect(mocks.getDraft).toHaveBeenCalledWith(expect.any(Function), DRAFT_ID, expect.anything());
+  });
+
+  it("says when a draft missed a check and is being rewritten", async () => {
+    mocks.getDraft.mockResolvedValue({ ...view(), progress: { step: "fixing", draft: 3, turn: 5, label: "", updatedAt: "2026-12-09T00:00:00Z" } });
+    renderWithProviders(<AgentArtifacts artifacts={[draftArtifact]} {...handlers()} />);
+    expect(await screen.findByText("Draft 3 missed a check · rewriting it")).toBeInTheDocument();
   });
 
   it("shows the gated rules with limits first and no headline return", async () => {

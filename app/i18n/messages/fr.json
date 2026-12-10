@@ -1162,6 +1162,7 @@
     "preparing": "Préparation…",
     "reviewFirst": "Examiner la première action",
     "modelPicker": {
+      "writtenBy": "Rédigé par {model}",
       "label": "Modèle",
       "change": "Modèle de chat : {model}",
       "weight": "Utilise {weight}× le quota",
@@ -1500,16 +1501,11 @@
     "strategyDraft": {
       "label": "Brouillon de stratégie · fictif",
       "chip": "Brouillon de stratégie",
-      "drafting": "Oren écrit et teste cette stratégie",
+      "drafting": "Rédaction de votre stratégie",
       "step": {
-        "queued": "En attente de démarrage",
-        "writing": "Écrit le premier brouillon",
-        "testing": "Brouillon {draft} · passe les contrôles",
-        "fixing": "Brouillon {draft} · corrige ce qui a échoué",
-        "saving": "Brouillon {draft} · enregistre la stratégie",
-        "done": "Finalisation"
+        "queued": "En attente de démarrage"
       },
-      "timing": "En général 1 à 3 minutes. Fictif uniquement : rien n'est acheté ni vendu.",
+      "timing": "En général 1 à 5 minutes, plus avec davantage d’actifs. Vous pouvez continuer à discuter ; cette carte se met à jour toute seule. Papier uniquement : rien n’est acheté ni vendu.",
       "yourIdea": "Votre idée",
       "limitsTitle": "Limites de départ d'une exécution fictive",
       "stopsAt": "Cette exécution s'arrête à {pct} % sous son plus haut.",
@@ -1538,7 +1534,22 @@
       "reshapePrompt": "Aide-moi à en faire une idée qu'Oren peut tester : {thesis}",
       "signIn": "Connectez-vous pour voir ce brouillon de stratégie.",
       "loadFailed": "Ce brouillon n'a pas pu être chargé.",
-      "discardFailed": "Impossible d'écarter le brouillon."
+      "discardFailed": "Impossible d'écarter le brouillon.",
+      "elapsed": "{time} écoulé",
+      "stage": {
+        "write": "Écrire les règles en code",
+        "test": "Les tester sur les cours depuis 2000",
+        "save": "L’enregistrer pour votre relecture"
+      },
+      "detail": {
+        "testing": "Brouillon {draft} · backtest, rejeu et chaque réglage autorisé",
+        "fixing": "Le brouillon {draft} a échoué à un contrôle · réécriture"
+      },
+      "stageState": {
+        "done": "(terminé)",
+        "active": "(en cours)",
+        "waiting": "(pas commencé)"
+      }
     },
     "runProposal": {
       "label": "Modification proposée",

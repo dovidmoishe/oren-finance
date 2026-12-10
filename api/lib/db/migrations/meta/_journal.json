@@ -337,6 +337,34 @@
       "when": 1796772081010,
       "tag": "0047_agent_model_preference",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796772081011,
+      "tag": "0048_agent_message_model",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796772081012,
+      "tag": "0049_wrapped_address_lookups",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796772081013,
+      "tag": "0050_wrapped_lookup_cards",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796772081014,
+      "tag": "0051_agent_message_model_ensure",
+      "breakpoints": true
     }
   ]
 }

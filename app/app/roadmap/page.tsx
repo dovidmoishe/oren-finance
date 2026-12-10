@@ -3,16 +3,17 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { OrenLogo } from "@/components/brand/oren-logo";
 import { LandingFooter } from "@/components/landing/landing-footer";
-import { pageMetadata } from "@/lib/seo";
+import { ROADMAP_DESCRIPTION, ROADMAP_TITLE, pageMetadata, withSiteName } from "@/lib/seo";
 import { LEVELS, ROADMAP_UPDATED } from "./roadmap-data";
 import { RoadmapMap } from "./roadmap-map";
 import { SiteNav } from "@/components/landing/site-nav";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Roadmap",
-  description: "What Oren has shipped and what comes next: autonomous trading, subscription tiers, and the Oren app on Seeker and the App Store.",
+  title: ROADMAP_TITLE,
+  description: ROADMAP_DESCRIPTION,
   path: "/roadmap",
-  socialDescription: "One level at a time. See what Oren has shipped and what comes next.",
+  socialTitle: withSiteName(ROADMAP_TITLE),
+  socialDescription: ROADMAP_DESCRIPTION,
 });
 
 const shipped = LEVELS.filter((level) => level.stage === "shipped").length;

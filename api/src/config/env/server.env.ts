@@ -30,6 +30,8 @@ export interface ServerEnv {
   POSTGRES_URL: string;
   /** How many reverse-proxy hops may set X-Forwarded-For. Never stored. */
   TRUST_PROXY_HOPS: number;
+  /** New pasted-address Wrapped scans allowed for everyone in a rolling hour. */
+  WRAPPED_LOOKUP_SCANS_PER_HOUR: number;
   NODE_ENV?: string;
   /** pino level for API logs. Default info. */
   LOG_LEVEL: LogLevel;
@@ -61,6 +63,7 @@ export const serverFields = {
   NODE_APP_INSTANCE: text(),
   WEB_CONCURRENCY: text(),
   TRUST_PROXY_HOPS: integerAtLeast(0, 1),
+  WRAPPED_LOOKUP_SCANS_PER_HOUR: integerAtLeast(1, 30),
 };
 
 /**

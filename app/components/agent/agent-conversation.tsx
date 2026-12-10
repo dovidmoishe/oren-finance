@@ -27,6 +27,7 @@ import { useOrenAuth } from '@/components/auth/auth-context';
 // strategy drafts and run proposals are the first designed flow and render.
 import { AgentArtifacts } from './agent-artifacts';
 import { AgentMessageBody } from './agent-message-body';
+import { AgentReplyModel } from './agent-reply-model';
 import { toolLabel } from './agent-utils';
 import { AgentComposerView } from './agent-composer-view';
 import { useAgentModelPicker } from '@/hooks/use-agent-model-picker';
@@ -101,6 +102,7 @@ export function AgentMessage({
       {message.interrupted && message.content ? (
         <p className="mt-2 text-xs text-muted">{t("agent.stopped")}</p>
       ) : null}
+      {!message.streaming && message.content ? <AgentReplyModel model={message.model} /> : null}
     </article>
   );
 }

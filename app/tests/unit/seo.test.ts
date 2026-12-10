@@ -49,6 +49,8 @@ it("pages that set social metadata keep the site image, canonical url and large 
 
   const article = seo.pageMetadata({ title: "Release", description: "d", path: "/changelog/release", socialTitle: "Release", article: { publishedTime: "2026-11-20T12:00:00Z" } });
   expect(article.openGraph).toMatchObject({ type: "article", publishedTime: "2026-11-20T12:00:00Z", title: "Release" });
+  expect(plain(article.twitter)).toMatchObject({ card: "summary_large_image", site: "@orenfinance_", title: "Release" });
+  expect(article.twitter).not.toHaveProperty("description");
 
   const unknownUrl = seo.pageMetadata({ title: "Tokenized stock", description: "d" });
   expect(unknownUrl).not.toHaveProperty("alternates");
@@ -62,7 +64,7 @@ it("the default social image constants match the committed image", async () => {
   expect(meta.height).toBe(image.height);
   expect(readFileSync(new URL("../../app/opengraph-image.alt.txt", import.meta.url), "utf8")).toBe(image.alt);
 
-  for (const [file, size] of [["../../app/apple-icon.png", 180], ["../../public/icon-192.png", 192], ["../../public/icon-512.png", 512]] as const) {
+  for (const [file, size] of [["../../app/apple-icon.png", 180], ["../../public/icon-192.png", 192], ["../../public/icon-512.png", 512], ["../../public/icon-maskable-192.png", 192], ["../../public/icon-maskable-512.png", 512]] as const) {
     const icon = await sharp(readFileSync(new URL(file, import.meta.url))).metadata();
     expect(icon.width, file).toBe(size);
     expect(icon.height, file).toBe(size);
@@ -119,7 +121,7 @@ it("the sitemap lists public pages, published releases and each catalog stock on
     stockIds: ["tesla", "nvidia", "tesla"],
   }));
   const urls = entries.map((entry) => entry.url);
-  for (const path of ["/", "/agents", "/autonomous", "/token", "/roadmap", "/changelog", "/blog", "/blog/trade-tokenized-stocks-on-solana", "/blog/buy-sp500-on-weekend", "/blog/tokenized-stock-split", "/blog/sell-if-nvidia-crashes", "/blog/nvidia-390-billion-supply-commitments", "/blog/send-tokenized-stock-solana", "/blog/jupiter-vs-titan-stock-swap", "/app/markets", "/wrapped", "/wrapped/crypto", "/wrapped/stocks"]) {
+  for (const path of ["/", "/agents", "/autonomous", "/token", "/roadmap", "/changelog", "/blog", "/blog/trade-tokenized-stocks-on-solana", "/blog/what-are-tokenized-stocks", "/blog/buy-sp500-on-weekend", "/blog/tokenized-stock-split", "/blog/sell-if-nvidia-crashes", "/blog/nvidia-390-billion-supply-commitments", "/blog/send-tokenized-stock-solana", "/blog/jupiter-vs-titan-stock-swap", "/app/markets", "/wrapped", "/wrapped/crypto", "/wrapped/stocks"]) {
     expect(urls.includes(`https://oren.finance${path}`), path).toBeTruthy();
   }
   expect(entries.find((entry) => entry.url === "https://oren.finance/changelog")).toHaveProperty("lastModified", "2026-11-20");
@@ -135,14 +137,31 @@ it("structured data cannot close its script tag and matches the visible page", (
   expect(serialized.includes("<")).toBe(false);
   expect(JSON.parse(serialized)).toEqual(hostile);
 
+  const crumbs = plain(seo.breadcrumbJsonLd([
+    { name: "Oren", path: "/" },
+    { name: "Blog", path: "/blog" },
+    { name: "What are tokenized stocks? How they work on Solana", path: "/blog/what-are-tokenized-stocks" },
+  ]));
+  expect(crumbs["@type"]).toBe("BreadcrumbList");
+  expect(crumbs.itemListElement?.map((item) => item.item)).toEqual([
+    "https://oren.finance/",
+    "https://oren.finance/blog",
+    "https://oren.finance/blog/what-are-tokenized-stocks",
+  ]);
+
   const faq = plain(seo.faqJsonLd([{ question: "What is Oren?", answer: "A trading terminal." }]));
   expect(faq["@type"]).toBe("FAQPage");
   expect(faq.mainEntity).toEqual([{ "@type": "Question", name: "What is Oren?", acceptedAnswer: { "@type": "Answer", text: "A trading terminal." } }]);
 
   const site = plain(seo.siteJsonLd());
   const organization = site["@graph"].find((node) => node["@type"] === "Organization");
+  expect(organization).toHaveProperty("name", "Oren");
+  expect(organization).toHaveProperty("alternateName", "Oren Finance");
   expect(organization).toHaveProperty("sameAs", ["https://x.com/orenfinance_", "https://t.me/orendotfinance"]);
   expect(organization).toHaveProperty("logo.url", "https://oren.finance/icon-512.png");
+  const website = site["@graph"].find((node) => node["@type"] === "WebSite");
+  expect(website).toHaveProperty("alternateName", "Oren Finance");
+  expect(website).toHaveProperty("description", seo.DEFAULT_DESCRIPTION);
 
   const wrapped = plain(seo.wrappedJsonLd({ path: "/wrapped/crypto", name: "Oren Crypto Wrapped", description: "Your year.", image: "/wrapped/og", faq: [{ question: "Free?", answer: "Yes." }] }));
   const types = wrapped["@graph"].map((node) => node["@type"]);

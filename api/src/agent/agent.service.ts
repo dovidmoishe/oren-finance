@@ -379,6 +379,7 @@ export class AgentService {
           const assistant = await this.saveAssistantMessage(
             thread.id,
             finalText,
+            entry.id,
           );
           await run.finish('end_turn', finalText, null);
           yield {
@@ -492,7 +493,11 @@ export class AgentService {
         delta: `${separator}${limitMessage}`,
       };
       const finalText = stripEmptyDetailsFences(assistantContent);
-      const assistant = await this.saveAssistantMessage(thread.id, finalText);
+      const assistant = await this.saveAssistantMessage(
+        thread.id,
+        finalText,
+        entry.id,
+      );
       await run.finish(stopReason, finalText, limitMessage);
       yield {
         type: 'turn_completed',
@@ -563,11 +568,13 @@ export class AgentService {
   private saveAssistantMessage(
     threadId: string,
     content: string,
+    model: string,
   ): Promise<AgentMessage> {
     return this.repository.insertMessage({
       threadId,
       role: 'assistant',
       content,
+      model,
     });
   }
 
@@ -690,6 +697,7 @@ function toDisplayMessage(
       ? activities.map((item) => ({ ...item }))
       : undefined,
     artifacts: artifacts?.length ? artifacts : undefined,
+    model: message.role === 'assistant' ? message.model : undefined,
   };
 }
 

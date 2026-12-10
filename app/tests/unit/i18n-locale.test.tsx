@@ -100,6 +100,8 @@ describe("catalog rendering", () => {
     expect(formatDate("2026-03-15", "en")).toMatch(/Mar/);
     expect(formatDate("2026-03-15", "de")).toMatch(/Mär/);
     expect(formatDate("2026-03-15", "en")).not.toBe(formatDate("2026-03-15", "de"));
+    expect(formatDate("2026-12-09", "en-US", "UTC", "Not updated", { month: "long" })).toBe("December 9, 2026");
+    expect(formatDate("2026-11-30", "en-US")).toBe("Nov 30, 2026");
     expect(formatCurrency(1234.5, "en")).toMatch(/\$1,234\.50/);
     expect(formatCurrency(1234.5, "de")).toMatch(/1\.234,50/);
     const past = new Date(Date.now() - 3 * 86_400_000).toISOString();

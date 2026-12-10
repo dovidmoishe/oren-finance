@@ -1162,6 +1162,7 @@
     "preparing": "Wird vorbereitet…",
     "reviewFirst": "Erste Aktie prüfen",
     "modelPicker": {
+      "writtenBy": "Geschrieben von {model}",
       "label": "Modell",
       "change": "Chat-Modell: {model}",
       "weight": "Verbraucht {weight}× Kontingent",
@@ -1500,16 +1501,11 @@
     "strategyDraft": {
       "label": "Strategie-Entwurf · Papier",
       "chip": "Strategie-Entwurf",
-      "drafting": "Oren schreibt und testet diese Strategie",
+      "drafting": "Deine Strategie wird geschrieben",
       "step": {
-        "queued": "Wartet auf den Start",
-        "writing": "Schreibt den ersten Entwurf",
-        "testing": "Entwurf {draft} · läuft durch die Prüfungen",
-        "fixing": "Entwurf {draft} · behebt, was fehlschlug",
-        "saving": "Entwurf {draft} · speichert die Strategie",
-        "done": "Wird abgeschlossen"
+        "queued": "Wartet auf den Start"
       },
-      "timing": "Meist 1 bis 3 Minuten. Nur auf Papier: Es wird nichts gekauft oder verkauft.",
+      "timing": "Meist 1 bis 5 Minuten, mit mehr Werten länger. Du kannst weiterchatten; diese Karte aktualisiert sich selbst. Nur Papierhandel: Nichts wird gekauft oder verkauft.",
       "yourIdea": "Deine Idee",
       "limitsTitle": "Limits, mit denen ein Papier-Lauf startet",
       "stopsAt": "Dieser Lauf stoppt bei {pct} % unter seinem Höchststand.",
@@ -1538,7 +1534,22 @@
       "reshapePrompt": "Hilf mir, daraus eine Idee zu machen, die Oren testen kann: {thesis}",
       "signIn": "Melde dich an, um diesen Strategie-Entwurf zu sehen.",
       "loadFailed": "Dieser Entwurf konnte nicht geladen werden.",
-      "discardFailed": "Der Entwurf konnte nicht verworfen werden."
+      "discardFailed": "Der Entwurf konnte nicht verworfen werden.",
+      "elapsed": "{time} vergangen",
+      "stage": {
+        "write": "Regeln als Code schreiben",
+        "test": "An Kursen seit 2000 testen",
+        "save": "Zur Prüfung speichern"
+      },
+      "detail": {
+        "testing": "Entwurf {draft} · Backtest, Wiederholung und jede erlaubte Einstellung",
+        "fixing": "Entwurf {draft} hat eine Prüfung verfehlt · wird neu geschrieben"
+      },
+      "stageState": {
+        "done": "(erledigt)",
+        "active": "(läuft)",
+        "waiting": "(noch nicht gestartet)"
+      }
     },
     "runProposal": {
       "label": "Vorgeschlagene Laufänderung",

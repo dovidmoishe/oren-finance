@@ -9,11 +9,39 @@ import { isPreListing, stockDescription, stockDisplayName, stockLabel, stockTitl
 export const SITE_URL = "https://oren.finance";
 export const SITE_NAME = "Oren";
 export const X_HANDLE = "@orenfinance_";
+/**
+ * Public profiles linked from the site. The source repository is private and
+ * is not linked anywhere on the site, so it is not listed here.
+ */
 export const SOCIAL_PROFILES = ["https://x.com/orenfinance_", "https://t.me/orendotfinance"];
 
-export const HOME_TITLE = "Oren | Trade tokenized stocks on Solana with an AI agent";
+/** Root layout title template. Absolute titles opt out. */
+export const TITLE_TEMPLATE = `%s | ${SITE_NAME}`;
+
+/** The title a child page shows in the document and, when passed as socialTitle, on social cards. */
+export function withSiteName(title: string) {
+  return TITLE_TEMPLATE.replace("%s", title);
+}
+
+export const HOME_TITLE = "Oren Finance: AI research for tokenized stocks on Solana";
 export const DEFAULT_DESCRIPTION =
-  "Trade tokenized stocks like Tesla, NVIDIA and Apple with an AI agent. Review orders in your Solana wallet or let your connected agent trade within limits you set.";
+  "Oren is an AI terminal for tokenized stocks on Solana. Research stocks with AI, and connect an agent that trades inside limits you set.";
+
+export const AGENTS_TITLE = "Connect Claude or Cursor to tokenized stock research";
+export const AGENTS_DESCRIPTION =
+  "Connect Claude, Cursor, Codex or Grok Bot to research tokenized stocks on Solana. Agent trading inside limits you set is rolling out with a waitlist.";
+
+export const AUTONOMOUS_TITLE = "AI trading agent on Solana with limits you set";
+export const AUTONOMOUS_DESCRIPTION =
+  "Set the rules and your agent trades tokenized stocks only inside them. Autonomous trading is rolling out, so join the waitlist for early access.";
+
+export const TOKEN_TITLE = "$OREN token: holder access and utility";
+export const TOKEN_DESCRIPTION =
+  "$OREN is Oren's token on Solana. Holdings will set membership access and usage allowances, which are not available yet. The address is on this page.";
+
+export const ROADMAP_TITLE = "Oren roadmap: what shipped and what is next";
+export const ROADMAP_DESCRIPTION =
+  "What Oren has shipped and what comes next, including autonomous trading on a waitlist, subscription tiers, and the Oren app on Seeker and the App Store.";
 
 export type SocialImage = { url: string; alt: string; width?: number; height?: number };
 
@@ -69,8 +97,9 @@ type PageSeo = {
 };
 
 /**
- * Metadata for a page that should appear in search results. Social titles and
- * descriptions fall back to the page title and description when Next renders them.
+ * Metadata for a page that should appear in search results. When social copy is
+ * set, Open Graph and Twitter use it. Otherwise Next fills those cards from the
+ * page title (including the layout suffix) and description.
  */
 export function pageMetadata({
   title,
@@ -98,7 +127,12 @@ export function pageMetadata({
     description,
     ...(path ? { alternates: { canonical: path } } : {}),
     openGraph,
-    twitter: { card: "summary_large_image", site: X_HANDLE },
+    twitter: {
+      card: "summary_large_image",
+      site: X_HANDLE,
+      ...(socialTitle ? { title: socialTitle } : {}),
+      ...(socialDescription ? { description: socialDescription } : {}),
+    },
     robots: isIndexable() ? robots : PREVIEW_ROBOTS,
   };
 }
@@ -117,6 +151,7 @@ export function stockSeo(stock: SeoStock) {
 export const NVIDIA_GUIDE_PATH = "/blog/trade-tokenized-stocks-on-solana";
 
 const BLOG_POST_PATHS = [
+  "/blog/what-are-tokenized-stocks",
   "/blog/buy-sp500-on-weekend",
   "/blog/tokenized-stock-split",
   "/blog/sell-if-nvidia-crashes",
@@ -438,6 +473,20 @@ export function siteJsonLd() {
         publisher: { "@id": ORGANIZATION_ID },
       },
     ],
+  };
+}
+
+/** Visible trail, in order: Home, section, page. */
+export function breadcrumbJsonLd(crumbs: { name: string; path: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: crumbs.map((crumb, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: crumb.name,
+      item: absoluteUrl(crumb.path),
+    })),
   };
 }
 

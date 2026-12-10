@@ -1162,6 +1162,7 @@
     "preparing": "Preparing…",
     "reviewFirst": "Review first stock",
     "modelPicker": {
+      "writtenBy": "Written by {model}",
       "label": "Model",
       "change": "Chat model: {model}",
       "weight": "Uses {weight}× allowance",
@@ -1500,16 +1501,11 @@
     "strategyDraft": {
       "label": "Strategy draft · paper",
       "chip": "Strategy draft",
-      "drafting": "Oren is writing and testing this strategy",
+      "drafting": "Writing your strategy",
       "step": {
-        "queued": "Waiting to start",
-        "writing": "Writing the first draft",
-        "testing": "Draft {draft} · running the gates",
-        "fixing": "Draft {draft} · fixing what failed",
-        "saving": "Draft {draft} · saving the strategy",
-        "done": "Finishing up"
+        "queued": "Waiting to start"
       },
-      "timing": "Usually 1 to 3 minutes. Paper only: nothing is bought or sold.",
+      "timing": "Usually 1 to 5 minutes, longer with more assets. You can keep chatting; this card updates by itself. Paper only: nothing is bought or sold.",
       "yourIdea": "Your idea",
       "limitsTitle": "Limits a paper run starts with",
       "stopsAt": "This run stops at {pct}% down from its peak.",
@@ -1538,7 +1534,22 @@
       "reshapePrompt": "Help me turn this into an idea Oren can test: {thesis}",
       "signIn": "Sign in to see this strategy draft.",
       "loadFailed": "This draft could not be loaded.",
-      "discardFailed": "Could not discard the draft."
+      "discardFailed": "Could not discard the draft.",
+      "elapsed": "{time} elapsed",
+      "stage": {
+        "write": "Write the rules as code",
+        "test": "Test them on prices since 2000",
+        "save": "Save it for your review"
+      },
+      "detail": {
+        "testing": "Draft {draft} · backtest, replay and every allowed setting",
+        "fixing": "Draft {draft} missed a check · rewriting it"
+      },
+      "stageState": {
+        "done": "(done)",
+        "active": "(in progress)",
+        "waiting": "(not started)"
+      }
     },
     "runProposal": {
       "label": "Proposed run change",

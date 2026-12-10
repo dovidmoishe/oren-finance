@@ -9,12 +9,15 @@ import {
   Patch,
   Post,
   Query,
+  Req,
 } from '@nestjs/common';
 import { IsBoolean, IsIn, IsOptional, IsString } from 'class-validator';
+import type { Request } from 'express';
 import type { WrappedKind } from '../../types/wrapped';
 import type { AuthSession } from '../auth/auth-session';
 import { CurrentSession } from '../auth/current-session.decorator';
 import { Public } from '../auth/public.decorator';
+import { clientIp } from '../common/rate-limit';
 import { WalletAddressPipe } from '../common/pipes/wallet-address.pipe';
 import { WrappedService } from './wrapped.service';
 
@@ -27,6 +30,12 @@ class CreateWrappedDto {
   @IsOptional()
   @IsString()
   timeZone?: string;
+}
+
+class LookupWrappedDto {
+  /** Checked as a base58 public key by the service. Not required to be the caller's. */
+  @IsString({ message: 'Enter a Solana address.' })
+  wallet!: string;
 }
 
 class UpdateWrappedDto {
@@ -77,6 +86,30 @@ export class WrappedController {
     @Query('kind') kind?: string,
   ) {
     return this.wrapped.privateView(session, id, kind);
+  }
+
+  /**
+   * Public: Wrapped for a pasted Solana address, with no wallet connection.
+   * On-chain stats only. Declared before `:id` on purpose.
+   * The client address comes from Express `request.ip` (trusted proxy hops), not a raw header.
+   */
+  @Public()
+  @Post('address')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  lookup(@Req() request: Request, @Body() body: LookupWrappedDto) {
+    return this.wrapped.lookup(clientIp(request), body);
+  }
+
+  /**
+   * Read-only progress for a lookup token. The wallet is not in the path, and this
+   * does not claim a slot or start a scan.
+   */
+  @Public()
+  @Get('address/:token')
+  @Header('Cache-Control', 'no-store')
+  readLookup(@Param('token') token: string, @Query('kind') kind?: string) {
+    return this.wrapped.readLookup(token, kind);
   }
 
   // Public: the cards featured on the Wrapped page. Declared before `:id` on purpose.
