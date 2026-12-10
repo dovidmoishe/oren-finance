@@ -1832,7 +1832,19 @@
       "start": "Lancer avec {amount} d'argent fictif",
       "testFunds": "Argent fictif de départ",
       "testFundsError": "L'argent fictif de départ doit être compris entre {min} et {max}",
-      "testStart": "Tester sur les 2 dernières semaines",
+      "testPeriod": "Période du test",
+      "testPeriods": {
+        "2w": "2 sem.",
+        "1m": "1 mois",
+        "3m": "3 mois",
+        "6m": "6 mois",
+        "1y": "1 an",
+        "custom": "Personnalisée"
+      },
+      "testFrom": "Du",
+      "testTo": "Au",
+      "testDatesError": "Choisissez une date de début et une date de fin postérieure",
+      "testStart": "Tester sur les cours passés",
       "testStarting": "Démarrage…",
       "testFailed": "Impossible de lancer le test",
       "recentTests": "Tests récents"
@@ -1894,7 +1906,7 @@
     },
     "test": {
       "title": "Test sur données passées",
-      "running": "Test sur les 2 dernières semaines…",
+      "running": "Test sur les cours passés…",
       "runningNote": "Récupération des prix et rejeu de chaque jour de marché. Cela prend généralement quelques secondes.",
       "failed": "Le test ne s'est pas terminé",
       "summary": "Résumé",

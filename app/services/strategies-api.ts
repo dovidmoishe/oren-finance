@@ -1,6 +1,7 @@
 import {
   parseStrategyTest,
   type ParamValue,
+  type TestPeriodChoice,
   type RunLimits,
   type RunSummary,
   type RunView,
@@ -68,11 +69,18 @@ export const getDraft = (t: AccessToken, id: string, signal?: AbortSignal) =>
 export const discardDraft = (t: AccessToken, id: string): Promise<StrategyDraftView> =>
   authenticated<unknown>(t, `/strategy-drafts/${encodeURIComponent(id)}/discard`, { method: "POST" }).then(parseDraftView);
 
-/** Starts a two-week test of a version on paper money. It runs in the background; poll `getTest`. */
+/** Starts a test of a version on paper money over a preset or custom window. It runs in the background; poll `getTest`. */
 export const startTest = (
   t: AccessToken,
   versionId: string,
-  body: { startingUsd: number; params: Record<string, ParamValue>; assets?: string[] },
+  body: {
+    startingUsd: number;
+    params: Record<string, ParamValue>;
+    assets?: string[];
+    period?: Exclude<TestPeriodChoice, "custom">;
+    from?: string;
+    to?: string;
+  },
 ) =>
   authenticated<unknown>(t, `/strategies/versions/${encodeURIComponent(versionId)}/tests`, { method: "POST", body }).then(parseStrategyTest);
 

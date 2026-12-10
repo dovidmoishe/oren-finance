@@ -22,7 +22,7 @@ import {
 import { StrategyTestService } from './strategy-tests.service';
 
 /**
- * Two-week tests on paper money for the signed-in user: start one on a
+ * Strategy tests on paper money for the signed-in user: start one on a
  * version, then poll it. Paper only: a test never signs or moves money.
  */
 @Controller('me')

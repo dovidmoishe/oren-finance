@@ -5,7 +5,7 @@ import { StrategyDetail } from "@/components/strategies/strategy-detail";
 import type { VersionView } from "@/lib/strategies";
 import { renderWithProviders } from "./support/render";
 
-const api = vi.hoisted(() => ({ getVersion: vi.fn(), listStrategies: vi.fn(), listTests: vi.fn() }));
+const api = vi.hoisted(() => ({ getVersion: vi.fn(), listStrategies: vi.fn(), listTests: vi.fn(), startTest: vi.fn() }));
 vi.mock("@/services/strategies-api", () => api);
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/auth/auth-context", () => ({
@@ -46,6 +46,8 @@ beforeEach(() => {
   api.getVersion.mockResolvedValue(version);
   api.listStrategies.mockResolvedValue({ strategies: [], limitLabels: {}, maxCostBudgetPct: 3 });
   api.listTests.mockResolvedValue([]);
+  api.startTest.mockReset();
+  api.startTest.mockResolvedValue({ id: "test-1" });
 });
 
 afterEach(() => vi.unstubAllGlobals());
@@ -74,5 +76,39 @@ describe("StrategyDetail", () => {
     await user.clear(input);
     await user.type(input, "120");
     expect(screen.getByRole("note")).toBeInTheDocument();
+  });
+
+  it("tests the last 2 weeks by default", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<StrategyDetail versionId={VERSION_ID} />);
+    await user.click(await screen.findByRole("button", { name: "Test on past prices" }));
+    expect(api.startTest).toHaveBeenLastCalledWith(expect.anything(), VERSION_ID, expect.objectContaining({ period: "2w" }));
+  });
+
+  it("tests the chosen period", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<StrategyDetail versionId={VERSION_ID} />);
+    await user.click(await screen.findByRole("button", { name: "3M" }));
+    await user.click(screen.getByRole("button", { name: "Test on past prices" }));
+    expect(api.startTest).toHaveBeenLastCalledWith(expect.anything(), VERSION_ID, expect.objectContaining({ period: "3m" }));
+  });
+
+  it("tests custom dates, and refuses an end before the start", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<StrategyDetail versionId={VERSION_ID} />);
+    await user.click(await screen.findByRole("button", { name: "Custom" }));
+    const test = screen.getByRole("button", { name: "Test on past prices" });
+    expect(test).toBeDisabled();
+    const from = screen.getByLabelText("From");
+    const to = screen.getByLabelText("To");
+    await user.type(from, "2026-03-13");
+    await user.type(to, "2026-03-02");
+    expect(screen.getByText("Pick a start date and an end date after it")).toBeInTheDocument();
+    expect(test).toBeDisabled();
+    await user.clear(from);
+    await user.type(from, "2026-01-05");
+    await user.click(test);
+    expect(api.startTest).toHaveBeenLastCalledWith(expect.anything(), VERSION_ID, expect.objectContaining({ from: "2026-01-05", to: "2026-03-02" }));
+    expect(api.startTest.mock.lastCall?.[2]).not.toHaveProperty("period");
   });
 });

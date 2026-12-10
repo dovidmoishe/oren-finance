@@ -1832,7 +1832,19 @@
       "start": "Start on {amount} of paper money",
       "testFunds": "Starting paper money",
       "testFundsError": "Starting paper money must be between {min} and {max}",
-      "testStart": "Test on the last 2 weeks",
+      "testPeriod": "Test period",
+      "testPeriods": {
+        "2w": "2W",
+        "1m": "1M",
+        "3m": "3M",
+        "6m": "6M",
+        "1y": "1Y",
+        "custom": "Custom"
+      },
+      "testFrom": "From",
+      "testTo": "To",
+      "testDatesError": "Pick a start date and an end date after it",
+      "testStart": "Test on past prices",
       "testStarting": "Starting…",
       "testFailed": "Could not start the test",
       "recentTests": "Recent tests"
@@ -1894,7 +1906,7 @@
     },
     "test": {
       "title": "Test on past data",
-      "running": "Testing on the last 2 weeks…",
+      "running": "Testing on past prices…",
       "runningNote": "Fetching prices and replaying each market day. This usually takes a few seconds.",
       "failed": "The test did not finish",
       "summary": "Summary",

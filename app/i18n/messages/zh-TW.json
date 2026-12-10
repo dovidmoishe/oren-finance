@@ -1832,7 +1832,19 @@
       "start": "用 {amount} 模擬資金開始",
       "testFunds": "初始模擬資金",
       "testFundsError": "初始模擬資金必須介於 {min} 到 {max}",
-      "testStart": "用最近 2 週測試",
+      "testPeriod": "測試區間",
+      "testPeriods": {
+        "2w": "2週",
+        "1m": "1個月",
+        "3m": "3個月",
+        "6m": "6個月",
+        "1y": "1年",
+        "custom": "自訂"
+      },
+      "testFrom": "開始",
+      "testTo": "結束",
+      "testDatesError": "請選擇開始日期和在其之後的結束日期",
+      "testStart": "用過去的價格測試",
       "testStarting": "正在開始…",
       "testFailed": "無法開始測試",
       "recentTests": "最近的測試"
@@ -1894,7 +1906,7 @@
     },
     "test": {
       "title": "歷史資料測試",
-      "running": "正在用最近 2 週測試…",
+      "running": "正在用過去的價格測試…",
       "runningNote": "正在取得價格並重播每個交易日，通常只需幾秒。",
       "failed": "測試未完成",
       "summary": "總結",

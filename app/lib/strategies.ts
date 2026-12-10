@@ -277,6 +277,22 @@ export interface StrategyTestView {
 /** Paper money a test may start with, in USD. */
 export const TEST_FUNDS = { min: 100, max: 100_000, default: 10_000 } as const;
 
+/** Test windows: presets counted back from the last close, or custom dates. */
+export const TEST_PERIODS = ["2w", "1m", "3m", "6m", "1y", "custom"] as const;
+export type TestPeriodChoice = (typeof TEST_PERIODS)[number];
+export interface TestWindow {
+  period: TestPeriodChoice;
+  from: string;
+  to: string;
+}
+
+/** The request fields for a window; custom dates are checked here and again by the server. */
+export function testWindowBody(w: TestWindow): { period: Exclude<TestPeriodChoice, "custom"> } | { from: string; to: string } | null {
+  if (w.period !== "custom") return { period: w.period };
+  const date = /^\d{4}-\d{2}-\d{2}$/;
+  return date.test(w.from) && date.test(w.to) && w.from <= w.to ? { from: w.from, to: w.to } : null;
+}
+
 const TEST_STATUSES: readonly StrategyTestStatus[] = ["running", "done", "failed"];
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 

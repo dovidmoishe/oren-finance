@@ -34,7 +34,7 @@ export const testStates = defineStateMachine<StrategyTestStatus>(
 
 export type TestRow = typeof strategyTests.$inferSelect;
 
-/** Two-week strategy tests in Postgres (app memory only; a test moves no money). */
+/** Strategy tests in Postgres (app memory only; a test moves no money). */
 @Injectable()
 export class StrategyTestStore {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}

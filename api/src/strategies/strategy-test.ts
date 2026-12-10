@@ -24,8 +24,8 @@ import { checkBuy, checkRun, type RunLimits } from './limits';
 import type { LoadedStrategy } from './sandbox';
 
 /**
- * The two-week test: a strategy version replayed on paper money over the
- * last ten completed NYSE sessions. Each session the strategy decides in the
+ * The strategy test: a strategy version replayed on paper money over a
+ * window of completed NYSE sessions, two weeks to a year or custom dates. Each session the strategy decides in the
  * sandbox at the close (through the engine's `strategyTargets`, the same
  * adapter backtests use), and the book moves toward its targets at that
  * close with the backtest's cost model: half the measured round trip on each
@@ -36,8 +36,22 @@ import type { LoadedStrategy } from './sandbox';
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
-/** Sessions in the test window: about two weeks. */
+/** Sessions in the default test window: about two weeks. */
 export const TEST_SESSIONS = 10;
+/** Preset windows, in trading sessions back from the last completed close. */
+export const TEST_PERIODS = {
+  '2w': 10,
+  '1m': 21,
+  '3m': 63,
+  '6m': 126,
+  '1y': 252,
+} as const;
+export type TestPeriod = keyof typeof TEST_PERIODS;
+export const isTestPeriod = (v: unknown): v is TestPeriod =>
+  typeof v === 'string' && Object.hasOwn(TEST_PERIODS, v);
+/** Bounds of a custom window, in trading sessions. */
+export const MIN_TEST_SESSIONS = 5;
+export const MAX_TEST_SESSIONS = TEST_PERIODS['1y'];
 /** Completed closes handed to each decision, as in the paper runner. */
 export const TEST_HISTORY = 300;
 /**
@@ -85,6 +99,60 @@ export function completedSessions(
     day -= DAY;
   }
   return out;
+}
+
+/** A window the user picked that cannot be tested; the message is safe to show. */
+export class InvalidTestWindowError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'InvalidTestWindowError';
+  }
+}
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const parseDay = (v: string, what: string) => {
+  const t = DATE.test(v) ? Date.parse(`${v}T00:00:00Z`) : NaN;
+  if (!Number.isFinite(t))
+    throw new InvalidTestWindowError(`The ${what} date must be YYYY-MM-DD`);
+  return t;
+};
+
+export interface TestWindowChoice {
+  period?: TestPeriod | null;
+  from?: string | null;
+  to?: string | null;
+}
+
+/**
+ * The sessions a test replays: a preset counted back from the last completed
+ * close, or every completed session from `from` to `to`. An end date past
+ * the last completed close is moved back to it.
+ */
+export function testWindow(now: number, choice: TestWindowChoice): number[] {
+  if (!choice.from && !choice.to)
+    return completedSessions(now, TEST_PERIODS[choice.period ?? '2w']);
+  if (!choice.from || !choice.to)
+    throw new InvalidTestWindowError('Pick both a start and an end date');
+  const from = parseDay(choice.from, 'start');
+  const latest = completedSessions(now, 1)[0];
+  const to = Math.min(parseDay(choice.to, 'end'), latest);
+  if (from > to)
+    throw new InvalidTestWindowError(
+      `Pick a start date on or before ${iso(to)}`,
+    );
+  const sessions: number[] = [];
+  for (let day = from; day <= to; day += DAY) {
+    if (isNyseTradingDay(day)) sessions.push(day);
+    if (sessions.length > MAX_TEST_SESSIONS)
+      throw new InvalidTestWindowError(
+        `Pick at most a year (${MAX_TEST_SESSIONS} trading days)`,
+      );
+  }
+  if (sessions.length < MIN_TEST_SESSIONS)
+    throw new InvalidTestWindowError(
+      `Pick at least ${MIN_TEST_SESSIONS} trading days`,
+    );
+  return sessions;
 }
 
 /**

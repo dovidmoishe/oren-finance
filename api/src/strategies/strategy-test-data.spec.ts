@@ -29,7 +29,10 @@ describe('StrategyTestData', () => {
             ]),
         ),
       ),
-    sessionCloses: () => Promise.resolve([{ session: 0, close: 1 }]),
+    sessionCloses: jest.fn<
+      Promise<{ session: number; close: number }[]>,
+      [unknown, Date, number]
+    >(() => Promise.resolve([{ session: 0, close: 1 }])),
   };
   const tokens = {
     getVariants: (id: string) =>
@@ -79,7 +82,7 @@ describe('StrategyTestData', () => {
   });
 
   it('labels the fallback and counts warm-up sessions', async () => {
-    const out = await data.load(['AMD'], 10, new Date());
+    const out = await data.load(['AMD'], [10], new Date());
     expect(out.warnings).toEqual([
       "CoinGecko lists no coin for AMD's tokens, so its prices come from the Tokens stock feed instead.",
     ]);
@@ -88,6 +91,31 @@ describe('StrategyTestData', () => {
       asset: 'QQQ',
       source: 'coingecko',
     });
+  });
+
+  it('reads a past window as of its last close, with the warm-up before it', async () => {
+    const DAY = 86_400_000;
+    const first = Date.parse('2026-03-02');
+    const last = Date.parse('2026-03-06');
+    market.sessionCloses.mockClear();
+    await data.load(['QQQ'], [first, last], new Date('2026-12-10'));
+    const [, asOf, count] = market.sessionCloses.mock.calls[0];
+    expect(+asOf).toBe(last + DAY + 3_600_000);
+    expect(count).toBe(300 + 2 + 5);
+  });
+
+  it('names the first date when prices start after the window does', async () => {
+    const first = Date.parse('2025-01-02');
+    market.sessionCloses.mockImplementationOnce(() =>
+      Promise.resolve([{ session: Date.parse('2025-06-30'), close: 1 }]),
+    );
+    await expect(
+      data.load(['QQQ'], [first], new Date('2026-12-10')),
+    ).rejects.toThrow(
+      new TestDataError(
+        'Prices for QQQ start on 2025-06-30. Pick a window from then on.',
+      ),
+    );
   });
 
   it('refuses an unknown ticker', async () => {

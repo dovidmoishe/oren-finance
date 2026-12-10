@@ -1832,7 +1832,19 @@
       "start": "Começar com {amount} em dinheiro simulado",
       "testFunds": "Dinheiro fictício inicial",
       "testFundsError": "O dinheiro fictício inicial deve estar entre {min} e {max}",
-      "testStart": "Testar nas últimas 2 semanas",
+      "testPeriod": "Período do teste",
+      "testPeriods": {
+        "2w": "2 sem",
+        "1m": "1 mês",
+        "3m": "3 meses",
+        "6m": "6 meses",
+        "1y": "1 ano",
+        "custom": "Personalizado"
+      },
+      "testFrom": "De",
+      "testTo": "Até",
+      "testDatesError": "Escolha uma data de início e uma data final depois dela",
+      "testStart": "Testar com preços passados",
       "testStarting": "Iniciando…",
       "testFailed": "Não foi possível iniciar o teste",
       "recentTests": "Testes recentes"
@@ -1894,7 +1906,7 @@
     },
     "test": {
       "title": "Teste com dados passados",
-      "running": "Testando nas últimas 2 semanas…",
+      "running": "Testando com preços passados…",
       "runningNote": "Buscando preços e repetindo cada dia de mercado. Normalmente leva poucos segundos.",
       "failed": "O teste não terminou",
       "summary": "Resumo",

@@ -1832,7 +1832,19 @@
       "start": "Mit {amount} Papiergeld starten",
       "testFunds": "Startkapital (Papiergeld)",
       "testFundsError": "Das Startkapital muss zwischen {min} und {max} liegen",
-      "testStart": "Auf den letzten 2 Wochen testen",
+      "testPeriod": "Testzeitraum",
+      "testPeriods": {
+        "2w": "2W",
+        "1m": "1M",
+        "3m": "3M",
+        "6m": "6M",
+        "1y": "1J",
+        "custom": "Eigener"
+      },
+      "testFrom": "Von",
+      "testTo": "Bis",
+      "testDatesError": "Wähle ein Startdatum und ein späteres Enddatum",
+      "testStart": "Mit früheren Kursen testen",
       "testStarting": "Wird gestartet…",
       "testFailed": "Der Test konnte nicht gestartet werden",
       "recentTests": "Letzte Tests"
@@ -1894,7 +1906,7 @@
     },
     "test": {
       "title": "Test auf vergangenen Daten",
-      "running": "Test auf den letzten 2 Wochen läuft…",
+      "running": "Test mit früheren Kursen läuft…",
       "runningNote": "Kurse werden geladen und jeder Handelstag wird durchgespielt. Das dauert meist nur wenige Sekunden.",
       "failed": "Der Test wurde nicht abgeschlossen",
       "summary": "Zusammenfassung",
