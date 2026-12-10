@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { View, type LayoutChangeEvent } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg'
-import * as Haptics from 'expo-haptics'
+import { haptic } from '@/services/haptics'
 import { Text } from '@/components/ui/text'
 import { useColors } from '@/components/ui/use-colors'
 import { formatUsd } from '@/lib/format'
@@ -49,7 +49,7 @@ export function AreaChart({ values, height = 240, interactive = false, onScrub, 
     if (index === active) return
     setActive(index)
     onScrub?.(index)
-    void Haptics.selectionAsync()
+    haptic.select()
   }
   const endScrub = () => {
     setActive(null)

@@ -4,7 +4,7 @@ import { useLocalSearchParams } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { captureRef } from 'react-native-view-shot'
 import * as Sharing from 'expo-sharing'
-import * as Haptics from 'expo-haptics'
+import { haptic } from '@/services/haptics'
 import { Share2 } from 'lucide-react-native'
 import { cn } from 'heroui-native/utils'
 import { PAINTINGS, StockShareCard, type Painting } from '@/components/share/stock-share-card'
@@ -30,7 +30,7 @@ export default function ShareScreen() {
     setSharing(true)
     try {
       const uri = await captureRef(card, { format: 'png', quality: 1, result: 'tmpfile' })
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+      haptic.tap()
       await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: `Share ${stock.ticker}`, UTI: 'public.png' })
     } finally {
       setSharing(false)
@@ -58,7 +58,7 @@ export default function ShareScreen() {
             accessibilityState={{ checked: choice === painting }}
             onPress={() => {
               setPainting(choice)
-              void Haptics.selectionAsync()
+              haptic.select()
             }}
             className={cn('rounded-full border-2 p-0.5', choice === painting ? 'border-ink' : 'border-transparent')}
           >

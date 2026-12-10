@@ -72,6 +72,17 @@ export function zoomView(view: Viewport, factor: number, anchorX: number, width:
   return clampView(anchor - fraction * count, count, length)
 }
 
+export type ViewLimit = 'closest' | 'widest' | 'start' | 'end'
+
+/** Which limit the view rests against, if any, so a drag into one can be felt. */
+export function viewLimit(view: Viewport, length: number): ViewLimit | null {
+  if (view.count >= length) return 'widest'
+  if (view.count <= Math.min(MIN_BARS, length)) return 'closest'
+  if (view.start <= 0) return 'start'
+  if (view.start + view.count >= length) return 'end'
+  return null
+}
+
 /** The bars that touch the window, one either side so lines run off the edges cleanly. */
 export function visibleRange(view: Viewport, length: number): [number, number] {
   return [Math.max(0, Math.floor(view.start) - 1), Math.min(length - 1, Math.ceil(view.start + view.count))]

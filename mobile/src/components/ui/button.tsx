@@ -12,6 +12,7 @@ import {
   type ButtonShape,
   type ButtonVariant,
 } from '@/lib/button-surface'
+import { haptic } from '@/services/haptics'
 import { useColors } from './use-colors'
 
 /** The web's variants; `primary` is the ink button, `secondary` the raised white one. */
@@ -66,7 +67,10 @@ export function Button({
         accessibilityState={{ disabled: inactive, busy: loading }}
         disabled={inactive}
         onPress={onPress}
-        onPressIn={() => scale.set(withTiming(BUTTON_PRESS.scale, press))}
+        onPressIn={() => {
+          haptic.tap()
+          scale.set(withTiming(BUTTON_PRESS.scale, press))
+        }}
         onPressOut={() => scale.set(withTiming(1, press))}
         className={cn('flex-row items-center justify-center gap-2', size === 'sm' ? 'h-10 px-4' : 'h-14 px-5')}
         // Theme colors and the shared shading are runtime values, so they go in `style`.

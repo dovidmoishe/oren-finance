@@ -12,6 +12,7 @@ import { formatAmount } from '@/lib/format'
 import { usePortfolio } from '@/store/portfolio-queries'
 import { useWalletStore } from '@/store/wallet-store'
 import type { PortfolioPosition } from '@/types'
+import { haptic } from '@/services/haptics'
 
 export default function PortfolioScreen() {
   const colors = useColors()
@@ -103,6 +104,7 @@ function HoldingRow({ position: p, index }: { position: PortfolioPosition; index
       <Pressable
         accessibilityRole="button"
         onPress={() => router.push({ pathname: '/stock/[assetId]', params: { assetId: p.assetId } })}
+        onPressIn={haptic.tap}
         className="gap-3 px-5 py-3.5 active:bg-default"
       >
         <View className="flex-row items-center gap-3">
@@ -140,6 +142,7 @@ function EmptyHoldings() {
       <Pressable
         accessibilityRole="button"
         onPress={() => router.navigate('/')}
+        onPressIn={haptic.tap}
         className="mt-3 h-10 justify-center rounded-full bg-ink px-4 active:opacity-80"
       >
         <Text className="text-[15px] font-semibold text-ink-foreground">Ask Oren</Text>

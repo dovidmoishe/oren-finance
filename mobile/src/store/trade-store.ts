@@ -1,4 +1,4 @@
-import * as Haptics from 'expo-haptics'
+import { haptic } from '@/services/haptics'
 import { create } from 'zustand'
 import { confirmQueued, queueConfirm, queuedConfirms, signAndBroadcast } from '@/services/execution-service'
 import { isWalletCancellation } from '@/services/wallet-service'
@@ -68,7 +68,7 @@ export const useTradeStore = create<TradeState>((set, get) => {
               ? error.message
               : 'The trade could not be sent.',
         })
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+        haptic.error()
         return
       }
 
@@ -80,7 +80,7 @@ export const useTradeStore = create<TradeState>((set, get) => {
         signature,
       })
       update(executionId, { status: 'submitted', signature })
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      haptic.success()
       refreshHoldings()
       await confirm(executionId)
     },

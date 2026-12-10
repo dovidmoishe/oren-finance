@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import {
+  authCancelled,
   authErrorMessage,
   beginSetup,
   createWallet,
@@ -13,6 +14,7 @@ import {
   waitForAuthReady,
 } from '@/services/auth-service'
 import { disconnectWallet } from '@/services/wallet-service'
+import { haptic } from '@/services/haptics'
 import { privyReady, type OAuthProvider } from '@/services/privy-service'
 import type { AuthAccount, AuthStatus, LoginMethod, SetupStep, WalletKind } from '@/types'
 
@@ -58,9 +60,11 @@ export const useWalletStore = create<WalletState>((set, get) => {
     set({ pending, error: undefined, status: 'signing-in' })
     try {
       const account = await run()
+      haptic.success()
       beginSetup(account)
       signedIn(account)
     } catch (error) {
+      if (!authCancelled(error)) haptic.error()
       set({ status: 'signed-out', pending: undefined, error: authErrorMessage(error) })
     }
   }
@@ -87,6 +91,7 @@ export const useWalletStore = create<WalletState>((set, get) => {
         set({ pending: undefined })
         return true
       } catch (error) {
+        haptic.error()
         set({ pending: undefined, error: authErrorMessage(error) })
         return false
       }

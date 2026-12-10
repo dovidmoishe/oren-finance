@@ -1,10 +1,12 @@
-import { Platform, Pressable, ScrollView, View } from 'react-native'
+import { useState } from 'react'
+import { Platform, Pressable, ScrollView, Switch, View } from 'react-native'
 import { Text } from '@/components/ui/text'
 import { Check, LayoutGrid } from 'lucide-react-native'
 import { Button } from '@/components/ui/button'
 import { useColors } from '@/components/ui/use-colors'
 import { shortAddress } from '@/lib/format'
 import { DEMO_MODE } from '@/services/config'
+import { haptic, hapticsEnabled, setHapticsEnabled } from '@/services/haptics'
 import { useThemeStore } from '@/store/theme-store'
 import { useWalletStore } from '@/store/wallet-store'
 import { pinWidget } from '@/widget/task-handler'
@@ -22,6 +24,13 @@ export default function SettingsScreen() {
   const setPreference = useThemeStore((s) => s.setPreference)
   const address = useWalletStore((s) => s.address)
   const disconnect = useWalletStore((s) => s.disconnect)
+  const [haptics, setHaptics] = useState(hapticsEnabled)
+  const toggleHaptics = (next: boolean) => {
+    setHapticsEnabled(next)
+    setHaptics(next)
+    // Turning it on answers with the feel it just enabled.
+    haptic.select()
+  }
 
   return (
     <ScrollView className="flex-1 bg-background" contentContainerClassName="gap-6 p-4">
@@ -36,7 +45,10 @@ export default function SettingsScreen() {
             key={theme.value}
             accessibilityRole="radio"
             accessibilityState={{ checked: preference === theme.value }}
-            onPress={() => setPreference(theme.value)}
+            onPress={() => {
+              if (preference !== theme.value) haptic.select()
+              setPreference(theme.value)
+            }}
             className="flex-row items-center justify-between py-2.5"
           >
             <Text className="text-base text-foreground">{theme.label}</Text>
@@ -45,11 +57,28 @@ export default function SettingsScreen() {
         ))}
       </Section>
 
+      <Section title="Feel">
+        <View className="flex-row items-center gap-3 py-1.5">
+          <View className="flex-1">
+            <Text className="text-base text-foreground">Haptics</Text>
+            <Text className="text-sm text-muted">A light tap under your finger as you use the app</Text>
+          </View>
+          <Switch
+            accessibilityLabel="Haptics"
+            value={haptics}
+            onValueChange={toggleHaptics}
+            trackColor={{ true: colors.ink, false: colors.borderStrong }}
+            thumbColor={colors.panel}
+          />
+        </View>
+      </Section>
+
       {Platform.OS === 'android' ? (
         <Section title="Home screen">
           <Pressable
             accessibilityRole="button"
             onPress={() => void pinWidget()}
+            onPressIn={haptic.tap}
             className="flex-row items-center gap-3 py-2.5 active:opacity-60"
           >
             <LayoutGrid size={18} color={colors.foreground} />

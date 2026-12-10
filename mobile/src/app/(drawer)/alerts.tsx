@@ -5,6 +5,7 @@ import { useColors } from '@/components/ui/use-colors'
 import { formatUsd } from '@/lib/format'
 import { useDeletePriceAlert, usePriceAlerts } from '@/store/alerts-queries'
 import type { PriceAlert } from '@/types'
+import { haptic } from '@/services/haptics'
 
 const STATE_LABEL: Record<PriceAlert['state'], string> = {
   active: 'Watching',
@@ -59,6 +60,7 @@ export default function AlertsScreen() {
             accessibilityRole="button"
             accessibilityLabel={`Delete ${item.ticker} alert`}
             disabled={remove.isPending}
+            onPressIn={haptic.tap}
             onPress={() =>
               remove.mutate(item.id, { onError: (e) => Alert.alert('Could not delete the alert', e.message) })
             }

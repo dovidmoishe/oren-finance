@@ -9,6 +9,7 @@ import { DemoBadge } from '@/components/ui/demo-badge'
 import { Mascot } from '@/components/ui/mascot'
 import { Text } from '@/components/ui/text'
 import { useColors } from '@/components/ui/use-colors'
+import { haptic } from '@/services/haptics'
 
 type Icon = ComponentType<{ size?: number; color?: string }>
 
@@ -53,6 +54,7 @@ export function ChatEmptyState({ bottomInset, onPick }: { bottomInset: number; o
               <Pressable
                 accessibilityRole="button"
                 onPress={() => onPick(s.prompt)}
+                onPressIn={haptic.tap}
                 className="flex-row items-center gap-2 rounded-[14px] border border-border bg-panel px-3 py-2.5 active:bg-panel-subtle"
               >
                 <s.icon size={14} color={colors.brand} />

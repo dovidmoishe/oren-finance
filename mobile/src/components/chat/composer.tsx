@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
-import * as Haptics from 'expo-haptics'
+import { haptic } from '@/services/haptics'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ArrowUp, AudioLines, Square } from 'lucide-react-native'
 import { cn } from 'heroui-native/utils'
@@ -31,7 +31,6 @@ export function Composer({
 
   const send = () => {
     if (!hasText || busy) return
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
     onSend(text)
     setText('')
   }
@@ -94,6 +93,7 @@ function ControlButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
+      onPressIn={onPress ? haptic.tap : undefined}
       hitSlop={6}
       className={cn(
         'size-9 items-center justify-center rounded-full active:opacity-70',

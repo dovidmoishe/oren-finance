@@ -4,7 +4,7 @@ import { useRouter, usePathname } from 'expo-router'
 import { useDrawerProgress, useDrawerStatus, type DrawerContentComponentProps } from 'expo-router/drawer'
 import Animated, { interpolate, useAnimatedStyle } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import * as Haptics from 'expo-haptics'
+import { haptic } from '@/services/haptics'
 import { Bell, PieChart, Search, SquarePen, X } from 'lucide-react-native'
 import { cn } from 'heroui-native/utils'
 import { Fade } from '@/components/ui/fade'
@@ -54,7 +54,7 @@ export function DrawerContent({ navigation }: DrawerContentComponentProps) {
   // A light tick when the sidebar settles open.
   const wasOpen = useRef(false)
   useEffect(() => {
-    if (status === 'open' && !wasOpen.current) void Haptics.selectionAsync()
+    if (status === 'open' && !wasOpen.current) haptic.select()
     wasOpen.current = status === 'open'
   }, [status])
 
@@ -139,6 +139,7 @@ export function DrawerContent({ navigation }: DrawerContentComponentProps) {
                 <Pressable
                   key={thread.id}
                   accessibilityRole="button"
+                  onPressIn={haptic.tap}
                   onPress={() => {
                     navigation.closeDrawer()
                     router.navigate({ pathname: '/chat/[threadId]', params: { threadId: thread.id } })
@@ -170,6 +171,7 @@ export function DrawerContent({ navigation }: DrawerContentComponentProps) {
             accessibilityRole="button"
             accessibilityLabel="New chat"
             onPress={startChat}
+            onPressIn={haptic.tap}
             className="h-12 flex-row items-center gap-2 rounded-full bg-ink px-5 active:opacity-80"
           >
             <SquarePen size={17} color={colors.inkForeground} />
@@ -179,6 +181,7 @@ export function DrawerContent({ navigation }: DrawerContentComponentProps) {
             accessibilityRole="button"
             accessibilityLabel="Settings"
             onPress={() => go('/settings')}
+            onPressIn={haptic.tap}
             className="size-11 items-center justify-center rounded-full bg-brand-soft active:opacity-70"
           >
             <Text className="font-money text-[13px] font-semibold text-brand-text">
@@ -207,6 +210,7 @@ function NavItem({
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
+      onPressIn={haptic.tap}
       className={cn('flex-row items-center gap-3.5 rounded-[12px] px-3 py-3 active:bg-default', active && 'bg-default')}
     >
       <Icon size={21} color={colors.foreground} />

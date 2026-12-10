@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, View } from 'react-native'
-import * as Haptics from 'expo-haptics'
+import { haptic } from '@/services/haptics'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ArrowLeft, Bell, BellRing, ChartCandlestick, ChartLine, Share2, Sparkles } from 'lucide-react-native'
@@ -88,7 +88,7 @@ export default function StockScreen() {
       { assetId, ticker: stock.ticker, mint: alertMint, direction: 'below', target },
       {
         onSuccess: () => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+          haptic.success()
           Alert.alert('Alert set', `We'll email you if ${stock.ticker} falls below ${formatUsd(Number(target))}.`)
         },
         onError: (error) => Alert.alert('Could not set the alert', error.message),
@@ -171,7 +171,10 @@ export default function StockScreen() {
                     key={r}
                     accessibilityRole="tab"
                     accessibilityState={{ selected: r === range }}
-                    onPress={() => setRange(r)}
+                    onPress={() => {
+                      if (r !== range) haptic.select()
+                      setRange(r)
+                    }}
                     className={cn('flex-1 items-center rounded-full py-2', r === range && 'bg-background')}
                   >
                     <Text className={cn('text-[13px] font-semibold', r === range ? 'text-foreground' : 'text-muted')}>
@@ -189,7 +192,10 @@ export default function StockScreen() {
                       accessibilityRole="tab"
                       accessibilityLabel={m === 'line' ? 'Line chart' : 'Candlestick chart'}
                       accessibilityState={{ selected: m === mode }}
-                      onPress={() => setMode(m)}
+                      onPress={() => {
+                        if (m !== mode) haptic.select()
+                        setMode(m)
+                      }}
                       className={cn('h-9 w-10 items-center justify-center rounded-full', m === mode && 'bg-background')}
                     >
                       <Icon size={17} color={m === mode ? colors.foreground : colors.muted} />
@@ -202,6 +208,7 @@ export default function StockScreen() {
             <Pressable
               accessibilityRole="button"
               onPress={() => askOren(`Tell me about ${stock.ticker} right now. What is moving it?`)}
+              onPressIn={haptic.tap}
               className="mx-5 mt-6 flex-row items-center gap-3 rounded-[20px] bg-brand-soft px-4 py-3.5 active:opacity-70"
             >
               <Sparkles size={18} color={colors.brand} />
@@ -227,6 +234,7 @@ export default function StockScreen() {
                     accessibilityRole="link"
                     accessibilityLabel="Open this token on CoinGecko"
                     onPress={() => void Linking.openURL(coingecko.url)}
+                    onPressIn={haptic.tap}
                     hitSlop={8}
                   >
                     <Text className="text-xs text-muted">
@@ -259,6 +267,7 @@ export default function StockScreen() {
             accessibilityRole="button"
             accessibilityLabel="Back"
             onPress={() => router.back()}
+            onPressIn={haptic.tap}
             className="size-11 items-center justify-center active:opacity-60"
           >
             <ArrowLeft size={20} color={glass.icon} />
@@ -278,6 +287,7 @@ export default function StockScreen() {
               accessibilityRole="button"
               accessibilityLabel={`Share ${stock.ticker}`}
               onPress={() => router.push({ pathname: '/share/[assetId]', params: { assetId } })}
+              onPressIn={haptic.tap}
               className="size-11 items-center justify-center active:opacity-60"
             >
               <Share2 size={19} color={glass.icon} />
@@ -297,6 +307,7 @@ export default function StockScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={hasAlert ? 'See your alerts' : 'Email me if it falls 5%'}
                 onPress={setAlert}
+                onPressIn={haptic.tap}
                 className="size-11 items-center justify-center active:opacity-60"
               >
                 {hasAlert ? <BellRing size={20} color={glass.icon} /> : <Bell size={20} color={glass.icon} />}

@@ -7,6 +7,7 @@ import { Glass } from 'oren-glass'
 import { useGlassTint } from '@/components/ui/glass-theme'
 import { Mascot } from '@/components/ui/mascot'
 import { Text } from '@/components/ui/text'
+import { haptic } from '@/services/haptics'
 
 export const CHAT_HEADER_HEIGHT = 56
 
@@ -63,6 +64,7 @@ function GlassButton({
         accessibilityRole="button"
         accessibilityLabel={label}
         onPress={onPress}
+        onPressIn={haptic.tap}
         className="size-10 items-center justify-center active:opacity-60"
       >
         {children}

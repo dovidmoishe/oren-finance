@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, View, type LayoutChangeEvent } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Svg, { Circle, ClipPath, Defs, G, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg'
 import { useCSSVariable } from 'uniwind'
-import * as Haptics from 'expo-haptics'
+import { haptic } from '@/services/haptics'
 import { RotateCcw } from 'lucide-react-native'
 import { Text } from '@/components/ui/text'
 import { formatUsd } from '@/lib/format'
@@ -23,6 +23,7 @@ import {
   stretchScale,
   timeLabel,
   timeTickIndexes,
+  viewLimit,
   visibleRange,
   xAt,
   yAt,
@@ -108,28 +109,44 @@ export function PriceChart({ candles, mode, range, height = 300, onScrub, onInte
 
   const adjusted = manual !== null || view.start !== 0 || view.count !== length
   const reset = () => {
+    if (adjusted) haptic.select()
     setView(fullView(length))
     setManual(null)
   }
 
-  const scrub = (x: number, y: number) => {
+  /** Moves the crosshair; a tick marks each new bar, after the firmer pick-up on the first. */
+  const scrub = (x: number, y: number, first = false) => {
     if (!shapes) return
     const index = indexAt(Math.min(x, plotWidth), view, plotWidth, length)
-    if (index !== cross?.index) {
-      onScrub?.(index)
-      void Haptics.selectionAsync()
-    }
+    if (first) haptic.grab()
+    else if (index !== cross?.index) haptic.select()
+    if (first || index !== cross?.index) onScrub?.(index)
     setCross({ index, y: Math.max(0, Math.min(plotHeight, y - PAD_TOP)) })
   }
-  const begin = () => onInteract?.(true)
-  const finish = () => onInteract?.(false)
+  const [dragging, setDragging] = useState(false)
+  const begin = () => {
+    setDragging(true)
+    onInteract?.(true)
+  }
+  const finish = () => {
+    setDragging(false)
+    onInteract?.(false)
+  }
+
+  // A firm bump when a drag runs into the closest zoom, the widest view, or either end.
+  const limit = viewLimit(view, length)
+  const lastLimit = useRef(limit)
+  useEffect(() => {
+    if (dragging && limit && limit !== lastLimit.current) haptic.edge()
+    lastLimit.current = limit
+  }, [dragging, limit])
 
   const crosshair = Gesture.Pan()
     .runOnJS(true)
     .activateAfterLongPress(250)
     .onStart((e) => {
       begin()
-      scrub(e.x, e.y)
+      scrub(e.x, e.y, true)
     })
     .onUpdate((e) => scrub(e.x, e.y))
     .onFinalize(() => {
@@ -173,7 +190,10 @@ export function PriceChart({ candles, mode, range, height = 300, onScrub, onInte
     .runOnJS(true)
     .numberOfTaps(2)
     .maxDistance(10)
-    .onEnd(() => setManual(null))
+    .onEnd(() => {
+      if (manual) haptic.select()
+      setManual(null)
+    })
   // Dragging right spreads the bars (zoom in), keeping the newest bars pinned to the right.
   const timeAxis = Gesture.Pan()
     .runOnJS(true)

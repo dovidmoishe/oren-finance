@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals'
 import type { MarketCandle } from '@/types'
 import {
+  viewLimit,
   candleShapes,
   fullView,
   indexAt,
@@ -120,5 +121,20 @@ describe('price axis', () => {
     expect(stretchScale({ min: 100, max: 200 }, 2)).toEqual({ min: 50, max: 250 })
     expect(stretchScale({ min: 100, max: 200 }, 0.5)).toEqual({ min: 125, max: 175 })
     expect(shiftScale({ min: 100, max: 200 }, 50, 200)).toEqual({ min: 125, max: 225 })
+  })
+})
+
+describe('viewLimit', () => {
+  it('names the limit a view rests against', () => {
+    expect(viewLimit(fullView(100), 100)).toBe('widest')
+    expect(viewLimit({ start: 40, count: 8 }, 100)).toBe('closest')
+    expect(viewLimit({ start: 0, count: 50 }, 100)).toBe('start')
+    expect(viewLimit({ start: 50, count: 50 }, 100)).toBe('end')
+    expect(viewLimit({ start: 20, count: 50 }, 100)).toBeNull()
+  })
+
+  it('reports the closest zoom when panning stops at an edge', () => {
+    const zoomed = zoomView(fullView(100), 100, 0, 300, 100)
+    expect(viewLimit(zoomed, 100)).toBe('closest')
   })
 })

@@ -106,6 +106,11 @@ export function saveSetupStep(userId: string, step: SetupStep) {
   writeJson(setupKey(userId), step)
 }
 
+/** True when the user backed out themselves, which is not a failure worth an error buzz. */
+export function authCancelled(error: unknown) {
+  return isWalletCancellation(error) || (error instanceof Error && /cancel/i.test(error.message))
+}
+
 export function authErrorMessage(error: unknown) {
   if (isWalletCancellation(error)) return 'You closed the wallet before signing in.'
   const text = error instanceof Error ? error.message : ''

@@ -15,6 +15,7 @@ import { CHAT_HEADER_HEIGHT, ChatHeader } from './chat-header'
 import { Composer } from './composer'
 import { ChatEmptyState } from './empty-state'
 import { TurnView } from './turn-view'
+import { haptic } from '@/services/haptics'
 
 /**
  * The chat surface. Messages are grouped into turns. The newest turn is at least one
@@ -129,7 +130,13 @@ function ErrorRow({ message, onRetry }: { message: string; onRetry: () => void }
   return (
     <View className="mx-5 mb-4 flex-row items-center gap-3 rounded-[18px] border border-border bg-panel-subtle px-4 py-3">
       <Text className="flex-1 text-[14px] text-foreground">{message}</Text>
-      <Pressable accessibilityRole="button" onPress={onRetry} hitSlop={8} className="flex-row items-center gap-1">
+      <Pressable
+        accessibilityRole="button"
+        onPress={onRetry}
+        onPressIn={haptic.tap}
+        hitSlop={8}
+        className="flex-row items-center gap-1"
+      >
         <RotateCcw size={14} color={colors.foreground} />
         <Text className="text-[14px] font-semibold text-foreground">Retry</Text>
       </Pressable>

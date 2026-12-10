@@ -7,6 +7,7 @@ import { Money } from '@/components/ui/money'
 import { StockLogo } from '@/components/ui/stock-logo'
 import { Text } from '@/components/ui/text'
 import { useStock, useStockChart } from '@/store/stock-queries'
+import { haptic } from '@/services/haptics'
 
 /** Four stocks to start from, live: price with quiet cents, today's move and today's bars. */
 export const HOME_ASSETS = ['nvidia', 'apple', 'tesla', 'invesco-qqq'] as const
@@ -44,6 +45,7 @@ function MarketTile({ assetId }: { assetId: string }) {
       accessibilityRole="button"
       accessibilityLabel={stock ? `Open ${stock.name}` : 'Open stock'}
       onPress={() => router.push({ pathname: '/stock/[assetId]', params: { assetId } })}
+      onPressIn={haptic.tap}
       className="gap-2.5 rounded-[20px] border border-border bg-panel p-3.5 active:opacity-80"
     >
       <View className="flex-row items-center gap-2">

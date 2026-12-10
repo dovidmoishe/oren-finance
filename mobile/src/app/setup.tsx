@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Pressable, View, useWindowDimensions } from 'react-native'
 import * as Clipboard from 'expo-clipboard'
-import * as Haptics from 'expo-haptics'
+import { haptic } from '@/services/haptics'
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BellRing, Check, Copy, Wallet } from 'lucide-react-native'
@@ -72,7 +72,7 @@ function WalletStep() {
   const copy = async () => {
     if (!address) return
     await Clipboard.setStringAsync(address)
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    haptic.success()
     setCopied(true)
     setTimeout(() => setCopied(false), 1500)
   }

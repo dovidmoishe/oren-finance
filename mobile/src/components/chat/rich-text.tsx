@@ -15,6 +15,7 @@ import {
 import { groupBubbles, isLabel } from './reply-bubbles'
 import { holdOpenDetails } from './reply-details'
 import { columnWidths, tableShape } from './table-layout'
+import { haptic } from '@/services/haptics'
 
 const BODY = 'text-[16px] leading-[22px] text-foreground'
 const HEADING = { 1: 'text-[18px] leading-[24px]', 2: 'text-[17px] leading-[23px]', 3: 'text-[16px] leading-[22px]' }
@@ -223,6 +224,7 @@ function Details({ lines }: { lines: string[] }) {
     <View className="gap-1.5">
       <Pressable
         onPress={() => setOpen((value) => !value)}
+        onPressIn={haptic.tap}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         className="flex-row items-center gap-1 self-start py-1 active:opacity-60"
@@ -282,6 +284,7 @@ function Inlines({ inlines }: { inlines: AgentInline[] }) {
             key={index}
             accessibilityRole="link"
             onPress={() => void Linking.openURL(inline.href)}
+            onPressIn={haptic.tap}
             className="underline"
             style={{ color: colors.link }}
           >

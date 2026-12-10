@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native'
 import { useRouter } from 'expo-router'
-import * as Haptics from 'expo-haptics'
+import { haptic } from '@/services/haptics'
 import { StockLogo } from '@/components/ui/stock-logo'
 import { Text } from '@/components/ui/text'
 import { ChangeText } from '@/components/ui/change-text'
@@ -21,8 +21,9 @@ export function StockCard({ stock }: { stock: StockDetail }) {
       accessibilityLabel={`Open ${stock.name}`}
       accessibilityHint="Hold to share"
       onPress={() => router.push({ pathname: '/stock/[assetId]', params: { assetId: stock.assetId } })}
+      onPressIn={haptic.tap}
       onLongPress={() => {
-        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+        haptic.grab()
         router.push({ pathname: '/share/[assetId]', params: { assetId: stock.assetId } })
       }}
       className="overflow-hidden rounded-[20px] border border-border bg-panel active:opacity-80"

@@ -1,6 +1,7 @@
 import { Pressable } from 'react-native'
 import type { ReactNode } from 'react'
 import { cn } from 'heroui-native/utils'
+import { haptic } from '@/services/haptics'
 
 export function IconButton({
   label,
@@ -19,6 +20,7 @@ export function IconButton({
       accessibilityLabel={label}
       hitSlop={8}
       onPress={onPress}
+      onPressIn={onPress ? haptic.tap : undefined}
       className={cn('size-10 items-center justify-center rounded-full active:bg-default', className)}
     >
       {children}

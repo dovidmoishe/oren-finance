@@ -1,7 +1,7 @@
 import { memo, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import * as Clipboard from 'expo-clipboard'
-import * as Haptics from 'expo-haptics'
+import { haptic } from '@/services/haptics'
 import Animated, { Easing, FadeIn, FadeInDown } from 'react-native-reanimated'
 import { ArtifactList } from '@/components/cards/artifact-list'
 import { Mascot } from '@/components/ui/mascot'
@@ -64,6 +64,7 @@ export const TurnView = memo(function TurnView({
                 key={f.label}
                 accessibilityRole="button"
                 onPress={() => onFollowUp(f.prompt)}
+                onPressIn={haptic.tap}
                 className="h-8 justify-center rounded-full bg-default px-3 active:opacity-70"
               >
                 <Text className="text-[13px] font-medium text-foreground">{f.label}</Text>
@@ -127,7 +128,7 @@ function CopyablePress({ text, children }: { text: string; children: React.React
   const [copied, setCopied] = useState(false)
   const copy = async () => {
     await Clipboard.setStringAsync(text.replace(/\*\*/g, ''))
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+    haptic.grab()
     setCopied(true)
     setTimeout(() => setCopied(false), 1200)
   }
