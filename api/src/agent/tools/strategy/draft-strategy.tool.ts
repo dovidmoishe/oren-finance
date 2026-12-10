@@ -13,6 +13,7 @@ import {
   type AgentTool,
   type AgentToolContext,
   type AgentToolResult,
+  type ToolDefinition,
   type ToolInput,
 } from '../agent-tool';
 import { optionalString, required } from '../tool-input';
@@ -39,20 +40,20 @@ export const draftModelOutput = (data: StrategyDraftArtifact) => ({
 @Injectable()
 export class DraftStrategyTool implements AgentTool {
   readonly name = 'draftStrategy';
-  readonly definition = tool(
+  constructor(
+    private readonly access: StrategyToolAccess,
+    private readonly drafts: StrategyDraftService,
+  ) {}
+
+  readonly definition: ToolDefinition = tool(
     this.name,
-    `Start drafting a rule-based trading strategy from the user's idea. Oren writes the code, tests it against the gates (replay, parameter sweep, backtests next to buy-and-hold) and shows a rules card; it runs on paper only, and only the user can start it. Call once the assets and how often to check are clear. Pass the user's idea in their own words as thesis. Returns at once with a draft id; the card shows progress. ${NO_CLAIMS}`,
+    `Start drafting a rule-based trading strategy from the user's idea. Oren writes the code, tests it against the gates (replay, parameter sweep, backtests next to buy-and-hold) and shows a rules card; it runs on paper only, and only the user can start it. Pass the user's idea in their own words as thesis. Choose the assets yourself: use the ones the user names, and when they name none or only describe a theme (such as "big tech", "energy" or "defensive"), call listStrategyAssets and pick up to 8 that fit, preferring liquid stocks with years of history. Returns at once with a draft id; the card shows progress. ${NO_CLAIMS}`,
     {
       thesis: stringSchema,
       assets: { type: ['array', 'null'], items: stringSchema },
       cadence: nullableStringSchema,
     },
   );
-
-  constructor(
-    private readonly access: StrategyToolAccess,
-    private readonly drafts: StrategyDraftService,
-  ) {}
 
   availableFor(caller: DripCaller): boolean {
     return this.access.available(caller);

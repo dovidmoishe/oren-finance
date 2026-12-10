@@ -66,6 +66,7 @@ import {
 import { PAPER_MODEL, type PaperResearch } from '../types/paper';
 import type { Equity } from '../types/equity';
 import type { MarketCandle } from '../types/market';
+import { parseTiingoBars } from '../src/strategies/tiingo';
 
 config({ path: process.env.ENV_FILE ?? '.env', quiet: true });
 
@@ -517,15 +518,6 @@ function scoreReviews(assets: BacktestAsset[]) {
   console.log(`\nscores: ${out}`);
 }
 
-interface DailyBar {
-  date: string;
-  open: number;
-  high: number;
-  low: number;
-  close: number;
-  volume?: number;
-}
-
 /**
  * Tiingo split- and dividend-adjusted daily prices. The token is read from a
  * file and sent only as a request header; it is never logged or cached.
@@ -538,25 +530,12 @@ function tiingo(token: string, start: string, end: string) {
       );
       url.searchParams.set('startDate', start);
       url.searchParams.set('endDate', end);
-      const rows = (await getJson(url.toString(), {
-        Accept: 'application/json',
-        Authorization: `Token ${token}`,
-      })) as {
-        date: string;
-        adjOpen: number;
-        adjHigh: number;
-        adjLow: number;
-        adjClose: number;
-        adjVolume: number;
-      }[];
-      return rows.map((r): DailyBar => ({
-        date: r.date,
-        open: r.adjOpen,
-        high: r.adjHigh,
-        low: r.adjLow,
-        close: r.adjClose,
-        volume: r.adjVolume,
-      }));
+      return parseTiingoBars(
+        await getJson(url.toString(), {
+          Accept: 'application/json',
+          Authorization: `Token ${token}`,
+        }),
+      );
     });
 }
 

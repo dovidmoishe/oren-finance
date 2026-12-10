@@ -27,6 +27,7 @@ import { AgentStockResolver } from './stock-resolver';
 import { DraftStrategyTool } from './strategy/draft-strategy.tool';
 import { GetStrategyRunTool } from './strategy/get-strategy-run.tool';
 import { ListMyStrategiesTool } from './strategy/list-my-strategies.tool';
+import { ListStrategyAssetsTool } from './strategy/list-strategy-assets.tool';
 import { ProposeRunChangeTool } from './strategy/propose-run-change.tool';
 import { ReviseStrategyTool } from './strategy/revise-strategy.tool';
 import { StrategyToolAccess } from './strategy/strategy-tool-access';
@@ -80,6 +81,7 @@ export const AGENT_TOOL_TYPES: readonly Type<AgentTool>[] = [
   DraftStrategyTool,
   ReviseStrategyTool,
   ListMyStrategiesTool,
+  ListStrategyAssetsTool,
   GetStrategyRunTool,
   ProposeRunChangeTool,
 ];

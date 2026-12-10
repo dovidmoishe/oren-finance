@@ -1768,7 +1768,6 @@
       "notChecked": "未檢查",
       "assets": "資產：{assets}",
       "changed": "相對你的想法做了哪些變更",
-      "conditions": "每個決策都會回報這些條件",
       "worstDrop": "2000 年以來最大跌幅",
       "holdingInstead": "若直接持有這些資產",
       "invested": "投資時間",
@@ -1818,7 +1817,6 @@
       "runs": "{count, plural, other {# 次模擬執行}}"
     },
     "detail": {
-      "rulesCard": "規則卡",
       "settings": "設定",
       "settingsAside": "僅限策略允許的範圍",
       "yourLimits": "你的限額",
@@ -1869,7 +1867,8 @@
       "whatHappened": "發生了什麼",
       "nothingYet": "尚無。",
       "limits": "限額",
-      "reading": "{value} 對比 {threshold}"
+      "reading": "{value} 對比 {threshold}",
+      "howItWorks": "規則如何運作"
     },
     "event": {
       "created": "已開始",

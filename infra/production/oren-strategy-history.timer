@@ -1,0 +1,12 @@
+# Hourly: each run fetches up to 40 tickers, under Tiingo's 50 an hour and
+# 1,000 a day, so a full fill takes about half a day and stays fresh weekly.
+[Unit]
+Description=Hourly refresh of Oren strategy price history
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
