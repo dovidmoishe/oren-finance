@@ -5,6 +5,11 @@ import type {
 } from '../../types/equity';
 import type { MarketCandle, OhlcvBar } from '../../types/market';
 import type { EquityRisk, MarketNewsItem } from '../../types/news';
+import {
+  catalogAliases,
+  catalogDescription,
+  catalogSymbols,
+} from './catalog-copy';
 import type {
   TokensAssetRaw,
   TokensCandleRaw,
@@ -133,6 +138,12 @@ export function mapEquity(rawInput: TokensAssetRaw): Equity {
     ...(raw.canonicalMarket?.source
       ? { canonicalMarketSource: raw.canonicalMarket.source }
       : {}),
+    symbols: catalogSymbols(
+      raw,
+      (raw.ticker ?? raw.symbol ?? id).toUpperCase(),
+    ),
+    aliases: catalogAliases(raw),
+    description: catalogDescription(rawInput, raw),
     variants,
   };
 }

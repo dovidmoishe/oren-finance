@@ -765,7 +765,11 @@
     "chartPro": "Pro",
     "volume24h": "Khối lượng 24h",
     "yourPosition": "Vị thế của bạn",
-    "priceTitle": "Giá"
+    "priceTitle": "Giá",
+    "tokenSymbols": "Ký hiệu token: {symbols}",
+    "relatedStocks": "Cổ phiếu token hóa liên quan",
+    "relatedListings": "Mục liên quan",
+    "allMarkets": "Mọi thị trường"
   },
   "research": {
     "signInToLoad": "Đăng nhập để tải nghiên cứu.",

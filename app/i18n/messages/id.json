@@ -765,7 +765,11 @@
     "chartPro": "Pro",
     "volume24h": "Volume 24 jam",
     "yourPosition": "Posisi Anda",
-    "priceTitle": "Harga"
+    "priceTitle": "Harga",
+    "tokenSymbols": "Simbol token: {symbols}",
+    "relatedStocks": "Saham token terkait",
+    "relatedListings": "Daftar terkait",
+    "allMarkets": "Semua pasar"
   },
   "research": {
     "signInToLoad": "Masuk untuk memuat riset.",

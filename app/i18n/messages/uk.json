@@ -765,7 +765,11 @@
     "chartPro": "Pro",
     "volume24h": "Обсяг за 24 год",
     "yourPosition": "Ваша позиція",
-    "priceTitle": "Ціна"
+    "priceTitle": "Ціна",
+    "tokenSymbols": "Символи токена: {symbols}",
+    "relatedStocks": "Пов’язані токенізовані акції",
+    "relatedListings": "Пов’язані списки",
+    "allMarkets": "Усі ринки"
   },
   "research": {
     "signInToLoad": "Увійдіть, щоб завантажити дослідження.",

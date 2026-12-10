@@ -765,7 +765,11 @@
     "chartPro": "Pro",
     "volume24h": "24-Std.-Volumen",
     "yourPosition": "Deine Position",
-    "priceTitle": "Kurs"
+    "priceTitle": "Kurs",
+    "tokenSymbols": "Token-Symbole: {symbols}",
+    "relatedStocks": "Ähnliche tokenisierte Aktien",
+    "relatedListings": "Ähnliche Einträge",
+    "allMarkets": "Alle Märkte"
   },
   "research": {
     "signInToLoad": "Melde dich an, um die Recherche zu laden.",
