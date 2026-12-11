@@ -18,7 +18,7 @@
     "test": "jest"
   },
   "displayName": "Oren",
-  "description": "Oren for Seeker: chat with an AI agent about stocks and sign every trade with Mobile Wallet Adapter.",
+  "description": "Oren for Seeker: chat with Oren about stocks and sign every trade with Mobile Wallet Adapter.",
   "usecase": "Mobile",
   "keywords": [
     "expo",

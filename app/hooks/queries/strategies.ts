@@ -11,6 +11,7 @@ import {
   getVersion,
   listRuns,
   listStrategies,
+  renameRun,
   runAction,
   setRunLimits,
   setRunParams,
@@ -47,7 +48,7 @@ export function useStrategiesQuery(userId: string | undefined, getAccessToken: T
 export function useStrategyRunsQuery(userId: string | undefined, getAccessToken: TokenProvider) {
   return useQuery({
     queryKey: userId ? queryKeys.account.strategyRuns(userId) : SIGNED_OUT,
-    queryFn: ({ signal }) => listRuns(getAccessToken, signal).then((r) => r.runs),
+    queryFn: ({ signal }) => listRuns(getAccessToken, signal),
     enabled: Boolean(userId),
   });
 }
@@ -96,6 +97,20 @@ export function useChangeStrategyRun(userId: string | undefined, runId: string, 
       if (change.kind === "limits") return setRunLimits(getAccessToken, runId, change.limits);
       return runAction(getAccessToken, runId, change.kind);
     },
+    retry: false,
+    onSuccess: () => {
+      if (!userId) return;
+      void client.invalidateQueries({ queryKey: queryKeys.account.strategyRun(userId, runId) });
+      void client.invalidateQueries({ queryKey: queryKeys.account.strategyRuns(userId) });
+    },
+  });
+}
+
+/** Renames an agent once (never retried), then reloads it and the agent list. */
+export function useRenameAgent(userId: string | undefined, runId: string, getAccessToken: TokenProvider) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) => renameRun(getAccessToken, runId, name),
     retry: false,
     onSuccess: () => {
       if (!userId) return;

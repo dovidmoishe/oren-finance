@@ -13,6 +13,7 @@ import type {
   TradingCalendarDayResponse,
   TradingCalendarResponse,
 } from "./calendar";
+import type { AgentTag } from "@/lib/agents";
 
 export type AgentPage =
   | "dashboard"
@@ -119,7 +120,12 @@ export interface AgentDisplayMessage {
   streaming?: boolean;
   /** Catalog id of the model that wrote an assistant reply; absent on older replies. */
   model?: string;
+  /** The agent a user message tagged, or the agent that answered a reply; absent on older messages. */
+  agent?: AgentTag;
 }
+
+/** One of the user's agents, as chat shows it; defined by its schema in `lib/agents.ts`. */
+export type { AgentTag };
 
 export interface AgentRecentThread {
   id: string;
@@ -134,25 +140,15 @@ export interface AgentRequest {
   context?: AgentPageContext;
   /** Chat model catalog id from GET /agent/models. Unset uses the saved choice. */
   model?: string;
+  /** Run id of the agent the user tagged: it answers from its own records. */
+  agentId?: string;
 }
 
-/** One chat model the server offers. `weight` is the allowance each message spends. */
-export type AgentModelProvider = "openai" | "anthropic";
-
-export interface AgentModelOption {
-  id: string;
-  label: string;
-  provider: AgentModelProvider;
-  weight: number;
-  canAuthor: boolean;
-}
-
-export interface AgentModelsResponse {
-  models: AgentModelOption[];
-  selected: string;
-  defaultModel: string;
-  allowance: { limit: number; used: number; remaining: number; resetsAt: string | null } | null;
-}
+export type {
+  AgentModelOption,
+  AgentModelProvider,
+  AgentModelsResponse,
+} from "@/components/agent/agent-models-wire";
 
 export interface AgentResponse {
   threadId: string;

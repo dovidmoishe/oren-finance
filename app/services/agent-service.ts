@@ -1,4 +1,5 @@
 import { parseAgentModels } from '@/lib/agent-models';
+import { parseAgentTag } from '@/lib/agents';
 import { apiRequest, ApiError, buildApiUrl } from './api-client';
 import { mapStockDetail, mapStockSummary } from './market-service';
 import { mapPortfolio } from './portfolio-service';
@@ -137,8 +138,11 @@ function normalizeEvent(event: AgentStreamEvent): AgentStreamEvent {
 }
 
 function normalizeMessage(message: AgentDisplayMessage): AgentDisplayMessage {
+  const { agent, ...rest } = message;
+  const tag = parseAgentTag(agent);
   return {
-    ...message,
+    ...rest,
+    ...(tag ? { agent: tag } : {}),
     createdAt: String(message.createdAt),
     artifacts: message.artifacts?.map(normalizeArtifact),
   };

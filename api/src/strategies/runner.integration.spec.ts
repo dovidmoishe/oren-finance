@@ -87,6 +87,12 @@ const rising = (n: number, from = 400) =>
           'utf8',
         ).replaceAll('--> statement-breakpoint', ''),
       );
+      await client.unsafe(
+        readFileSync(
+          resolve(__dirname, '../../lib/db/migrations/0057_agent_names.sql'),
+          'utf8',
+        ).replaceAll('--> statement-breakpoint', ''),
+      );
       sandbox = await StrategySandbox.create();
       const db = drizzle(client, { schema });
       versions = new StrategyVersionStore(db, sandbox);

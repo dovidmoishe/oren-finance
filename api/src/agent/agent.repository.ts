@@ -1,13 +1,20 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { desc, eq } from 'drizzle-orm';
+import { desc, eq, sql } from 'drizzle-orm';
 import type {
   AgentMessage,
   AgentMessageRole,
+  AgentTag,
   AgentThread,
 } from '../../types/agent';
 import { DRIZZLE } from '../config/constants';
 import type { Database } from '../database/database.provider';
-import { agentMessages, agentThreads } from '../database/schema';
+import {
+  agentMessages,
+  agentThreads,
+  strategies,
+  strategyRuns,
+  strategyVersions,
+} from '../database/schema';
 
 export type AgentThreadRow = typeof agentThreads.$inferSelect;
 export type AgentMessageRow = typeof agentMessages.$inferSelect;
@@ -47,6 +54,8 @@ export class AgentRepository {
     toolName?: string;
     toolPayload?: unknown;
     model?: string;
+    /** The agent tagged or answering; its name is the caller's to pass back. */
+    agent?: AgentTag;
   }): Promise<AgentMessage> {
     const [row] = await this.db
       .insert(agentMessages)
@@ -57,20 +66,35 @@ export class AgentRepository {
         toolName: input.toolName,
         toolPayload: input.toolPayload,
         model: input.model,
+        agentRunId: input.agent?.id,
       })
       .returning();
     await this.touchThread(input.threadId);
-    return rowToMessage(row);
+    return rowToMessage(row, input.agent?.name ?? null);
   }
 
   async listMessages(threadId: string, limit = 20): Promise<AgentMessage[]> {
+    // An agent's own name wins over its strategy's; an ended run keeps both.
     const rows = await this.db
-      .select()
+      .select({
+        message: agentMessages,
+        agentName: sql<
+          string | null
+        >`coalesce(${strategyRuns.name}, ${strategies.name})`,
+      })
       .from(agentMessages)
+      .leftJoin(strategyRuns, eq(strategyRuns.id, agentMessages.agentRunId))
+      .leftJoin(
+        strategyVersions,
+        eq(strategyVersions.id, strategyRuns.versionId),
+      )
+      .leftJoin(strategies, eq(strategies.id, strategyVersions.strategyId))
       .where(eq(agentMessages.threadId, threadId))
       .orderBy(desc(agentMessages.createdAt), desc(agentMessages.id))
       .limit(limit);
-    return rows.reverse().map(rowToMessage);
+    return rows
+      .reverse()
+      .map(({ message, agentName }) => rowToMessage(message, agentName));
   }
 }
 
@@ -83,7 +107,10 @@ export function rowToThread(row: AgentThreadRow): AgentThread {
   };
 }
 
-export function rowToMessage(row: AgentMessageRow): AgentMessage {
+export function rowToMessage(
+  row: AgentMessageRow,
+  agentName: string | null = null,
+): AgentMessage {
   return {
     id: row.id,
     threadId: row.threadId,
@@ -92,6 +119,9 @@ export function rowToMessage(row: AgentMessageRow): AgentMessage {
     toolName: row.toolName ?? undefined,
     toolPayload: row.toolPayload ?? undefined,
     model: row.model ?? undefined,
+    ...(row.agentRunId && agentName
+      ? { agent: { id: row.agentRunId, name: agentName } }
+      : {}),
     createdAt: row.createdAt,
   };
 }

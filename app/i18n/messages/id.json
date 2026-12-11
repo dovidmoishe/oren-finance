@@ -1498,9 +1498,9 @@
     "chipCopy": "Salin {name}",
     "vaultPositions": "Posisi brankas",
     "strategyDraft": {
-      "label": "Draf strategi · simulasi",
-      "chip": "Draf strategi",
-      "drafting": "Menulis strategi kamu",
+      "label": "Draf playbook · simulasi",
+      "chip": "Draf playbook",
+      "drafting": "Menulis playbook-mu",
       "step": {
         "queued": "Menunggu dimulai"
       },
@@ -1512,15 +1512,15 @@
       "writtenBy": "Ditulis oleh {model}",
       "change": "Ubah sesuatu",
       "discard": "Buang",
-      "discarded": "Dibuang. Strategi tetap ada di daftar Anda, belum dijalankan.",
+      "discarded": "Dibuang. Playbook tetap ada di daftarmu, belum dimulai.",
       "declined": "Oren tidak bisa menulis yang ini",
       "failed": "Penyusunan berhenti",
-      "declinedInstead": "Strategi hanya membaca harga penutupan harian asetnya dan QQQ. Coba ide berbasis harga, seperti tren, rata-rata bergerak, atau aset terkuat.",
+      "declinedInstead": "Playbook hanya membaca harga penutupan harian asetnya dan QQQ. Coba ide berbasis harga, seperti tren, rata-rata bergerak, atau aset yang paling kuat.",
       "failedInstead": "Coba lagi, atau sederhanakan idenya: lebih sedikit aset, atau satu kondisi saja.",
       "tryAnother": "Coba cara lain",
-      "changePrompt": "Saya ingin mengubah sesuatu di strategi “{name}” (versi {versionId}).",
+      "changePrompt": "Aku ingin mengubah sesuatu di playbook “{name}” (versi {versionId}).",
       "reshapePrompt": "Bantu saya mengubah ini menjadi ide yang bisa diuji Oren: {thesis}",
-      "signIn": "Masuk untuk melihat draf strategi ini.",
+      "signIn": "Masuk untuk melihat draf playbook ini.",
       "loadFailed": "Draf ini tidak dapat dimuat.",
       "discardFailed": "Tidak dapat membuang draf.",
       "elapsed": "{time} berlalu",
@@ -1540,10 +1540,10 @@
       },
       "ready": "Siap · lolos semua pemeriksaan",
       "moreAssets": "+{count} lagi",
-      "open": "Buka strategi"
+      "open": "Buka playbook"
     },
     "runProposal": {
-      "label": "Usulan perubahan simulasi",
+      "label": "Usulan perubahan agen",
       "chip": "Perubahan untuk {name}",
       "settings": "Pengaturan",
       "limits": "Batas",
@@ -1551,9 +1551,9 @@
       "pending": "Tidak ada yang berubah sampai Anda menerapkannya.",
       "apply": "Terapkan perubahan",
       "applying": "Menerapkan…",
-      "applied": "Diterapkan ke simulasi.",
+      "applied": "Diterapkan ke agen.",
       "applyFailed": "Tidak dapat menerapkan perubahan.",
-      "openRun": "Buka simulasi"
+      "openRun": "Buka agen"
     },
     "bitget": "Bitget Reality",
     "bitgetLive": "Pasar saham tertokenisasi langsung · {range}",
@@ -1759,12 +1759,12 @@
     }
   },
   "strategies": {
-    "title": "Strategi",
-    "intro": "Strategi adalah sekumpulan aturan yang diikuti agen. Masing-masing lolos pemeriksaan Oren pada data sejak 2000. Mulai dengan uang simulasi dan batas Anda sendiri, dan setiap transaksi disertai aturan di baliknya.",
-    "signInTitle": "Masuk untuk memakai strategi",
-    "signInDescription": "Strategi berjalan dengan uang simulasi terlebih dahulu, dalam batas yang Anda tetapkan.",
-    "unavailableTitle": "Strategi belum dibuka",
-    "unavailableDescription": "Strategi sedang dicoba dengan beberapa akun dulu.",
+    "title": "Agen",
+    "intro": "Agen bertransaksi dengan uang simulasi menurut aturan yang kamu setujui. Jelaskan satu kepada Oren, atau mulai dari playbook.",
+    "signInTitle": "Masuk untuk memakai agen",
+    "signInDescription": "Agen bertransaksi dengan uang simulasi dulu, di dalam batas yang kamu tetapkan.",
+    "unavailableTitle": "Agen belum dibuka",
+    "unavailableDescription": "Agen sedang dicoba dengan beberapa akun terlebih dahulu.",
     "loadFailed": "Tidak dapat memuat",
     "status": {
       "running": "Berjalan",
@@ -1787,12 +1787,12 @@
       "investedShare": "{pct} dari waktu",
       "costs": "Biaya trading",
       "costsPerYear": "{pct} per tahun",
-      "overBudget": "Backtest-nya menghabiskan lebih banyak untuk trading daripada anggaran {budget}% Anda, jadi strategi ini akan melewati pembelian setelah anggaran habis.",
+      "overBudget": "Backtest-nya menghabiskan lebih banyak untuk trading daripada anggaran {budget}% Anda, jadi playbook ini akan melewati pembelian setelah anggaran habis.",
       "disclaimer": "Backtest menggambarkan perilaku aturan di masa lalu. Itu bukan janji imbal hasil.",
       "conditions": "Setiap keputusan melaporkan syarat ini"
     },
     "params": {
-      "none": "Strategi ini tidak punya pengaturan yang bisa diubah.",
+      "none": "Playbook ini tidak punya pengaturan untuk diubah.",
       "range": "{min} sampai {max}",
       "rangeWithStep": "{min} sampai {max}, kelipatan {step}",
       "between": "{label} harus antara {min} dan {max}",
@@ -1814,34 +1814,18 @@
       "orderName": "Pembelian terbesar",
       "spreadName": "Spread terlebar (dalam basis poin)"
     },
-    "home": {
-      "yourRuns": "Jalannya simulasi Anda",
-      "noRuns": "Belum ada yang berjalan. Pilih strategi di bawah untuk memulainya dengan uang simulasi.",
-      "lastDecision": "Keputusan terakhir {time}",
-      "waiting": "Menunggu sesi pasar berikutnya",
-      "changeOnPaper": "{change} secara simulasi",
-      "available": "Strategi yang bisa Anda jalankan",
-      "notCheckedYet": "Belum diperiksa",
-      "mine": "Strategi saya",
-      "mineEmpty": "Strategi yang ditulis agen untuk Anda muncul di sini, beserta tes dan jalannya.",
-      "latestTest": "Tes terakhir {date}: {end}, menahan {hold}",
-      "testRunning": "Tes berjalan…",
-      "testFailed": "Tes terakhir tidak selesai",
-      "noTests": "Belum dites",
-      "runs": "{count, plural, other {# jalan kertas}}"
-    },
     "detail": {
       "settings": "Pengaturan",
-      "settingsAside": "Hanya dalam rentang yang diizinkan strategi",
+      "settingsAside": "Hanya dalam rentang yang diizinkan playbook",
       "yourLimits": "Batas Anda",
-      "limitsAside": "Oren yang menegakkannya, bukan strategi",
-      "sellsNeverBlocked": "Penjualan tidak pernah diblokir oleh batas. Melanggar batas penurunan akan menjual semuanya dan menghentikan jalannya sampai Anda menetapkan batas baru.",
+      "limitsAside": "Oren yang menegakkannya, bukan playbook",
+      "sellsNeverBlocked": "Penjualan tidak pernah diblokir oleh batas. Melanggar batas penurunan akan menjual semuanya dan menghentikan agen sampai kamu menetapkan batas baru.",
       "code": "Kodenya",
       "versionNote": "Versi {version}. Kode inilah yang diperiksa dan yang berjalan. Kode ini tidak pernah berubah; suntingan menjadi versi baru.",
-      "startFailed": "Tidak dapat memulai",
-      "notRunnable": "Versi ini belum lolos pemeriksaan, jadi tidak bisa dijalankan.",
+      "startFailed": "Tidak bisa memulai agen",
+      "notRunnable": "Versi ini belum lolos pemeriksaan, jadi belum ada agen yang bisa mengikutinya.",
       "starting": "Memulai…",
-      "start": "Mulai dengan uang simulasi {amount}",
+      "start": "Mulai agen dengan {amount} uang simulasi",
       "testFunds": "Uang kertas awal",
       "testFundsError": "Uang kertas awal harus antara {min} dan {max}",
       "testPeriod": "Periode tes",
@@ -1854,46 +1838,38 @@
       "testFrom": "Dari",
       "testTo": "Sampai",
       "testDatesError": "Pilih tanggal mulai dan tanggal akhir setelahnya",
-      "testStart": "Tes dengan harga lalu",
+      "testStart": "Coba pada data historis",
       "testStarting": "Memulai…",
-      "testFailed": "Tes tidak dapat dimulai",
-      "recentTests": "Tes terbaru",
+      "testFailed": "Tidak bisa memulai percobaan",
+      "recentTests": "Percobaan terbaru",
       "rulesCard": "Kartu aturan"
     },
     "run": {
       "refresh": "Muat ulang",
-      "paper": "Simulasi",
-      "started": "{assets} · dimulai {time}",
-      "changeFrom": "{change} dari {start}",
       "cash": "Kas",
       "peak": "Puncak",
       "costs": "Biaya trading, 12 bulan",
       "costsOfBudget": "{spent} dari {budget}",
-      "nextStep": "Langkah berikutnya",
       "holding": "Memegang {assets}.",
       "resume": "Lanjutkan",
       "pause": "Jeda",
-      "changeSettings": "Ubah pengaturan",
       "setNewLimits": "Tetapkan batas baru",
-      "changeLimits": "Ubah batas",
-      "end": "Akhiri",
-      "endConfirm": "Akhiri jalannya ini? Ini berhenti selamanya; riwayatnya tetap ada.",
+      "end": "Akhiri agen",
+      "endConfirm": "Akhiri agen ini? Agen berhenti selamanya; riwayatnya tetap ada.",
       "actionFailed": "Itu tidak berhasil",
       "saveSettings": "Simpan pengaturan",
       "settingsNext": "Pengaturan baru berlaku mulai keputusan berikutnya.",
       "approveLimits": "Setujui batas ini",
-      "liftsStop": "Menyetujui batas baru mencabut penghentian. Jika masih dilanggar, jalannya berhenti lagi pada langkah berikutnya.",
-      "latestDecision": "Keputusan terbaru",
+      "liftsStop": "Menyetujui batas baru mencabut penghentian. Jika masih dilanggar, agen berhenti lagi pada pemeriksaan berikutnya.",
       "targets": "Target {targets}.",
       "targetsCash": "Target semua kas.",
       "met": "Terpenuhi",
       "notMet": "Tidak terpenuhi",
-      "decidesDaily": "Keputusan diambil sekali setiap hari perdagangan, selama jam pasar.",
-      "whatHappened": "Apa yang terjadi",
+      "decidesDaily": "Agen memeriksa sekali setiap hari bursa, selama jam pasar.",
+      "whatHappened": "Aktivitas",
       "nothingYet": "Belum ada.",
-      "limits": "Batas",
       "reading": "{value} vs {threshold}",
-      "howItWorks": "Cara kerja aturannya"
+      "howItWorks": "Cara kerjanya"
     },
     "event": {
       "created": "Dimulai",
@@ -1907,7 +1883,7 @@
       "skip": "Dilewati",
       "summary": "Hari",
       "ended": "Selesai",
-      "watch": "Pemantau"
+      "watch": "Temuan"
     },
     "versionStatus": {
       "draft": "Draf",
@@ -1918,27 +1894,27 @@
       "retired": "Dihentikan"
     },
     "test": {
-      "title": "Tes pada data lampau",
-      "running": "Mengetes dengan harga lalu…",
+      "title": "Bagaimana hasilnya dulu",
+      "running": "Mencoba pada harga masa lalu…",
       "runningNote": "Mengambil harga dan memutar ulang setiap hari pasar. Biasanya hanya beberapa detik.",
-      "failed": "Tes tidak selesai",
+      "failed": "Percobaan tidak selesai",
       "summary": "Ringkasan",
       "summaryBy": "Ditulis oleh {model} hanya dari langkah dan angka yang tercatat",
       "summaryTemplate": "Dibuat dari langkah dan angka yang tercatat",
-      "notPrediction": "Tes pada dua minggu data lampau. Ini bukan prediksi.",
+      "notPrediction": "Percobaan pada harga masa lalu. Ini bukan prediksi.",
       "window": "{from} sampai {to} · {sessions} hari pasar · {funds} uang kertas",
       "chart": "Nilai dibandingkan beli dan tahan",
       "rulesLine": "Aturan: {value}",
       "holdLine": "Menahan {assets}: {value}",
       "trades": "{fills, plural, =0 {Tidak ada transaksi} other {# transaksi}} · {skips, plural, =0 {tidak ada yang dilewati} other {# dilewati}} · {cost} biaya transaksi",
-      "costModel": "Eksekusi di penutupan setiap hari dengan biaya pulang-pergi {pct}% dan {fee} per eksekusi, dalam batas awal jalan kertas.",
+      "costModel": "Eksekusi pada harga penutupan tiap hari dengan biaya pulang-pergi {pct}% dan {fee} per eksekusi, di dalam batas awal agen baru.",
       "timeline": "Hari demi hari",
       "prices": "Harga: {sources}",
       "sourceCoingecko": "CoinGecko",
       "sourceTokens": "{asset} dari feed saham Tokens (tidak ada di CoinGecko)",
       "notes": "Catatan",
-      "startOnPaper": "Mulai di kertas dengan pengaturan ini",
-      "testAgain": "Tes lagi",
+      "startOnPaper": "Mulai agen dengan pengaturan ini",
+      "testAgain": "Coba lagi",
       "status": {
         "running": "Berjalan",
         "done": "Selesai",
@@ -1959,10 +1935,10 @@
       "cash": "Kas",
       "holdsAsOf": "Dari harga penutupan {date}. Berubah mengikuti harga.",
       "assets": "Aset",
-      "actionsNote": "Hanya uang simulasi: dompet Anda tidak tersentuh. Simulasi memutuskan sekali tiap hari bursa; tes memutar ulang 2 minggu terakhir.",
+      "actionsNote": "Hanya uang simulasi: dompetmu tidak tersentuh. Agen memeriksa sekali setiap hari bursa; percobaan memutar ulang harga masa lalu.",
       "history": "Kinerjanya sejak 2000",
       "holdsNow": "Yang akan dipegang hari ini",
-      "details": "Detail",
+      "details": "Lebih lanjut tentang playbook ini",
       "changesSummary": "{count, plural, other {# perubahan}}",
       "settingsChanged": "{count, plural, other {# pengaturan diubah}}",
       "settingsDefault": "Memakai default yang sudah diuji",
@@ -1970,14 +1946,14 @@
       "conditions": "Yang diperiksa setiap hari",
       "conditionsSummary": "{count, plural, other {# kondisi}}",
       "codeSummary": "Versi {version}",
-      "testsSummary": "Tes 2 minggu versi ini",
-      "noTests": "Belum ada tes.",
+      "testsSummary": "Percobaan versi ini pada data historis",
+      "noTests": "Belum ada percobaan.",
       "testedSetup": "Riwayat dan kepemilikan di bawah memakai pengaturan default yang diuji pada {assets}.",
-      "notYourSetup": "Anda mengubah pengaturan atau aset, jadi hasil di bawah tidak mencerminkannya. Uji pada 2 minggu terakhir untuk melihat pengaturan Anda."
+      "notYourSetup": "Kamu mengubah pengaturan atau aset, jadi hasil di bawah tidak menunjukkannya. Coba pada data historis untuk melihat pengaturanmu."
     },
     "watch": {
-      "title": "Pemantau",
-      "aside": "Memeriksa run ini setiap pasar tutup, dengan model yang kamu pilih di chat",
+      "title": "Butuh kamu",
+      "aside": "Diperiksa setelah setiap penutupan, dengan model yang kamu pilih di chat",
       "loading": "Memeriksa…",
       "empty": "Tidak ada yang perlu kamu perhatikan.",
       "byAgent": "Dari agenmu",
@@ -1985,7 +1961,8 @@
       "proposed": "Perubahan yang diusulkan",
       "apply": "Terapkan perubahan",
       "applying": "Menerapkan…",
-      "dismiss": "Abaikan"
+      "dismiss": "Abaikan",
+      "seeRetest": "Lihat uji ulang"
     }
   },
   "wrapped": {
@@ -2227,6 +2204,76 @@
       "doneBody": "Kartunya dihapus, akun ini tidak ada di dinding dan Oren tidak akan membacanya lagi.",
       "failedBody": "Akun belum dikeluarkan. Coba lagi.",
       "backToWall": "Kembali ke dinding"
+    }
+  },
+  "agents": {
+    "paperMoney": "Uang simulasi",
+    "askName": "Tanya {name}",
+    "state": {
+      "running": "Berjalan",
+      "paused": "Dijeda",
+      "ended": "Selesai"
+    },
+    "card": {
+      "waiting": "Menunggu pemeriksaan pertamanya",
+      "needsYou": "Butuh kamu · {count}",
+      "sinceStart": "{change} sejak mulai",
+      "ask": "Tanya"
+    },
+    "describe": {
+      "title": "Jelaskan agen baru",
+      "placeholder": "Misalnya: pegang QQQ selama ditutup di atas rata-rata 200 harinya, kalau tidak tetap di kas.",
+      "note": "Oren menulis aturannya dan memeriksanya pada data historis. Tidak ada yang berjalan sampai kamu memulainya.",
+      "submit": "Minta Oren membuatnya",
+      "prompt": "Buatkan aku agen: {idea}"
+    },
+    "home": {
+      "yours": "Agenmu",
+      "ended": "Selesai",
+      "endedSummary": "{count, plural, other {# agen}}",
+      "firstAgent": "Agen pertamamu mulai dengan {amount} uang simulasi."
+    },
+    "playbooks": {
+      "title": "Mulai dari playbook",
+      "mine": "Playbook-mu"
+    },
+    "rename": {
+      "start": "Ganti nama",
+      "label": "Nama agen",
+      "save": "Simpan nama",
+      "cancel": "Batal",
+      "hint": "Maksimal 40 karakter. Kosongkan untuk memakai nama playbook.",
+      "tooLong": "Nama paling banyak {max} karakter",
+      "failed": "Tidak bisa mengganti nama agen"
+    },
+    "now": {
+      "title": "Sekarang",
+      "nextCheck": "Pemeriksaan berikutnya {time}.",
+      "ended": "Agen ini sudah selesai.",
+      "why": "Mengapa",
+      "whySummary": "{count, plural, other {# pemeriksaan}} di balik keputusan ini"
+    },
+    "rules": {
+      "title": "Aturan",
+      "playbook": "Mengikuti playbook {name}"
+    },
+    "start": {
+      "name": "Beri nama agenmu"
+    },
+    "playbook": {
+      "historySummary": "Dibandingkan sekadar memegang, per periode"
+    },
+    "mention": {
+      "label": "Agenmu",
+      "remove": "Hapus @{name}",
+      "button": "Tandai agen",
+      "askName": "Tanya {name}…"
+    },
+    "chat": {
+      "toAgent": "Kepada",
+      "thinking": "{name} sedang memeriksa catatannya",
+      "replyFrom": "Balasan dari {name}",
+      "agentLabel": "agen"
     }
   }
 }

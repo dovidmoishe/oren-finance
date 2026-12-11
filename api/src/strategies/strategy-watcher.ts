@@ -6,6 +6,7 @@ import { isNyseTradingDay } from '../paper/market-data';
 import { checkLine } from './explain';
 import { StrategyRunStore } from './strategy-runs.store';
 import { StrategyVersionStore } from './strategy-versions.store';
+import { WATCH_KINDS } from '../../types/strategy-watch';
 import {
   FindingTransitionError,
   StrategyWatchStore,
@@ -109,8 +110,13 @@ export class StrategyWatcher {
     });
     const live = await this.store.live(runId);
 
+    // Only the daily kinds: a drift finding waits for the next monthly retest.
     for (const row of live)
-      if (!found.some((f) => f.kind === row.kind)) await this.resolve(row.id);
+      if (
+        WATCH_KINDS.includes(row.kind) &&
+        !found.some((f) => f.kind === row.kind)
+      )
+        await this.resolve(row.id);
 
     const fresh = found.filter((f) => !live.some((r) => r.kind === f.kind));
     for (const f of found) {

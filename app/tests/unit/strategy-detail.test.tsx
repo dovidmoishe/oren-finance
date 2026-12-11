@@ -95,7 +95,7 @@ describe("StrategyDetail", () => {
   it("tests the last 2 weeks by default", async () => {
     const user = userEvent.setup();
     renderWithProviders(<StrategyDetail versionId={VERSION_ID} />);
-    await user.click(await screen.findByRole("button", { name: "Test on past prices" }));
+    await user.click(await screen.findByRole("button", { name: "Try on history" }));
     expect(api.startTest).toHaveBeenLastCalledWith(expect.anything(), VERSION_ID, expect.objectContaining({ period: "2w" }));
   });
 
@@ -103,7 +103,7 @@ describe("StrategyDetail", () => {
     const user = userEvent.setup();
     renderWithProviders(<StrategyDetail versionId={VERSION_ID} />);
     await user.click(await screen.findByRole("button", { name: "3M" }));
-    await user.click(screen.getByRole("button", { name: "Test on past prices" }));
+    await user.click(screen.getByRole("button", { name: "Try on history" }));
     expect(api.startTest).toHaveBeenLastCalledWith(expect.anything(), VERSION_ID, expect.objectContaining({ period: "3m" }));
   });
 
@@ -111,7 +111,7 @@ describe("StrategyDetail", () => {
     const user = userEvent.setup();
     renderWithProviders(<StrategyDetail versionId={VERSION_ID} />);
     await user.click(await screen.findByRole("button", { name: "Custom" }));
-    const test = screen.getByRole("button", { name: "Test on past prices" });
+    const test = screen.getByRole("button", { name: "Try on history" });
     expect(test).toBeDisabled();
     const from = screen.getByLabelText("From");
     const to = screen.getByLabelText("To");
@@ -136,7 +136,7 @@ describe("StrategyDetail", () => {
     const user = userEvent.setup();
     api.listStrategies.mockResolvedValue({ strategies: [], limitLabels: {}, maxCostBudgetPct: 3, testPeriods: null });
     renderWithProviders(<StrategyDetail versionId={VERSION_ID} />);
-    await user.click(await screen.findByRole("button", { name: "Test on past prices" }));
+    await user.click(await screen.findByRole("button", { name: "Try on history" }));
     expect(screen.queryByRole("group", { name: "Test period" })).not.toBeInTheDocument();
     const body = api.startTest.mock.lastCall?.[2];
     expect(body).not.toHaveProperty("period");

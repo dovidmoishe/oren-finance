@@ -8,8 +8,19 @@ export const FINDING_KINDS = [
   'costs_near',
   'idle_cash',
   'skips_repeat',
+  'drift',
 ] as const;
 export type FindingKind = (typeof FINDING_KINDS)[number];
+
+/** Kinds the daily watch raises and resolves; `drift` belongs to the monthly retest. */
+export const WATCH_KINDS: readonly FindingKind[] = [
+  'limit_stop',
+  'drawdown_near',
+  'daily_loss_near',
+  'costs_near',
+  'idle_cash',
+  'skips_repeat',
+];
 
 export const FINDING_STATUSES = [
   'open',

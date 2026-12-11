@@ -10,7 +10,7 @@ import { haptic } from '@/services/haptics'
 import { useRunChange } from '@/store/strategies-queries'
 import type { StrategyRunProposal } from '@/types/strategies'
 
-/** A change the agent suggests for a run. Only the user's Apply sends it. */
+/** A change Oren suggests for one of the user's agents. Only the user's Apply sends it. */
 export function StrategyProposalCard({ proposal }: { proposal: StrategyRunProposal }) {
   const router = useRouter()
   const colors = useColors()
@@ -60,9 +60,9 @@ export function StrategyProposalCard({ proposal }: { proposal: StrategyRunPropos
         <Button
           size="sm"
           variant="secondary"
-          onPress={() => router.push({ pathname: '/strategy/run/[runId]', params: { runId: proposal.runId } })}
+          onPress={() => router.push({ pathname: '/agent/[runId]', params: { runId: proposal.runId } })}
         >
-          Applied · see the run
+          Applied · see the agent
         </Button>
       ) : (
         <Button size="sm" loading={busy} onPress={() => void apply()}>
