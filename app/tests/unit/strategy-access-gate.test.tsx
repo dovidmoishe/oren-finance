@@ -29,7 +29,7 @@ describe("strategy access gate", () => {
   it("tells everyone else strategies are not open yet", async () => {
     getStrategyAccess.mockResolvedValue({ enabled: false });
     renderWithProviders(<StrategyAccessGate><p>Strategy page</p></StrategyAccessGate>);
-    expect(await screen.findByText("Strategies aren't open yet")).toBeInTheDocument();
+    expect(await screen.findByText("Agents aren't open yet")).toBeInTheDocument();
     expect(screen.queryByText("Strategy page")).not.toBeInTheDocument();
   });
 });

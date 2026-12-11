@@ -1498,9 +1498,9 @@
     "chipCopy": "Copy {name}",
     "vaultPositions": "Vault positions",
     "strategyDraft": {
-      "label": "Strategy draft · paper",
-      "chip": "Strategy draft",
-      "drafting": "Writing your strategy",
+      "label": "Playbook draft · paper",
+      "chip": "Playbook draft",
+      "drafting": "Writing your playbook",
       "step": {
         "queued": "Waiting to start"
       },
@@ -1512,15 +1512,15 @@
       "writtenBy": "Written by {model}",
       "change": "Change something",
       "discard": "Discard",
-      "discarded": "Discarded. The strategy stays in your list, unstarted.",
+      "discarded": "Discarded. The playbook stays in your list, unstarted.",
       "declined": "Oren can't write this one",
       "failed": "Drafting stopped",
-      "declinedInstead": "Strategies only read daily closing prices of their assets and QQQ. Try an idea built on prices, such as a trend, a moving average or which asset is strongest.",
+      "declinedInstead": "Playbooks only read daily closing prices of their assets and QQQ. Try an idea built on prices, such as a trend, a moving average or which asset is strongest.",
       "failedInstead": "Try again, or make the idea simpler: fewer assets, or one condition to check.",
       "tryAnother": "Try another way",
-      "changePrompt": "I'd like to change something in the strategy “{name}” (version {versionId}).",
+      "changePrompt": "I'd like to change something in the playbook “{name}” (version {versionId}).",
       "reshapePrompt": "Help me turn this into an idea Oren can test: {thesis}",
-      "signIn": "Sign in to see this strategy draft.",
+      "signIn": "Sign in to see this playbook draft.",
       "loadFailed": "This draft could not be loaded.",
       "discardFailed": "Could not discard the draft.",
       "elapsed": "{time} elapsed",
@@ -1540,20 +1540,20 @@
       },
       "ready": "Ready · passed every check",
       "moreAssets": "+{count} more",
-      "open": "Open strategy"
+      "open": "Open playbook"
     },
     "runProposal": {
-      "label": "Proposed run change",
-      "chip": "Run change for {name}",
+      "label": "Proposed agent change",
+      "chip": "Change for {name}",
       "settings": "Settings",
       "limits": "Limits",
       "change": "{from} → {to}",
       "pending": "Nothing changes until you apply it.",
       "apply": "Apply change",
       "applying": "Applying…",
-      "applied": "Applied to the run.",
+      "applied": "Applied to the agent.",
       "applyFailed": "Could not apply the change.",
-      "openRun": "Open run"
+      "openRun": "Open agent"
     },
     "bitget": "Bitget Reality",
     "bitgetLive": "Live tokenized-stock venue · {range}",
@@ -1759,11 +1759,11 @@
     }
   },
   "strategies": {
-    "title": "Strategies",
-    "intro": "A strategy is a set of rules the agent follows. Every one passed Oren's checks on history since 2000. Start it on paper money with your own limits, and every trade comes with the rule behind it.",
-    "signInTitle": "Sign in to use strategies",
-    "signInDescription": "Strategies run on paper money first, inside limits you set.",
-    "unavailableTitle": "Strategies aren't open yet",
+    "title": "Agents",
+    "intro": "Agents trade paper money by rules you approve. Describe one to Oren, or start from a playbook.",
+    "signInTitle": "Sign in to use agents",
+    "signInDescription": "Agents trade paper money first, inside limits you set.",
+    "unavailableTitle": "Agents aren't open yet",
     "unavailableDescription": "They're being tried with a few accounts first.",
     "loadFailed": "Could not load",
     "status": {
@@ -1792,7 +1792,7 @@
       "conditions": "Every decision reports these conditions"
     },
     "params": {
-      "none": "This strategy has no settings to change.",
+      "none": "This playbook has no settings to change.",
       "range": "{min} to {max}",
       "rangeWithStep": "{min} to {max}, steps of {step}",
       "between": "{label} must be between {min} and {max}",
@@ -1814,34 +1814,18 @@
       "orderName": "The largest buy",
       "spreadName": "The widest spread (in basis points)"
     },
-    "home": {
-      "yourRuns": "Your paper runs",
-      "noRuns": "No runs yet. Pick a strategy below to start one on paper.",
-      "lastDecision": "Last decision {time}",
-      "waiting": "Waits for the next market session",
-      "changeOnPaper": "{change} on paper",
-      "available": "Strategies you can run",
-      "notCheckedYet": "Not checked yet",
-      "mine": "My strategies",
-      "mineEmpty": "Strategies the agent writes for you appear here, with their tests and runs.",
-      "latestTest": "Last test {date}: {end}, holding {hold}",
-      "testRunning": "Test running…",
-      "testFailed": "The last test did not finish",
-      "noTests": "Not tested yet",
-      "runs": "{count, plural, one {# paper run} other {# paper runs}}"
-    },
     "detail": {
       "settings": "Settings",
-      "settingsAside": "Only within the ranges the strategy allows",
+      "settingsAside": "Only within the ranges the playbook allows",
       "yourLimits": "Your limits",
-      "limitsAside": "Oren enforces these, not the strategy",
-      "sellsNeverBlocked": "A sell is never blocked by a limit. Breaking the fall limits sells everything and stops the run until you set new limits.",
+      "limitsAside": "Oren enforces these, not the playbook",
+      "sellsNeverBlocked": "A sell is never blocked by a limit. Breaking the fall limits sells everything and stops the agent until you set new limits.",
       "code": "The code",
       "versionNote": "Version {version}. This exact code is what was checked, and what runs. It never changes; edits become new versions.",
-      "startFailed": "Could not start the run",
-      "notRunnable": "This version has not passed the checks, so it cannot run.",
+      "startFailed": "Could not start the agent",
+      "notRunnable": "This version has not passed the checks, so no agent can follow it yet.",
       "starting": "Starting…",
-      "start": "Start on {amount} of paper money",
+      "start": "Start agent with {amount} paper money",
       "testFunds": "Starting paper money",
       "testFundsError": "Starting paper money must be between {min} and {max}",
       "testPeriod": "Test period",
@@ -1854,46 +1838,38 @@
       "testFrom": "From",
       "testTo": "To",
       "testDatesError": "Pick a start date and an end date after it",
-      "testStart": "Test on past prices",
+      "testStart": "Try on history",
       "testStarting": "Starting…",
-      "testFailed": "Could not start the test",
-      "recentTests": "Recent tests",
+      "testFailed": "Could not start the try",
+      "recentTests": "Recent tries",
       "rulesCard": "Rules card"
     },
     "run": {
       "refresh": "Refresh",
-      "paper": "Paper",
-      "started": "{assets} · started {time}",
-      "changeFrom": "{change} from {start}",
       "cash": "Cash",
       "peak": "Peak",
       "costs": "Trading costs, 12 months",
       "costsOfBudget": "{spent} of {budget}",
-      "nextStep": "Next step",
       "holding": "Holding {assets}.",
       "resume": "Resume",
       "pause": "Pause",
-      "changeSettings": "Change settings",
       "setNewLimits": "Set new limits",
-      "changeLimits": "Change limits",
-      "end": "End run",
-      "endConfirm": "End this run? It stops for good; its history stays.",
+      "end": "End agent",
+      "endConfirm": "End this agent? It stops for good; its history stays.",
       "actionFailed": "That did not work",
       "saveSettings": "Save settings",
       "settingsNext": "New settings apply from the next decision.",
       "approveLimits": "Approve these limits",
-      "liftsStop": "Approving new limits lifts the stop. If they are still broken, the run stops again at its next step.",
-      "latestDecision": "Latest decision",
+      "liftsStop": "Approving new limits lifts the stop. If they are still broken, the agent stops again at its next check.",
       "targets": "Targets {targets}.",
       "targetsCash": "Targets all cash.",
       "met": "Met",
       "notMet": "Not met",
-      "decidesDaily": "It decides once each trading day, during market hours.",
-      "whatHappened": "What happened",
+      "decidesDaily": "It checks once each trading day, during market hours.",
+      "whatHappened": "Activity",
       "nothingYet": "Nothing yet.",
-      "limits": "Limits",
       "reading": "{value} vs {threshold}",
-      "howItWorks": "How the rules work"
+      "howItWorks": "How it works"
     },
     "event": {
       "created": "Started",
@@ -1907,7 +1883,7 @@
       "skip": "Skipped",
       "summary": "Day",
       "ended": "Ended",
-      "watch": "Watcher"
+      "watch": "Finding"
     },
     "versionStatus": {
       "draft": "Draft",
@@ -1918,27 +1894,27 @@
       "retired": "Retired"
     },
     "test": {
-      "title": "Test on past data",
-      "running": "Testing on past prices…",
+      "title": "How it would have done",
+      "running": "Trying on past prices…",
       "runningNote": "Fetching prices and replaying each market day. This usually takes a few seconds.",
-      "failed": "The test did not finish",
+      "failed": "The try did not finish",
       "summary": "Summary",
       "summaryBy": "Written by {model} from the recorded plays and numbers only",
       "summaryTemplate": "Built from the recorded plays and numbers",
-      "notPrediction": "A test on two weeks of past data. It is not a prediction.",
+      "notPrediction": "A try on past prices. It is not a prediction.",
       "window": "{from} to {to} · {sessions} market days · {funds} of paper money",
       "chart": "Value next to buying and holding",
       "rulesLine": "The rules: {value}",
       "holdLine": "Holding {assets}: {value}",
       "trades": "{fills, plural, =0 {No trades} one {# trade} other {# trades}} · {skips, plural, =0 {none skipped} other {# skipped}} · {cost} in trading costs",
-      "costModel": "Fills at each day's close with a {pct}% round trip and {fee} a fill, inside the limits a paper run starts with.",
+      "costModel": "Fills at each day's close with a {pct}% round trip and {fee} a fill, inside the limits a new agent starts with.",
       "timeline": "Day by day",
       "prices": "Prices: {sources}",
       "sourceCoingecko": "CoinGecko",
       "sourceTokens": "{asset} from the Tokens stock feed (not on CoinGecko)",
       "notes": "Notes",
-      "startOnPaper": "Start on paper with these settings",
-      "testAgain": "Test again",
+      "startOnPaper": "Start an agent with these settings",
+      "testAgain": "Try again",
       "status": {
         "running": "Running",
         "done": "Done",
@@ -1959,10 +1935,10 @@
       "cash": "Cash",
       "holdsAsOf": "From the close on {date}. It changes as prices move.",
       "assets": "Assets",
-      "actionsNote": "Paper money only: nothing touches your wallet. A paper run decides once each trading day; a test replays the last 2 weeks.",
+      "actionsNote": "Paper money only: nothing touches your wallet. An agent checks once each trading day; a try replays past prices.",
       "history": "How it did since 2000",
       "holdsNow": "What it would hold today",
-      "details": "Details",
+      "details": "More about this playbook",
       "changesSummary": "{count, plural, one {# change} other {# changes}}",
       "settingsChanged": "{count, plural, one {# setting changed} other {# settings changed}}",
       "settingsDefault": "Using the tested defaults",
@@ -1970,14 +1946,14 @@
       "conditions": "What it checks each day",
       "conditionsSummary": "{count, plural, one {# condition} other {# conditions}}",
       "codeSummary": "Version {version}",
-      "testsSummary": "2-week tests of this version",
-      "noTests": "No tests yet.",
+      "testsSummary": "Tries of this version on history",
+      "noTests": "No tries yet.",
       "testedSetup": "The history and holdings below use the tested default settings on {assets}.",
-      "notYourSetup": "You changed the settings or assets, so the results below don't show them. Test on the last 2 weeks to see your settings."
+      "notYourSetup": "You changed the settings or assets, so the results below don't show them. Try it on history to see your settings."
     },
     "watch": {
-      "title": "Watcher",
-      "aside": "Checks this run after every close, with the model you picked in chat",
+      "title": "Needs you",
+      "aside": "Checked after every close, with the model you picked in chat",
       "loading": "Checking…",
       "empty": "Nothing needs your attention.",
       "byAgent": "From your agent",
@@ -2227,6 +2203,76 @@
       "doneBody": "Its cards are deleted, it’s off the wall and Oren won’t read it again.",
       "failedBody": "The handle wasn’t opted out. Try again.",
       "backToWall": "Back to the wall"
+    }
+  },
+  "agents": {
+    "paperMoney": "Paper money",
+    "askName": "Ask {name}",
+    "state": {
+      "running": "Running",
+      "paused": "Paused",
+      "ended": "Ended"
+    },
+    "card": {
+      "waiting": "Waiting for its first check",
+      "needsYou": "Needs you · {count}",
+      "sinceStart": "{change} since start",
+      "ask": "Ask"
+    },
+    "describe": {
+      "title": "Describe a new agent",
+      "placeholder": "For example: hold QQQ while it closes above its 200-day average, otherwise sit in cash.",
+      "note": "Oren writes the rules and checks them on history. Nothing runs until you start it.",
+      "submit": "Ask Oren to build it",
+      "prompt": "Build me an agent: {idea}"
+    },
+    "home": {
+      "yours": "Your agents",
+      "ended": "Ended",
+      "endedSummary": "{count, plural, one {# agent} other {# agents}}",
+      "firstAgent": "Your first agent starts with {amount} of paper money."
+    },
+    "playbooks": {
+      "title": "Start from a playbook",
+      "mine": "Your playbooks"
+    },
+    "rename": {
+      "start": "Rename",
+      "label": "Agent name",
+      "save": "Save name",
+      "cancel": "Cancel",
+      "hint": "Up to 40 characters. Leave it blank to use the playbook's name.",
+      "tooLong": "A name is at most {max} characters",
+      "failed": "Could not rename the agent"
+    },
+    "now": {
+      "title": "Now",
+      "nextCheck": "Next check {time}.",
+      "ended": "This agent has ended.",
+      "why": "Why",
+      "whySummary": "{count, plural, one {# check} other {# checks}} behind this decision"
+    },
+    "rules": {
+      "title": "Rules",
+      "playbook": "Follows the playbook {name}"
+    },
+    "start": {
+      "name": "Name your agent"
+    },
+    "playbook": {
+      "historySummary": "Next to just holding, period by period"
+    },
+    "mention": {
+      "label": "Your agents",
+      "remove": "Remove @{name}",
+      "button": "Tag an agent",
+      "askName": "Ask {name}…"
+    },
+    "chat": {
+      "toAgent": "To",
+      "thinking": "{name} is checking its records",
+      "replyFrom": "Reply from {name}",
+      "agentLabel": "agent"
     }
   }
 }

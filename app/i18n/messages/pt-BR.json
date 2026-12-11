@@ -1498,9 +1498,9 @@
     "chipCopy": "Copiar {name}",
     "vaultPositions": "Posições no cofre",
     "strategyDraft": {
-      "label": "Rascunho de estratégia · simulado",
-      "chip": "Rascunho de estratégia",
-      "drafting": "Escrevendo sua estratégia",
+      "label": "Rascunho de playbook · simulado",
+      "chip": "Rascunho de playbook",
+      "drafting": "Escrevendo seu playbook",
       "step": {
         "queued": "Aguardando início"
       },
@@ -1512,15 +1512,15 @@
       "writtenBy": "Escrita por {model}",
       "change": "Mudar algo",
       "discard": "Descartar",
-      "discarded": "Descartado. A estratégia continua na sua lista, sem iniciar.",
+      "discarded": "Descartado. O playbook fica na sua lista, sem iniciar.",
       "declined": "A Oren não consegue escrever esta",
       "failed": "Rascunho interrompido",
-      "declinedInstead": "Estratégias só leem preços de fechamento diários dos seus ativos e do QQQ. Tente uma ideia baseada em preços, como uma tendência, uma média móvel ou o ativo mais forte.",
+      "declinedInstead": "Playbooks só leem os preços de fechamento diários de seus ativos e do QQQ. Tente uma ideia baseada em preços, como uma tendência, uma média móvel ou o ativo mais forte.",
       "failedInstead": "Tente de novo ou simplifique a ideia: menos ativos ou uma só condição.",
       "tryAnother": "Tentar de outro jeito",
-      "changePrompt": "Quero mudar algo na estratégia “{name}” (versão {versionId}).",
+      "changePrompt": "Quero mudar algo no playbook “{name}” (versão {versionId}).",
       "reshapePrompt": "Me ajude a transformar isto em uma ideia que a Oren possa testar: {thesis}",
-      "signIn": "Entre para ver este rascunho de estratégia.",
+      "signIn": "Entre para ver este rascunho de playbook.",
       "loadFailed": "Não foi possível carregar este rascunho.",
       "discardFailed": "Não foi possível descartar o rascunho.",
       "elapsed": "{time} decorridos",
@@ -1540,10 +1540,10 @@
       },
       "ready": "Pronta · passou em todas as verificações",
       "moreAssets": "+{count} a mais",
-      "open": "Abrir estratégia"
+      "open": "Abrir playbook"
     },
     "runProposal": {
-      "label": "Mudança proposta na execução",
+      "label": "Mudança proposta para o agente",
       "chip": "Mudança para {name}",
       "settings": "Ajustes",
       "limits": "Limites",
@@ -1551,9 +1551,9 @@
       "pending": "Nada muda até você aplicar.",
       "apply": "Aplicar mudança",
       "applying": "Aplicando…",
-      "applied": "Aplicado à execução.",
+      "applied": "Aplicada ao agente.",
       "applyFailed": "Não foi possível aplicar a mudança.",
-      "openRun": "Abrir execução"
+      "openRun": "Abrir agente"
     },
     "bitget": "Bitget Reality",
     "bitgetLive": "Mercado de ações tokenizadas ao vivo · {range}",
@@ -1759,12 +1759,12 @@
     }
   },
   "strategies": {
-    "title": "Estratégias",
-    "intro": "Uma estratégia é um conjunto de regras que o agente segue. Cada uma passou nas verificações da Oren com dados desde 2000. Comece com dinheiro simulado e seus próprios limites, e cada negociação vem com a regra por trás dela.",
-    "signInTitle": "Entre para usar estratégias",
-    "signInDescription": "As estratégias rodam primeiro com dinheiro simulado, dentro dos limites que você define.",
-    "unavailableTitle": "As estratégias ainda não estão abertas",
-    "unavailableDescription": "Elas estão sendo testadas primeiro com poucas contas.",
+    "title": "Agentes",
+    "intro": "Agentes operam com dinheiro simulado seguindo regras que você aprova. Descreva um para a Oren ou comece com um playbook.",
+    "signInTitle": "Entre para usar agentes",
+    "signInDescription": "Agentes operam primeiro com dinheiro simulado, dentro dos limites que você define.",
+    "unavailableTitle": "Os agentes ainda não estão abertos",
+    "unavailableDescription": "Estão sendo testados primeiro com algumas contas.",
     "loadFailed": "Não foi possível carregar",
     "status": {
       "running": "Rodando",
@@ -1792,7 +1792,7 @@
       "conditions": "Toda decisão informa estas condições"
     },
     "params": {
-      "none": "Esta estratégia não tem configurações para alterar.",
+      "none": "Este playbook não tem configurações para alterar.",
       "range": "{min} a {max}",
       "rangeWithStep": "{min} a {max}, em passos de {step}",
       "between": "{label} deve estar entre {min} e {max}",
@@ -1814,34 +1814,18 @@
       "orderName": "A maior compra",
       "spreadName": "O maior spread (em pontos-base)"
     },
-    "home": {
-      "yourRuns": "Suas execuções simuladas",
-      "noRuns": "Nenhuma execução ainda. Escolha uma estratégia abaixo para começar uma com dinheiro simulado.",
-      "lastDecision": "Última decisão {time}",
-      "waiting": "Aguarda a próxima sessão do mercado",
-      "changeOnPaper": "{change} no simulado",
-      "available": "Estratégias que você pode rodar",
-      "notCheckedYet": "Ainda não verificada",
-      "mine": "Minhas estratégias",
-      "mineEmpty": "As estratégias que o agente escreve para você aparecem aqui, com seus testes e execuções.",
-      "latestTest": "Último teste {date}: {end}, manter {hold}",
-      "testRunning": "Teste em andamento…",
-      "testFailed": "O último teste não terminou",
-      "noTests": "Ainda não testada",
-      "runs": "{count, plural, one {# execução no papel} other {# execuções no papel}}"
-    },
     "detail": {
       "settings": "Configurações",
-      "settingsAside": "Apenas dentro das faixas que a estratégia permite",
+      "settingsAside": "Apenas dentro das faixas que o playbook permite",
       "yourLimits": "Seus limites",
-      "limitsAside": "A Oren aplica estes limites, não a estratégia",
-      "sellsNeverBlocked": "Uma venda nunca é bloqueada por um limite. Romper os limites de queda vende tudo e para a execução até você definir novos limites.",
+      "limitsAside": "A Oren aplica esses limites, não o playbook",
+      "sellsNeverBlocked": "Uma venda nunca é bloqueada por um limite. Romper os limites de queda vende tudo e para o agente até você definir novos limites.",
       "code": "O código",
       "versionNote": "Versão {version}. Este código exato é o que foi verificado e o que roda. Ele nunca muda; edições viram novas versões.",
-      "startFailed": "Não foi possível iniciar a execução",
-      "notRunnable": "Esta versão não passou nas verificações, então não pode rodar.",
+      "startFailed": "Não foi possível iniciar o agente",
+      "notRunnable": "Esta versão não passou nas verificações, então nenhum agente pode segui-la ainda.",
       "starting": "Iniciando…",
-      "start": "Começar com {amount} em dinheiro simulado",
+      "start": "Iniciar agente com {amount} em dinheiro simulado",
       "testFunds": "Dinheiro fictício inicial",
       "testFundsError": "O dinheiro fictício inicial deve estar entre {min} e {max}",
       "testPeriod": "Período do teste",
@@ -1854,46 +1838,38 @@
       "testFrom": "De",
       "testTo": "Até",
       "testDatesError": "Escolha uma data de início e uma data final depois dela",
-      "testStart": "Testar com preços passados",
+      "testStart": "Experimentar no histórico",
       "testStarting": "Iniciando…",
-      "testFailed": "Não foi possível iniciar o teste",
-      "recentTests": "Testes recentes",
+      "testFailed": "Não foi possível iniciar a experiência",
+      "recentTests": "Experiências recentes",
       "rulesCard": "Cartão de regras"
     },
     "run": {
       "refresh": "Atualizar",
-      "paper": "Simulado",
-      "started": "{assets} · iniciada {time}",
-      "changeFrom": "{change} desde {start}",
       "cash": "Caixa",
       "peak": "Pico",
       "costs": "Custos de negociação, 12 meses",
       "costsOfBudget": "{spent} de {budget}",
-      "nextStep": "Próximo passo",
       "holding": "Mantendo {assets}.",
       "resume": "Retomar",
       "pause": "Pausar",
-      "changeSettings": "Alterar configurações",
       "setNewLimits": "Definir novos limites",
-      "changeLimits": "Alterar limites",
-      "end": "Encerrar execução",
-      "endConfirm": "Encerrar esta execução? Ela para de vez; o histórico permanece.",
+      "end": "Encerrar agente",
+      "endConfirm": "Encerrar este agente? Ele para de vez; o histórico fica.",
       "actionFailed": "Isso não funcionou",
       "saveSettings": "Salvar configurações",
       "settingsNext": "As novas configurações valem a partir da próxima decisão.",
       "approveLimits": "Aprovar estes limites",
-      "liftsStop": "Aprovar novos limites remove a parada. Se ainda estiverem rompidos, a execução para de novo no próximo passo.",
-      "latestDecision": "Última decisão",
+      "liftsStop": "Aprovar novos limites suspende a parada. Se ainda estiverem rompidos, o agente para de novo na próxima verificação.",
       "targets": "Alvos {targets}.",
       "targetsCash": "Alvo: tudo em caixa.",
       "met": "Atendida",
       "notMet": "Não atendida",
-      "decidesDaily": "Ela decide uma vez por pregão, durante o horário de mercado.",
-      "whatHappened": "O que aconteceu",
+      "decidesDaily": "Ele verifica uma vez por pregão, durante o horário de mercado.",
+      "whatHappened": "Atividade",
       "nothingYet": "Nada ainda.",
-      "limits": "Limites",
       "reading": "{value} vs {threshold}",
-      "howItWorks": "Como as regras funcionam"
+      "howItWorks": "Como funciona"
     },
     "event": {
       "created": "Iniciada",
@@ -1907,7 +1883,7 @@
       "skip": "Pulada",
       "summary": "Dia",
       "ended": "Encerrada",
-      "watch": "Vigia"
+      "watch": "Achado"
     },
     "versionStatus": {
       "draft": "Rascunho",
@@ -1918,27 +1894,27 @@
       "retired": "Encerrada"
     },
     "test": {
-      "title": "Teste com dados passados",
-      "running": "Testando com preços passados…",
+      "title": "Como teria se saído",
+      "running": "Experimentando com preços passados…",
       "runningNote": "Buscando preços e repetindo cada dia de mercado. Normalmente leva poucos segundos.",
-      "failed": "O teste não terminou",
+      "failed": "A experiência não terminou",
       "summary": "Resumo",
       "summaryBy": "Escrito por {model} apenas com as jogadas e os números registrados",
       "summaryTemplate": "Montado a partir das jogadas e dos números registrados",
-      "notPrediction": "Um teste com duas semanas de dados passados. Não é uma previsão.",
+      "notPrediction": "Uma experiência com preços passados. Não é uma previsão.",
       "window": "{from} a {to} · {sessions} dias de mercado · {funds} de dinheiro fictício",
       "chart": "Valor ao lado de comprar e manter",
       "rulesLine": "As regras: {value}",
       "holdLine": "Manter {assets}: {value}",
       "trades": "{fills, plural, =0 {Nenhuma operação} one {# operação} other {# operações}} · {skips, plural, =0 {nenhuma pulada} other {# puladas}} · {cost} em custos de negociação",
-      "costModel": "Execuções no fechamento de cada dia com ida e volta de {pct}% e {fee} por execução, dentro dos limites iniciais de uma execução no papel.",
+      "costModel": "Execuções no fechamento de cada dia com {pct}% de ida e volta e {fee} por execução, dentro dos limites com que um novo agente começa.",
       "timeline": "Dia a dia",
       "prices": "Preços: {sources}",
       "sourceCoingecko": "CoinGecko",
       "sourceTokens": "{asset} pelo feed de ações da Tokens (fora do CoinGecko)",
       "notes": "Observações",
-      "startOnPaper": "Começar no papel com estas configurações",
-      "testAgain": "Testar de novo",
+      "startOnPaper": "Iniciar um agente com estas configurações",
+      "testAgain": "Experimentar de novo",
       "status": {
         "running": "Em andamento",
         "done": "Concluído",
@@ -1959,10 +1935,10 @@
       "cash": "Caixa",
       "holdsAsOf": "Do fechamento de {date}. Muda com os preços.",
       "assets": "Ativos",
-      "actionsNote": "Só dinheiro de teste: sua carteira não é tocada. Uma simulação decide uma vez por pregão; um teste repete as últimas 2 semanas.",
+      "actionsNote": "Só dinheiro simulado: nada toca sua carteira. Um agente verifica uma vez por pregão; uma experiência repete preços passados.",
       "history": "Como foi desde 2000",
       "holdsNow": "O que teria hoje",
-      "details": "Detalhes",
+      "details": "Mais sobre este playbook",
       "changesSummary": "{count, plural, one {# mudança} other {# mudanças}}",
       "settingsChanged": "{count, plural, one {# ajuste alterado} other {# ajustes alterados}}",
       "settingsDefault": "Usando os padrões testados",
@@ -1970,14 +1946,14 @@
       "conditions": "O que verifica todo dia",
       "conditionsSummary": "{count, plural, one {# condição} other {# condições}}",
       "codeSummary": "Versão {version}",
-      "testsSummary": "Testes de 2 semanas desta versão",
-      "noTests": "Nenhum teste ainda.",
+      "testsSummary": "Experiências desta versão no histórico",
+      "noTests": "Nenhuma experiência ainda.",
       "testedSetup": "O histórico e as posições abaixo usam os ajustes padrão testados em {assets}.",
-      "notYourSetup": "Você mudou os ajustes ou os ativos, então os resultados abaixo não os refletem. Teste nas últimas 2 semanas para ver seus ajustes."
+      "notYourSetup": "Você mudou as configurações ou os ativos, então os resultados abaixo não os mostram. Experimente no histórico para ver suas configurações."
     },
     "watch": {
-      "title": "Vigia",
-      "aside": "Verifica esta execução após cada fechamento, com o modelo que você escolheu no chat",
+      "title": "Precisa de você",
+      "aside": "Verificado após cada fechamento, com o modelo que você escolheu no chat",
       "loading": "Verificando…",
       "empty": "Nada precisa da sua atenção.",
       "byAgent": "Do seu agente",
@@ -2227,6 +2203,76 @@
       "doneBody": "Os cards foram apagados, a conta saiu do mural e a Oren não vai lê-la de novo.",
       "failedBody": "A conta não foi retirada. Tente de novo.",
       "backToWall": "Voltar ao mural"
+    }
+  },
+  "agents": {
+    "paperMoney": "Dinheiro simulado",
+    "askName": "Perguntar a {name}",
+    "state": {
+      "running": "Ativo",
+      "paused": "Pausado",
+      "ended": "Encerrado"
+    },
+    "card": {
+      "waiting": "Aguardando sua primeira verificação",
+      "needsYou": "Precisa de você · {count}",
+      "sinceStart": "{change} desde o início",
+      "ask": "Perguntar"
+    },
+    "describe": {
+      "title": "Descreva um novo agente",
+      "placeholder": "Por exemplo: manter QQQ enquanto fechar acima da média de 200 dias; caso contrário, ficar em caixa.",
+      "note": "A Oren escreve as regras e as verifica no histórico. Nada roda até você iniciar.",
+      "submit": "Pedir à Oren para criar",
+      "prompt": "Crie um agente para mim: {idea}"
+    },
+    "home": {
+      "yours": "Seus agentes",
+      "ended": "Encerrados",
+      "endedSummary": "{count, plural, one {# agente} other {# agentes}}",
+      "firstAgent": "Seu primeiro agente começa com {amount} em dinheiro simulado."
+    },
+    "playbooks": {
+      "title": "Começar com um playbook",
+      "mine": "Seus playbooks"
+    },
+    "rename": {
+      "start": "Renomear",
+      "label": "Nome do agente",
+      "save": "Salvar nome",
+      "cancel": "Cancelar",
+      "hint": "Até 40 caracteres. Deixe em branco para usar o nome do playbook.",
+      "tooLong": "Um nome tem no máximo {max} caracteres",
+      "failed": "Não foi possível renomear o agente"
+    },
+    "now": {
+      "title": "Agora",
+      "nextCheck": "Próxima verificação {time}.",
+      "ended": "Este agente foi encerrado.",
+      "why": "Por quê",
+      "whySummary": "{count, plural, one {# verificação} other {# verificações}} por trás desta decisão"
+    },
+    "rules": {
+      "title": "Regras",
+      "playbook": "Segue o playbook {name}"
+    },
+    "start": {
+      "name": "Dê um nome ao seu agente"
+    },
+    "playbook": {
+      "historySummary": "Comparado a só manter, período a período"
+    },
+    "mention": {
+      "label": "Seus agentes",
+      "remove": "Remover @{name}",
+      "button": "Marcar um agente",
+      "askName": "Perguntar a {name}…"
+    },
+    "chat": {
+      "toAgent": "Para",
+      "thinking": "{name} está consultando seus registros",
+      "replyFrom": "Resposta de {name}",
+      "agentLabel": "agente"
     }
   }
 }

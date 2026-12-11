@@ -1498,9 +1498,9 @@
     "chipCopy": "複製 {name}",
     "vaultPositions": "保險庫部位",
     "strategyDraft": {
-      "label": "策略草稿 · 模擬",
-      "chip": "策略草稿",
-      "drafting": "正在撰寫你的策略",
+      "label": "劇本草稿 · 模擬",
+      "chip": "劇本草稿",
+      "drafting": "正在撰寫你的劇本",
       "step": {
         "queued": "等待開始"
       },
@@ -1512,15 +1512,15 @@
       "writtenBy": "由 {model} 編寫",
       "change": "修改一下",
       "discard": "捨棄",
-      "discarded": "已捨棄。策略仍在你的清單中，未啟動。",
-      "declined": "Oren 無法編寫這個策略",
+      "discarded": "已捨棄。劇本仍在你的清單中，未啟動。",
+      "declined": "Oren 無法撰寫這個劇本",
       "failed": "編寫已停止",
-      "declinedInstead": "策略只能讀取其資產與 QQQ 的每日收盤價。試試以價格為基礎的想法，例如趨勢、均線或最強資產。",
+      "declinedInstead": "劇本只能讀取其資產和 QQQ 的每日收盤價。試試以價格為基礎的想法，例如趨勢、均線或最強資產。",
       "failedInstead": "請重試，或簡化想法：減少資產，或只保留一個條件。",
       "tryAnother": "換個方式試試",
-      "changePrompt": "我想修改策略「{name}」（版本 {versionId}）中的某些內容。",
+      "changePrompt": "我想修改劇本「{name}」（版本 {versionId}）中的一些內容。",
       "reshapePrompt": "幫我把這個變成 Oren 能測試的想法：{thesis}",
-      "signIn": "登入後查看此策略草稿。",
+      "signIn": "登入以查看此劇本草稿。",
       "loadFailed": "無法載入此草稿。",
       "discardFailed": "無法捨棄草稿。",
       "elapsed": "已用 {time}",
@@ -1540,20 +1540,20 @@
       },
       "ready": "已就緒 · 通過所有檢查",
       "moreAssets": "另外 {count} 個",
-      "open": "開啟策略"
+      "open": "開啟劇本"
     },
     "runProposal": {
-      "label": "建議的執行修改",
-      "chip": "{name} 的修改",
+      "label": "建議的智慧代理變更",
+      "chip": "{name} 的變更",
       "settings": "設定",
       "limits": "限制",
       "change": "{from} → {to}",
       "pending": "在你套用之前不會有任何變化。",
       "apply": "套用修改",
       "applying": "正在套用…",
-      "applied": "已套用到執行。",
+      "applied": "已套用到智慧代理。",
       "applyFailed": "無法套用修改。",
-      "openRun": "開啟執行"
+      "openRun": "開啟智慧代理"
     },
     "bitget": "Bitget Reality",
     "bitgetLive": "代幣化股票即時交易場所 · {range}",
@@ -1759,12 +1759,12 @@
     }
   },
   "strategies": {
-    "title": "策略",
-    "intro": "策略是代理遵循的一套規則。每個策略都通過了 Oren 以 2000 年以來歷史資料進行的檢查。用模擬資金和你自己的限額啟動它，每筆交易都附上背後的規則。",
-    "signInTitle": "登入以使用策略",
-    "signInDescription": "策略會先用模擬資金執行，並遵守你設定的限額。",
-    "unavailableTitle": "策略尚未開放",
-    "unavailableDescription": "目前先在少數帳戶上試用。",
+    "title": "智慧代理",
+    "intro": "智慧代理依照你核准的規則用模擬資金交易。向 Oren 描述一個，或從劇本開始。",
+    "signInTitle": "登入以使用智慧代理",
+    "signInDescription": "智慧代理先用模擬資金交易，並遵守你設定的限額。",
+    "unavailableTitle": "智慧代理尚未開放",
+    "unavailableDescription": "目前正在少數帳戶中試用。",
     "loadFailed": "無法載入",
     "status": {
       "running": "執行中",
@@ -1792,7 +1792,7 @@
       "conditions": "每個決策都會回報這些條件"
     },
     "params": {
-      "none": "此策略沒有可變更的設定。",
+      "none": "此劇本沒有可變更的設定。",
       "range": "{min} 至 {max}",
       "rangeWithStep": "{min} 至 {max}，間隔 {step}",
       "between": "{label}必須介於 {min} 到 {max} 之間",
@@ -1814,34 +1814,18 @@
       "orderName": "最大買進",
       "spreadName": "最大價差（基點）"
     },
-    "home": {
-      "yourRuns": "你的模擬執行",
-      "noRuns": "尚無執行。請在下方選擇一個策略開始模擬執行。",
-      "lastDecision": "最近決策 {time}",
-      "waiting": "等待下一個交易時段",
-      "changeOnPaper": "模擬 {change}",
-      "available": "可執行的策略",
-      "notCheckedYet": "尚未檢查",
-      "mine": "我的策略",
-      "mineEmpty": "代理為你撰寫的策略會顯示在這裡，並附上測試與執行紀錄。",
-      "latestTest": "最近測試 {date}：{end}，持有為 {hold}",
-      "testRunning": "測試進行中…",
-      "testFailed": "最近一次測試未完成",
-      "noTests": "尚未測試",
-      "runs": "{count, plural, other {# 次模擬執行}}"
-    },
     "detail": {
       "settings": "設定",
-      "settingsAside": "僅限策略允許的範圍",
+      "settingsAside": "僅限劇本允許的範圍內",
       "yourLimits": "你的限額",
-      "limitsAside": "由 Oren 執行，而非策略",
-      "sellsNeverBlocked": "賣出永遠不會被限額阻擋。觸發跌幅限額會賣出全部持倉並停止執行，直到你設定新的限額。",
+      "limitsAside": "由 Oren 執行，而非劇本",
+      "sellsNeverBlocked": "賣出永遠不會被限額阻擋。觸發跌幅限額會賣出全部持倉並停止智慧代理，直到你設定新的限額。",
       "code": "程式碼",
       "versionNote": "版本 {version}。經過檢查並執行的正是這段程式碼。它永不改變；修改會成為新版本。",
-      "startFailed": "無法開始執行",
-      "notRunnable": "此版本未通過檢查，因此無法執行。",
+      "startFailed": "無法啟動智慧代理",
+      "notRunnable": "此版本未通過檢查，因此暫時沒有智慧代理可以遵循它。",
       "starting": "正在開始…",
-      "start": "用 {amount} 模擬資金開始",
+      "start": "用 {amount} 模擬資金啟動智慧代理",
       "testFunds": "初始模擬資金",
       "testFundsError": "初始模擬資金必須介於 {min} 到 {max}",
       "testPeriod": "測試區間",
@@ -1854,46 +1838,38 @@
       "testFrom": "開始",
       "testTo": "結束",
       "testDatesError": "請選擇開始日期和在其之後的結束日期",
-      "testStart": "用過去的價格測試",
+      "testStart": "用歷史試試看",
       "testStarting": "正在開始…",
-      "testFailed": "無法開始測試",
-      "recentTests": "最近的測試",
+      "testFailed": "無法開始試跑",
+      "recentTests": "最近的試跑",
       "rulesCard": "規則卡"
     },
     "run": {
       "refresh": "重新整理",
-      "paper": "模擬",
-      "started": "{assets} · 開始於 {time}",
-      "changeFrom": "相對 {start} {change}",
       "cash": "現金",
       "peak": "高點",
       "costs": "交易成本（12 個月）",
       "costsOfBudget": "{spent} / {budget}",
-      "nextStep": "下一步",
       "holding": "持有 {assets}。",
       "resume": "繼續",
       "pause": "暫停",
-      "changeSettings": "變更設定",
       "setNewLimits": "設定新限額",
-      "changeLimits": "變更限額",
-      "end": "結束執行",
-      "endConfirm": "結束此執行？它將永久停止；歷史紀錄會保留。",
+      "end": "結束智慧代理",
+      "endConfirm": "結束這個智慧代理？它將永久停止；歷史紀錄會保留。",
       "actionFailed": "操作未成功",
       "saveSettings": "儲存設定",
       "settingsNext": "新設定從下一次決策開始生效。",
       "approveLimits": "核准這些限額",
-      "liftsStop": "核准新限額會解除停止。如果仍然觸發，執行會在下一步再次停止。",
-      "latestDecision": "最新決策",
+      "liftsStop": "核准新的限額會解除停止。如果仍觸發限額，智慧代理會在下次檢查時再次停止。",
       "targets": "目標：{targets}。",
       "targetsCash": "目標：全部現金。",
       "met": "符合",
       "notMet": "未符合",
-      "decidesDaily": "它在每個交易日的交易時段內決策一次。",
-      "whatHappened": "發生了什麼",
+      "decidesDaily": "它在每個交易日的交易時段內檢查一次。",
+      "whatHappened": "動態",
       "nothingYet": "尚無。",
-      "limits": "限額",
       "reading": "{value} 對比 {threshold}",
-      "howItWorks": "規則如何運作"
+      "howItWorks": "運作方式"
     },
     "event": {
       "created": "已開始",
@@ -1907,7 +1883,7 @@
       "skip": "已略過",
       "summary": "當日",
       "ended": "已結束",
-      "watch": "監控"
+      "watch": "發現"
     },
     "versionStatus": {
       "draft": "草稿",
@@ -1918,27 +1894,27 @@
       "retired": "已停用"
     },
     "test": {
-      "title": "歷史資料測試",
-      "running": "正在用過去的價格測試…",
+      "title": "歷史表現會如何",
+      "running": "正在用歷史價格試跑…",
       "runningNote": "正在取得價格並重播每個交易日，通常只需幾秒。",
-      "failed": "測試未完成",
+      "failed": "試跑未完成",
       "summary": "總結",
       "summaryBy": "由 {model} 僅根據記錄的操作與數字撰寫",
       "summaryTemplate": "根據記錄的操作與數字產生",
-      "notPrediction": "這是以兩週歷史資料進行的測試，不是預測。",
+      "notPrediction": "以歷史價格試跑，並非預測。",
       "window": "{from} 至 {to} · {sessions} 個交易日 · 模擬資金 {funds}",
       "chart": "價值與買入持有對照",
       "rulesLine": "規則：{value}",
       "holdLine": "持有 {assets}：{value}",
       "trades": "{fills, plural, =0 {沒有交易} other {# 筆交易}} · {skips, plural, =0 {無略過} other {略過 # 筆}} · 交易成本 {cost}",
-      "costModel": "以每日收盤價成交，往返成本 {pct}%，每筆 {fee}，並遵守模擬執行的初始限額。",
+      "costModel": "以每日收盤價成交，來回成本 {pct}%，每筆 {fee}，並遵守新智慧代理的初始限額。",
       "timeline": "逐日紀錄",
       "prices": "價格：{sources}",
       "sourceCoingecko": "CoinGecko",
       "sourceTokens": "{asset} 來自 Tokens 股票資料（CoinGecko 未收錄）",
       "notes": "說明",
-      "startOnPaper": "用這些設定開始模擬執行",
-      "testAgain": "再測一次",
+      "startOnPaper": "用這些設定啟動智慧代理",
+      "testAgain": "再試一次",
       "status": {
         "running": "進行中",
         "done": "完成",
@@ -1959,10 +1935,10 @@
       "cash": "現金",
       "holdsAsOf": "依 {date} 收盤價，隨價格變動。",
       "assets": "資產",
-      "actionsNote": "僅用模擬資金：不會動用你的錢包。模擬運行每個交易日決策一次；測試會重播最近 2 週。",
+      "actionsNote": "僅用模擬資金：不會動用你的錢包。智慧代理每個交易日檢查一次；試跑會重播歷史價格。",
       "history": "2000 年以來的表現",
       "holdsNow": "今天會持有什麼",
-      "details": "詳情",
+      "details": "關於此劇本的更多資訊",
       "changesSummary": "{count, plural, other {# 處更動}}",
       "settingsChanged": "{count, plural, other {已改 # 項設定}}",
       "settingsDefault": "使用已測試的預設值",
@@ -1970,14 +1946,14 @@
       "conditions": "每天檢查的條件",
       "conditionsSummary": "{count, plural, other {# 個條件}}",
       "codeSummary": "版本 {version}",
-      "testsSummary": "此版本的 2 週測試",
-      "noTests": "還沒有測試。",
+      "testsSummary": "此版本的歷史試跑",
+      "noTests": "還沒有試跑。",
       "testedSetup": "下方的歷史和持倉使用已測試的預設設定，資產為 {assets}。",
-      "notYourSetup": "你改了設定或資產，所以下方結果並未反映它們。在最近 2 週上測試即可查看你的設定。"
+      "notYourSetup": "你變更了設定或資產，因此下方結果不包含這些變更。用歷史試試看即可看到你的設定的表現。"
     },
     "watch": {
-      "title": "監控",
-      "aside": "每次收盤後用你在聊天中選擇的模型檢查此執行",
+      "title": "需要你處理",
+      "aside": "每次收盤後用你在聊天中選擇的模型檢查",
       "loading": "正在檢查…",
       "empty": "目前沒有需要你處理的事項。",
       "byAgent": "來自你的智慧代理",
@@ -2227,6 +2203,76 @@
       "doneBody": "它的卡片已刪除，已從卡片牆撤下，Oren 不會再讀取它。",
       "failedBody": "帳號沒有退出。請再試一次。",
       "backToWall": "返回卡片牆"
+    }
+  },
+  "agents": {
+    "paperMoney": "模擬資金",
+    "askName": "詢問 {name}",
+    "state": {
+      "running": "執行中",
+      "paused": "已暫停",
+      "ended": "已結束"
+    },
+    "card": {
+      "waiting": "等待首次檢查",
+      "needsYou": "需要你處理 · {count}",
+      "sinceStart": "自啟動以來 {change}",
+      "ask": "詢問"
+    },
+    "describe": {
+      "title": "描述一個新的智慧代理",
+      "placeholder": "例如：QQQ 收盤價高於 200 日均線時持有，否則持有現金。",
+      "note": "Oren 會撰寫規則並用歷史資料檢查。在你啟動之前不會執行。",
+      "submit": "請 Oren 建立",
+      "prompt": "幫我建立一個智慧代理：{idea}"
+    },
+    "home": {
+      "yours": "你的智慧代理",
+      "ended": "已結束",
+      "endedSummary": "{count, plural, other {# 個智慧代理}}",
+      "firstAgent": "你的第一個智慧代理以 {amount} 模擬資金起步。"
+    },
+    "playbooks": {
+      "title": "從劇本開始",
+      "mine": "你的劇本"
+    },
+    "rename": {
+      "start": "重新命名",
+      "label": "智慧代理名稱",
+      "save": "儲存名稱",
+      "cancel": "取消",
+      "hint": "最多 40 個字元。留空則使用劇本的名稱。",
+      "tooLong": "名稱最多 {max} 個字元",
+      "failed": "無法重新命名智慧代理"
+    },
+    "now": {
+      "title": "目前",
+      "nextCheck": "下次檢查：{time}。",
+      "ended": "這個智慧代理已結束。",
+      "why": "原因",
+      "whySummary": "此決策背後的 {count, plural, other {# 項檢查}}"
+    },
+    "rules": {
+      "title": "規則",
+      "playbook": "遵循劇本 {name}"
+    },
+    "start": {
+      "name": "為你的智慧代理命名"
+    },
+    "playbook": {
+      "historySummary": "依期間與單純持有比較"
+    },
+    "mention": {
+      "label": "你的智慧代理",
+      "remove": "移除 @{name}",
+      "button": "標記智慧代理",
+      "askName": "詢問 {name}…"
+    },
+    "chat": {
+      "toAgent": "傳給",
+      "thinking": "{name} 正在查看自己的紀錄",
+      "replyFrom": "來自 {name} 的回覆",
+      "agentLabel": "智慧代理"
     }
   }
 }

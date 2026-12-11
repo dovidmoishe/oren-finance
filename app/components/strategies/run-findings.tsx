@@ -5,6 +5,7 @@ import { ArrowUpRightIcon, EyeIcon, SparklesIcon } from "lucide-react";
 import { Button, formatDateTime } from "@/components/ui";
 import { useI18n } from "@/i18n/i18n";
 import { proposalLines, retestId, writtenByAgent, type RunFinding } from "@/lib/strategy-watch";
+import { agentTestHref } from "@/lib/agent-routes";
 import { FormErrors, Section } from "./parts";
 
 /**
@@ -52,7 +53,7 @@ export function RunFindings({
                 </p>
                 {retest && (
                   <Link
-                    href={`/app/strategies/tests/${encodeURIComponent(retest)}`}
+                    href={agentTestHref(retest)}
                     className="mt-2 inline-flex items-center gap-1 text-xs text-muted underline-offset-2 hover:text-foreground hover:underline"
                   >
                     {t("strategies.watch.seeRetest")}

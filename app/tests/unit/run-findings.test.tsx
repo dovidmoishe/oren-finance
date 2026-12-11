@@ -55,7 +55,7 @@ describe("RunFindings retest link", () => {
   it("links a drift finding to the retest it came from", () => {
     const drift = { ...finding, kind: "drift", proposal: null, facts: { testId: "t-1" } };
     renderWithProviders(<RunFindings findings={[drift]} loading={false} busyId={null} error={null} ended={false} onAct={() => {}} />);
-    expect(screen.getByRole("link", { name: /See the retest/ }).getAttribute("href")).toBe("/app/strategies/tests/t-1");
+    expect(screen.getByRole("link", { name: /See the retest/ }).getAttribute("href")).toBe("/app/agents/tests/t-1");
   });
 });
 

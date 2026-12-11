@@ -67,7 +67,7 @@ describe("strategy test page", () => {
   it("shows progress while the test runs", async () => {
     getTest.mockResolvedValue({ ...done, status: "running", result: null, summary: null, finishedAt: null });
     renderWithProviders(<StrategyTest testId={done.id} />);
-    expect(await screen.findByText("Testing on past prices…")).toBeTruthy();
+    expect(await screen.findByText("Trying on past prices…")).toBeTruthy();
     expect(screen.getByRole("status")).toBeTruthy();
   });
 
@@ -76,15 +76,15 @@ describe("strategy test page", () => {
     renderWithProviders(<StrategyTest testId={done.id} />);
     expect(await screen.findByText(done.summary!)).toBeTruthy();
     expect(screen.getByText("Written by gpt-5-mini from the recorded plays and numbers only")).toBeTruthy();
-    expect(screen.getByText("A test on two weeks of past data. It is not a prediction.")).toBeTruthy();
+    expect(screen.getByText("A try on past prices. It is not a prediction.")).toBeTruthy();
     expect(screen.getByText("Bought 15.3 QQQ for $10,000.")).toBeTruthy();
     expect(screen.getByText("Held QQQ 100%.")).toBeTruthy();
     expect(screen.getByText("Prices: CoinGecko")).toBeTruthy();
     expect(screen.getByText("CoinGecko has 50 sessions of QQQ before the test.")).toBeTruthy();
     expect(screen.getByText("1 trade · none skipped · $38.20 in trading costs")).toBeTruthy();
-    const start = screen.getByRole("link", { name: /Start on paper with these settings/ });
+    const start = screen.getByRole("link", { name: /Start an agent with these settings/ });
     expect(start.getAttribute("href")).toBe(
-      `/app/strategies/${done.versionId}?params=${encodeURIComponent(JSON.stringify(done.result!.params))}&assets=QQQ`,
+      `/app/agents/playbooks/${done.versionId}?params=${encodeURIComponent(JSON.stringify(done.result!.params))}&assets=QQQ`,
     );
   });
 

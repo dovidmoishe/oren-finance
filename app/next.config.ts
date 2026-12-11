@@ -189,6 +189,11 @@ const nextConfig: NextConfig = {
       { source: "/stocks/:path*", destination: "/app/stocks/:path*", permanent: false },
       { source: "/vault", destination: "/app/vault", permanent: false },
       { source: "/venues", destination: "/app/venues", permanent: false },
+      // Strategies became agents: a run is an agent, a version a playbook.
+      { source: "/app/strategies", destination: "/app/agents", permanent: true },
+      { source: "/app/strategies/runs/:runId", destination: "/app/agents/:runId", permanent: true },
+      { source: "/app/strategies/tests/:testId", destination: "/app/agents/tests/:testId", permanent: true },
+      { source: "/app/strategies/:versionId", destination: "/app/agents/playbooks/:versionId", permanent: true },
       { source: "/changelog/send-cash-and-stocks", destination: "/changelog/transfer-stablecoins-and-stocks", permanent: true },
     ];
   },

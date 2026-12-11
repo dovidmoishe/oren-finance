@@ -12,7 +12,9 @@ import { Button, cn } from '@/components/ui';
 import { useAnchoredPopover } from '@/hooks/use-anchored-popover';
 import { useT } from "@/i18n/i18n";
 import type { AgentModelOption } from '@/types';
+import type { AgentMention } from '@/hooks/use-agent-mention';
 import { useAgentModelLabel } from './agent-model-info';
+import { AgentMentionButton, AgentMentionChip, AgentMentionPicker, MENTION_LISTBOX_ID } from './agent-mention-view';
 import { ModelMark } from './model-mark';
 
 export function resizeAgentComposer(textarea: HTMLTextAreaElement) {
@@ -132,6 +134,7 @@ export function AgentComposerView({
   onSubmit,
   onStop,
   modelPicker,
+  mention,
 }: {
   placeholder: string;
   connected: boolean;
@@ -142,51 +145,67 @@ export function AgentComposerView({
   onSubmit: () => void;
   onStop: () => void;
   modelPicker?: AgentModelPickerProps;
+  /** Tagging one of the user's agents; left out where there are none to tag. */
+  mention?: AgentMention;
 }) {
   const t = useT();
   const showPicker = Boolean(modelPicker && modelPicker.models.length > 1);
+  const tagged = mention?.selected;
   return (
     <footer className="min-w-0 shrink-0 border-t border-border bg-panel px-3 py-2.5 sm:px-4">
-      <div className="flex min-w-0 items-end gap-2 rounded-2xl border border-border-strong bg-panel-subtle p-1.5 focus-within:border-foreground">
-        <textarea
-          aria-label={t("agent.ask")}
-          className="block max-h-28 min-h-10 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-2 py-1.5 text-sm leading-6 outline-none placeholder:text-muted-2 [overflow-wrap:anywhere]"
-          disabled={!connected || isSending}
-          maxLength={4000}
-          onChange={(event) => onComposerChange(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey) {
-              event.preventDefault();
-              onSubmit();
-            }
-          }}
-          placeholder={placeholder}
-          ref={composerRef}
-          rows={1}
-          value={composer}
-        />
-        {isSending ? (
-          <Button
-            aria-label={t("agent.stop")}
-            className="size-9 shrink-0 rounded-xl pointer-coarse:size-11"
-            onClick={onStop}
-            size="icon"
-            variant="secondary"
-          >
-            <CircleStopIcon color="currentColor" size={16} strokeWidth={1.5} />
-          </Button>
-        ) : (
-          <Button
-            aria-label={t("agent.send")}
-            className="size-9 shrink-0 rounded-xl pointer-coarse:size-11"
-            disabled={!connected || !composer.trim()}
-            onClick={() => onSubmit()}
-            size="icon"
-            variant="primary"
-          >
-            <ArrowUpIcon color="currentColor" size={16} strokeWidth={1.5} />
-          </Button>
-        )}
+      <div className="relative min-w-0">
+        {mention ? <AgentMentionPicker mention={mention} /> : null}
+        <div className="flex min-w-0 flex-col gap-1 rounded-2xl border border-border-strong bg-panel-subtle p-1.5 focus-within:border-foreground">
+          {mention ? <AgentMentionChip disabled={isSending} mention={mention} /> : null}
+          <div className="flex min-w-0 items-end gap-2">
+            {mention ? (
+              <AgentMentionButton disabled={!connected || isSending} mention={mention} onStart={() => composerRef.current?.focus()} />
+            ) : null}
+            <textarea
+              aria-activedescendant={mention?.open ? `${MENTION_LISTBOX_ID}-${mention.activeIndex}` : undefined}
+              aria-autocomplete={mention?.available ? 'list' : undefined}
+              aria-controls={mention?.open ? MENTION_LISTBOX_ID : undefined}
+              aria-label={t("agent.ask")}
+              className="block max-h-28 min-h-10 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-2 py-1.5 text-sm leading-6 outline-none placeholder:text-muted-2 [overflow-wrap:anywhere]"
+              disabled={!connected || isSending}
+              maxLength={4000}
+              onChange={(event) => onComposerChange(event.target.value)}
+              onKeyDown={(event) => {
+                if (mention?.onKeyDown(event)) return;
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault();
+                  onSubmit();
+                }
+              }}
+              placeholder={tagged ? t("agents.mention.askName", { name: tagged.name }) : placeholder}
+              ref={composerRef}
+              rows={1}
+              value={composer}
+            />
+            {isSending ? (
+              <Button
+                aria-label={t("agent.stop")}
+                className="size-9 shrink-0 rounded-xl pointer-coarse:size-11"
+                onClick={onStop}
+                size="icon"
+                variant="secondary"
+              >
+                <CircleStopIcon color="currentColor" size={16} strokeWidth={1.5} />
+              </Button>
+            ) : (
+              <Button
+                aria-label={t("agent.send")}
+                className="size-9 shrink-0 rounded-xl pointer-coarse:size-11"
+                disabled={!connected || !composer.trim()}
+                onClick={() => onSubmit()}
+                size="icon"
+                variant="primary"
+              >
+                <ArrowUpIcon color="currentColor" size={16} strokeWidth={1.5} />
+              </Button>
+            )}
+          </div>
+        </div>
       </div>
       {showPicker && modelPicker ? (
         <div className="mt-1 flex min-w-0 items-center justify-between gap-2">
