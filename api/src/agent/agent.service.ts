@@ -7,41 +7,52 @@ import {
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type {
-  AgentArtifact,
   AgentChatRequest,
   AgentChatResponse,
-  AgentDisplayMessage,
   AgentMessage,
   AgentStreamEvent,
-  AgentTag,
+  AgentThread,
   AgentThreadMessagesResponse,
-  AgentToolActivity,
-  AgentToolStatus,
 } from '../../types/agent';
 import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
 import { AgentUnavailableError } from '../common/errors/provider.errors';
-import { toolFailurePayload } from '../execution/simulation-reason';
 import { ModelError } from '../agent-loop/errors';
 import { PostgresRunSink } from '../agent-loop/recorder';
 import type {
-  AgentMessage as LoopMessage,
+  ChatModel,
   ModelResponse,
   StopReason,
-  ToolCall,
-  ToolRecord,
   ToolSpec,
 } from '../agent-loop/types';
 import { isSameReply, previousAssistantContent } from './agent-followup';
 import { buildInstructions, portfolioToContext } from './agent-context';
-import { loadTaggedAgent } from './tagged-agent';
+import {
+  findUnansweredUser,
+  historyToMessages,
+  toDisplayHistory,
+  toDisplayMessage,
+} from './agent-history';
 import {
   linkCompanyCitations,
   priorDripToolNote,
   stripEmptyDetailsFences,
   stripUnsolicitedTradeOffer,
 } from './agent-reply';
+import {
+  runToolCalls,
+  type ToolRoundDeps,
+  type TurnToolState,
+} from './agent-tool-round';
+import {
+  assertNonEmpty,
+  chatErrorMessage,
+  isAbortError,
+  throwIfAborted,
+  toToolSpec,
+  TurnEvents,
+} from './agent-turn';
 import { AgentRepository } from './agent.repository';
-import { outputTokensWithin } from './models/catalog';
+import { outputTokensWithin, type AgentModelEntry } from './models/catalog';
 import { ChatRun } from './models/chat-run';
 import {
   AgentModelService,
@@ -52,13 +63,17 @@ import { PortfolioService } from '../portfolio/portfolio.service';
 import {
   AgentToolRegistry,
   type AgentToolContext,
-  type AgentToolResult,
 } from './tools/agent-tool.registry';
-import type { ToolDefinition } from './tools/agent-tool';
 import { GrowthRecorder } from '../admin/reporting/growth-recorder.service';
+import { loadTaggedAgent, type TaggedAgent } from './tagged-agent';
 
 const MAX_TOOL_ROUNDS = 5;
 const HISTORY_LIMIT = 100;
+const NO_RESPONSE = 'I could not produce a response.';
+const TOOL_LIMIT_MESSAGE =
+  'I hit my tool limit before I could complete that. Try narrowing the request.';
+const BUDGET_MESSAGE =
+  'I reached the spending cap for one message before I could complete that. Try narrowing the request.';
 
 /**
  * The tools the terminal may use: reads and quotes. Anything that builds a wallet transaction
@@ -97,6 +112,34 @@ export interface VerifiedAgentCaller {
   surface: 'terminal' | 'app';
 }
 
+/** A turn after its checks: who asks, with which model, in which thread, about which agent. */
+interface OpenTurn {
+  walletAddress: string;
+  surface: VerifiedAgentCaller['surface'];
+  entry: AgentModelEntry;
+  caller: AgentToolContext;
+  tagged?: TaggedAgent;
+  thread: AgentThread;
+  /** The history already read, when an unanswered message was reused. */
+  history?: AgentMessage[];
+  userMessage: AgentMessage;
+}
+
+interface TurnContext {
+  history: AgentMessage[];
+  instructions: string;
+  toolSpecs: ToolSpec[];
+}
+
+/** The reply as it builds up across rounds. */
+interface ReplyState {
+  content: string;
+  system: string;
+  echoRetries: number;
+  toolsRan: boolean;
+  tools: TurnToolState;
+}
+
 @Injectable()
 export class AgentService {
   private readonly logger = new Logger(AgentService.name);
@@ -130,6 +173,9 @@ export class AgentService {
     }
 
     if (!completed) {
+      // A refused request (a bad tag, thread or model) stays a 400, not an outage.
+      if (failed?.error.code === 'bad_request')
+        throw new BadRequestException(failed.error.message);
       throw new AgentUnavailableError(
         failed?.error.message ?? 'Oren could not complete the response',
       );
@@ -148,389 +194,28 @@ export class AgentService {
     signal?: AbortSignal,
     access?: string | VerifiedAgentCaller,
   ): AsyncGenerator<AgentStreamEvent> {
-    const verified = typeof access === 'object' ? access : undefined;
-    const authorization = typeof access === 'string' ? access : undefined;
-    const surface = verified?.surface ?? 'app';
-    const turnId = randomUUID();
-    let sequence = 0;
-    const timestamp = () => new Date();
+    const events = new TurnEvents(randomUUID());
     let run: ChatRun | undefined;
-
     try {
-      const walletAddress = assertNonEmpty(body.walletAddress, 'walletAddress');
-      const content = assertNonEmpty(body.message, 'message');
-      const entry = await this.models.resolve(verified?.userId, body.model);
-      const caller: AgentToolContext = verified
-        ? {
-            walletAddress,
-            userId: verified.userId,
-            ...(verified.email ? { email: verified.email } : {}),
-          }
-        : await this.callerFor(walletAddress, authorization);
-      // Checked before the message is saved, so a bad tag leaves no trace in the thread.
-      const tagged = body.agentId
-        ? await loadTaggedAgent(this.tools, caller, body.agentId)
-        : undefined;
-      const thread = body.threadId
-        ? await this.loadThread(body.threadId, walletAddress)
-        : await this.repository.createThread(walletAddress);
-      const existingHistory = body.threadId
-        ? await this.repository.listMessages(thread.id, HISTORY_LIMIT)
-        : [];
-      const unansweredUser = findUnansweredUser(existingHistory, content);
-      const userMessage =
-        unansweredUser ??
-        (await this.repository.insertMessage({
-          threadId: thread.id,
-          role: 'user',
-          content,
-          agent: tagged?.tag,
-        }));
-
-      yield {
+      const turn = await this.openTurn(body, access);
+      yield events.next({
         type: 'turn_started',
-        turnId,
-        sequence: sequence++,
-        timestamp: timestamp(),
-        threadId: thread.id,
-        message: toDisplayMessage(userMessage),
-      };
-
-      const chatModel = this.models.chatModel(entry);
+        threadId: turn.thread.id,
+        message: toDisplayMessage(turn.userMessage),
+      });
+      const chatModel = this.models.chatModel(turn.entry);
       if (!chatModel) {
         throw new AgentUnavailableError('OPENAI_API_KEY is required for Agent');
       }
-
-      const history = unansweredUser
-        ? existingHistory
-        : await this.repository.listMessages(thread.id, HISTORY_LIMIT);
-      let messages: LoopMessage[] = historyToMessages(history);
-      const artifacts: AgentArtifact[] = [];
-      const activities: AgentToolActivity[] = [];
-      const companySources: NonNullable<AgentToolResult['companySources']> = [];
-      let assistantContent = '';
-      const portfolioContext = await this.loadPortfolioContext(walletAddress);
-      if (signal) caller.signal = signal;
-      caller.threadId = thread.id;
-      caller.chatModel = entry.id;
-      const toolSpecs = this.tools
-        .getSchemas(caller)
-        .filter(
-          (schema) =>
-            surface !== 'terminal' || this.terminalAllows(schema.name),
-        )
-        .map(toToolSpec);
-      let instructions = buildInstructions(
-        walletAddress,
-        body.context,
-        portfolioContext,
-        {
-          includeDrip:
-            surface !== 'terminal' && this.tools.dripEnabledFor(caller),
-          surface,
-        },
-      );
-      const priorDrip = priorDripToolNote(history);
-      if (priorDrip) instructions += `\n\n${priorDrip}`;
-      if (tagged) instructions += `\n\n${tagged.instructions}`;
-      let system = instructions;
-      let echoRetries = 0;
-      let toolsRan = false;
-      run = new ChatRun(this.runs, this.logger, turnId, chatModel.id, {
-        catalogId: entry.id,
-        ownerId: caller.userId,
-        threadId: thread.id,
-        surface,
+      const context = await this.turnContext(turn, body, signal);
+      run = new ChatRun(this.runs, this.logger, events.turnId, chatModel.id, {
+        catalogId: turn.entry.id,
+        ownerId: turn.caller.userId,
+        threadId: turn.thread.id,
+        surface: turn.surface,
       });
       await run.start();
-      const maxUsd = this.models.maxMessageUsd;
-      let limitMessage =
-        'I hit my tool limit before I could complete that. Try narrowing the request.';
-      let stopReason: StopReason = 'max_turns';
-
-      for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-        throwIfAborted(signal);
-        const spent = run.costUsd ?? 0;
-        if (spent >= maxUsd) {
-          limitMessage =
-            'I reached the spending cap for one message before I could complete that. Try narrowing the request.';
-          stopReason = 'budget';
-          break;
-        }
-
-        let roundStreamedText = '';
-        const contentBeforeRound = assistantContent;
-        const turn = streamTurn(chatModel, {
-          system,
-          messages,
-          tools: toolSpecs,
-          toolChoice: 'auto',
-          maxCostUsd: maxUsd - spent,
-          // A hard output bound from the budget left, for gateways that do
-          // not enforce maxCostUsd themselves.
-          maxOutputTokens: outputTokensWithin(maxUsd - spent, entry.prices),
-          traceId: turnId,
-          ...(caller.userId ? { endUserId: caller.userId } : {}),
-          signal,
-        });
-        let response: ModelResponse;
-        for (;;) {
-          const next = await turn.next();
-          if (next.done) {
-            response = next.value;
-            break;
-          }
-          throwIfAborted(signal);
-          if (next.value.type === 'text') {
-            roundStreamedText += next.value.delta;
-            assistantContent += next.value.delta;
-            yield {
-              type: 'assistant_delta',
-              turnId,
-              sequence: sequence++,
-              timestamp: timestamp(),
-              delta: next.value.delta,
-            };
-          } else if (roundStreamedText) {
-            // The adapter is retrying the turn: what streamed so far is void.
-            roundStreamedText = '';
-            assistantContent = contentBeforeRound;
-            yield {
-              type: 'assistant_reset',
-              turnId,
-              sequence: sequence++,
-              timestamp: timestamp(),
-            };
-          }
-        }
-
-        const functionCalls = response.message.toolCalls ?? [];
-        if (functionCalls.length > 0) {
-          if (roundStreamedText) {
-            assistantContent = contentBeforeRound;
-            yield {
-              type: 'assistant_reset',
-              turnId,
-              sequence: sequence++,
-              timestamp: timestamp(),
-            };
-          }
-          messages = [...messages, response.message];
-          toolsRan = true;
-        } else {
-          await run.turn(response, []);
-          const previous = previousAssistantContent(history);
-          if (
-            echoRetries < 1 &&
-            previous &&
-            isSameReply(assistantContent, previous)
-          ) {
-            echoRetries += 1;
-            const streamedEcho = assistantContent !== contentBeforeRound;
-            assistantContent = contentBeforeRound;
-            if (streamedEcho) {
-              yield {
-                type: 'assistant_reset',
-                turnId,
-                sequence: sequence++,
-                timestamp: timestamp(),
-              };
-            }
-            // A system note rather than the echoed reply plus a nudge: a
-            // transcript ending on an assistant turn reads as a prefill to
-            // some providers.
-            system = `${instructions}\n\n${
-              toolsRan
-                ? 'Your last draft repeated your previous message verbatim. Write a new answer from the tool results already in this turn. Do not repeat that message.'
-                : 'Your last draft repeated your previous message verbatim. Call a read-only tool if the question still needs data, then write a new answer. Do not repeat that message.'
-            }`;
-            continue;
-          }
-
-          if (!assistantContent.trim()) {
-            assistantContent = 'I could not produce a response.';
-            yield {
-              type: 'assistant_delta',
-              turnId,
-              sequence: sequence++,
-              timestamp: timestamp(),
-              delta: assistantContent,
-            };
-          }
-          const withoutOffer = stripUnsolicitedTradeOffer(
-            assistantContent,
-            activities,
-          );
-          const withCitations = linkCompanyCitations(
-            withoutOffer,
-            companySources,
-          );
-          if (withCitations !== assistantContent) {
-            assistantContent = withCitations;
-            yield {
-              type: 'assistant_reset',
-              turnId,
-              sequence: sequence++,
-              timestamp: timestamp(),
-            };
-            yield {
-              type: 'assistant_delta',
-              turnId,
-              sequence: sequence++,
-              timestamp: timestamp(),
-              delta: withCitations,
-            };
-          }
-          const finalText =
-            stripEmptyDetailsFences(assistantContent) ||
-            'I could not produce a response.';
-          const assistant = await this.saveAssistantMessage(
-            thread.id,
-            finalText,
-            entry.id,
-            tagged?.tag,
-          );
-          await run.finish('end_turn', finalText, null);
-          yield {
-            type: 'turn_completed',
-            turnId,
-            sequence: sequence++,
-            timestamp: timestamp(),
-            threadId: thread.id,
-            message: toDisplayMessage(assistant, activities, artifacts),
-            artifacts: artifacts.length > 0 ? artifacts : undefined,
-          };
-          return;
-        }
-
-        const toolRecords: ToolRecord[] = [];
-        for (const call of functionCalls) {
-          throwIfAborted(signal);
-          const toolName = call.name;
-          const callId = call.id;
-          const toolStarted = Date.now();
-          const running = this.tools.activityLabel(toolName, 'running');
-          activities.push({
-            callId,
-            toolName,
-            label: running,
-            status: 'running',
-          });
-          yield {
-            type: 'tool_started',
-            turnId,
-            sequence: sequence++,
-            timestamp: timestamp(),
-            callId,
-            toolName,
-            label: running,
-          };
-
-          let args: unknown = {};
-          try {
-            if (surface === 'terminal' && !this.terminalAllows(toolName))
-              throw new BadRequestException(
-                `${toolName} is only available in the Oren app`,
-              );
-            args = parseArguments(call.arguments);
-            const result = await this.tools.dispatch(toolName, args, caller);
-            if (toolName === 'getStockResearch' && caller.userId) {
-              void this.growth?.recordResearch({
-                accountId: caller.userId,
-                sourceId: `in_app:${caller.userId}:${callId}`,
-                lane: 'in_app',
-                tool: 'getStockResearch',
-              });
-            }
-            await this.repository.insertMessage({
-              threadId: thread.id,
-              role: 'tool',
-              content: JSON.stringify(result.output),
-              toolName,
-              toolPayload: args,
-            });
-            if (result.artifact) artifacts.push(result.artifact);
-            if (result.companySources)
-              companySources.push(...result.companySources);
-            const done = this.tools.activityLabel(toolName, 'completed');
-            const activity = activities.find((item) => item.callId === callId);
-            if (activity) {
-              activity.status = 'completed';
-              activity.label = done;
-            }
-            yield {
-              type: 'tool_completed',
-              turnId,
-              sequence: sequence++,
-              timestamp: timestamp(),
-              callId,
-              toolName,
-              label: done,
-              artifact: result.artifact,
-            };
-            const output = JSON.stringify(result.modelOutput ?? result.output);
-            messages.push(toolMessage(call, output));
-            toolRecords.push(
-              toolRecord(call, args, toolStarted, output, false),
-            );
-          } catch (error) {
-            const payload = toolFailurePayload(error);
-            await this.repository.insertMessage({
-              threadId: thread.id,
-              role: 'tool',
-              content: JSON.stringify(payload),
-              toolName,
-              toolPayload: { failed: true },
-            });
-            const activity = activities.find((item) => item.callId === callId);
-            if (activity) {
-              activity.status = 'failed';
-              activity.error = payload.error;
-            }
-            yield {
-              type: 'tool_failed',
-              turnId,
-              sequence: sequence++,
-              timestamp: timestamp(),
-              callId,
-              toolName,
-              label: running,
-              error: payload.error,
-            };
-            const output = JSON.stringify(payload);
-            messages.push(toolMessage(call, output));
-            toolRecords.push(toolRecord(call, args, toolStarted, output, true));
-          }
-        }
-        await run.turn(response, toolRecords);
-      }
-
-      const separator = assistantContent.trim() ? '\n\n' : '';
-      assistantContent += `${separator}${limitMessage}`;
-      yield {
-        type: 'assistant_delta',
-        turnId,
-        sequence: sequence++,
-        timestamp: timestamp(),
-        delta: `${separator}${limitMessage}`,
-      };
-      const finalText = stripEmptyDetailsFences(assistantContent);
-      const assistant = await this.saveAssistantMessage(
-        thread.id,
-        finalText,
-        entry.id,
-        tagged?.tag,
-      );
-      await run.finish(stopReason, finalText, limitMessage);
-      yield {
-        type: 'turn_completed',
-        turnId,
-        sequence: sequence++,
-        timestamp: timestamp(),
-        threadId: thread.id,
-        message: toDisplayMessage(assistant, activities, artifacts),
-        artifacts: artifacts.length > 0 ? artifacts : undefined,
-      };
+      yield* this.runRounds(turn, context, chatModel, run, events, signal);
     } catch (error) {
       const aborted = isAbortError(error) || Boolean(signal?.aborted);
       const message = chatErrorMessage(error);
@@ -542,21 +227,334 @@ export class AgentService {
         aborted ? null : message,
       );
       if (aborted) return;
-      yield {
+      const badRequest = error instanceof BadRequestException;
+      yield events.next({
         type: 'turn_failed',
-        turnId,
-        sequence: sequence++,
-        timestamp: timestamp(),
         error: {
-          code:
-            error instanceof BadRequestException
-              ? 'bad_request'
-              : 'agent_error',
+          code: badRequest ? 'bad_request' : 'agent_error',
           message,
-          retryable: !(error instanceof BadRequestException),
+          retryable: !badRequest,
         },
-      };
+      });
     }
+  }
+
+  /**
+   * Everything checked before the turn starts: the input, the model, who is
+   * asking, the tagged agent and the thread. Then the user's message is saved,
+   * or the unanswered one from a failed try is reused. A bad tag or thread
+   * fails here and leaves nothing behind.
+   */
+  private async openTurn(
+    body: AgentChatRequest,
+    access?: string | VerifiedAgentCaller,
+  ): Promise<OpenTurn> {
+    const verified = typeof access === 'object' ? access : undefined;
+    const authorization = typeof access === 'string' ? access : undefined;
+    const walletAddress = assertNonEmpty(body.walletAddress, 'walletAddress');
+    const content = assertNonEmpty(body.message, 'message');
+    const entry = await this.models.resolve(verified?.userId, body.model);
+    const caller: AgentToolContext = verified
+      ? {
+          walletAddress,
+          userId: verified.userId,
+          ...(verified.email ? { email: verified.email } : {}),
+        }
+      : await this.callerFor(walletAddress, authorization);
+    const tagged = body.agentId
+      ? await loadTaggedAgent(this.tools, caller, body.agentId)
+      : undefined;
+    const thread = body.threadId
+      ? await this.loadThread(body.threadId, walletAddress)
+      : await this.repository.createThread(walletAddress);
+    const existingHistory = body.threadId
+      ? await this.repository.listMessages(thread.id, HISTORY_LIMIT)
+      : [];
+    const unansweredUser = findUnansweredUser(
+      existingHistory,
+      content,
+      tagged?.tag.id,
+    );
+    const userMessage =
+      unansweredUser ??
+      (await this.repository.insertMessage({
+        threadId: thread.id,
+        role: 'user',
+        content,
+        agent: tagged?.tag,
+      }));
+    return {
+      walletAddress,
+      surface: verified?.surface ?? 'app',
+      entry,
+      caller,
+      tagged,
+      thread,
+      history: unansweredUser ? existingHistory : undefined,
+      userMessage,
+    };
+  }
+
+  /** The history, tools and system prompt the model sees on this turn. */
+  private async turnContext(
+    turn: OpenTurn,
+    body: AgentChatRequest,
+    signal?: AbortSignal,
+  ): Promise<TurnContext> {
+    const history =
+      turn.history ??
+      (await this.repository.listMessages(turn.thread.id, HISTORY_LIMIT));
+    const portfolio = await this.loadPortfolioContext(turn.walletAddress);
+    const { caller, surface } = turn;
+    if (signal) caller.signal = signal;
+    caller.threadId = turn.thread.id;
+    caller.chatModel = turn.entry.id;
+    const toolSpecs = this.tools
+      .getSchemas(caller)
+      .filter(
+        (schema) => surface !== 'terminal' || this.terminalAllows(schema.name),
+      )
+      .map(toToolSpec);
+    let instructions = buildInstructions(
+      turn.walletAddress,
+      body.context,
+      portfolio,
+      {
+        includeDrip:
+          surface !== 'terminal' && this.tools.dripEnabledFor(caller),
+        surface,
+      },
+    );
+    const priorDrip = priorDripToolNote(history);
+    if (priorDrip) instructions += `\n\n${priorDrip}`;
+    if (turn.tagged) instructions += `\n\n${turn.tagged.instructions}`;
+    return { history, instructions, toolSpecs };
+  }
+
+  /**
+   * Model rounds until the model answers without tools, within the round and
+   * spending caps. Each tool round's output goes back to the model.
+   */
+  private async *runRounds(
+    turn: OpenTurn,
+    context: TurnContext,
+    chatModel: ChatModel,
+    run: ChatRun,
+    events: TurnEvents,
+    signal?: AbortSignal,
+  ): AsyncGenerator<AgentStreamEvent> {
+    const state = replyState(context);
+    const maxUsd = this.models.maxMessageUsd;
+    let limitMessage = TOOL_LIMIT_MESSAGE;
+    let stopReason: StopReason = 'max_turns';
+    for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
+      throwIfAborted(signal);
+      const spent = run.costUsd ?? 0;
+      if (spent >= maxUsd) {
+        limitMessage = BUDGET_MESSAGE;
+        stopReason = 'budget';
+        break;
+      }
+      const before = state.content;
+      const { response, streamed } = yield* this.modelRound(
+        turn,
+        context,
+        chatModel,
+        state,
+        events,
+        maxUsd - spent,
+        signal,
+      );
+      const calls = response.message.toolCalls ?? [];
+      if (calls.length === 0) {
+        await run.turn(response, []);
+        const echo = this.retryEcho(context, state, before);
+        if (echo) {
+          if (echo.streamed) yield events.next({ type: 'assistant_reset' });
+          continue;
+        }
+        yield* this.completeReply(turn, run, state, events);
+        return;
+      }
+      if (streamed) {
+        state.content = before;
+        yield events.next({ type: 'assistant_reset' });
+      }
+      // A new array: the request just sent keeps the messages it was sent with.
+      state.tools.messages = [...state.tools.messages, response.message];
+      state.toolsRan = true;
+      const records = yield* runToolCalls(
+        this.toolRoundDeps(turn.surface),
+        calls,
+        turn.caller,
+        turn.thread.id,
+        state.tools,
+        events,
+        signal,
+      );
+      await run.turn(response, records);
+    }
+    yield* this.limitReply(turn, run, state, events, stopReason, limitMessage);
+  }
+
+  /** Stopped at the round or spending cap: what streamed so far, then why it stopped. */
+  private async *limitReply(
+    turn: OpenTurn,
+    run: ChatRun,
+    state: ReplyState,
+    events: TurnEvents,
+    stopReason: StopReason,
+    limitMessage: string,
+  ): AsyncGenerator<AgentStreamEvent> {
+    const tail = `${state.content.trim() ? '\n\n' : ''}${limitMessage}`;
+    state.content += tail;
+    yield events.next({ type: 'assistant_delta', delta: tail });
+    const finalText = stripEmptyDetailsFences(state.content);
+    yield* this.saveReply(
+      turn,
+      run,
+      state,
+      events,
+      finalText,
+      stopReason,
+      limitMessage,
+    );
+  }
+
+  /**
+   * One model call, streamed as deltas. When the adapter retries the call,
+   * what streamed so far is void and the client is told to reset.
+   * Returns the response and the text this round streamed.
+   */
+  private async *modelRound(
+    turn: OpenTurn,
+    context: TurnContext,
+    chatModel: ChatModel,
+    state: ReplyState,
+    events: TurnEvents,
+    budgetUsd: number,
+    signal?: AbortSignal,
+  ): AsyncGenerator<
+    AgentStreamEvent,
+    { response: ModelResponse; streamed: string }
+  > {
+    const before = state.content;
+    let streamed = '';
+    const stream = streamTurn(chatModel, {
+      system: state.system,
+      messages: state.tools.messages,
+      tools: context.toolSpecs,
+      toolChoice: 'auto',
+      maxCostUsd: budgetUsd,
+      // A hard output bound from the budget left, for gateways that do
+      // not enforce maxCostUsd themselves.
+      maxOutputTokens: outputTokensWithin(budgetUsd, turn.entry.prices),
+      traceId: events.turnId,
+      ...(turn.caller.userId ? { endUserId: turn.caller.userId } : {}),
+      signal,
+    });
+    for (;;) {
+      const next = await stream.next();
+      if (next.done) return { response: next.value, streamed };
+      throwIfAborted(signal);
+      if (next.value.type === 'text') {
+        streamed += next.value.delta;
+        state.content += next.value.delta;
+        yield events.next({ type: 'assistant_delta', delta: next.value.delta });
+      } else if (streamed) {
+        streamed = '';
+        state.content = before;
+        yield events.next({ type: 'assistant_reset' });
+      }
+    }
+  }
+
+  /**
+   * A reply that repeats the previous answer word for word gets one more
+   * try, with a system note rather than the echo plus a nudge: a transcript
+   * ending on an assistant turn reads as a prefill to some providers.
+   * Leaves the content as it was before the round when it retries, and
+   * says whether the echo had streamed, so the client resets it.
+   */
+  private retryEcho(
+    context: TurnContext,
+    state: ReplyState,
+    before: string,
+  ): { streamed: boolean } | null {
+    const previous = previousAssistantContent(context.history);
+    if (
+      state.echoRetries >= 1 ||
+      !previous ||
+      !isSameReply(state.content, previous)
+    )
+      return null;
+    state.echoRetries += 1;
+    const streamed = state.content !== before;
+    state.content = before;
+    state.system = `${context.instructions}\n\n${
+      state.toolsRan
+        ? 'Your last draft repeated your previous message verbatim. Write a new answer from the tool results already in this turn. Do not repeat that message.'
+        : 'Your last draft repeated your previous message verbatim. Call a read-only tool if the question still needs data, then write a new answer. Do not repeat that message.'
+    }`;
+    return { streamed };
+  }
+
+  /** The final answer: never empty, without an unasked trade offer, with company citations linked. */
+  private async *completeReply(
+    turn: OpenTurn,
+    run: ChatRun,
+    state: ReplyState,
+    events: TurnEvents,
+  ): AsyncGenerator<AgentStreamEvent> {
+    if (!state.content.trim()) {
+      state.content = NO_RESPONSE;
+      yield events.next({ type: 'assistant_delta', delta: state.content });
+    }
+    const cleaned = linkCompanyCitations(
+      stripUnsolicitedTradeOffer(state.content, state.tools.activities),
+      state.tools.companySources,
+    );
+    if (cleaned !== state.content) {
+      state.content = cleaned;
+      yield events.next({ type: 'assistant_reset' });
+      yield events.next({ type: 'assistant_delta', delta: cleaned });
+    }
+    yield* this.saveReply(
+      turn,
+      run,
+      state,
+      events,
+      stripEmptyDetailsFences(state.content) || NO_RESPONSE,
+      'end_turn',
+      null,
+    );
+  }
+
+  /** Saves the reply under the tagged agent, if any, and closes the run. */
+  private async *saveReply(
+    turn: OpenTurn,
+    run: ChatRun,
+    state: ReplyState,
+    events: TurnEvents,
+    finalText: string,
+    stopReason: StopReason,
+    limitMessage: string | null,
+  ): AsyncGenerator<AgentStreamEvent> {
+    const assistant = await this.repository.insertMessage({
+      threadId: turn.thread.id,
+      role: 'assistant',
+      content: finalText,
+      model: turn.entry.id,
+      agent: turn.tagged?.tag,
+    });
+    await run.finish(stopReason, finalText, limitMessage);
+    const { activities, artifacts } = state.tools;
+    yield events.next({
+      type: 'turn_completed',
+      threadId: turn.thread.id,
+      message: toDisplayMessage(assistant, activities, artifacts),
+      artifacts: artifacts.length > 0 ? artifacts : undefined,
+    });
   }
 
   async getThreadMessages(
@@ -590,19 +588,13 @@ export class AgentService {
     return thread;
   }
 
-  private saveAssistantMessage(
-    threadId: string,
-    content: string,
-    model: string,
-    agent?: AgentTag,
-  ): Promise<AgentMessage> {
-    return this.repository.insertMessage({
-      threadId,
-      role: 'assistant',
-      content,
-      model,
-      agent,
-    });
+  private toolRoundDeps(surface: OpenTurn['surface']): ToolRoundDeps {
+    return {
+      tools: this.tools,
+      repository: this.repository,
+      growth: this.growth,
+      allows: (name) => surface !== 'terminal' || this.terminalAllows(name),
+    };
   }
 
   /** Terminal tools: the fixed allowlist plus registry tools marked terminal-safe. */
@@ -642,213 +634,17 @@ export class AgentService {
   }
 }
 
-function findUnansweredUser(
-  messages: AgentMessage[],
-  content: string,
-): AgentMessage | undefined {
-  const lastAssistantIndex = messages.findLastIndex(
-    (message) => message.role === 'assistant',
-  );
-  return messages
-    .slice(lastAssistantIndex + 1)
-    .findLast(
-      (message) => message.role === 'user' && message.content === content,
-    );
-}
-
-/** Stored thread history as chat messages: user and assistant text, as before. */
-function historyToMessages(messages: AgentMessage[]): LoopMessage[] {
-  return messages.flatMap((message): LoopMessage[] =>
-    message.role === 'user' || message.role === 'assistant'
-      ? [{ role: message.role, content: message.content }]
-      : [],
-  );
-}
-
-function toToolSpec(definition: ToolDefinition): ToolSpec {
+function replyState(context: TurnContext): ReplyState {
   return {
-    name: definition.name,
-    description: definition.description,
-    parameters: definition.parameters,
-    ...(definition.strict !== undefined ? { strict: definition.strict } : {}),
+    content: '',
+    system: context.instructions,
+    echoRetries: 0,
+    toolsRan: false,
+    tools: {
+      messages: historyToMessages(context.history),
+      activities: [],
+      artifacts: [],
+      companySources: [],
+    },
   };
-}
-
-function parseArguments(args: unknown): unknown {
-  if (typeof args !== 'string' || !args.trim()) return {};
-  return JSON.parse(args);
-}
-
-function toolMessage(call: ToolCall, content: string): LoopMessage {
-  return { role: 'tool', toolCallId: call.id, name: call.name, content };
-}
-
-function toolRecord(
-  call: ToolCall,
-  input: unknown,
-  started: number,
-  output: string,
-  isError: boolean,
-): ToolRecord {
-  return {
-    id: call.id,
-    name: call.name,
-    input,
-    ms: Date.now() - started,
-    isError,
-    denied: false,
-    resultChars: output.length,
-  };
-}
-
-/** Gateway details go to the log; the user sees a plain reason. */
-function chatErrorMessage(error: unknown): string {
-  if (error instanceof ModelError)
-    return error.kind === 'budget_exceeded'
-      ? 'This message reached its spending cap. Try narrowing the request.'
-      : 'The model could not complete the response';
-  return error instanceof Error ? error.message : String(error);
-}
-
-function toDisplayMessage(
-  message: AgentMessage,
-  activities?: AgentToolActivity[],
-  artifacts?: AgentArtifact[],
-): AgentDisplayMessage {
-  return {
-    id: message.id,
-    role: message.role === 'assistant' ? 'assistant' : 'user',
-    content: message.content,
-    createdAt: message.createdAt,
-    activities: activities?.length
-      ? activities.map((item) => ({ ...item }))
-      : undefined,
-    artifacts: artifacts?.length ? artifacts : undefined,
-    model: message.role === 'assistant' ? message.model : undefined,
-    ...(message.agent ? { agent: message.agent } : {}),
-  };
-}
-
-/** `registryArtifact` rebuilds cards for registry tools (such as strategy drafts) before the built-in mapping. */
-
-function toDisplayHistory(
-  messages: AgentMessage[],
-  registryArtifact?: (
-    name: string,
-    output: unknown,
-  ) => AgentArtifact | undefined,
-  activityLabel?: (name: string, status: AgentToolStatus) => string,
-): AgentDisplayMessage[] {
-  const display: AgentDisplayMessage[] = [];
-  let activities: AgentToolActivity[] = [];
-  let artifacts: AgentArtifact[] = [];
-
-  for (const message of messages) {
-    if (message.role === 'tool' && message.toolName) {
-      const output = parseToolOutput(message.content);
-      const error =
-        isRecord(output) && typeof output.error === 'string'
-          ? output.error
-          : undefined;
-      const status = error ? 'failed' : 'completed';
-      activities.push({
-        callId: message.id,
-        toolName: message.toolName,
-        label: activityLabel?.(message.toolName, status),
-        status,
-        error,
-      });
-      const artifact = error
-        ? undefined
-        : (registryArtifact?.(message.toolName, output) ??
-          artifactFromToolOutput(message.toolName, output));
-      if (artifact) artifacts.push(artifact);
-      continue;
-    }
-
-    if (message.role === 'assistant') {
-      display.push(toDisplayMessage(message, activities, artifacts));
-      activities = [];
-      artifacts = [];
-    } else if (message.role === 'user') {
-      display.push(toDisplayMessage(message));
-    }
-  }
-
-  const last = display.at(-1);
-  if (last?.role === 'user') last.interrupted = true;
-  return display;
-}
-
-function artifactFromToolOutput(
-  toolName: string,
-  data: unknown,
-): AgentArtifact | undefined {
-  switch (toolName) {
-    case 'getStockResearch':
-      return { type: 'research', data: data as never };
-    case 'getPortfolio':
-      return { type: 'portfolio', data: data as never };
-    case 'getTradingCalendar':
-      return { type: 'trading_calendar', data: data as never };
-    case 'getTradingCalendarDay':
-      return { type: 'trading_calendar_day', data: data as never };
-    case 'getStock':
-      return { type: 'stock', data: data as never };
-    case 'analyzeStock':
-      return { type: 'analysis', data: data as never };
-    case 'findOpportunities':
-      return { type: 'opportunities', data: data as never };
-    case 'getSwapQuote':
-      return { type: 'quote', data: data as never };
-    case 'proposeLimitOrder':
-      return { type: 'limit_order', data: data as never };
-    case 'getLimitOrders':
-      return { type: 'limit_orders', data: data as never };
-    case 'createBasket':
-      return { type: 'basket', data: data as never };
-    case 'prepareSwap':
-      return { type: 'prepared_swap', data: data as never };
-    case 'prepareBasketPurchase':
-      return { type: 'prepared_basket', data: data as never };
-    case 'prepareLock':
-      return { type: 'prepared_lock', data: data as never };
-    case 'prepareUnlock':
-      return { type: 'prepared_unlock', data: data as never };
-    case 'getVaults':
-      return { type: 'vaults', data: data as never };
-    default:
-      return undefined;
-  }
-}
-
-function parseToolOutput(content: string): unknown {
-  try {
-    return JSON.parse(content);
-  } catch {
-    // Some tools return plain text; pass it through as is.
-    return content;
-  }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === 'object';
-}
-
-function throwIfAborted(signal?: AbortSignal): void {
-  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-}
-
-function isAbortError(error: unknown): boolean {
-  return (
-    error instanceof Error &&
-    (error.name === 'AbortError' || error.name === 'AbortedError')
-  );
-}
-
-function assertNonEmpty(value: unknown, field: string): string {
-  if (typeof value !== 'string' || !value.trim()) {
-    throw new BadRequestException(`${field} is required`);
-  }
-  return value.trim();
 }
