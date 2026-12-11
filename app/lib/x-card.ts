@@ -95,13 +95,12 @@ export function shareCaption(card: ShareCard, mine: boolean) {
   return `${shareText(card, mine)}\n${cardShareUrl(card.id)}`;
 }
 
-/** The card link people share. Its tags let the site's visit reports credit the campaign. */
+/**
+ * The card link people share: the bare card page, so X shows a clean oren.finance/card/… link.
+ * X's own t.co referrer already marks these visits as coming from X.
+ */
 export function cardShareUrl(id: string) {
-  const url = new URL(absoluteUrl(cardPath(id)));
-  url.searchParams.set("utm_source", "x");
-  url.searchParams.set("utm_medium", "social");
-  url.searchParams.set("utm_campaign", "x_card");
-  return url.href;
+  return absoluteUrl(cardPath(id));
 }
 
 export function shareIntentUrl(card: ShareCard, mine: boolean) {
