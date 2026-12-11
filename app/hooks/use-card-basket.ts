@@ -24,34 +24,23 @@ import type { XCard } from "@/types/x-card";
 /** What stands between the person and building the basket, in the order they meet it. */
 export type BasketAccount = "previewDisabled" | "signedOut" | "walletPreparing" | "walletFailed" | "ready";
 
-/** How long a closed sign-in window waits for Privy to report the sign-in before the saved sheet is dropped. */
+/** How long a closed sign-in window waits for Privy to report the sign-in before the saved picks are dropped. */
 const SIGN_IN_SETTLE_MS = 1500;
 
 /**
- * The "build a basket from this card" flow: the sheet's picks and amount, the preview
- * split, sign-in with a way back to this card, the build request, and the hand-off to
- * the shared basket review that prepares and signs each leg.
+ * The in-app "build a basket from this card" page: the picks and amount, the preview
+ * split, sign-in that keeps them, the build request, and the hand-off to the shared
+ * basket review that prepares and signs each leg.
  */
 export function useCardBasket(card: XCard) {
   const auth = useOrenAuth();
   const t = useT();
   const plan = useMemo(() => basketPlan(card), [card]);
-  const [sheetOpen, setSheetOpen] = useState(false);
   const [amount, setAmountText] = useState(DEFAULT_BASKET_AMOUNT);
   const [unticked, setUnticked] = useState<string[]>([]);
   const [reviewing, setReviewing] = useState<BasketResponse>();
   // Set on blur and on submit: from then on an amount problem shows while typing.
   const [amountChecked, setAmountChecked] = useState(false);
-  // A new email account comes back from sign-in with Add money queued; this page shows it only when asked here.
-  const [depositAsked, setDepositAsked] = useState(false);
-  // Add money reaches the session a render later; once it has opened here and closed,
-  // forget the ask so a deposit queued later by sign-in isn't shown on this page.
-  const [depositShown, setDepositShown] = useState(false);
-  if (depositAsked && auth.depositOpen && !depositShown) setDepositShown(true);
-  if (depositShown && !auth.depositOpen) {
-    setDepositShown(false);
-    setDepositAsked(false);
-  }
   const creation = useCreateXCardBasket(card.id, auth.getAccessToken);
   const { reset, mutate } = creation;
 
@@ -65,21 +54,19 @@ export function useCardBasket(card: XCard) {
   // Not on every keystroke: an unreadable amount shows at once, a short or empty one after blur or submit.
   const problemShown = problem === "noStocks" || (problem !== undefined && (amountChecked || (amountIssue !== undefined && amountIssue !== "empty")));
 
-  // Back from sign-in (or a reload during it): reopen the sheet as it was left on this card.
+  // Back from a sign-in that reloaded the page: restore the picks and amount left on this card.
   useEffect(() => {
     if (!auth.authenticated) return;
-    // A frame later, so Privy's own sign-in dialog has closed before the sheet opens over it.
     const frame = window.requestAnimationFrame(() => {
       const intent = takeBasketIntent(card.id);
       if (!intent) return;
       setAmountText(intent.amount);
       setUnticked(intent.unticked);
-      setSheetOpen(true);
     });
     return () => window.cancelAnimationFrame(frame);
   }, [auth.authenticated, card.id]);
 
-  // A sign-in window that closes signed out: forget the saved sheet. Wallet sign-in swaps
+  // A sign-in window that closes signed out: forget the saved picks. Wallet sign-in swaps
   // Oren's dialog for Privy's, so a close waits briefly for either.
   const signInOpen = Boolean(auth.signInOpen);
   const sawSignIn = useRef(false);
@@ -124,10 +111,9 @@ export function useCardBasket(card: XCard) {
     mutate(basketRequest(plan.rows, kept, amountUsd));
   };
 
-  // Privy's sign-in sits under an open modal dialog, so the sheet closes first and reopens after.
+  // Email and social sign-in can reload the page; the picks and amount survive it.
   const signIn = () => {
     writeBasketIntent({ cardId: card.id, amount, unticked });
-    setSheetOpen(false);
     auth.open();
   };
 
@@ -137,10 +123,7 @@ export function useCardBasket(card: XCard) {
       : t("card.basket.thesis.equal", { username: card.username });
   const localized = (basket: BasketResponse): BasketResponse => ({ ...basket, thesis });
 
-  const review = (basket: BasketResponse) => {
-    setSheetOpen(false);
-    setReviewing(localized(basket));
-  };
+  const review = (basket: BasketResponse) => setReviewing(localized(basket));
 
   const closeReview = () => {
     setReviewing(undefined);
@@ -149,15 +132,10 @@ export function useCardBasket(card: XCard) {
 
   return {
     plan,
+    /** What the basket is, from the card, in the visitor's language. */
+    thesis,
     /** Whose posts set the split, for the label. */
     splitLabel: plan.source === "equal" ? ({ kind: "equal" } as const) : ({ kind: "posts", username: card.username } as const),
-    sheetOpen,
-    openSheet: () => {
-      // Opening it by hand starts from what's on screen, not a sheet saved earlier.
-      clearBasketIntent();
-      setSheetOpen(true);
-    },
-    closeSheet: () => setSheetOpen(false),
     amount,
     setAmount,
     checkAmount,
@@ -171,12 +149,8 @@ export function useCardBasket(card: XCard) {
     account,
     retryWallet: () => void auth.createWallet(),
     signIn,
-    /** Opens Add money for the signed-in wallet; it shows over the sheet. */
-    addMoney: () => {
-      setDepositAsked(true);
-      auth.openDeposit();
-    },
-    depositOpen: depositAsked && auth.depositOpen,
+    /** Opens the app shell's Add money for the signed-in wallet. */
+    addMoney: auth.openDeposit,
     submit,
     building: creation.isPending,
     basket: creation.data ? localized(creation.data.basket) : undefined,

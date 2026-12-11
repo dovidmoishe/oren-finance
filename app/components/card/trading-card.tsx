@@ -114,7 +114,7 @@ export function TradingCard({ card, className, rarity: forcedRarity }: { card: T
             <span>{interests ? t("card.face.interests") : t("card.face.timeline")}</span>
             {interests ? null : <span>{t("card.face.posts")}</span>}
           </p>
-          <ol className="mt-[6px] grid gap-[5px]">
+          <ol className="mt-[6px] grid grid-cols-[minmax(0,1fr)] gap-[5px]">
             {card.picks.map((pick) => (
               <StatRow key={pick.ticker} pick={pick} />
             ))}
@@ -132,7 +132,7 @@ function StatRow({ pick }: { pick: XCardPick }) {
     <li className="flex items-center gap-[9px] rounded-[10px] px-[2px] py-[2px]">
       <StockLogo className="size-[26px] rounded-full bg-white p-[4px]" logoUrl={pick.logo} size={26} ticker={pick.ticker} />
       <span className="min-w-0 flex-1">
-        <span className="block text-[13.5px] font-semibold leading-[1.2] tracking-[-.01em]">
+        <span className="block truncate text-[13.5px] font-semibold leading-[1.2] tracking-[-.01em]">
           {pick.ticker} <span className="font-normal text-[#a59d91]">{pick.name}</span>
         </span>
         {pick.theme ? <span className="block truncate text-[11px] leading-[1.3] text-[#a59d91]">{pick.theme}</span> : null}
