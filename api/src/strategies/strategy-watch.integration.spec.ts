@@ -240,6 +240,70 @@ function fakeModel(answer: Record<string, unknown>, id = 'fake/watch') {
     await expect(findings.list(runId, 'mallory')).rejects.toThrow(/not found/);
   });
 
+  /** A run with an open drawdown finding proposing a 60% position limit. */
+  async function proposedRun(ownerId = 'alice') {
+    const runId = await startRun(ownerId);
+    const { model } = fakeModel({
+      note: 'Down 16% from its peak.',
+      params: null,
+      limits: {
+        maxPositionPct: 60,
+        maxOrderUsd: null,
+        maxDrawdownPct: null,
+        maxDailyLossPct: null,
+        maxCostPctPerYear: null,
+        maxRoundTripBps: null,
+      },
+      reason: 'Hold less in one asset.',
+    });
+    await markDown(runId, 8_400);
+    await new StrategyWatcher(
+      watch,
+      runs,
+      versions,
+      pickedModels({ [ownerId]: model }).source,
+    ).watch(runId, NOW);
+    const [f] = await watch.open(runId);
+    return { runId, finding: f };
+  }
+
+  it('applies only the proposed limit and keeps what the user changed since', async () => {
+    const { runId, finding } = await proposedRun();
+    const before = (await runs.getRun(runId, 'alice')).limits;
+    await runs.setLimits(runId, 'alice', { ...before, maxOrderUsd: 123 });
+    await findings.apply(runId, finding.id, 'alice');
+    const after = (await runs.getRun(runId, 'alice')).limits;
+    expect(after.maxPositionPct).toBe(60);
+    expect(after.maxOrderUsd).toBe(123);
+  });
+
+  it('refuses a proposal whose limit the user has changed since, and leaves the run alone', async () => {
+    const { runId, finding } = await proposedRun();
+    const before = (await runs.getRun(runId, 'alice')).limits;
+    await runs.setLimits(runId, 'alice', { ...before, maxPositionPct: 50 });
+    await expect(findings.apply(runId, finding.id, 'alice')).rejects.toThrow(
+      /changed since/,
+    );
+    expect((await runs.getRun(runId, 'alice')).limits.maxPositionPct).toBe(50);
+    expect((await watch.open(runId)).map((f) => f.status)).toEqual(['open']);
+  });
+
+  it('changes nothing when the finding was dismissed first, even when both race', async () => {
+    const { runId, finding } = await proposedRun();
+    const before = (await runs.getRun(runId, 'alice')).limits.maxPositionPct;
+    const results = await Promise.allSettled([
+      findings.dismiss(runId, finding.id, 'alice'),
+      findings.apply(runId, finding.id, 'alice'),
+    ]);
+    const applied = results[1].status === 'fulfilled';
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    const limit = (await runs.getRun(runId, 'alice')).limits.maxPositionPct;
+    expect(limit).toBe(applied ? 60 : before);
+    const [row] =
+      await client`select status from strategy_findings where id = ${finding.id}`;
+    expect(row.status).toBe(applied ? 'applied' : 'dismissed');
+  });
+
   it('drops a change that loosens a loss limit and keeps the template note', async () => {
     const runId = await startRun();
     const { model, requests } = fakeModel({

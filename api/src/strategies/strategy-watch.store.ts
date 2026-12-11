@@ -14,7 +14,7 @@ import {
   strategyFindings,
   strategyWatch,
 } from '../database/schema';
-import { insertEvent } from './run-writes';
+import { insertEvent, type Tx } from './run-writes';
 import type { Finding, WatchDecision, WatchSkip } from './watch';
 
 export type FindingRow = typeof strategyFindings.$inferSelect;
@@ -226,6 +226,21 @@ export class StrategyWatchStore {
     return rows.map(findingView);
   }
 
+  /** The finding, locked in `tx` until it commits, so its status cannot move underneath an apply. */
+  async lock(tx: Tx, findingId: string, runId: string) {
+    const [row] = await tx
+      .select()
+      .from(strategyFindings)
+      .where(
+        and(
+          eq(strategyFindings.id, findingId),
+          eq(strategyFindings.runId, runId),
+        ),
+      )
+      .for('update');
+    return row ?? null;
+  }
+
   async get(findingId: string, runId: string) {
     const [row] = await this.db
       .select()
@@ -286,12 +301,12 @@ export class StrategyWatchStore {
    * The only way a finding's status changes: the row moves only from a status
    * that allows `to`, so two callers can never both apply or dismiss it.
    */
-  async transition(findingId: string, to: FindingStatus) {
+  async transition(findingId: string, to: FindingStatus, tx?: Tx) {
     const from = (Object.keys(FINDING_TRANSITIONS) as FindingStatus[]).filter(
       (s) => FINDING_TRANSITIONS[s].includes(to),
     );
     const closes = to === 'applied' || to === 'resolved';
-    const [row] = await this.db
+    const [row] = await (tx ?? this.db)
       .update(strategyFindings)
       .set({ status: to, ...(closes ? { closedAt: sql`now()` } : {}) })
       .where(

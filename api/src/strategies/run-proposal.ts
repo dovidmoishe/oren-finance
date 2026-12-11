@@ -90,6 +90,12 @@ export function buildRunProposal(
       limits = { from, to };
     }
   }
+  const next = nextLimits;
+  const limitChanges = next
+    ? PROPOSABLE_LIMITS.filter((f) => next[f] !== run.limits[f]).map(
+        (field) => ({ field, from: run.limits[field], to: next[field] }),
+      )
+    : [];
   if (!nextParams && !nextLimits) return null;
   return {
     runId: run.id,
@@ -98,8 +104,54 @@ export function buildRunProposal(
     nextParams,
     limits,
     nextLimits,
+    ...(next ? { limitChanges } : {}),
     reason: change.reason.slice(0, 300),
   };
+}
+
+/** The run changed a proposed setting or limit since the proposal was made; it needs a fresh look. */
+export class StaleProposalError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'StaleProposalError';
+  }
+}
+
+/**
+ * The proposal's changes laid on the run as it is now: only the settings and
+ * limits it proposed change, and each must still hold the value it had when
+ * the proposal was made. Everything else the user changed since is kept.
+ * Returns what to write; validation of the result is left to the writers.
+ */
+export function mergeProposal(
+  current: { params: Params; limits: RunLimitsDoc },
+  proposal: StrategyRunProposal,
+): { params: Params | null; limits: RunLimitsDoc | null } {
+  let params: Params | null = null;
+  for (const c of proposal.params) {
+    if (current.params[c.name] !== c.from)
+      throw new StaleProposalError(
+        `${c.label} has changed since this was proposed.`,
+      );
+    params = { ...(params ?? current.params), [c.name]: c.to };
+  }
+  let limits: RunLimitsDoc | null = null;
+  if (proposal.nextLimits) {
+    if (!proposal.limitChanges)
+      throw new StaleProposalError('This proposal is out of date.');
+    for (const c of proposal.limitChanges) {
+      const field = c.field as (typeof PROPOSABLE_LIMITS)[number];
+      if (
+        !PROPOSABLE_LIMITS.includes(field) ||
+        current.limits[field] !== c.from
+      )
+        throw new StaleProposalError(
+          'Your limits have changed since this was proposed.',
+        );
+      limits = { ...(limits ?? current.limits), [field]: c.to };
+    }
+  }
+  return { params, limits };
 }
 
 /** Param values from a model's tool input: `[{ name, value }]`, anything else ignored. */
