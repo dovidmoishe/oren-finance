@@ -148,6 +148,14 @@ export function mapEquity(rawInput: TokensAssetRaw): Equity {
   };
 }
 
+/**
+ * True for a row that has no name of its own: the mapper falls back to the asset id, which for
+ * a loose token variant is its mint (`solana-NETqru…`).
+ */
+export function isUnnamedEquity(equity: Pick<Equity, 'id' | 'name'>): boolean {
+  return equity.name === equity.id;
+}
+
 export function mapEquityList(items?: TokensAssetRaw[] | null): Equity[] {
   if (!items?.length) return [];
   return items
