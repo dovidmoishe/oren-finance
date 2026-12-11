@@ -1906,7 +1906,8 @@
       "fill": "Transaction",
       "skip": "Ignorée",
       "summary": "Jour",
-      "ended": "Terminée"
+      "ended": "Terminée",
+      "watch": "Veille"
     },
     "versionStatus": {
       "draft": "Brouillon",
@@ -1973,6 +1974,18 @@
       "noTests": "Aucun test pour l’instant.",
       "testedSetup": "L’historique et les positions ci-dessous utilisent les réglages testés par défaut sur {assets}.",
       "notYourSetup": "Vous avez modifié les réglages ou les actifs, les résultats ci-dessous n’en tiennent donc pas compte. Testez sur les 2 dernières semaines pour voir vos réglages."
+    },
+    "watch": {
+      "title": "Veille",
+      "aside": "Vérifie ce test après chaque clôture",
+      "loading": "Vérification…",
+      "empty": "Rien ne demande votre attention.",
+      "byAgent": "De votre agent",
+      "byChecks": "Des vérifications d'Oren",
+      "proposed": "Changement proposé",
+      "apply": "Appliquer",
+      "applying": "Application…",
+      "dismiss": "Ignorer"
     }
   },
   "wrapped": {

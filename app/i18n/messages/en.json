@@ -1906,7 +1906,8 @@
       "fill": "Trade",
       "skip": "Skipped",
       "summary": "Day",
-      "ended": "Ended"
+      "ended": "Ended",
+      "watch": "Watcher"
     },
     "versionStatus": {
       "draft": "Draft",
@@ -1973,6 +1974,18 @@
       "noTests": "No tests yet.",
       "testedSetup": "The history and holdings below use the tested default settings on {assets}.",
       "notYourSetup": "You changed the settings or assets, so the results below don't show them. Test on the last 2 weeks to see your settings."
+    },
+    "watch": {
+      "title": "Watcher",
+      "aside": "Checks this run after every close",
+      "loading": "Checking…",
+      "empty": "Nothing needs your attention.",
+      "byAgent": "From your agent",
+      "byChecks": "From Oren's checks",
+      "proposed": "Proposed change",
+      "apply": "Apply change",
+      "applying": "Applying…",
+      "dismiss": "Dismiss"
     }
   },
   "wrapped": {

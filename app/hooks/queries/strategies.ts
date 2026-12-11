@@ -4,7 +4,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
 import type { ParamValue, RunLimits } from "@/lib/strategies";
 import {
+  actOnFinding,
   getRun,
+  listFindings,
   getStrategyAccess,
   getVersion,
   listRuns,
@@ -99,6 +101,30 @@ export function useChangeStrategyRun(userId: string | undefined, runId: string, 
       if (!userId) return;
       void client.invalidateQueries({ queryKey: queryKeys.account.strategyRun(userId, runId) });
       void client.invalidateQueries({ queryKey: queryKeys.account.strategyRuns(userId) });
+    },
+  });
+}
+
+/** The Watcher's open findings on one run. */
+export function useRunFindingsQuery(userId: string | undefined, runId: string, getAccessToken: TokenProvider) {
+  return useQuery({
+    queryKey: userId ? queryKeys.account.strategyFindings(userId, runId) : SIGNED_OUT,
+    queryFn: ({ signal }) => listFindings(getAccessToken, runId, signal),
+    enabled: Boolean(userId),
+  });
+}
+
+/** Applies or dismisses a finding once (never retried), then reloads the run and its findings. */
+export function useActOnFinding(userId: string | undefined, runId: string, getAccessToken: TokenProvider) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ findingId, action }: { findingId: string; action: "apply" | "dismiss" }) =>
+      actOnFinding(getAccessToken, runId, findingId, action),
+    retry: false,
+    onSettled: () => {
+      if (!userId) return;
+      // The run's key is a prefix of the findings key, so both reload.
+      void client.invalidateQueries({ queryKey: queryKeys.account.strategyRun(userId, runId) });
     },
   });
 }

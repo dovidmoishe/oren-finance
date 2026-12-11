@@ -1906,7 +1906,8 @@
       "fill": "成交",
       "skip": "已略過",
       "summary": "當日",
-      "ended": "已結束"
+      "ended": "已結束",
+      "watch": "監控"
     },
     "versionStatus": {
       "draft": "草稿",
@@ -1973,6 +1974,18 @@
       "noTests": "還沒有測試。",
       "testedSetup": "下方的歷史和持倉使用已測試的預設設定，資產為 {assets}。",
       "notYourSetup": "你改了設定或資產，所以下方結果並未反映它們。在最近 2 週上測試即可查看你的設定。"
+    },
+    "watch": {
+      "title": "監控",
+      "aside": "每次收盤後檢查此執行",
+      "loading": "正在檢查…",
+      "empty": "目前沒有需要你處理的事項。",
+      "byAgent": "來自你的智慧代理",
+      "byChecks": "來自 Oren 的檢查",
+      "proposed": "建議的變更",
+      "apply": "套用變更",
+      "applying": "正在套用…",
+      "dismiss": "略過"
     }
   },
   "wrapped": {
