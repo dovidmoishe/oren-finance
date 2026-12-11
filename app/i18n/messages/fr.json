@@ -1986,6 +1986,7 @@
     "basket": {
       "open": "Composer un panier avec ces actions",
       "title": "Composer un panier",
+      "back": "Retour à la carte de @{username}",
       "close": "Fermer",
       "splitByPosts": "Réparti selon les posts de @{username}",
       "splitEvenly": "Réparti à parts égales",

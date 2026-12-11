@@ -1,10 +1,10 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useContext, type ReactNode } from "react";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthContext, type OrenAuth } from "@/components/auth/auth-context";
-import { CardBasket } from "@/components/card/card-basket";
-import { useCardBasket } from "@/hooks/use-card-basket";
+import { CardBasketLink } from "@/components/card/card-basket-link";
+import { CardBasketPage } from "@/components/card/card-basket-page";
 import { ApiError } from "@/services/api-client";
 import type { XCard } from "@/types/x-card";
 import { renderWithProviders } from "./support/render";
@@ -41,25 +41,29 @@ function Auth({ children, value }: { children: ReactNode; value: Partial<OrenAut
 }
 const signedIn: Partial<OrenAuth> = { authenticated: true, userId: "did:privy:1", address: "wallet-1", getAccessToken: async () => "token" };
 
-async function openSheet() {
-  await userEvent.click(screen.getByRole("button", { name: "Build a basket from these stocks" }));
-  return screen.getByRole("dialog", { name: "Build a basket" });
+/** The builder's own section, so the card beside it doesn't match its tickers. */
+function openSheet() {
+  return Promise.resolve(screen.getByRole("region", { name: "Build a basket" }));
 }
 
-beforeAll(() => {
-  // jsdom has no modal dialogs.
-  HTMLDialogElement.prototype.showModal = function showModal() { this.open = true; };
-  HTMLDialogElement.prototype.close = function close() { this.open = false; };
-});
-
 describe("building a basket from an X card", () => {
+  it("sends the shared card's visitors into the app to build it", () => {
+    renderWithProviders(<CardBasketLink cardId={card.id} />);
+    expect(screen.getByRole("link", { name: "Build a basket from these stocks" })).toHaveAttribute("href", "/app/card-basket/abcdefghijkl");
+  });
+
+  it("links back to the card it came from", () => {
+    renderWithProviders(<Auth value={signedIn}><CardBasketPage card={card} /></Auth>);
+    expect(screen.getByRole("link", { name: "Back to @dave’s card" })).toHaveAttribute("href", "/card/abcdefghijkl");
+  });
+
   beforeEach(() => {
     apiRequest.mockReset();
     window.sessionStorage.clear();
   });
 
   it("shows the card's split with its reasons and the preview amounts", async () => {
-    renderWithProviders(<Auth value={signedIn}><CardBasket card={card} /></Auth>);
+    renderWithProviders(<Auth value={signedIn}><CardBasketPage card={card} /></Auth>);
     const sheet = await openSheet();
     // Anyone can make any account's card, so the split always names whose posts set it.
     expect(within(sheet).getByText("Split by @dave’s posts")).toBeInTheDocument();
@@ -72,7 +76,7 @@ describe("building a basket from an X card", () => {
   });
 
   it("blocks an amount below $1 per kept stock, and shows no amounts for an invalid one", async () => {
-    renderWithProviders(<Auth value={signedIn}><CardBasket card={card} /></Auth>);
+    renderWithProviders(<Auth value={signedIn}><CardBasketPage card={card} /></Auth>);
     const sheet = await openSheet();
     const amount = within(sheet).getByLabelText("Total amount (USD)");
     await userEvent.clear(amount);
@@ -110,7 +114,7 @@ describe("building a basket from an X card", () => {
       },
       dropped: [{ assetId: "sbux", ticker: "SBUX", name: "Starbucks" }],
     });
-    renderWithProviders(<Auth value={signedIn}><CardBasket card={card} /></Auth>);
+    renderWithProviders(<Auth value={signedIn}><CardBasketPage card={card} /></Auth>);
     const sheet = await openSheet();
     await userEvent.click(within(sheet).getByRole("checkbox", { name: /TSLA/ }));
     expect(within(sheet).getByText("63% of the basket")).toBeInTheDocument();
@@ -132,16 +136,18 @@ describe("building a basket from an X card", () => {
 
     // Review hands over to the shared basket review, which prepares and signs each stock.
     await userEvent.click(within(sheet).getByRole("button", { name: /Review mix/ }));
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Review basket" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Review first stock" })).toBeEnabled();
-    expect(screen.getByText("For fun, not a recommendation.")).toBeInTheDocument();
-    expect(screen.getByText("Not available to trade right now, so left out: SBUX")).toBeInTheDocument();
+    const heading = screen.getByRole("heading", { name: "Review basket" });
+    // The review is the app's modal over the page; its panel is the heading row's parent.
+    const review = heading.parentElement?.parentElement;
+    if (!review) throw new Error("review panel missing");
+    expect(within(review).getByRole("button", { name: "Review first stock" })).toBeEnabled();
+    expect(within(review).getByText("For fun, not a recommendation.")).toBeInTheDocument();
+    expect(within(review).getByText("Not available to trade right now, so left out: SBUX")).toBeInTheDocument();
   });
 
   it("explains known refusals in the visitor's language", async () => {
     apiRequest.mockRejectedValue(new ApiError("Too many requests. Try again shortly.", 429));
-    renderWithProviders(<Auth value={signedIn}><CardBasket card={card} /></Auth>);
+    renderWithProviders(<Auth value={signedIn}><CardBasketPage card={card} /></Auth>);
     const sheet = await openSheet();
     await userEvent.click(within(sheet).getByRole("button", { name: "Continue" }));
     expect(await within(sheet).findByRole("alert")).toHaveTextContent("Too many tries. Try again in a moment.");
@@ -149,70 +155,49 @@ describe("building a basket from an X card", () => {
 
   it("offers Add money once the wallet is ready", async () => {
     const openDeposit = vi.fn();
-    renderWithProviders(<Auth value={{ ...signedIn, openDeposit }}><CardBasket card={card} /></Auth>);
+    renderWithProviders(<Auth value={{ ...signedIn, openDeposit }}><CardBasketPage card={card} /></Auth>);
     const sheet = await openSheet();
     expect(within(sheet).getByText(/Buying uses USDC in your wallet/)).toBeInTheDocument();
     await userEvent.click(within(sheet).getByRole("button", { name: "Add money" }));
     expect(openDeposit).toHaveBeenCalledOnce();
   });
 
-  it("shows Add money here only while it was asked for here", async () => {
-    const openDeposit = vi.fn();
-    function Probe() {
-      const state = useCardBasket(card);
-      return <button onClick={state.addMoney} type="button">{state.depositOpen ? "deposit shown" : "deposit hidden"}</button>;
-    }
-    const ui = (depositOpen: boolean) => <Auth value={{ ...signedIn, openDeposit, depositOpen }}><Probe /></Auth>;
-    const view = renderWithProviders(ui(false));
-    await userEvent.click(screen.getByRole("button"));
-    expect(openDeposit).toHaveBeenCalledOnce();
-    // The session opens it a render later, then closes it.
-    view.rerender(ui(true));
-    expect(screen.getByRole("button")).toHaveTextContent("deposit shown");
-    view.rerender(ui(false));
-    expect(screen.getByRole("button")).toHaveTextContent("deposit hidden");
-    // A deposit queued later by sign-in belongs to the app shell, not this page.
-    view.rerender(ui(true));
-    expect(screen.getByRole("button")).toHaveTextContent("deposit hidden");
-  });
-
-  it("forgets the saved sheet when sign-in is closed without signing in", async () => {
+  it("forgets the saved picks when sign-in is closed without signing in", async () => {
     const open = vi.fn();
     const signedOut: Partial<OrenAuth> = { authenticated: false, open };
-    const view = renderWithProviders(<Auth value={signedOut}><CardBasket card={card} /></Auth>);
+    const view = renderWithProviders(<Auth value={signedOut}><CardBasketPage card={card} /></Auth>);
     const sheet = await openSheet();
     await userEvent.click(within(sheet).getByRole("button", { name: "Sign in to continue" }));
     expect(window.sessionStorage.getItem("oren.card.basket")).not.toBeNull();
-    view.rerender(<Auth value={{ ...signedOut, signInOpen: true }}><CardBasket card={card} /></Auth>);
-    view.rerender(<Auth value={{ ...signedOut, signInOpen: false }}><CardBasket card={card} /></Auth>);
+    view.rerender(<Auth value={{ ...signedOut, signInOpen: true }}><CardBasketPage card={card} /></Auth>);
+    view.rerender(<Auth value={{ ...signedOut, signInOpen: false }}><CardBasketPage card={card} /></Auth>);
     await waitFor(() => expect(window.sessionStorage.getItem("oren.card.basket")).toBeNull(), { timeout: 3000 });
   });
 
   it("shows the server's reason when it refuses the basket", async () => {
     apiRequest.mockRejectedValue(new ApiError("amountUsd must be at most 500", 400));
-    renderWithProviders(<Auth value={signedIn}><CardBasket card={card} /></Auth>);
+    renderWithProviders(<Auth value={signedIn}><CardBasketPage card={card} /></Auth>);
     const sheet = await openSheet();
     await userEvent.click(within(sheet).getByRole("button", { name: "Continue" }));
     expect(await within(sheet).findByText("amountUsd must be at most 500")).toBeInTheDocument();
   });
 
-  it("asks a signed-out visitor to sign in and remembers the sheet for this card", async () => {
+  it("asks a signed-out visitor to sign in and remembers the picks for this card", async () => {
     const open = vi.fn();
-    renderWithProviders(<Auth value={{ authenticated: false, open }}><CardBasket card={card} /></Auth>);
+    renderWithProviders(<Auth value={{ authenticated: false, open }}><CardBasketPage card={card} /></Auth>);
     const sheet = await openSheet();
     await userEvent.click(within(sheet).getByRole("checkbox", { name: /SBUX/ }));
     await userEvent.click(within(sheet).getByRole("button", { name: "Sign in to continue" }));
     expect(open).toHaveBeenCalledOnce();
     expect(apiRequest).not.toHaveBeenCalled();
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(JSON.parse(window.sessionStorage.getItem("oren.card.basket") ?? "{}")).toMatchObject({ cardId: card.id, amount: "25", unticked: ["sbux"] });
   });
 
-  it("reopens the sheet as it was left once the visitor is signed in", async () => {
+  it("restores the picks and amount once the visitor is back signed in", async () => {
     window.sessionStorage.setItem("oren.card.basket", JSON.stringify({ cardId: card.id, amount: "40", unticked: ["sbux"], at: Date.now() }));
-    renderWithProviders(<Auth value={signedIn}><CardBasket card={card} /></Auth>);
-    const sheet = await screen.findByRole("dialog", { name: "Build a basket" });
-    expect(within(sheet).getByLabelText("Total amount (USD)")).toHaveValue("40");
+    renderWithProviders(<Auth value={signedIn}><CardBasketPage card={card} /></Auth>);
+    const sheet = await openSheet();
+    await waitFor(() => expect(within(sheet).getByLabelText("Total amount (USD)")).toHaveValue("40"));
     expect(within(sheet).getByRole("checkbox", { name: /SBUX/ })).not.toBeChecked();
     expect(window.sessionStorage.getItem("oren.card.basket")).toBeNull();
   });
