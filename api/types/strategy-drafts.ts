@@ -74,5 +74,15 @@ export interface StrategyRunProposal {
   limits: { from: string[]; to: string[] } | null;
   /** The full new limits document, ready for `PUT /me/strategy-runs/:id/limits`. */
   nextLimits: RunLimitsDoc | null;
+  /**
+   * Each limit field that changes, with its value when the proposal was made,
+   * so applying it later changes only these and refuses if the user has
+   * changed them since. Absent on proposals made before it existed.
+   */
+  limitChanges?: {
+    field: string;
+    from: number | null;
+    to: number | null;
+  }[];
   reason: string;
 }

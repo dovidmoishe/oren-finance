@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { RunFindingView } from '../../types/strategy-watch';
+import { mergeProposal, StaleProposalError } from './run-proposal';
 import { StrategyRunStore } from './strategy-runs.store';
 import {
   FindingTransitionError,
@@ -34,19 +35,39 @@ export class StrategyFindingsService {
     return findingView(await this.move(findingId, 'dismissed'));
   }
 
+  /**
+   * Applies a finding's change in one transaction with the finding moving to
+   * applied: the run and the finding are both locked, only the settings and
+   * limits it proposed change, and each must still be what it was when the
+   * proposal was made. Anything refused leaves the run as it was.
+   */
   async apply(runId: string, findingId: string, ownerId: string) {
-    const finding = await this.owned(runId, findingId, ownerId);
-    if (finding.status !== 'open')
-      throw new ConflictException('This finding is no longer open.');
-    const proposal = finding.proposal;
-    if (!proposal)
-      throw new BadRequestException('This finding has no change to apply.');
-    // Each write checks the change against the run as it is now, and is a no-op when nothing differs.
-    if (proposal.nextParams)
-      await this.runs.setParams(runId, ownerId, proposal.nextParams);
-    if (proposal.nextLimits)
-      await this.runs.setLimits(runId, ownerId, proposal.nextLimits);
-    return findingView(await this.move(findingId, 'applied'));
+    const row = await this.runs.changeLocked(
+      runId,
+      ownerId,
+      async (tx, run, write) => {
+        const finding = await this.watch.lock(tx, findingId, runId);
+        if (!finding) throw new NotFoundException('finding not found');
+        if (finding.status !== 'open')
+          throw new ConflictException('This finding is no longer open.');
+        if (!finding.proposal)
+          throw new BadRequestException('This finding has no change to apply.');
+        let merged: ReturnType<typeof mergeProposal>;
+        try {
+          merged = mergeProposal(run, finding.proposal);
+        } catch (e) {
+          if (e instanceof StaleProposalError)
+            throw new ConflictException(e.message);
+          throw e;
+        }
+        const afterParams = merged.params
+          ? await write.params(run, merged.params)
+          : run;
+        if (merged.limits) await write.limits(afterParams, merged.limits);
+        return this.watch.transition(findingId, 'applied', tx);
+      },
+    );
+    return findingView(row);
   }
 
   private async owned(runId: string, findingId: string, ownerId: string) {
@@ -56,7 +77,7 @@ export class StrategyFindingsService {
     return finding;
   }
 
-  private async move(findingId: string, to: 'dismissed' | 'applied') {
+  private async move(findingId: string, to: 'dismissed') {
     try {
       return await this.watch.transition(findingId, to);
     } catch (e) {

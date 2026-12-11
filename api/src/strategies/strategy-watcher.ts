@@ -6,7 +6,10 @@ import { isNyseTradingDay } from '../paper/market-data';
 import { checkLine } from './explain';
 import { StrategyRunStore } from './strategy-runs.store';
 import { StrategyVersionStore } from './strategy-versions.store';
-import { StrategyWatchStore } from './strategy-watch.store';
+import {
+  FindingTransitionError,
+  StrategyWatchStore,
+} from './strategy-watch.store';
 import { watchRun } from './watch';
 import { writeWatchNote } from './watch-note';
 
@@ -79,6 +82,15 @@ export class StrategyWatcher {
     }
   }
 
+  /** Resolves a finding that no longer holds; one the user applied or dismissed meanwhile is left as it is. */
+  private async resolve(findingId: string) {
+    try {
+      await this.store.transition(findingId, 'resolved');
+    } catch (e) {
+      if (!(e instanceof FindingTransitionError)) throw e;
+    }
+  }
+
   /** One watch of one run. Exposed for tests and for a manual re-check. */
   async watch(runId: string, now = new Date()) {
     const run = await this.runs.getRun(runId);
@@ -98,8 +110,7 @@ export class StrategyWatcher {
     const live = await this.store.live(runId);
 
     for (const row of live)
-      if (!found.some((f) => f.kind === row.kind))
-        await this.store.transition(row.id, 'resolved');
+      if (!found.some((f) => f.kind === row.kind)) await this.resolve(row.id);
 
     const fresh = found.filter((f) => !live.some((r) => r.kind === f.kind));
     for (const f of found) {
