@@ -58,6 +58,12 @@ export default tseslint.config(
           message:
             'A test that only checks something exists protects nothing. Assert what it does.',
         },
+        {
+          selector:
+            'CallExpression[callee.property.name=/^toMatch(Inline)?Snapshot$|^toThrowErrorMatching(Inline)?Snapshot$/]',
+          message:
+            'Snapshots mirror the source. Assert the behaviour that matters instead.',
+        },
       ],
     },
   },
