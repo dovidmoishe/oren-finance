@@ -15,6 +15,9 @@ export type TradingCardData = Pick<XCard, "id" | "number" | "username" | "name" 
 /** The hero line's size steps (see `heroSize`): a long label drops a step and wraps to two lines at most. */
 const HERO_TEXT = { lg: "text-[26px]", md: "text-[22px]", sm: "text-[19px]" } as const;
 
+/** A card holds up to three stocks (the API's CARD_PICKS); fewer leave blank rows, so every card is one size. */
+const CARD_ROWS = 3;
+
 function foilStyle(rarity: Rarity): CSSProperties {
   const foil = RARITY_FOIL[rarity];
   return { backgroundImage: `linear-gradient(135deg, ${foil.from} 0%, ${foil.via} 45%, ${foil.to} 100%)` };
@@ -115,8 +118,11 @@ export function TradingCard({ card, className, rarity: forcedRarity }: { card: T
             {interests ? null : <span>{t("card.face.posts")}</span>}
           </p>
           <ol className="mt-[6px] grid grid-cols-[minmax(0,1fr)] gap-[5px]">
-            {card.picks.map((pick) => (
+            {card.picks.slice(0, CARD_ROWS).map((pick) => (
               <StatRow key={pick.ticker} pick={pick} />
+            ))}
+            {Array.from({ length: Math.max(0, CARD_ROWS - card.picks.length) }, (_, index) => (
+              <li aria-hidden className={STAT_ROW} key={`blank-${index}`} />
             ))}
           </ol>
         </div>
@@ -127,9 +133,12 @@ export function TradingCard({ card, className, rarity: forcedRarity }: { card: T
   );
 }
 
+/** Every row is the height of one with a theme line (26px logo, or 16px name + 14px theme), with or without it. */
+const STAT_ROW = "flex min-h-[35px] items-center gap-[9px] rounded-[10px] px-[2px] py-[2px]";
+
 function StatRow({ pick }: { pick: XCardPick }) {
   return (
-    <li className="flex items-center gap-[9px] rounded-[10px] px-[2px] py-[2px]">
+    <li className={STAT_ROW}>
       <StockLogo className="size-[26px] rounded-full bg-white p-[4px]" logoUrl={pick.logo} size={26} ticker={pick.ticker} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[13.5px] font-semibold leading-[1.2] tracking-[-.01em]">
