@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The effects only make sound in a browser; a stand-in keeps these tests on the music.

@@ -109,6 +109,14 @@ Write code a reviewer can trust without working it out again. These rules came o
 - **Test behaviour, not structure.** Web components are tested with Vitest and Testing Library by what the user sees and does. API tests use real modules, and fake only the network edges.
 - **Every bug fix adds a test that fails without it.** Money paths and state transitions also need tests for failure, retry and concurrent calls.
 - **CI covers everything that ships.** The program, the API, the web app and admin are all linted, type-checked, tested and built in CI. Run the same checks locally before opening a PR.
+- **Every test names the bug it catches.** Before adding one, say what breaking change would make it fail. If nothing would, don't write it. These don't count, and review removes them:
+  - A controller or service test that only checks a mock was called with, or returned, what the test set up. Test the parsing, ownership or logic in between, or test the service itself.
+  - `toBeDefined()`, "should be created", or "renders" as the whole test, and hand-wired DI tests that don't import the real module.
+  - Restating a constant, config default, copy string or Tailwind class. Test what the user sees, or a rule the value must follow.
+  - A second test for a branch another test already covers. Extend the existing test instead.
+  - Testing Nest, Jest, Vitest or another library.
+- **Tests are cheap by default.** CI fails any test file over its budget in [`infra/ci/test-time-budget.json`](infra/ci/test-time-budget.json) (10s unless listed with a reason). Use the smallest fixture that exercises the behaviour, fake timers or an injected `sleep` instead of real waits, and boot a Nest app once per file, not once per test. App tests run in Node; add `// @vitest-environment jsdom` only to files that render or touch the DOM.
+- **Lint enforces the basics.** Tests must assert something (`jest/expect-expect` in the API, `requireAssertions` in the app), and `.only`, snapshots and existence-only tests are lint errors. The API also rejects skipped tests.
 
 ### Shipping
 

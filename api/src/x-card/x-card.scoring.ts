@@ -6,6 +6,11 @@ export interface PostTagging {
   /** `post` 0 is the bio; 1..n are posts, newest first. */
   tags: { post: number; ticker: string }[];
   themes: { ticker: string; theme: string }[];
+  /**
+   * Companies that fit the person's posts overall, best first. They fill the card's empty
+   * slots when posts point to fewer than three companies; their post count is 0.
+   */
+  related?: string[];
 }
 
 export interface CatalogStock {
@@ -13,6 +18,41 @@ export interface CatalogStock {
   ticker: string;
   name: string;
   logo?: string;
+}
+
+/** A catalog row as the stock catalog lists it. */
+export interface CatalogItem {
+  id: string;
+  ticker?: string;
+  name?: string;
+  logo?: string;
+}
+
+// Real tickers are short: AAPL, BRK.B, BRK-B, POLYMARKET.
+const TICKER = /^[A-Z][A-Z0-9.-]{0,9}$/;
+
+/**
+ * The stocks a card may name. Rows the catalog couldn't name are skipped: their
+ * name falls back to the asset id and their ticker to `SOLANA-<MINT>`, which the
+ * model would otherwise pick and the card would print.
+ */
+export function catalogStocks(items: CatalogItem[]): CatalogStock[] {
+  const seen = new Set<string>();
+  return items.flatMap((item) => {
+    const { ticker, name } = item;
+    if (!ticker || !name || !TICKER.test(ticker)) return [];
+    if (name === item.id) return [];
+    if (seen.has(ticker)) return [];
+    seen.add(ticker);
+    return [
+      {
+        assetId: item.id,
+        ticker,
+        name,
+        ...(item.logo ? { logo: item.logo } : {}),
+      },
+    ];
+  });
 }
 
 export const CARD_PICKS = 3;
@@ -131,7 +171,9 @@ function withoutAccents(text: string): string {
 
 /**
  * Counts each post once for the stock it points to and keeps the top three. Ties go to
- * the stock seen in the most recent post. The model tags; this decides the ranking.
+ * the stock seen in the most recent post. When posts point to fewer than three stocks,
+ * the model's related companies fill the rest, with 0 posts. The model tags; this
+ * decides the ranking.
  */
 export function rankPicks(
   tagging: PostTagging,
@@ -166,22 +208,28 @@ export function rankPicks(
     const theme = cleanCopy(item.theme, THEME_MAX);
     if (theme && !themes.has(item.ticker)) themes.set(item.ticker, theme);
   }
-  return [...counts.entries()]
-    .sort(
-      ([tickerA, a], [tickerB, b]) =>
-        b.posts - a.posts ||
-        a.newest - b.newest ||
-        tickerA.localeCompare(tickerB),
-    )
-    .slice(0, CARD_PICKS)
-    .map(([ticker, { stock, ...entry }]) => {
-      return {
-        assetId: stock.assetId,
-        ticker: stock.ticker,
-        name: stock.name,
-        ...(stock.logo ? { logo: stock.logo } : {}),
-        ...(themes.has(ticker) ? { theme: themes.get(ticker) } : {}),
-        posts: entry.posts,
-      };
-    });
+  const ranked = [...counts.entries()].sort(
+    ([tickerA, a], [tickerB, b]) =>
+      b.posts - a.posts ||
+      a.newest - b.newest ||
+      tickerA.localeCompare(tickerB),
+  );
+  // Related companies only fill a card that already has a stock from the posts.
+  for (const ticker of ranked.length ? (tagging.related ?? []) : []) {
+    const stock = byTicker.get(ticker);
+    if (!stock || counts.has(ticker)) continue;
+    const entry = { stock, posts: 0, newest: Number.MAX_SAFE_INTEGER };
+    counts.set(ticker, entry);
+    ranked.push([ticker, entry]);
+  }
+  return ranked.slice(0, CARD_PICKS).map(([ticker, { stock, ...entry }]) => {
+    return {
+      assetId: stock.assetId,
+      ticker: stock.ticker,
+      name: stock.name,
+      ...(stock.logo ? { logo: stock.logo } : {}),
+      ...(themes.has(ticker) ? { theme: themes.get(ticker) } : {}),
+      posts: entry.posts,
+    };
+  });
 }

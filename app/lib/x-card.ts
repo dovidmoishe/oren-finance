@@ -15,6 +15,11 @@ export function cardPath(id: string) {
   return `/card/${id}`;
 }
 
+/** Building a basket from a card's stocks, inside the app. */
+export function cardBasketPath(id: string) {
+  return `/app/card-basket/${id}`;
+}
+
 /** The share image: landscape for link previews, portrait (the card itself) for downloads. */
 export function cardImagePath(id: string, download = false) {
   return `/card/${id}/image${download ? "?download=1" : ""}`;
@@ -90,13 +95,12 @@ export function shareCaption(card: ShareCard, mine: boolean) {
   return `${shareText(card, mine)}\n${cardShareUrl(card.id)}`;
 }
 
-/** The card link people share. Its tags let the site's visit reports credit the campaign. */
+/**
+ * The link people share: the card maker, crediting this card (`?ref=`), so whoever taps it
+ * lands ready to make their own. /card's metadata shows this card's image for the link.
+ */
 export function cardShareUrl(id: string) {
-  const url = new URL(absoluteUrl(cardPath(id)));
-  url.searchParams.set("utm_source", "x");
-  url.searchParams.set("utm_medium", "social");
-  url.searchParams.set("utm_campaign", "x_card");
-  return url.href;
+  return absoluteUrl(makeYoursPath(id));
 }
 
 export function shareIntentUrl(card: ShareCard, mine: boolean) {

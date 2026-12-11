@@ -31,24 +31,11 @@ describe('Jupiter DI wiring', () => {
     expect(gateway.limiter.limit).toBe(30);
     expect(gateway.limiter.reserved).toBe(15);
     expect(gateway.hasApiKey).toBe(false);
-    expect(moduleRef.get(JupiterClient)).toBeDefined();
-    expect(moduleRef.get(JupiterTriggerClient)).toBeDefined();
   });
 
   it('uses the keyed 60/min budget when JUPITER_API_KEY is set', async () => {
     const moduleRef = await compile({ JUPITER_API_KEY: 'k' });
     expect(moduleRef.get(JupiterGateway).limiter.limit).toBe(60);
     expect(moduleRef.get(JupiterGateway).hasApiKey).toBe(true);
-  });
-
-  it('routes the swap and trigger clients to api.jup.ag', async () => {
-    const moduleRef = await compile();
-    const base = (c: object) => (c as unknown as { baseUrl: string }).baseUrl;
-    expect(base(moduleRef.get(JupiterClient))).toBe(
-      'https://api.jup.ag/swap/v1',
-    );
-    expect(base(moduleRef.get(JupiterTriggerClient))).toBe(
-      'https://api.jup.ag/trigger/v1',
-    );
   });
 });

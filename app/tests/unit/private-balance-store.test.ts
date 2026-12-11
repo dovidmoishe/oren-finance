@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 type Status = { enabled: boolean; network: "mainnet"; appId: string | null; userId: string | null; privateAddress: string | null };

@@ -11,6 +11,7 @@ export const queryKeys = {
   alerts: (assetId?: string) => (assetId ? (['alerts', assetId] as const) : (['alerts'] as const)),
   allAlerts: ['alerts'] as const,
   tickerLogo: (ticker: string) => ['stocks', 'logo', ticker] as const,
+  agentModels: (wallet: string) => ['agent', 'models', wallet] as const,
   strategyAccess: ['strategies', 'access'] as const,
   strategies: ['strategies', 'list'] as const,
   strategyVersion: (id: string) => ['strategies', 'version', id] as const,

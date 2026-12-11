@@ -1976,6 +1976,7 @@
     "basket": {
       "open": "Tạo giỏ từ các cổ phiếu này",
       "title": "Tạo giỏ",
+      "back": "Quay lại thẻ của @{username}",
       "close": "Đóng",
       "splitByPosts": "Chia theo bài đăng của @{username}",
       "splitEvenly": "Chia đều",

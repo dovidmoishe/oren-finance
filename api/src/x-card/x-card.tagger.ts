@@ -51,7 +51,9 @@ Tagging:
 - Only use tickers from the list.
 - Never infer or mention politics, religion, health, ethnicity, sexuality, finances or other sensitive traits. Skip posts about them.
 
-Themes: for every ticker you tagged, write a short phrase (2 to 6 words, at most ${THEME_MAX} characters) describing what the person posts about, for example "late-night coding sessions". Describe the person's posts using only what they actually said, never the company's stock, price, value or future. No buy, sell, hold, short, invest, gains, profit, return, price or target wording. No numbers, $ or % signs, @mentions, #hashtags, links, emoji, profanity or claims about Oren.
+Related: list up to 3 more companies from the list, best first, that fit what the person posts about overall but that you didn't tag, for example the maker of the tools, products or hobbies their posts keep coming back to. The card shows three companies, so these fill it when the posts point to fewer than three. Same rules: no guesses from mood, nothing sensitive.
+
+Themes: for every ticker you tagged or listed as related, write a short phrase (2 to 6 words, at most ${THEME_MAX} characters) describing what the person posts about, for example "late-night coding sessions". Describe the person's posts using only what they actually said, never the company's stock, price, value or future. No buy, sell, hold, short, invest, gains, profit, return, price or target wording. No numbers, $ or % signs, @mentions, #hashtags, links, emoji, profanity or claims about Oren.
 
 Label: a playful title for the person, 2 to 4 words, at most ${LABEL_MAX} characters, for example "AI chip maximalist" or "Coffee-fuelled builder". Same wording rules as themes. No sensitive traits, no investing words, no mockery. Anything that breaks these rules is thrown away, so keep it plain.`;
 
@@ -100,7 +102,7 @@ export class XCardTagger {
               schema: {
                 type: 'object',
                 additionalProperties: false,
-                required: ['label', 'tags', 'themes'],
+                required: ['label', 'tags', 'themes', 'related'],
                 properties: {
                   label: boundedText(LABEL_MAX),
                   tags: {
@@ -116,9 +118,14 @@ export class XCardTagger {
                       },
                     },
                   },
+                  related: {
+                    type: 'array',
+                    maxItems: 3,
+                    items: { type: 'string', enum: tickers },
+                  },
                   themes: {
                     type: 'array',
-                    maxItems: posts.length + 1,
+                    maxItems: posts.length + 4,
                     items: {
                       type: 'object',
                       additionalProperties: false,
@@ -159,13 +166,14 @@ const taggingShape = z.object({
   label: z.unknown(),
   tags: z.array(z.unknown()),
   themes: z.array(z.unknown()),
+  related: z.array(z.unknown()).optional(),
 });
 
 /** The model's answer, keeping only well-formed entries. Null when its shape is wrong. */
 export function parseTagging(value: unknown): PostTagging | null {
   const parsed = taggingShape.safeParse(value);
   if (!parsed.success) return null;
-  const { label, tags, themes } = parsed.data;
+  const { label, tags, themes, related = [] } = parsed.data;
   return {
     label: typeof label === 'string' ? label : '',
     tags: tags.flatMap((tag) => {
@@ -176,5 +184,8 @@ export function parseTagging(value: unknown): PostTagging | null {
       const item = themeEntry.safeParse(theme);
       return item.success ? [item.data] : [];
     }),
+    related: related.filter(
+      (ticker): ticker is string => typeof ticker === 'string',
+    ),
   };
 }

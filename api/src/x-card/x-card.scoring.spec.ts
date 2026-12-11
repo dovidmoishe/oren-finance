@@ -1,5 +1,10 @@
 import { largeAvatar } from './x-api.client';
-import { cleanCopy, rankPicks, type CatalogStock } from './x-card.scoring';
+import {
+  catalogStocks,
+  cleanCopy,
+  rankPicks,
+  type CatalogStock,
+} from './x-card.scoring';
 import { parseTagging } from './x-card.tagger';
 
 const catalog: CatalogStock[] = [
@@ -15,6 +20,38 @@ const catalog: CatalogStock[] = [
 ];
 
 describe('rankPicks', () => {
+  it('fills a card with related companies when posts point to fewer than three', () => {
+    const picks = rankPicks(
+      {
+        label: 'Builder',
+        tags: [
+          { post: 1, ticker: 'NVDA' },
+          { post: 2, ticker: 'SBUX' },
+        ],
+        themes: [{ ticker: 'AAPL', theme: 'phone and laptop talk' }],
+        // NVDA is already counted, MSFT isn't listed: both are skipped.
+        related: ['NVDA', 'MSFT', 'AAPL', 'TSLA'],
+      },
+      catalog,
+      2,
+    );
+    expect(picks.map((pick) => [pick.ticker, pick.posts])).toEqual([
+      ['NVDA', 1],
+      ['SBUX', 1],
+      ['AAPL', 0],
+    ]);
+    expect(picks[2].theme).toBe('phone and laptop talk');
+  });
+
+  it('never makes a card from related companies alone', () => {
+    const picks = rankPicks(
+      { label: 'Builder', tags: [], themes: [], related: ['AAPL', 'TSLA'] },
+      catalog,
+      2,
+    );
+    expect(picks).toEqual([]);
+  });
+
   it('counts each post once and keeps the top three by count', () => {
     const picks = rankPicks(
       {
@@ -180,11 +217,13 @@ describe('parseTagging', () => {
         label: 'Builder',
         tags: [{ post: 1, ticker: 'NVDA' }, { post: '2', ticker: 'X' }, null],
         themes: [{ ticker: 'NVDA', theme: 'GPUs' }, { ticker: 1 }],
+        related: ['AAPL', 7],
       }),
     ).toEqual({
       label: 'Builder',
       tags: [{ post: 1, ticker: 'NVDA' }],
       themes: [{ ticker: 'NVDA', theme: 'GPUs' }],
+      related: ['AAPL'],
     });
     expect(parseTagging(null)).toBeNull();
     expect(parseTagging({ tags: 'x', themes: [] })).toBeNull();
@@ -204,5 +243,24 @@ describe('largeAvatar', () => {
       largeAvatar('http://pbs.twimg.com/profile_images/1/abc_normal.jpg'),
     ).toBeUndefined();
     expect(largeAvatar(undefined)).toBeUndefined();
+  });
+});
+
+describe('catalogStocks', () => {
+  it('skips rows the catalog could not name, so a card never prints a mint', () => {
+    const mint = 'solana-NETqruv6aqCknkyHpuMCBiBM3kxkhTEMPqhqNNUWFUe';
+    const stocks = catalogStocks([
+      { id: mint, ticker: mint.toUpperCase(), name: mint, logo: 'x' },
+      {
+        id: 'stock-ztay65fc',
+        ticker: 'STOCK-ZTAY65FC',
+        name: 'stock-ztay65fc',
+      },
+      { id: 'coin', ticker: 'COIN', name: 'Coinbase' },
+      { id: 'brk', ticker: 'BRK.B', name: 'Berkshire Hathaway' },
+      { id: 'coin-2', ticker: 'COIN', name: 'Coinbase' },
+      { id: 'blank', name: 'No ticker' },
+    ]);
+    expect(stocks.map((stock) => stock.ticker)).toEqual(['COIN', 'BRK.B']);
   });
 });

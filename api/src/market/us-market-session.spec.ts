@@ -188,15 +188,21 @@ describe('us market session', () => {
     const nextYearEnd = `${new Date().getUTCFullYear() + 1}-12-31`;
     expect(NYSE_CALENDAR_COVERED_THROUGH >= nextYearEnd).toBe(true);
 
+    const problems: string[] = [];
     let cursor = Date.parse('2026-01-01T15:00:00Z');
     const stop = Date.parse(`${NYSE_CALENDAR_COVERED_THROUGH}T15:00:00Z`);
     while (cursor <= stop) {
+      const at = new Date(cursor).toISOString();
       const session = usMarketSession(new Date(cursor));
-      expect(session.state).toBeTruthy();
-      expect(session.observedAt).toBe(new Date(cursor).toISOString());
-      expect(session.regular).toBe(session.state === 'regular');
+      if (
+        !session.state ||
+        session.observedAt !== at ||
+        session.regular !== (session.state === 'regular')
+      )
+        problems.push(at);
       cursor += 86_400_000;
     }
+    expect(problems).toEqual([]);
   });
 });
 

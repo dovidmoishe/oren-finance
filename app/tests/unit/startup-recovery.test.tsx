@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { render, renderHook, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { renderToStaticMarkup } from "react-dom/server";

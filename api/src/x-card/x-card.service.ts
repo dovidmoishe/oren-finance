@@ -37,6 +37,7 @@ import {
   type XCardRow,
 } from './x-card.repository';
 import {
+  catalogStocks,
   cleanCopy,
   LABEL_MAX,
   rankPicks,
@@ -393,19 +394,7 @@ export class XCardService {
 
   private async tradableStocks(): Promise<CatalogStock[]> {
     const { items } = await this.catalog.listPage(0, CATALOG_LIMIT);
-    const seen = new Set<string>();
-    return items.flatMap((item) => {
-      if (!item.ticker || seen.has(item.ticker)) return [];
-      seen.add(item.ticker);
-      return [
-        {
-          assetId: item.id,
-          ticker: item.ticker,
-          name: item.name,
-          ...(item.logo ? { logo: item.logo } : {}),
-        },
-      ];
-    });
+    return catalogStocks(items);
   }
 }
 

@@ -108,7 +108,16 @@ export interface AgentRequest {
   context?: AgentPageContext
   /** Run id of the agent the user tagged: it answers from its own records. */
   agentId?: string
+  /** A catalog id from GET /agent/models; left out, the server uses the saved choice. */
+  model?: string
 }
+
+// One definition with the web app; see app/components/agent/agent-models-wire.ts.
+export type {
+  AgentModelOption,
+  AgentModelProvider,
+  AgentModelsResponse,
+} from '../../../app/components/agent/agent-models-wire'
 
 export interface AgentResponse {
   threadId: string

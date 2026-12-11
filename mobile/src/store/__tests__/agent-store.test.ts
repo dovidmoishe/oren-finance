@@ -207,3 +207,20 @@ describe('sendFromChat', () => {
     expect(jest.mocked(streamAgentMessage).mock.calls.at(-1)?.[0].agentId).toBeUndefined()
   })
 })
+
+describe('initialize', () => {
+  it("drops the last account's model pick, so a new account uses its own saved model", () => {
+    const store = useAgentStore.getState()
+    store.initialize('wallet-a')
+    store.setModel('claude-opus')
+    useAgentStore.getState().initialize('wallet-b')
+    expect(useAgentStore.getState().model).toBeUndefined()
+  })
+
+  it('keeps the pick when the same account initializes again', () => {
+    useAgentStore.getState().initialize('wallet-c')
+    useAgentStore.getState().setModel('claude-opus')
+    useAgentStore.getState().initialize('wallet-c')
+    expect(useAgentStore.getState().model).toBe('claude-opus')
+  })
+})

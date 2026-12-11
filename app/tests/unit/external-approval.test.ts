@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { Keypair, SystemProgram, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExternalApprovalRequest } from "@/services/approval-service";

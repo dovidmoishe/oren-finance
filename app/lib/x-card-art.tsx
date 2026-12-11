@@ -91,7 +91,7 @@ function StatRow({ pick, logo, u }: { pick: XCardPick; logo?: string; u: (n: num
       )}
       <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: u(5), fontSize: u(13.5), fontWeight: 600, color: "#ffffff" }}>
-          {pick.ticker}
+          {pick.ticker.length > 10 ? `${pick.ticker.slice(0, 9)}…` : pick.ticker}
           <span style={{ fontWeight: 400, color: SOFT, fontSize: u(12.5) }}>{pick.name.length > 18 ? `${pick.name.slice(0, 17)}…` : pick.name}</span>
         </div>
         {pick.theme ? (

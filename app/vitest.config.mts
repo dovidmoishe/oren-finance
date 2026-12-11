@@ -12,9 +12,11 @@ export default defineConfig({
     },
   },
   test: {
-    environment: "jsdom",
+    environment: "node",
     include: ["tests/unit/**/*.test.{ts,tsx}"],
     setupFiles: ["tests/unit/support/setup.ts"],
     restoreMocks: true,
+    // A test with no assertion fails, so it cannot pass by doing nothing.
+    expect: { requireAssertions: true },
   },
 });

@@ -1976,6 +1976,7 @@
     "basket": {
       "open": "Montar uma cesta com estas ações",
       "title": "Montar uma cesta",
+      "back": "Voltar ao cartão de @{username}",
       "close": "Fechar",
       "splitByPosts": "Dividida pelos posts de @{username}",
       "splitEvenly": "Dividida igualmente",

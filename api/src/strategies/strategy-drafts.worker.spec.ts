@@ -124,7 +124,7 @@ describe('strategy draft worker', () => {
     asset: 'QQQ',
     ticker: 'QQQ',
     roundTripBps: 10,
-    ...sessionCandles(bars(1100)),
+    ...sessionCandles(bars(740)),
   };
   const data: StrategyData = { assets: [qqq], index: qqq.daily };
 
@@ -136,11 +136,14 @@ describe('strategy draft worker', () => {
   /** Gates in process on synthetic history, standing in for the worker thread. */
   const gates: DraftGates = () => ({
     run: (source, variantsTried) =>
+      // 2012 is warm-up; 2013 is just over the backtest gate's 250 decisions,
+      // and a short sweep window keeps each setting's replay quick.
       runGates(sandbox, source, data, {
-        from: Date.parse('2012-12-01'),
-        to: Date.parse('2015-01-06'),
+        from: Date.parse('2013-01-01'),
+        to: Date.parse('2014-01-06'),
         variantsTried,
-        periods: [{ label: '2013–2014', from: '2013-01-01', to: '2015-01-01' }],
+        sweep: { from: Date.parse('2013-11-01'), to: Date.parse('2014-01-06') },
+        periods: [{ label: '2013', from: '2013-01-01', to: '2014-01-01' }],
         stressYears: [],
       }),
     close: () => Promise.resolve(),

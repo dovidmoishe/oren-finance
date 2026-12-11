@@ -11,6 +11,8 @@ import { useColors } from '@/components/ui/use-colors'
 import { useComposerDraft } from '@/store/composer-draft-store'
 import { AgentChip, AgentPicker } from './agent-picker'
 import { useAgentMention } from './use-agent-mention'
+import type { ModelPicker as ModelPickerState } from '@/store/agent-model-queries'
+import { ModelPicker } from './model-picker'
 
 const MAX_LENGTH = 4_000
 const FOCUS_AFTER_MS = 350
@@ -22,12 +24,15 @@ const FOCUS_AFTER_MS = 350
 export function Composer({
   target,
   busy,
+  picker,
   onSend,
   onStop,
 }: {
   target?: number
   busy: boolean
   /** The chat sends to the tagged agent itself (`sendFromChat`), so only the text comes back. */
+  /** The chat model chip; left out while loading or when one model is offered. */
+  picker?: ModelPickerState
   onSend: (text: string) => void
   onStop: () => void
 }) {
@@ -97,6 +102,7 @@ export function Composer({
           className="max-h-36 min-h-10 flex-1 py-2 text-[16px] text-foreground"
           accessibilityLabel="Message Oren"
         />
+        {picker ? <ModelPicker picker={picker} /> : null}
         {busy ? (
           <ControlButton label="Stop" onPress={onStop} filled>
             <Square size={11} color={colors.inkForeground} fill={colors.inkForeground} />

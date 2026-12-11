@@ -1,8 +1,13 @@
-import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
-import { afterEach } from "vitest";
+import { afterEach, vi } from "vitest";
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 /**
+ * Tests run in node unless they opt into jsdom with a `@vitest-environment jsdom`
+ * docblock. Only those load the DOM helpers.
+ *
  * Node 25+ defines its own `localStorage` and `sessionStorage` globals, which
  * are unusable without `--localstorage-file` and hide jsdom's. Point both back
  * at jsdom's so `window.localStorage` behaves like a browser's. Each test
@@ -11,16 +16,20 @@ import { afterEach } from "vitest";
  */
 const dom = (globalThis as { jsdom?: { window: Window } }).jsdom;
 
-function installJsdomStorage(window: Window) {
-  for (const name of ["localStorage", "sessionStorage"] as const) {
-    Object.defineProperty(globalThis, name, { value: window[name], configurable: true, writable: true });
-    window[name].clear();
-  }
+if (dom) {
+  await import("@testing-library/jest-dom/vitest");
+  const { cleanup } = await import("@testing-library/react");
+
+  const installJsdomStorage = (window: Window) => {
+    for (const name of ["localStorage", "sessionStorage"] as const) {
+      Object.defineProperty(globalThis, name, { value: window[name], configurable: true, writable: true });
+      window[name].clear();
+    }
+  };
+
+  installJsdomStorage(dom.window);
+  afterEach(() => {
+    cleanup();
+    installJsdomStorage(dom.window);
+  });
 }
-
-if (dom) installJsdomStorage(dom.window);
-
-afterEach(() => {
-  cleanup();
-  if (dom) installJsdomStorage(dom.window);
-});
