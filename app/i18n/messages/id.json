@@ -2224,7 +2224,7 @@
       "placeholder": "Misalnya: pegang QQQ selama ditutup di atas rata-rata 200 harinya, kalau tidak tetap di kas.",
       "note": "Oren menulis aturannya dan memeriksanya pada data historis. Tidak ada yang berjalan sampai kamu memulainya.",
       "submit": "Minta Oren membuatnya",
-      "prompt": "Buatkan aku agen yang mengikuti aturan ini: {idea}"
+      "prompt": "Buatkan aku agen: {idea}"
     },
     "home": {
       "yours": "Agenmu",

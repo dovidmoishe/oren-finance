@@ -2224,7 +2224,7 @@
       "placeholder": "Por exemplo: manter QQQ enquanto fechar acima da média de 200 dias; caso contrário, ficar em caixa.",
       "note": "A Oren escreve as regras e as verifica no histórico. Nada roda até você iniciar.",
       "submit": "Pedir à Oren para criar",
-      "prompt": "Crie um agente que siga estas regras: {idea}"
+      "prompt": "Crie um agente para mim: {idea}"
     },
     "home": {
       "yours": "Seus agentes",

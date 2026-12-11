@@ -2224,7 +2224,7 @@
       "placeholder": "Par exemple : garder QQQ tant qu'il clôture au-dessus de sa moyenne sur 200 jours, sinon rester en liquidités.",
       "note": "Oren écrit les règles et les vérifie sur l'historique. Rien ne tourne avant que vous le lanciez.",
       "submit": "Demander à Oren de le créer",
-      "prompt": "Crée-moi un agent qui suit ces règles : {idea}"
+      "prompt": "Crée-moi un agent : {idea}"
     },
     "home": {
       "yours": "Vos agents",

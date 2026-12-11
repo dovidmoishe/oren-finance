@@ -2224,7 +2224,7 @@
       "placeholder": "Zum Beispiel: Halte QQQ, solange es über seinem 200-Tage-Durchschnitt schließt, sonst bleib in Cash.",
       "note": "Oren schreibt die Regeln und prüft sie auf historischen Daten. Nichts läuft, bevor du es startest.",
       "submit": "Oren bauen lassen",
-      "prompt": "Bau mir einen Agenten, der diesen Regeln folgt: {idea}"
+      "prompt": "Bau mir einen Agenten: {idea}"
     },
     "home": {
       "yours": "Deine Agenten",

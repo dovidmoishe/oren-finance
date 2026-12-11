@@ -120,6 +120,8 @@ export type RunEventType =
 
 export interface RunView {
   id: string;
+  /** The playbook version the agent follows. */
+  versionId: string;
   /** The agent's own name, or its playbook's when it has none. */
   name: string;
   strategyName: string;

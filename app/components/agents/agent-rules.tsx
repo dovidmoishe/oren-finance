@@ -18,7 +18,7 @@ import { Disclosure, FormErrors, LimitsForm, ParamsForm, RulesCardView, Section,
  */
 export function AgentRules({ run, versionId, maxCostBudgetPct, busy, stoppedAtLimit, onChange }: {
   run: RunView;
-  versionId: string | null;
+  versionId: string;
   maxCostBudgetPct: number;
   busy: boolean;
   stoppedAtLimit: boolean;
@@ -88,17 +88,13 @@ export function AgentRules({ run, versionId, maxCostBudgetPct, busy, stoppedAtLi
         <RulesCardView card={run.card} costBudgetPct={run.limits.maxCostPctPerYear} />
       </Disclosure>
 
-      {versionId && <AgentCode versionId={versionId} />}
+      <AgentCode versionId={versionId} />
 
       <div className="border-t border-border pt-3.5">
-        {versionId ? (
-          <Link href={playbookHref(versionId)} className="inline-flex items-center gap-1 text-sm text-muted underline-offset-2 hover:text-foreground hover:underline">
-            {t("agents.rules.playbook", { name: run.strategyName })}
-            <ArrowUpRightIcon className="size-3.5" aria-hidden />
-          </Link>
-        ) : (
-          <p className="text-sm text-muted">{t("agents.rules.playbook", { name: run.strategyName })}</p>
-        )}
+        <Link href={playbookHref(versionId)} className="inline-flex items-center gap-1 text-sm text-muted underline-offset-2 hover:text-foreground hover:underline">
+          {t("agents.rules.playbook", { name: run.strategyName })}
+          <ArrowUpRightIcon className="size-3.5" aria-hidden />
+        </Link>
       </div>
     </Section>
   );

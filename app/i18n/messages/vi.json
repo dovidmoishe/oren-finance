@@ -2224,7 +2224,7 @@
       "placeholder": "Ví dụ: giữ QQQ khi giá đóng cửa trên đường trung bình 200 ngày, nếu không thì giữ tiền mặt.",
       "note": "Oren viết quy tắc và kiểm tra chúng trên dữ liệu lịch sử. Không có gì chạy cho đến khi bạn khởi động.",
       "submit": "Nhờ Oren tạo",
-      "prompt": "Tạo cho tôi một tác nhân tuân theo các quy tắc này: {idea}"
+      "prompt": "Tạo cho tôi một tác nhân: {idea}"
     },
     "home": {
       "yours": "Tác nhân của bạn",

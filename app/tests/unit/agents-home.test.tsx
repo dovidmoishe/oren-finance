@@ -101,7 +101,7 @@ describe("agents home", () => {
     await user.click(screen.getByRole("button", { name: "Ask Oren to build it" }));
     expect(useAgentStore.getState().panelOpen).toBe(true);
     const request = agentService.streamAgentMessage.mock.calls[0][0];
-    expect(request.message).toBe("Build me an agent that follows these rules: Buy the strongest of QQQ and TLT each month");
+    expect(request.message).toBe("Build me an agent: Buy the strongest of QQQ and TLT each month");
     expect(request).not.toHaveProperty("agentId");
   });
 });

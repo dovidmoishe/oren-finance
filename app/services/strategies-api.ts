@@ -3,12 +3,11 @@ import {
   type ParamValue,
   parseTestPeriods,
   type RunLimits,
-  type RunView,
   type StrategiesResponse,
   type VersionView,
   parseVersionHistory,
 } from "../lib/strategies";
-import { parseRename, parseRunSummaries } from "../lib/agents";
+import { parseRename, parseRunSummaries, parseRunView } from "../lib/agents";
 import { parseDraftView, type StrategyDraftView } from "../lib/strategy-drafts";
 import { parseFinding, parseFindings } from "../lib/strategy-watch";
 import { apiRequest } from "./api-client";
@@ -51,7 +50,7 @@ export const listRuns = (t: AccessToken, signal?: AbortSignal) =>
   authenticated<unknown>(t, "/strategy-runs", { signal }).then(parseRunSummaries);
 
 export const getRun = (t: AccessToken, id: string, signal?: AbortSignal) =>
-  authenticated<RunView>(t, `/strategy-runs/${encodeURIComponent(id)}`, { signal });
+  authenticated<unknown>(t, `/strategy-runs/${encodeURIComponent(id)}`, { signal }).then(parseRunView);
 
 export const startRun = (
   t: AccessToken,

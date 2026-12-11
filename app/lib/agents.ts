@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { MessageKey } from "@/i18n/i18n";
+import type { RunView } from "./strategies";
 
 /**
  * The user's agents: each is a paper run (`GET /me/strategy-runs`) following
@@ -33,6 +34,27 @@ const runSummarySchema = z.object({
 export type RunSummary = z.infer<typeof runSummarySchema>;
 
 export const parseRunSummaries = (body: unknown): RunSummary[] => z.object({ runs: z.array(runSummarySchema) }).parse(body).runs;
+
+const runViewSchema = z.looseObject({
+  id: z.string(),
+  versionId: z.string(),
+  name: z.string(),
+  strategyName: z.string(),
+  status: z.enum(["running", "held", "ended"]),
+  holdReasons: z.array(z.string()),
+  assets: z.array(z.string()),
+  events: z.array(z.object({ id: z.number(), at: z.string(), type: eventType, explanation: z.string() })),
+});
+
+/**
+ * `GET /me/strategy-runs/:id`: checks the fields the agent page branches on
+ * or links with (its ids, name, status and events). Throws on anything else.
+ */
+export function parseRunView(body: unknown): RunView {
+  runViewSchema.parse(body);
+  // Checked above; the rest are the rules card, book and limits the API builds and the forms display.
+  return body as RunView;
+}
 
 const agentTagSchema = z.object({ id: z.string().min(1), name: z.string().min(1) });
 

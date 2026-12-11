@@ -10,7 +10,6 @@ import {
   useRunFindingsQuery,
   useStrategiesQuery,
   useStrategyRunQuery,
-  useStrategyRunsQuery,
   type RunChange,
 } from "@/hooks/queries/strategies";
 import { useAskOren } from "@/hooks/use-ask-oren";
@@ -35,8 +34,6 @@ export function AgentPage({ runId }: { runId: string }) {
   const userId = auth.authenticated ? auth.userId : undefined;
   const runQuery = useStrategyRunQuery(userId, runId, auth.getAccessToken);
   const strategies = useStrategiesQuery(userId, auth.getAccessToken);
-  // The run view has no version id; the list does, for the playbook link and code.
-  const runs = useStrategyRunsQuery(userId, auth.getAccessToken);
   const change = useChangeStrategyRun(userId, runId, auth.getAccessToken);
   const findings = useRunFindingsQuery(userId, runId, auth.getAccessToken);
   const findingAction = useActOnFinding(userId, runId, auth.getAccessToken);
@@ -60,7 +57,6 @@ export function AgentPage({ runId }: { runId: string }) {
 
   const ended = run.status === "ended";
   const busy = change.isPending;
-  const versionId = runs.data?.find((r) => r.id === runId)?.versionId ?? null;
   const act = (next: RunChange, onDone?: () => void) => change.mutate(next, { onSuccess: onDone });
   const openFindings = findings.data?.length ?? 0;
 
@@ -108,7 +104,7 @@ export function AgentPage({ runId }: { runId: string }) {
       <AgentActivity events={run.events} />
       <AgentRules
         run={run}
-        versionId={versionId}
+        versionId={run.versionId}
         maxCostBudgetPct={maxCostBudgetPct}
         busy={busy}
         stoppedAtLimit={run.holdReasons.some((r) => r.startsWith("Stopped at a limit"))}

@@ -9,7 +9,6 @@ import { renderWithProviders } from "./support/render";
 const api = vi.hoisted(() => ({
   getRun: vi.fn(),
   listStrategies: vi.fn(),
-  listRuns: vi.fn(),
   listFindings: vi.fn(),
   renameRun: vi.fn(),
   getVersion: vi.fn(),
@@ -24,6 +23,7 @@ const RUN_ID = "11111111-1111-4111-8111-111111111111";
 const limits = { version: 1 as const, allowedAssets: ["QQQ"], maxPositionPct: 100, maxOrderUsd: 10_000, maxDrawdownPct: 25, maxDailyLossPct: null, maxCostPctPerYear: 1, maxRoundTripBps: 100 };
 const run: RunView = {
   id: RUN_ID,
+  versionId: "22222222-2222-4222-8222-222222222222",
   name: "Momentum Max",
   strategyName: "QQQ 200 Switch",
   status: "running",
@@ -60,8 +60,8 @@ beforeEach(() => {
   window.localStorage.clear();
   useAgentStore.setState({ panelOpen: false, agentTag: undefined, isSending: false });
   api.getRun.mockResolvedValue(run);
+  api.getVersion.mockResolvedValue(new Promise(() => {}));
   api.listStrategies.mockResolvedValue({ strategies: [], limitLabels: {}, maxCostBudgetPct: 3, testPeriods: null });
-  api.listRuns.mockResolvedValue([]);
   api.listFindings.mockResolvedValue([]);
   api.renameRun.mockReset().mockResolvedValue({ name: "Steady Eddie" });
 });
@@ -69,6 +69,12 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("agent page", () => {
+  it("refuses a run view without the ids it links with", async () => {
+    const { parseRunView } = await import("@/lib/agents");
+    expect(parseRunView(run).versionId).toBe(run.versionId);
+    expect(() => parseRunView({ ...run, versionId: undefined })).toThrow();
+  });
+
   it("renames the agent inline", async () => {
     const user = userEvent.setup();
     renderWithProviders(<AgentPage runId={RUN_ID} />);
@@ -102,6 +108,7 @@ describe("agent page", () => {
     const rows = within(rules).getAllByRole("group");
     expect(rows.length).toBeGreaterThanOrEqual(3);
     for (const row of rows) expect(row).not.toHaveAttribute("open");
+    expect(within(rules).getByRole("link", { name: /Follows the playbook QQQ 200 Switch/ })).toHaveAttribute("href", "/app/agents/playbooks/22222222-2222-4222-8222-222222222222");
     await user.click(screen.getByRole("button", { name: "Ask Momentum Max" }));
     expect(useAgentStore.getState().agentTag).toEqual({ id: RUN_ID, name: "Momentum Max" });
   });

@@ -2224,7 +2224,7 @@
       "placeholder": "For example: hold QQQ while it closes above its 200-day average, otherwise sit in cash.",
       "note": "Oren writes the rules and checks them on history. Nothing runs until you start it.",
       "submit": "Ask Oren to build it",
-      "prompt": "Build me an agent that follows these rules: {idea}"
+      "prompt": "Build me an agent: {idea}"
     },
     "home": {
       "yours": "Your agents",
