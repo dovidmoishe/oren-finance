@@ -2,7 +2,7 @@
 
 import { financialExecutionEnabled } from "@/services/environment";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useQuoteExecution } from '@/hooks/use-quote-execution';
 import { useOrenAuth } from '@/components/auth/auth-context';
 import { walletSessionIsCurrent } from '@/services/wallet-session';
@@ -110,7 +110,8 @@ export function AgentActionReview({
   return basket ? <BasketExecutionReview basket={basket} onClose={onClose} /> : null;
 }
 
-function BasketExecutionReview({ basket, onClose }: { basket: BasketResponse; onClose: () => void }) {
+/** Prepares a basket's legs and walks the user through signing each one. `note` adds context under the review. */
+export function BasketExecutionReview({ basket, onClose, note }: { basket: BasketResponse; onClose: () => void; note?: ReactNode }) {
   const auth = useOrenAuth();
   const t = useT();
   const [progress, setProgress] = useState<BasketExecutionProgress>();
@@ -146,6 +147,7 @@ function BasketExecutionReview({ basket, onClose }: { basket: BasketResponse; on
   return <Modal open title={t("agent.reviewBasket")} onClose={onClose}>
     <BasketReview basket={basket} progress={progress} />
     <p className="my-4 text-sm text-muted">{t("agent.basketNote")}</p>
+    {note}
     {preparationError ? <Toast title={t("agent.basketPreparation")} description={preparationError} tone="error" /> : null}
     {leg && !leg.quote && leg.priceMoved ? (
       <PriceMovedReview

@@ -25,6 +25,8 @@ export interface OrenAuth {
   signInWithWallet: () => void;
   connectWallet: () => void;
   walletPreparing: boolean;
+  /** Oren's sign-in dialog or a Privy window (login, link email) is showing. */
+  signInOpen?: boolean;
   depositOpen: boolean;
   openDeposit: () => void;
   closeDeposit: () => void;

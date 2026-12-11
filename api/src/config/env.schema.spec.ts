@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import { DEVELOPMENT_CLIENT_LIMIT_SECRET } from './env/abuse.env';
 import { migrateJupiterUrl, validateEnv } from './env.schema';
 
 const required = {
@@ -245,7 +246,11 @@ describe('validateEnv — CORS_ORIGIN', () => {
   });
   afterEach(() => warn.mockRestore());
 
-  const production = { ...required, DEPLOYMENT_ENV: 'production' };
+  const production = {
+    ...required,
+    DEPLOYMENT_ENV: 'production',
+    CLIENT_LIMIT_SECRET: 'c'.repeat(32),
+  };
 
   it('keeps the permissive default outside production', () => {
     expect(validateEnv(required).CORS_ORIGIN).toBe('*');
@@ -290,6 +295,55 @@ describe('validateEnv — CORS_ORIGIN', () => {
     expect(() => validateEnv({ ...production, CORS_ORIGIN: '*' })).toThrow(
       /CORS_ORIGIN/,
     );
+  });
+});
+
+describe('validateEnv — client limiter secret', () => {
+  const production = {
+    ...required,
+    DEPLOYMENT_ENV: 'production',
+    CORS_ORIGIN: 'https://oren.finance',
+  };
+  const secret = 'c'.repeat(32);
+
+  it('uses the development default outside production when unset', () => {
+    expect(validateEnv(required).CLIENT_LIMIT_SECRET).toBe(
+      DEVELOPMENT_CLIENT_LIMIT_SECRET,
+    );
+    expect(
+      validateEnv({ ...required, CLIENT_LIMIT_SECRET: ' ' })
+        .CLIENT_LIMIT_SECRET,
+    ).toBe(DEVELOPMENT_CLIENT_LIMIT_SECRET);
+  });
+
+  it('requires it in production', () => {
+    expect(() => validateEnv(production)).toThrow(
+      /CLIENT_LIMIT_SECRET is required in production/,
+    );
+    expect(() =>
+      validateEnv({
+        ...production,
+        CLIENT_LIMIT_SECRET: DEVELOPMENT_CLIENT_LIMIT_SECRET,
+      }),
+    ).toThrow(/development default/);
+    expect(
+      validateEnv({ ...production, CLIENT_LIMIT_SECRET: secret })
+        .CLIENT_LIMIT_SECRET,
+    ).toBe(secret);
+  });
+
+  it('refuses a short secret anywhere without echoing it', () => {
+    const short = 'short-secret-value';
+    for (const env of [required, production]) {
+      let message = '';
+      try {
+        validateEnv({ ...env, CLIENT_LIMIT_SECRET: short });
+      } catch (error) {
+        message = error instanceof Error ? error.message : '';
+      }
+      expect(message).toMatch(/at least 32 characters/);
+      expect(message).not.toContain(short);
+    }
   });
 });
 
@@ -364,5 +418,58 @@ describe('validateEnv — chat models', () => {
     expect(() =>
       validateEnv({ ...required, AGENT_CHAT_GATEWAY: 'anthropic' }),
     ).toThrow(/AGENT_CHAT_GATEWAY/);
+  });
+});
+
+describe('validateEnv — X cards', () => {
+  it('defaults to cards off, 30 posts and no credit budget', () => {
+    const env = validateEnv(required);
+    expect(env.X_API_BEARER_TOKEN).toBeUndefined();
+    expect(env.X_CARD_POSTS).toBe(30);
+    expect(env.X_CARD_CREDITS_USD).toBe(0);
+    expect(env.X_CARD_CREDITS_SINCE).toBeUndefined();
+  });
+
+  it('caps daily X spend at $5 unless set, and 0 turns the cap off', () => {
+    expect(validateEnv(required).X_CARD_DAILY_USD_CAP).toBe(5);
+    expect(
+      validateEnv({ ...required, X_CARD_DAILY_USD_CAP: '0' })
+        .X_CARD_DAILY_USD_CAP,
+    ).toBe(0);
+    expect(
+      validateEnv({ ...required, X_CARD_DAILY_USD_CAP: '12.5' })
+        .X_CARD_DAILY_USD_CAP,
+    ).toBe(12.5);
+    expect(() =>
+      validateEnv({ ...required, X_CARD_DAILY_USD_CAP: '-1' }),
+    ).toThrow('X_CARD_DAILY_USD_CAP');
+  });
+
+  it('clamps posts to 5..100 and reads the credit settings', () => {
+    expect(validateEnv({ ...required, X_CARD_POSTS: '2' }).X_CARD_POSTS).toBe(
+      5,
+    );
+    expect(validateEnv({ ...required, X_CARD_POSTS: '500' }).X_CARD_POSTS).toBe(
+      100,
+    );
+    const env = validateEnv({
+      ...required,
+      X_CARD_CREDITS_USD: '25.5',
+      X_CARD_CREDITS_SINCE: '2026-12-01',
+    });
+    expect(env.X_CARD_CREDITS_USD).toBe(25.5);
+    expect(env.X_CARD_CREDITS_SINCE).toEqual(new Date('2026-12-01T00:00:00Z'));
+  });
+
+  it('fails at boot on a bad budget or day', () => {
+    expect(() =>
+      validateEnv({ ...required, X_CARD_CREDITS_USD: '-1' }),
+    ).toThrow('X_CARD_CREDITS_USD');
+    expect(() =>
+      validateEnv({ ...required, X_CARD_CREDITS_SINCE: 'yesterday' }),
+    ).toThrow('X_CARD_CREDITS_SINCE');
+    expect(() => validateEnv({ ...required, X_CARD_POSTS: 'lots' })).toThrow(
+      'X_CARD_POSTS',
+    );
   });
 });

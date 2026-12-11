@@ -53,6 +53,10 @@ describe("locale resolution", () => {
     expect("hasOtherOrenStorage" in locales).toBe(false);
     for (const path of ["/app", "/app/markets", "/connect/mcp", "/settings/mcp"]) expect(locales.isPersonalizedPath(path)).toBe(true);
     for (const path of ["/", "/changelog", "/agents"]) expect(locales.isPersonalizedPath(path)).toBe(false);
+    expect(locales.isPersonalizedPath("/card")).toBe(true);
+    // A shared card renders its own PersonalizedIntl, so the root's banner and sync stay out.
+    expect(locales.isPersonalizedPath("/card/abcdefghijkl")).toBe(true);
+    expect(locales.isPersonalizedPath("/card/abcdefghijkl/image")).toBe(false);
   });
 });
 

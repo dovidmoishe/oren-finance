@@ -62,3 +62,6 @@ test-ledger/
 
 # Local git worktrees
 .worktrees/
+
+# Reusable six-second background for personalized card renders.
+!app/public/card/pack-opening.mp4

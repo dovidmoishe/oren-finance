@@ -33,6 +33,12 @@ export class SlidingWindowLimiter {
     return 0;
   }
 
+  /** Takes back this key's latest hit, for an attempt that turned out to cost nothing. */
+  release(key: string): void {
+    const times = this.hits.get(key);
+    if (times?.length) times.pop();
+  }
+
   private sweep(since: number) {
     for (const [key, times] of this.hits) {
       if (!times.length || times[times.length - 1] <= since)
@@ -138,6 +144,42 @@ export function defaultRateRules(): RateRule[] {
       name: 'wrapped-address-read',
       matches: getMatching(/^\/api\/wrapped\/address\/[^/]+$/),
       limiter: new SlidingWindowLimiter(60, MINUTE),
+    },
+    {
+      // Public X card making by typed username. Most answers are cached cards that
+      // cost nothing, but this keeps anyone from walking through handles quickly;
+      // paid X reads are also held back by the client limiter (api/src/abuse).
+      name: 'x-card-create',
+      matches: post(['/api/x-card', '/api/x-card/interests']),
+      limiter: new SlidingWindowLimiter(30, 10 * MINUTE),
+    },
+    {
+      // Public share-click counter on X cards: a real visitor clicks a handful of times.
+      name: 'x-card-action',
+      matches: (method, path) =>
+        method === 'POST' && /^\/api\/x-card\/[^/]+\/action$/.test(path),
+      limiter: new SlidingWindowLimiter(20, 10 * MINUTE),
+    },
+    {
+      // Opting an X handle out of cards. The client limiter (`x-card-optout`) also
+      // bounds each device and network per day.
+      name: 'x-card-optout',
+      matches: post(['/api/x-card/opt-out']),
+      limiter: new SlidingWindowLimiter(10, 10 * MINUTE),
+    },
+    {
+      // The public card wall: a visitor scrolling loads a page every few seconds.
+      name: 'x-card-wall',
+      matches: getMatching(/^\/api\/x-card\/wall$/),
+      limiter: new SlidingWindowLimiter(120, MINUTE),
+    },
+    {
+      // Building a basket from an X card checks each stock with the token provider.
+      // Signed-in only; XCardBasketService also caps each account per hour.
+      name: 'x-card-basket',
+      matches: (method, path) =>
+        method === 'POST' && /^\/api\/x-card\/[^/]+\/basket$/.test(path),
+      limiter: new SlidingWindowLimiter(20, 10 * MINUTE),
     },
     {
       name: 'default',

@@ -1554,7 +1554,21 @@
       "applied": "Für den Lauf übernommen.",
       "applyFailed": "Die Änderung konnte nicht übernommen werden.",
       "openRun": "Lauf öffnen"
-    }
+    },
+    "bitget": "Bitget Reality",
+    "bitgetLive": "Live-Handelsplatz für tokenisierte Aktien · {range}",
+    "bitgetNoMarket": "Kein passender Bitget-Reality-Markt",
+    "bitgetUnavailable": "Live-Daten von Bitget nicht verfügbar",
+    "change24hMissing": "24 h —",
+    "turnover24h": "24-h-Umsatz",
+    "spread": "Geld-Brief-Spanne",
+    "bps": "{value} Bp.",
+    "vsReference": "vs. Oren-Referenz",
+    "weekendTradable": "Wochenendhandel unterstützt",
+    "standardSessions": "Standard-Handelszeiten",
+    "bitgetCached": "Bitget Reality · zwischengespeichert {time}",
+    "bitgetObserved": "Bitget Reality · beobachtet {time}",
+    "chipBitget": "Bitget {symbol}"
   },
   "tradeReview": {
     "titleBuy": "Kaufanfrage des Agenten prüfen",
@@ -1774,7 +1788,8 @@
       "costs": "Handelskosten",
       "costsPerYear": "{pct} pro Jahr",
       "overBudget": "Ihr Backtest hat mehr für den Handel ausgegeben als dein Budget von {budget} %, daher lässt sie Käufe aus, sobald das Budget aufgebraucht ist.",
-      "disclaimer": "Backtests beschreiben, wie sich die Regeln in der Vergangenheit verhalten haben. Sie sind kein Renditeversprechen."
+      "disclaimer": "Backtests beschreiben, wie sich die Regeln in der Vergangenheit verhalten haben. Sie sind kein Renditeversprechen.",
+      "conditions": "Jede Entscheidung meldet diese Bedingungen"
     },
     "params": {
       "none": "Diese Strategie hat keine änderbaren Einstellungen.",
@@ -1842,7 +1857,8 @@
       "testStart": "Mit früheren Kursen testen",
       "testStarting": "Wird gestartet…",
       "testFailed": "Der Test konnte nicht gestartet werden",
-      "recentTests": "Letzte Tests"
+      "recentTests": "Letzte Tests",
+      "rulesCard": "Regelkarte"
     },
     "run": {
       "refresh": "Aktualisieren",
@@ -1965,5 +1981,238 @@
     "submit": "Wrapped ansehen",
     "quota": "Ein paar Adressen pro Tag aus diesem Netz. Dieselbe noch einmal zu öffnen verbraucht keine weitere.",
     "invalidAddress": "Das sieht nicht nach einer Solana-Adresse aus."
+  },
+  "card": {
+    "basket": {
+      "open": "Einen Korb aus diesen Aktien bauen",
+      "title": "Korb bauen",
+      "close": "Schließen",
+      "splitByPosts": "Aufgeteilt nach den Posts von @{username}",
+      "splitEvenly": "Gleichmäßig aufgeteilt",
+      "stocks": "Aktien, die du behältst",
+      "weight": "{percent} % des Korbs",
+      "leftOut": "Weggelassen",
+      "amount": "Gesamtbetrag (USD)",
+      "presets": "Vorgeschlagene Beträge",
+      "minimum": "Gib mindestens {amount} ein: {perStock} für jede Aktie, die du behältst.",
+      "keepOne": "Behalte mindestens eine Aktie.",
+      "previewNote": "Eine Vorschau. Oren berechnet die endgültige Aufteilung, wenn du fortfährst.",
+      "continue": "Weiter",
+      "building": "Dein Korb wird gebaut",
+      "signIn": "Zum Fortfahren anmelden",
+      "walletPreparing": "Deine Wallet wird eingerichtet",
+      "walletFailed": "Deine Wallet ist noch nicht bereit.",
+      "retryWallet": "Erneut versuchen",
+      "previewDisabled": "Kaufen ist in Vorschauversionen deaktiviert.",
+      "failed": "Dein Korb konnte nicht gebaut werden. Versuch es erneut.",
+      "dropped": "Gerade nicht handelbar und daher weggelassen: {tickers}",
+      "change": "Aktien oder Betrag ändern",
+      "notRecommendation": "Zum Spaß, keine Empfehlung.",
+      "addMoney": "Geld hinzufügen",
+      "addMoneyNote": "Gekauft wird mit USDC aus deiner Wallet.",
+      "amountInvalid": "Gib einen Betrag in Dollar ein, zum Beispiel 25.",
+      "amountAmbiguous": "Trenne Cents mit einem Punkt, zum Beispiel 12.50.",
+      "errors": {
+        "tooSmall": "Der Betrag ist zu klein: Jede Aktie braucht mindestens {perStock}.",
+        "notOnCard": "Diese Karte hat sich geändert. Lade die Seite neu und versuch es erneut.",
+        "noneTradable": "Keine Aktie dieser Karte ist gerade handelbar.",
+        "signIn": "Deine Anmeldung ist abgelaufen. Melde dich erneut an, um fortzufahren.",
+        "rateLimited": "Zu viele Versuche. Versuch es gleich noch einmal.",
+        "cardGone": "Diese Karte ist nicht mehr verfügbar."
+      },
+      "thesis": {
+        "ai": "Die Aktien auf der X-Karte von @{username}, aufgeteilt danach, wie stark ihre Posts auf jede hindeuten.",
+        "equal": "Die Aktien auf der X-Karte von @{username}, gleichmäßig aufgeteilt.",
+        "interests": "Die Aktien auf der X-Karte von @{username}, aus den gewählten Interessen, gleichmäßig aufgeteilt."
+      }
+    },
+    "heading": "Deine X-Timeline,",
+    "headingAccent": "in Aktien.",
+    "intro": "Gib einen X-Nutzernamen ein und Oren macht aus den letzten öffentlichen Posts des Kontos eine Sammelkarte: die drei Aktien, auf die sie zeigen, eine Seltenheit und eine Nummer.",
+    "make": "Karte erstellen",
+    "readOnly": "Oren liest einmal bis zu {posts} aktuelle öffentliche Posts und speichert nur die Karte. Zum Spaß, keine Empfehlung.",
+    "exampleCard": "Beispielkarte",
+    "openingPack": "Das Päckchen wird geöffnet",
+    "makingLabel": "Karte wird erstellt",
+    "steps": {
+      "readPosts": "Aktuelle Posts werden gelesen",
+      "matchPosts": "Sie werden Aktien zugeordnet",
+      "matchInterests": "Interessen werden zugeordnet",
+      "draw": "Karte wird gezogen"
+    },
+    "stepDone": "(fertig)",
+    "stepActive": "(läuft)",
+    "fallback": {
+      "busyTitle": "Das Lesen von X pausiert kurz.",
+      "busyBody": "Wähle drei Interessen für @{username} und hol dir jetzt eine Karte.",
+      "noPostsTitle": "Wir konnten die Posts von @{username} nicht lesen.",
+      "noPostsBody": "Geschützte und ganz neue Konten können nicht gelesen werden. Wähle stattdessen drei Interessen für eine Karte.",
+      "noMatchTitle": "Die Posts von @{username} zeigen noch auf keine Aktie.",
+      "noMatchBody": "Wähle drei Interessen und Oren findet die Aktien dahinter.",
+      "unavailableTitle": "Das Lesen von X ist gerade ausgeschaltet.",
+      "unavailableBody": "Wähle drei Interessen für @{username} und hol dir jetzt eine Karte."
+    },
+    "interests": {
+      "group": "Interessen",
+      "picked": "{count} von {total} gewählt",
+      "ai": "KI",
+      "gaming": "Gaming",
+      "coffee": "Kaffee",
+      "evs": "Autos und E-Autos",
+      "music": "Musik",
+      "movies": "Filme und Serien",
+      "travel": "Reisen",
+      "fitness": "Fitness",
+      "food": "Essen",
+      "crypto": "Krypto",
+      "space": "Raumfahrt",
+      "shopping": "Shopping",
+      "gadgets": "Smartphones und Gadgets",
+      "sports": "Sport",
+      "social": "Soziale Medien",
+      "chips": "Chips und Hardware",
+      "back": "Anderen Nutzernamen versuchen"
+    },
+    "error": {
+      "title": "Etwas ist schiefgelaufen.",
+      "body": "Die Karte wurde nicht erstellt. Versuch es noch einmal.",
+      "retry": "Erneut versuchen"
+    },
+    "result": {
+      "pulled": "Du hast eine {rarity}-Karte gezogen.",
+      "shareOnX": "Teile sie auf X.",
+      "format": "Kartenformat",
+      "image": "Bild",
+      "video": "Enthüllungsvideo · 6 s",
+      "videoLabel": "Pack-Öffnung für @{username}",
+      "videoFailed": "Dein Video konnte nicht erstellt werden.",
+      "preparingVideo": "Dein Video wird erstellt",
+      "videoLimited": "Gerade werden zu viele Videos erstellt. Versuch es in {minutes, plural, one {# Minute} other {# Minuten}} erneut."
+    },
+    "share": {
+      "shareCard": "Karte teilen",
+      "postOnX": "Auf X posten",
+      "downloadImage": "Bild herunterladen",
+      "copyLink": "Link kopieren",
+      "linkCopied": "Link kopiert",
+      "more": "Weitere Optionen zum Teilen",
+      "options": "Optionen zum Teilen",
+      "shareVideo": "Video teilen",
+      "downloadVideo": "Video herunterladen",
+      "copyCaption": "Text kopieren",
+      "captionCopied": "Text kopiert",
+      "attachHint": "Hänge das heruntergeladene MP4 an deinen X-Post und füge deinen Text ein.",
+      "captionLabel": "Text zum Kopieren"
+    },
+    "how": {
+      "kicker": "So funktioniert’s",
+      "title": "Drei Schritte.",
+      "subtitle": "Etwa eine Minute.",
+      "typeTitle": "Gib einen Nutzernamen ein.",
+      "type": "Jedes öffentliche X-Konto funktioniert. Nichts zu verbinden, keine Anmeldung.",
+      "readTitle": "Oren liest die Posts.",
+      "read": "Oren sieht sich einmal bis zu 30 aktuelle öffentliche Posts und die Bio an und verbindet die Themen mit den Unternehmen dahinter.",
+      "shareTitle": "Teile die Karte.",
+      "share": "Poste sie mit vorausgefülltem Text oder lade das Bild herunter. Die Karte verlinkt hierher, damit Freunde ihre eigene erstellen können."
+    },
+    "faq": {
+      "title": "Gut zu wissen.",
+      "adviceQuestion": "Ist das eine Anlageberatung?",
+      "adviceAnswer": "Nein. Die Karte beschreibt, worüber ein Konto postet. Sie sagt nicht, was man kaufen soll, und zeigt keine Kurse oder Renditen.",
+      "readQuestion": "Was liest Oren?",
+      "readAnswer": "Die Bio des Kontos und bis zu 30 seiner neuesten öffentlichen Posts, ohne Antworten oder Reposts. Oren liest sie einmal und speichert nur die Karte: Name, Handle, Bild und drei Aktien.",
+      "anyAccountQuestion": "Kann ich für jedes Konto eine Karte erstellen?",
+      "anyAccountAnswer": "Ja, für jedes öffentliche X-Konto. Ein Konto hat eine Karte aus seinen Posts, und Oren aktualisiert sie höchstens einmal im Monat.",
+      "noCardQuestion": "Warum habe ich keine Karte bekommen?",
+      "noCardAnswer": "Geschützte Konten und Konten ohne aktuelle Posts können nicht gelesen werden. Außerdem kann jedes Gerät und Netzwerk nur wenige neue Karten pro Tag erstellen."
+    },
+    "face": {
+      "label": "{rarity}-Karte von {name}. Timeline in Aktien: {tickers}",
+      "timeline": "Timeline in Aktien",
+      "interests": "Interessen in Aktien",
+      "posts": "Posts",
+      "footer": "oren.finance/card · Zum Spaß, keine Empfehlung"
+    },
+    "nav": {
+      "main": "Hauptnavigation",
+      "home": "Oren-Startseite",
+      "agents": "Agenten",
+      "card": "Karte",
+      "wall": "Wand"
+    },
+    "shared": {
+      "heading": "Die Timeline von @{username},",
+      "headingAccent": "in Aktien.",
+      "pulled": "Karte {number}, eine {rarity}-Karte.",
+      "fromInterests": "Drei Interessen wurden gewählt, und Oren hat die Aktien dahinter gefunden.",
+      "fromPosts": "Oren hat die neuesten Posts gelesen und die Aktien gefunden, auf die sie hindeuten.",
+      "question": "Worauf deutet deine hin?",
+      "make": "Erstelle deine Karte",
+      "disclaimer": "Karten beschreiben, worüber jemand postet. Zum Spaß, keine Empfehlung.",
+      "pendingTitle": "Diese Karte braucht einen Moment.",
+      "pendingBody": "Oren konnte sie gerade nicht laden. Aktualisiere die Seite in ein paar Sekunden.",
+      "makeAnother": "Weitere Karte erstellen"
+    },
+    "form": {
+      "label": "X-Nutzername",
+      "placeholder": "nutzername"
+    },
+    "notice": {
+      "invalidTitle": "Das sieht nicht nach einem X-Nutzernamen aus.",
+      "invalidBody": "Nutze Buchstaben, Zahlen und _, bis zu 15 Zeichen, oder füge einen x.com-Profillink ein.",
+      "notFoundTitle": "Wir konnten @{username} auf X nicht finden.",
+      "notFoundBody": "Prüfe die Schreibweise oder versuch ein anderes Konto. Gesperrte Konten können nicht gelesen werden.",
+      "limitedTitle": "Das sind viele neue Karten von hier.",
+      "limitedMinutes": "Versuch es in {count, plural, one {# Minute} other {# Minuten}} noch einmal. Bereits erstellte Karten öffnen sich wie gewohnt.",
+      "limitedHours": "Versuch es in {count, plural, one {# Stunde} other {# Stunden}} noch einmal. Bereits erstellte Karten öffnen sich wie gewohnt.",
+      "tooManyTries": "Zu viele Versuche. Versuch es gleich noch einmal.",
+      "optedOutTitle": "@{username} hat Oren-Karten abgelehnt.",
+      "optedOutBody": "Oren liest dieses Konto nicht und macht keine Karten dafür. Versuch einen anderen Benutzernamen."
+    },
+    "lastCard": "Deine letzte Karte: @{username}",
+    "trust": "Nur ein X-Benutzername. Nichts zu verbinden, nichts zu signieren.",
+    "wallCount": "{count, plural, one {# Karte an der Wand} other {# Karten an der Wand}}",
+    "queue": {
+      "title": "Orens Kartenpresse ist gerade voll.",
+      "body": "Die Karte von @{username} ist als Nächstes dran. Sie startet von selbst, du musst nichts tun.",
+      "seconds": "{count} s",
+      "startsIn": "Neuer Versuch in {count, plural, one {# Sekunde} other {# Sekunden}}.",
+      "pickInterests": "Lieber drei Interessen wählen"
+    },
+    "meanwhile": {
+      "kicker": "Inzwischen auf Oren",
+      "line": "{username} hat {tickers} gezogen"
+    },
+    "wall": {
+      "heading": "{count, plural, one {# X-Timeline,} other {# X-Timelines,}}",
+      "headingPlain": "X-Timelines,",
+      "headingAccent": "in Aktien.",
+      "intro": "Jede Karte, die Oren aus den Posts von jemandem gemacht hat, die neuesten zuerst. Karten aus gewählten Interessen bleiben von der Wand fern.",
+      "loading": "Karten werden geladen",
+      "failedTitle": "Die Wand wurde nicht geladen.",
+      "failedBody": "Oren konnte die Karten gerade nicht abrufen. Versuch es gleich noch einmal.",
+      "emptyTitle": "Die Wand ist noch leer.",
+      "emptyBody": "Karten aus X-Posts erscheinen hier. Deine könnte die erste sein.",
+      "makeFirst": "Karte machen",
+      "listLabel": "Karten an der Wand",
+      "open": "Karte von @{username} öffnen",
+      "showMore": "Mehr anzeigen",
+      "moreFailed": "Weitere Karten wurden nicht geladen. Versuch es noch einmal.",
+      "optOut": "Soll deine Karte von der Wand?"
+    },
+    "optOut": {
+      "heading": "Einen Account",
+      "headingAccent": "von Oren-Karten fernhalten.",
+      "intro": "Oren liest nur öffentliche X-Posts. Wenn du einen Account abmeldest:",
+      "deletes": "Werden alle Karten unter ihm gelöscht.",
+      "wall": "Verschwindet er von der Wand.",
+      "reads": "Liest Oren seine Posts nicht mehr.",
+      "submit": "Abmelden",
+      "anyone": "Jeder kann einen Account abmelden, denn dabei wird nur entfernt. Keine Anmeldung nötig.",
+      "doneTitle": "@{username} ist abgemeldet.",
+      "doneBody": "Seine Karten sind gelöscht, er ist von der Wand und Oren liest ihn nicht mehr.",
+      "failedBody": "Der Account wurde nicht abgemeldet. Versuch es noch einmal.",
+      "backToWall": "Zurück zur Wand"
+    }
   }
 }

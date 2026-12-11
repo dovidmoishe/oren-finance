@@ -1554,7 +1554,21 @@
       "applied": "Applied to the run.",
       "applyFailed": "Could not apply the change.",
       "openRun": "Open run"
-    }
+    },
+    "bitget": "Bitget Reality",
+    "bitgetLive": "Live tokenized-stock venue · {range}",
+    "bitgetNoMarket": "No matching Bitget Reality market",
+    "bitgetUnavailable": "Live Bitget context unavailable",
+    "change24hMissing": "24h —",
+    "turnover24h": "24h turnover",
+    "spread": "Bid / ask spread",
+    "bps": "{value} bps",
+    "vsReference": "vs Oren reference",
+    "weekendTradable": "Weekend trading supported",
+    "standardSessions": "Standard supported sessions",
+    "bitgetCached": "Bitget Reality · cached fallback {time}",
+    "bitgetObserved": "Bitget Reality · observed {time}",
+    "chipBitget": "Bitget {symbol}"
   },
   "tradeReview": {
     "titleBuy": "Review agent buy request",
@@ -1774,7 +1788,8 @@
       "costs": "Trading costs",
       "costsPerYear": "{pct} a year",
       "overBudget": "Its backtest spent more on trading than your {budget}% budget, so it will skip buys once the budget is used.",
-      "disclaimer": "Backtests describe how the rules behaved in the past. They are not a promise of returns."
+      "disclaimer": "Backtests describe how the rules behaved in the past. They are not a promise of returns.",
+      "conditions": "Every decision reports these conditions"
     },
     "params": {
       "none": "This strategy has no settings to change.",
@@ -1842,7 +1857,8 @@
       "testStart": "Test on past prices",
       "testStarting": "Starting…",
       "testFailed": "Could not start the test",
-      "recentTests": "Recent tests"
+      "recentTests": "Recent tests",
+      "rulesCard": "Rules card"
     },
     "run": {
       "refresh": "Refresh",
@@ -1965,5 +1981,238 @@
     "submit": "View Wrapped",
     "quota": "A few addresses a day from this network. Opening one again doesn't use another.",
     "invalidAddress": "That doesn't look like a Solana address."
+  },
+  "card": {
+    "basket": {
+      "open": "Build a basket from these stocks",
+      "title": "Build a basket",
+      "close": "Close",
+      "splitByPosts": "Split by @{username}’s posts",
+      "splitEvenly": "Split evenly",
+      "stocks": "Stocks to keep",
+      "weight": "{percent}% of the basket",
+      "leftOut": "Left out",
+      "amount": "Total amount (USD)",
+      "presets": "Preset amounts",
+      "minimum": "Enter at least {amount}: {perStock} for each stock you keep.",
+      "keepOne": "Keep at least one stock.",
+      "previewNote": "A preview. Oren works out the final split when you continue.",
+      "continue": "Continue",
+      "building": "Building your basket",
+      "signIn": "Sign in to continue",
+      "walletPreparing": "Setting up your wallet",
+      "walletFailed": "Your wallet isn’t ready yet.",
+      "retryWallet": "Try again",
+      "previewDisabled": "Buying is turned off in previews.",
+      "failed": "Your basket couldn’t be built. Try again.",
+      "dropped": "Not available to trade right now, so left out: {tickers}",
+      "change": "Change stocks or amount",
+      "notRecommendation": "For fun, not a recommendation.",
+      "addMoney": "Add money",
+      "addMoneyNote": "Buying uses USDC in your wallet.",
+      "amountInvalid": "Enter an amount in dollars, like 25.",
+      "amountAmbiguous": "Use a dot for cents, like 12.50.",
+      "errors": {
+        "tooSmall": "That amount is too small: each stock needs at least {perStock}.",
+        "notOnCard": "This card has changed. Reload the page and try again.",
+        "noneTradable": "None of this card’s stocks can be traded right now.",
+        "signIn": "Your sign-in has expired. Sign in again to continue.",
+        "rateLimited": "Too many tries. Try again in a moment.",
+        "cardGone": "This card isn’t available anymore."
+      },
+      "thesis": {
+        "ai": "The stocks on @{username}’s X card, split by how much their posts point to each.",
+        "equal": "The stocks on @{username}’s X card, split equally.",
+        "interests": "The stocks on @{username}’s X card, from the interests they picked, split equally."
+      }
+    },
+    "heading": "Your X timeline,",
+    "headingAccent": "in stocks.",
+    "intro": "Type an X username and Oren turns the account’s recent public posts into a collectible card: the three stocks they point to, a rarity and a number.",
+    "make": "Make the card",
+    "readOnly": "Oren reads up to {posts} recent public posts once and keeps only the card. For fun, not a recommendation.",
+    "exampleCard": "Example card",
+    "openingPack": "Opening the pack",
+    "makingLabel": "Making the card",
+    "steps": {
+      "readPosts": "Reading recent posts",
+      "matchPosts": "Matching them to stocks",
+      "matchInterests": "Matching the interests",
+      "draw": "Drawing the card"
+    },
+    "stepDone": "(done)",
+    "stepActive": "(in progress)",
+    "fallback": {
+      "busyTitle": "Reading X is paused for a moment.",
+      "busyBody": "Pick three interests for @{username} and get a card now.",
+      "noPostsTitle": "We couldn’t read @{username}’s posts.",
+      "noPostsBody": "Protected and brand-new accounts can’t be read. Pick three interests for a card instead.",
+      "noMatchTitle": "@{username}’s posts didn’t point to any stock yet.",
+      "noMatchBody": "Pick three interests and Oren finds the stocks behind them.",
+      "unavailableTitle": "Reading X is off for now.",
+      "unavailableBody": "Pick three interests for @{username} and get a card now."
+    },
+    "interests": {
+      "group": "Interests",
+      "picked": "{count} of {total} picked",
+      "ai": "AI",
+      "gaming": "Gaming",
+      "coffee": "Coffee",
+      "evs": "Cars and EVs",
+      "music": "Music",
+      "movies": "Movies and TV",
+      "travel": "Travel",
+      "fitness": "Fitness",
+      "food": "Food",
+      "crypto": "Crypto",
+      "space": "Space",
+      "shopping": "Shopping",
+      "gadgets": "Phones and gadgets",
+      "sports": "Sports",
+      "social": "Social media",
+      "chips": "Chips and hardware",
+      "back": "Try another username"
+    },
+    "error": {
+      "title": "Something went wrong.",
+      "body": "The card wasn’t made. Try again.",
+      "retry": "Try again"
+    },
+    "result": {
+      "pulled": "You pulled {rarity, select, Uncommon {an Uncommon} Epic {an Epic} Common {a Common} Rare {a Rare} other {a Legendary}}.",
+      "shareOnX": "Share it on X.",
+      "format": "Card format",
+      "image": "Image",
+      "video": "Reveal video · 6s",
+      "videoLabel": "Pack opening for @{username}",
+      "videoFailed": "Your video couldn’t be prepared.",
+      "preparingVideo": "Preparing your video",
+      "videoLimited": "Too many videos right now. Try again in {minutes, plural, one {# minute} other {# minutes}}."
+    },
+    "share": {
+      "shareCard": "Share card",
+      "postOnX": "Post on X",
+      "downloadImage": "Download image",
+      "copyLink": "Copy link",
+      "linkCopied": "Link copied",
+      "more": "More sharing options",
+      "options": "Sharing options",
+      "shareVideo": "Share video",
+      "downloadVideo": "Download video",
+      "copyCaption": "Copy caption",
+      "captionCopied": "Caption copied",
+      "attachHint": "Attach the downloaded MP4 to your X post and paste your caption.",
+      "captionLabel": "Caption to copy"
+    },
+    "how": {
+      "kicker": "How it works",
+      "title": "Three steps.",
+      "subtitle": "About a minute.",
+      "typeTitle": "Type a username.",
+      "type": "Any public X account works. Nothing to connect, no sign-in.",
+      "readTitle": "Oren reads the posts.",
+      "read": "It looks at up to 30 recent public posts and the bio once, and links what they talk about to the companies behind it.",
+      "shareTitle": "Share the card.",
+      "share": "Post it with prefilled text, or download the image. The card links back here so friends can make theirs."
+    },
+    "faq": {
+      "title": "Good to know.",
+      "adviceQuestion": "Is this investment advice?",
+      "adviceAnswer": "No. The card describes what an account posts about. It doesn’t say what to buy, and it shows no prices or returns.",
+      "readQuestion": "What does Oren read?",
+      "readAnswer": "The account’s bio and up to 30 of its latest public posts, without replies or reposts. Oren reads them once and keeps only the card: the name, handle, picture and three stocks.",
+      "anyAccountQuestion": "Can I make a card for any account?",
+      "anyAccountAnswer": "Yes, for any public X account. An account has one card, made from its posts, and Oren refreshes it at most once a month.",
+      "noCardQuestion": "Why didn’t I get a card?",
+      "noCardAnswer": "Protected accounts and accounts without recent posts can’t be read. Each device and network can also make only a few new cards a day."
+    },
+    "face": {
+      "label": "{name}’s {rarity} card. Timeline in stocks: {tickers}",
+      "timeline": "Timeline in stocks",
+      "interests": "Interests in stocks",
+      "posts": "Posts",
+      "footer": "oren.finance/card · For fun, not a recommendation"
+    },
+    "nav": {
+      "main": "Main navigation",
+      "home": "Oren home",
+      "agents": "Agents",
+      "card": "Card",
+      "wall": "Wall"
+    },
+    "shared": {
+      "heading": "@{username}’s timeline,",
+      "headingAccent": "in stocks.",
+      "pulled": "Card {number}, {rarity, select, Uncommon {an Uncommon} Epic {an Epic} Common {a Common} Rare {a Rare} other {a Legendary}} pull.",
+      "fromInterests": "They picked three interests and Oren found the stocks behind them.",
+      "fromPosts": "Oren read their recent posts and found the stocks they point to.",
+      "question": "What does yours point to?",
+      "make": "Make your card",
+      "disclaimer": "Cards describe what someone posts about. For fun, not a recommendation.",
+      "pendingTitle": "This card is taking a moment.",
+      "pendingBody": "Oren couldn’t load it just now. Refresh in a few seconds.",
+      "makeAnother": "Make another card"
+    },
+    "form": {
+      "label": "X username",
+      "placeholder": "username"
+    },
+    "notice": {
+      "invalidTitle": "That doesn’t look like an X username.",
+      "invalidBody": "Use letters, numbers and _, up to 15 characters, or paste an x.com profile link.",
+      "notFoundTitle": "We couldn’t find @{username} on X.",
+      "notFoundBody": "Check the spelling or try another account. Suspended accounts can’t be read.",
+      "limitedTitle": "That’s a lot of new cards from here.",
+      "limitedMinutes": "Try again in {count, plural, one {# minute} other {# minutes}}. Cards already made still open as usual.",
+      "limitedHours": "Try again in {count, plural, one {# hour} other {# hours}}. Cards already made still open as usual.",
+      "tooManyTries": "Too many tries. Try again in a moment.",
+      "optedOutTitle": "@{username} opted out of Oren cards.",
+      "optedOutBody": "Oren doesn’t read this account or make cards for it. Try another username."
+    },
+    "lastCard": "Your last card: @{username}",
+    "trust": "Only an X username. Nothing to connect, nothing to sign.",
+    "wallCount": "{count, plural, one {# card on the wall} other {# cards on the wall}}",
+    "queue": {
+      "title": "Oren’s card press is busy.",
+      "body": "@{username}’s card is next in line and starts by itself.",
+      "seconds": "{count}s",
+      "startsIn": "Trying again in {count, plural, one {# second} other {# seconds}}.",
+      "pickInterests": "Pick three interests instead"
+    },
+    "meanwhile": {
+      "kicker": "Meanwhile on Oren",
+      "line": "{username} pulled {tickers}"
+    },
+    "wall": {
+      "heading": "{count, plural, one {# X timeline,} other {# X timelines,}}",
+      "headingPlain": "X timelines,",
+      "headingAccent": "in stocks.",
+      "intro": "Every card Oren made from someone’s posts, newest first. Cards made from picked interests stay off the wall.",
+      "loading": "Loading cards",
+      "failedTitle": "The wall didn’t load.",
+      "failedBody": "Oren couldn’t fetch the cards just now. Try again in a moment.",
+      "emptyTitle": "The wall is empty so far.",
+      "emptyBody": "Cards made from X posts show up here. Yours could be the first.",
+      "makeFirst": "Make a card",
+      "listLabel": "Cards on the wall",
+      "open": "Open @{username}’s card",
+      "showMore": "Show more",
+      "moreFailed": "More cards didn’t load. Try again.",
+      "optOut": "Want your card off the wall?"
+    },
+    "optOut": {
+      "heading": "Keep a handle",
+      "headingAccent": "off Oren cards.",
+      "intro": "Oren only reads public X posts. Opting a handle out:",
+      "deletes": "Deletes every card made under it.",
+      "wall": "Takes it off the wall.",
+      "reads": "Stops Oren from reading its posts again.",
+      "submit": "Opt out",
+      "anyone": "Anyone can opt a handle out, since it only removes. No sign-in needed.",
+      "doneTitle": "@{username} is opted out.",
+      "doneBody": "Its cards are deleted, it’s off the wall and Oren won’t read it again.",
+      "failedBody": "The handle wasn’t opted out. Try again.",
+      "backToWall": "Back to the wall"
+    }
   }
 }

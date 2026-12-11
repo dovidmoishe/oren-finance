@@ -1554,7 +1554,21 @@
       "applied": "Aplicado à execução.",
       "applyFailed": "Não foi possível aplicar a mudança.",
       "openRun": "Abrir execução"
-    }
+    },
+    "bitget": "Bitget Reality",
+    "bitgetLive": "Mercado de ações tokenizadas ao vivo · {range}",
+    "bitgetNoMarket": "Nenhum mercado Bitget Reality correspondente",
+    "bitgetUnavailable": "Contexto ao vivo da Bitget indisponível",
+    "change24hMissing": "24h —",
+    "turnover24h": "Volume em 24h",
+    "spread": "Spread de compra / venda",
+    "bps": "{value} bps",
+    "vsReference": "vs referência da Oren",
+    "weekendTradable": "Negociação no fim de semana disponível",
+    "standardSessions": "Sessões padrão disponíveis",
+    "bitgetCached": "Bitget Reality · cache de reserva {time}",
+    "bitgetObserved": "Bitget Reality · observado {time}",
+    "chipBitget": "Bitget {symbol}"
   },
   "tradeReview": {
     "titleBuy": "Revisar pedido de compra do agente",
@@ -1774,7 +1788,8 @@
       "costs": "Custos de negociação",
       "costsPerYear": "{pct} ao ano",
       "overBudget": "O backtest gastou mais em negociação do que seu orçamento de {budget}%, então ela pulará compras quando o orçamento acabar.",
-      "disclaimer": "Backtests descrevem como as regras se comportaram no passado. Não são promessa de retorno."
+      "disclaimer": "Backtests descrevem como as regras se comportaram no passado. Não são promessa de retorno.",
+      "conditions": "Toda decisão informa estas condições"
     },
     "params": {
       "none": "Esta estratégia não tem configurações para alterar.",
@@ -1842,7 +1857,8 @@
       "testStart": "Testar com preços passados",
       "testStarting": "Iniciando…",
       "testFailed": "Não foi possível iniciar o teste",
-      "recentTests": "Testes recentes"
+      "recentTests": "Testes recentes",
+      "rulesCard": "Cartão de regras"
     },
     "run": {
       "refresh": "Atualizar",
@@ -1965,5 +1981,238 @@
     "submit": "Ver Wrapped",
     "quota": "Alguns endereços por dia nesta rede. Abrir de novo um já visto não usa outro.",
     "invalidAddress": "Isso não parece um endereço Solana."
+  },
+  "card": {
+    "basket": {
+      "open": "Montar uma cesta com estas ações",
+      "title": "Montar uma cesta",
+      "close": "Fechar",
+      "splitByPosts": "Dividida pelos posts de @{username}",
+      "splitEvenly": "Dividida igualmente",
+      "stocks": "Ações para manter",
+      "weight": "{percent}% da cesta",
+      "leftOut": "Deixada de fora",
+      "amount": "Valor total (USD)",
+      "presets": "Valores sugeridos",
+      "minimum": "Digite pelo menos {amount}: {perStock} para cada ação que você mantiver.",
+      "keepOne": "Mantenha pelo menos uma ação.",
+      "previewNote": "Uma prévia. A Oren calcula a divisão final quando você continuar.",
+      "continue": "Continuar",
+      "building": "Montando sua cesta",
+      "signIn": "Entre para continuar",
+      "walletPreparing": "Configurando sua carteira",
+      "walletFailed": "Sua carteira ainda não está pronta.",
+      "retryWallet": "Tentar de novo",
+      "previewDisabled": "Compras estão desativadas nas prévias.",
+      "failed": "Não foi possível montar sua cesta. Tente de novo.",
+      "dropped": "Indisponíveis para negociação agora, por isso ficaram de fora: {tickers}",
+      "change": "Mudar ações ou valor",
+      "notRecommendation": "Por diversão, não é recomendação.",
+      "addMoney": "Adicionar dinheiro",
+      "addMoneyNote": "As compras usam USDC da sua carteira.",
+      "amountInvalid": "Digite um valor em dólares, como 25.",
+      "amountAmbiguous": "Use ponto para os centavos, como 12.50.",
+      "errors": {
+        "tooSmall": "Esse valor é pequeno demais: cada ação precisa de pelo menos {perStock}.",
+        "notOnCard": "Este card mudou. Recarregue a página e tente de novo.",
+        "noneTradable": "Nenhuma ação deste card pode ser negociada agora.",
+        "signIn": "Sua sessão expirou. Entre de novo para continuar.",
+        "rateLimited": "Tentativas demais. Tente de novo em instantes.",
+        "cardGone": "Este card não está mais disponível."
+      },
+      "thesis": {
+        "ai": "As ações do card do X de @{username}, divididas pelo quanto os posts apontam para cada uma.",
+        "equal": "As ações do card do X de @{username}, divididas igualmente.",
+        "interests": "As ações do card do X de @{username}, a partir dos interesses escolhidos, divididas igualmente."
+      }
+    },
+    "heading": "Sua timeline do X,",
+    "headingAccent": "em ações.",
+    "intro": "Digite um nome de usuário do X e a Oren transforma os posts públicos recentes da conta em um card colecionável: as três ações para as quais eles apontam, uma raridade e um número.",
+    "make": "Criar o card",
+    "readOnly": "A Oren lê uma vez até {posts} posts públicos recentes e guarda só o card. Por diversão, não é recomendação.",
+    "exampleCard": "Card de exemplo",
+    "openingPack": "Abrindo o pacote",
+    "makingLabel": "Criando o card",
+    "steps": {
+      "readPosts": "Lendo os posts recentes",
+      "matchPosts": "Relacionando com ações",
+      "matchInterests": "Combinando os interesses",
+      "draw": "Tirando o card"
+    },
+    "stepDone": "(concluído)",
+    "stepActive": "(em andamento)",
+    "fallback": {
+      "busyTitle": "A leitura do X está pausada por um momento.",
+      "busyBody": "Escolha três interesses para @{username} e receba um card agora.",
+      "noPostsTitle": "Não conseguimos ler os posts de @{username}.",
+      "noPostsBody": "Contas protegidas e novas não podem ser lidas. Escolha três interesses para um card.",
+      "noMatchTitle": "Os posts de @{username} ainda não apontam para nenhuma ação.",
+      "noMatchBody": "Escolha três interesses e a Oren encontra as ações por trás deles.",
+      "unavailableTitle": "A leitura do X está desligada por enquanto.",
+      "unavailableBody": "Escolha três interesses para @{username} e receba um card agora."
+    },
+    "interests": {
+      "group": "Interesses",
+      "picked": "{count} de {total} escolhidos",
+      "ai": "IA",
+      "gaming": "Games",
+      "coffee": "Café",
+      "evs": "Carros e elétricos",
+      "music": "Música",
+      "movies": "Filmes e séries",
+      "travel": "Viagens",
+      "fitness": "Fitness",
+      "food": "Comida",
+      "crypto": "Cripto",
+      "space": "Espaço",
+      "shopping": "Compras",
+      "gadgets": "Celulares e gadgets",
+      "sports": "Esportes",
+      "social": "Redes sociais",
+      "chips": "Chips e hardware",
+      "back": "Tentar outro nome de usuário"
+    },
+    "error": {
+      "title": "Algo deu errado.",
+      "body": "O card não foi criado. Tente de novo.",
+      "retry": "Tentar de novo"
+    },
+    "result": {
+      "pulled": "Você tirou um card {rarity}.",
+      "shareOnX": "Compartilhe no X.",
+      "format": "Formato do card",
+      "image": "Imagem",
+      "video": "Vídeo de revelação · 6 s",
+      "videoLabel": "Abertura do pacote de @{username}",
+      "videoFailed": "Não foi possível preparar seu vídeo.",
+      "preparingVideo": "Preparando seu vídeo",
+      "videoLimited": "Muitos vídeos agora. Tente de novo em {minutes, plural, one {# minuto} other {# minutos}}."
+    },
+    "share": {
+      "shareCard": "Compartilhar card",
+      "postOnX": "Postar no X",
+      "downloadImage": "Baixar imagem",
+      "copyLink": "Copiar link",
+      "linkCopied": "Link copiado",
+      "more": "Mais opções de compartilhamento",
+      "options": "Opções de compartilhamento",
+      "shareVideo": "Compartilhar vídeo",
+      "downloadVideo": "Baixar vídeo",
+      "copyCaption": "Copiar legenda",
+      "captionCopied": "Legenda copiada",
+      "attachHint": "Anexe o MP4 baixado ao seu post no X e cole sua legenda.",
+      "captionLabel": "Legenda para copiar"
+    },
+    "how": {
+      "kicker": "Como funciona",
+      "title": "Três passos.",
+      "subtitle": "Cerca de um minuto.",
+      "typeTitle": "Digite um nome de usuário.",
+      "type": "Qualquer conta pública do X funciona. Nada para conectar, sem login.",
+      "readTitle": "A Oren lê os posts.",
+      "read": "Ela olha uma vez até 30 posts públicos recentes e a bio, e liga os assuntos às empresas por trás deles.",
+      "shareTitle": "Compartilhe o card.",
+      "share": "Publique com o texto pronto ou baixe a imagem. O card leva de volta para cá, para seus amigos criarem os deles."
+    },
+    "faq": {
+      "title": "Bom saber.",
+      "adviceQuestion": "Isso é recomendação de investimento?",
+      "adviceAnswer": "Não. O card descreve sobre o que uma conta posta. Ele não diz o que comprar e não mostra preços nem retornos.",
+      "readQuestion": "O que a Oren lê?",
+      "readAnswer": "A bio da conta e até 30 dos seus posts públicos mais recentes, sem respostas nem reposts. A Oren lê uma vez e guarda só o card: nome, @, foto e as três ações.",
+      "anyAccountQuestion": "Posso criar um card para qualquer conta?",
+      "anyAccountAnswer": "Sim, para qualquer conta pública do X. Cada conta tem um card, feito a partir dos posts, e a Oren o atualiza no máximo uma vez por mês.",
+      "noCardQuestion": "Por que não recebi um card?",
+      "noCardAnswer": "Contas protegidas e contas sem posts recentes não podem ser lidas. Cada dispositivo e rede também só pode criar poucos cards novos por dia."
+    },
+    "face": {
+      "label": "Card {rarity} de {name}. Timeline em ações: {tickers}",
+      "timeline": "Timeline em ações",
+      "interests": "Interesses em ações",
+      "posts": "Posts",
+      "footer": "oren.finance/card · Por diversão, não é recomendação"
+    },
+    "nav": {
+      "main": "Navegação principal",
+      "home": "Início da Oren",
+      "agents": "Agentes",
+      "card": "Card",
+      "wall": "Mural"
+    },
+    "shared": {
+      "heading": "A timeline de @{username},",
+      "headingAccent": "em ações.",
+      "pulled": "Card {number}, um card {rarity}.",
+      "fromInterests": "Foram escolhidos três interesses e o Oren encontrou as ações por trás deles.",
+      "fromPosts": "O Oren leu os posts recentes e encontrou as ações para as quais eles apontam.",
+      "question": "E o seu, aponta para onde?",
+      "make": "Faça seu card",
+      "disclaimer": "Os cards descrevem sobre o que alguém posta. Por diversão, não é recomendação.",
+      "pendingTitle": "Este card está demorando um pouco.",
+      "pendingBody": "O Oren não conseguiu carregá-lo agora. Atualize em alguns segundos.",
+      "makeAnother": "Criar outro card"
+    },
+    "form": {
+      "label": "Nome de usuário do X",
+      "placeholder": "usuario"
+    },
+    "notice": {
+      "invalidTitle": "Isso não parece um nome de usuário do X.",
+      "invalidBody": "Use letras, números e _, até 15 caracteres, ou cole um link de perfil do x.com.",
+      "notFoundTitle": "Não encontramos @{username} no X.",
+      "notFoundBody": "Confira a grafia ou tente outra conta. Contas suspensas não podem ser lidas.",
+      "limitedTitle": "São muitos cards novos daqui.",
+      "limitedMinutes": "Tente de novo em {count, plural, one {# minuto} other {# minutos}}. Cards já criados continuam abrindo normalmente.",
+      "limitedHours": "Tente de novo em {count, plural, one {# hora} other {# horas}}. Cards já criados continuam abrindo normalmente.",
+      "tooManyTries": "Tentativas demais. Tente de novo daqui a pouco.",
+      "optedOutTitle": "@{username} optou por ficar fora dos cards da Oren.",
+      "optedOutBody": "A Oren não lê esta conta nem faz cards dela. Tente outro nome de usuário."
+    },
+    "lastCard": "Seu último card: @{username}",
+    "trust": "Só um nome de usuário do X. Nada para conectar, nada para assinar.",
+    "wallCount": "{count, plural, one {# card no mural} other {# cards no mural}}",
+    "queue": {
+      "title": "A prensa de cards da Oren está ocupada.",
+      "body": "O card de @{username} é o próximo da fila. Ele começa sozinho, você não precisa fazer nada.",
+      "seconds": "{count}s",
+      "startsIn": "Tentando de novo em {count, plural, one {# segundo} other {# segundos}}.",
+      "pickInterests": "Escolher três interesses"
+    },
+    "meanwhile": {
+      "kicker": "Enquanto isso na Oren",
+      "line": "{username} tirou {tickers}"
+    },
+    "wall": {
+      "heading": "{count, plural, one {# timeline do X,} other {# timelines do X,}}",
+      "headingPlain": "Timelines do X,",
+      "headingAccent": "em ações.",
+      "intro": "Todo card que a Oren fez a partir dos posts de alguém, os mais novos primeiro. Cards feitos a partir de interesses escolhidos ficam fora do mural.",
+      "loading": "Carregando cards",
+      "failedTitle": "O mural não carregou.",
+      "failedBody": "A Oren não conseguiu buscar os cards agora. Tente de novo daqui a pouco.",
+      "emptyTitle": "O mural ainda está vazio.",
+      "emptyBody": "Cards feitos a partir de posts do X aparecem aqui. O seu pode ser o primeiro.",
+      "makeFirst": "Fazer um card",
+      "listLabel": "Cards no mural",
+      "open": "Abrir o card de @{username}",
+      "showMore": "Mostrar mais",
+      "moreFailed": "Mais cards não carregaram. Tente de novo.",
+      "optOut": "Quer tirar seu card do mural?"
+    },
+    "optOut": {
+      "heading": "Deixe uma conta",
+      "headingAccent": "fora dos cards da Oren.",
+      "intro": "A Oren só lê posts públicos do X. Tirar uma conta:",
+      "deletes": "Apaga todos os cards feitos com ela.",
+      "wall": "Tira a conta do mural.",
+      "reads": "Faz a Oren não ler mais os posts dela.",
+      "submit": "Tirar conta",
+      "anyone": "Qualquer pessoa pode tirar uma conta, porque isso só remove. Não precisa entrar.",
+      "doneTitle": "@{username} está fora.",
+      "doneBody": "Os cards foram apagados, a conta saiu do mural e a Oren não vai lê-la de novo.",
+      "failedBody": "A conta não foi retirada. Tente de novo.",
+      "backToWall": "Voltar ao mural"
+    }
   }
 }

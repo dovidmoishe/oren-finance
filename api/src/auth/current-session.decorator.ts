@@ -36,3 +36,12 @@ export const CurrentSession = createParamDecorator(
 export const CurrentUserId = createParamDecorator(
   (_: unknown, context: ExecutionContext): string => claimsFrom(context).userId,
 );
+
+/**
+ * The verified Privy user id on an `@OptionalSession()` route, or undefined for an
+ * anonymous caller. Never read from the request body.
+ */
+export const OptionalUserId = createParamDecorator(
+  (_: unknown, context: ExecutionContext): string | undefined =>
+    context.switchToHttp().getRequest<SessionRequest>().session?.userId,
+);

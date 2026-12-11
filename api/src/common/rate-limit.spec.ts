@@ -32,6 +32,15 @@ describe('SlidingWindowLimiter', () => {
     expect(limiter.hit('k', 11_001)).toBe(0);
   });
 
+  it('frees a slot when the latest hit is released', () => {
+    const limiter = new SlidingWindowLimiter(1, 10_000);
+    expect(limiter.hit('k', 0)).toBe(0);
+    limiter.release('k');
+    limiter.release('unknown');
+    expect(limiter.hit('k', 1)).toBe(0);
+    expect(limiter.hit('k', 2)).toBeGreaterThan(0);
+  });
+
   it('keeps keys independent', () => {
     const limiter = new SlidingWindowLimiter(1, 10_000);
     expect(limiter.hit('a', 0)).toBe(0);
@@ -56,6 +65,80 @@ describe('RateLimitGuard', () => {
     expect(() =>
       guard.canActivate(context('POST', '/api/execution/quote').ctx),
     ).toThrow(HttpException);
+  });
+  it('throttles public X card share clicks per address, across cards', () => {
+    const guard = new RateLimitGuard();
+    for (let i = 0; i < 20; i++)
+      guard.canActivate(context('POST', `/api/x-card/card${i}/action`).ctx);
+    expect(() =>
+      guard.canActivate(context('POST', '/api/x-card/abcdefghijkl/action').ctx),
+    ).toThrow(HttpException);
+    // Reading the card is not part of the click bucket.
+    expect(
+      guard.canActivate(context('GET', '/api/x-card/abcdefghijkl').ctx),
+    ).toBe(true);
+  });
+  it('throttles X card baskets per address in their own bucket', () => {
+    const guard = new RateLimitGuard();
+    for (let i = 0; i < 20; i++)
+      guard.canActivate(context('POST', `/api/x-card/card${i}/basket`).ctx);
+    expect(() =>
+      guard.canActivate(context('POST', '/api/x-card/abcdefghijkl/basket').ctx),
+    ).toThrow(HttpException);
+    // Share clicks have their own bucket.
+    expect(
+      guard.canActivate(context('POST', '/api/x-card/abcdefghijkl/action').ctx),
+    ).toBe(true);
+  });
+  it('throttles public X card making per address, posts and interests together', () => {
+    const guard = new RateLimitGuard();
+    for (let i = 0; i < 20; i++)
+      guard.canActivate(context('POST', '/api/x-card').ctx);
+    for (let i = 0; i < 10; i++)
+      guard.canActivate(context('POST', '/api/x-card/interests').ctx);
+    const refused = context('POST', '/api/x-card');
+    let error: unknown;
+    try {
+      guard.canActivate(refused.ctx);
+    } catch (caught) {
+      error = caught;
+    }
+    expect(status(error)).toBe(429);
+    expect(refused.response.setHeader).toHaveBeenCalledWith(
+      'Retry-After',
+      expect.any(String),
+    );
+    expect(() =>
+      guard.canActivate(context('POST', '/api/x-card/interests').ctx),
+    ).toThrow(HttpException);
+    // Another address has its own bucket, and share clicks are not part of it.
+    expect(
+      guard.canActivate(context('POST', '/api/x-card', '198.51.100.7').ctx),
+    ).toBe(true);
+    expect(
+      guard.canActivate(context('POST', '/api/x-card/abcdefghijkl/action').ctx),
+    ).toBe(true);
+  });
+  it('throttles X card opt-outs per address in their own bucket', () => {
+    const guard = new RateLimitGuard();
+    for (let i = 0; i < 10; i++)
+      guard.canActivate(context('POST', '/api/x-card/opt-out').ctx);
+    expect(() =>
+      guard.canActivate(context('POST', '/api/x-card/opt-out').ctx),
+    ).toThrow(HttpException);
+    // Making cards is a separate bucket.
+    expect(guard.canActivate(context('POST', '/api/x-card').ctx)).toBe(true);
+  });
+  it('throttles the public X card wall per address, apart from card reads', () => {
+    const guard = new RateLimitGuard();
+    for (let i = 0; i < 120; i++)
+      guard.canActivate(context('GET', '/api/x-card/wall').ctx);
+    expect(() =>
+      guard.canActivate(context('GET', '/API/X-Card/Wall/').ctx),
+    ).toThrow(HttpException);
+    expect(
+      guard.canActivate(context('GET', '/api/x-card/abcdefghijkl').ctx),
+    ).toBe(true);
   });
   it('bounds combined news feed requests per address', () => {
     const guard = new RateLimitGuard();

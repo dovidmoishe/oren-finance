@@ -71,6 +71,13 @@ export const queryKeys = {
   wrapped: {
     address: (token: string) => ["wrapped", "address", token] as const,
   },
+  /** Files rendered by the web app's card routes, for sharing. */
+  card: {
+    image: (id: string) => ["card", id, "image"] as const,
+    video: (id: string) => ["card", id, "video"] as const,
+    /** The public wall of posts cards, newest first; the same for every viewer. */
+    wall: () => ["card", "wall"] as const,
+  },
   social: {
     leaderboard: (timeframe: SocialTimeframe) => ["social", "leaderboard", timeframe] as const,
     trader: (slug: string, timeframe: SocialTimeframe) => ["social", "trader", slug, timeframe] as const,
