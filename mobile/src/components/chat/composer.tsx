@@ -38,31 +38,27 @@ export function Composer({
   const hasText = text.trim().length > 0
   const input = useRef<TextInputHandle>(null)
   const mention = useAgentMention(text, setText)
-  const { tag } = mention
 
   // Another screen handed over a starting line ("Buy "): take it once and open the keyboard.
   // A subscription, so a composer that is already mounted (the drawer keeps screens alive) sees it too.
   useEffect(() => {
-    const take = ({ draft, agent, clear }: ReturnType<typeof useComposerDraft.getState>) => {
-      if (draft === null && agent === null) return
+    const take = ({ draft, clear }: ReturnType<typeof useComposerDraft.getState>) => {
+      if (draft === null) return
       clear()
-      if (draft !== null) setText(draft)
-      // "Ask {name}" arrives with that agent tagged.
-      if (agent) tag(agent)
+      setText(draft)
       // After the screen change settles: focusing mid-transition leaves the keyboard closed.
       setTimeout(() => input.current?.focus(), FOCUS_AFTER_MS)
     }
     // And once after mount, for a draft set before this composer existed.
     queueMicrotask(() => take(useComposerDraft.getState()))
     return useComposerDraft.subscribe(take)
-  }, [tag])
+  }, [])
 
   const send = () => {
     if (!hasText || busy) return
     onSend(text, mention.tagged ?? undefined)
     setText('')
-    // One agent per message: the next one goes to Oren unless an agent is tagged again.
-    mention.remove()
+    // The tag stays, so a back-and-forth keeps going to that agent until the chip is removed.
     mention.close()
   }
 

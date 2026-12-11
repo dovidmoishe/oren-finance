@@ -34,7 +34,7 @@ export function AgentPicker({ agents, onPick }: { agents: AgentTag[]; onPick: (a
   )
 }
 
-/** The tagged agent, shown over the composer until it is removed or the message is sent. */
+/** The tagged agent, shown over the composer until it is removed or a new chat starts. */
 export function AgentChip({ agent, onRemove }: { agent: AgentTag; onRemove?: () => void }) {
   const colors = useColors()
   return (

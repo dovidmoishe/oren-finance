@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { getAgentThreadMessages, streamAgentMessage } from '@/services/agent-service'
 import { readRecentThreads, writeRecentThreads } from '@/services/preferences-service'
+import { useComposerDraft } from './composer-draft-store'
 import type {
   AgentDisplayMessage,
   AgentPageContext,
@@ -54,6 +55,8 @@ export const useAgentStore = create<AgentState>((set, get) => ({
 
   newChat() {
     activeController?.abort()
+    // A new chat starts untagged; "Ask {name}" tags its agent right after.
+    useComposerDraft.getState().tag(null)
     set({
       threadId: undefined,
       messages: [],
@@ -68,6 +71,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     const walletAddress = get().walletAddress
     if (!walletAddress || get().threadId === threadId) return
     activeController?.abort()
+    useComposerDraft.getState().tag(null)
     set({ threadId, messages: [], isLoadingHistory: true, error: undefined })
     try {
       const history = await getAgentThreadMessages(threadId, walletAddress)

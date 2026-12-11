@@ -7,7 +7,9 @@ jest.mock('@/services/preferences-service', () => ({ readRecentThreads: () => []
 // eslint-disable-next-line import/first -- the mocks above must register before the store loads
 import { applyEvent, useAgentStore } from '../agent-store'
 // eslint-disable-next-line import/first -- the mocked module, for its calls
-import { streamAgentMessage } from '@/services/agent-service'
+import { getAgentThreadMessages, streamAgentMessage } from '@/services/agent-service'
+// eslint-disable-next-line import/first -- loads after the mocks, like the store
+import { useComposerDraft } from '../composer-draft-store'
 
 const base = { turnId: 't1', timestamp: '2026-12-10T00:00:00.000Z' }
 const question: AgentDisplayMessage = { id: 'local-user-1', role: 'user', content: 'price of apple', createdAt: 'now' }
@@ -138,5 +140,46 @@ describe('tagging an agent', () => {
     }
     const messages = run([{ ...base, sequence: 0, type: 'turn_completed', threadId: 'thread-1', message: final }])
     expect(messages[1].agent).toEqual(agent)
+  })
+})
+
+describe('the tag in the composer', () => {
+  const agent = { id: 'run-1', name: 'Trend keeper' }
+
+  it('stays after a message is sent, so the next one goes to the same agent', async () => {
+    jest.mocked(streamAgentMessage).mockResolvedValue(undefined)
+    useAgentStore.getState().initialize('wallet-1')
+    useAgentStore.getState().newChat()
+    useComposerDraft.getState().tag(agent)
+
+    await useAgentStore.getState().send('Why did you sell?', undefined, useComposerDraft.getState().tagged ?? undefined)
+    expect(useComposerDraft.getState().tagged).toEqual(agent)
+    await useAgentStore
+      .getState()
+      .send('And when do you buy back?', undefined, useComposerDraft.getState().tagged ?? undefined)
+    expect(jest.mocked(streamAgentMessage).mock.calls.at(-1)?.[0]).toMatchObject({ agentId: 'run-1' })
+  })
+
+  it('clears when the user removes it', () => {
+    useComposerDraft.getState().tag(agent)
+    useComposerDraft.getState().tag(null)
+    expect(useComposerDraft.getState().tagged).toBeNull()
+  })
+
+  it('clears on a new chat or another thread', async () => {
+    useComposerDraft.getState().tag(agent)
+    useAgentStore.getState().newChat()
+    expect(useComposerDraft.getState().tagged).toBeNull()
+
+    jest.mocked(getAgentThreadMessages).mockResolvedValueOnce(undefined)
+    useComposerDraft.getState().tag(agent)
+    await useAgentStore.getState().openThread('thread-2')
+    expect(useComposerDraft.getState().tagged).toBeNull()
+  })
+
+  it('keeps the agent from "Ask {name}", which starts a new chat first', () => {
+    useAgentStore.getState().newChat()
+    useComposerDraft.getState().start('', agent)
+    expect(useComposerDraft.getState()).toMatchObject({ draft: '', tagged: agent })
   })
 })
