@@ -15,6 +15,41 @@ export interface CatalogStock {
   logo?: string;
 }
 
+/** A catalog row as the stock catalog lists it. */
+export interface CatalogItem {
+  id: string;
+  ticker?: string;
+  name?: string;
+  logo?: string;
+}
+
+// Real tickers are short: AAPL, BRK.B, BRK-B, POLYMARKET.
+const TICKER = /^[A-Z][A-Z0-9.-]{0,9}$/;
+
+/**
+ * The stocks a card may name. Rows the catalog couldn't name are skipped: their
+ * name falls back to the asset id and their ticker to `SOLANA-<MINT>`, which the
+ * model would otherwise pick and the card would print.
+ */
+export function catalogStocks(items: CatalogItem[]): CatalogStock[] {
+  const seen = new Set<string>();
+  return items.flatMap((item) => {
+    const { ticker, name } = item;
+    if (!ticker || !name || !TICKER.test(ticker)) return [];
+    if (name === item.id) return [];
+    if (seen.has(ticker)) return [];
+    seen.add(ticker);
+    return [
+      {
+        assetId: item.id,
+        ticker,
+        name,
+        ...(item.logo ? { logo: item.logo } : {}),
+      },
+    ];
+  });
+}
+
 export const CARD_PICKS = 3;
 export const THEME_MAX = 48;
 export const LABEL_MAX = 32;

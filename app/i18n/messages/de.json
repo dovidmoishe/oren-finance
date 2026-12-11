@@ -1999,6 +1999,7 @@
     "basket": {
       "open": "Einen Korb aus diesen Aktien bauen",
       "title": "Korb bauen",
+      "back": "Zurück zur Karte von @{username}",
       "close": "Schließen",
       "splitByPosts": "Aufgeteilt nach den Posts von @{username}",
       "splitEvenly": "Gleichmäßig aufgeteilt",

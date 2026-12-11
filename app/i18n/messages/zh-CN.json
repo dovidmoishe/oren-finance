@@ -1999,6 +1999,7 @@
     "basket": {
       "open": "用这些股票组一个篮子",
       "title": "组一个篮子",
+      "back": "返回 @{username} 的卡片",
       "close": "关闭",
       "splitByPosts": "按 @{username} 的帖子分配",
       "splitEvenly": "平均分配",

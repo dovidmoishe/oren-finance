@@ -15,6 +15,11 @@ export function cardPath(id: string) {
   return `/card/${id}`;
 }
 
+/** Building a basket from a card's stocks, inside the app. */
+export function cardBasketPath(id: string) {
+  return `/app/card-basket/${id}`;
+}
+
 /** The share image: landscape for link previews, portrait (the card itself) for downloads. */
 export function cardImagePath(id: string, download = false) {
   return `/card/${id}/image${download ? "?download=1" : ""}`;

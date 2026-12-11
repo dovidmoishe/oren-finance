@@ -1999,6 +1999,7 @@
     "basket": {
       "open": "Build a basket from these stocks",
       "title": "Build a basket",
+      "back": "Back to @{username}’s card",
       "close": "Close",
       "splitByPosts": "Split by @{username}’s posts",
       "splitEvenly": "Split evenly",
