@@ -183,15 +183,19 @@ async function boot(options: { oauthEnabled?: boolean } = {}) {
 }
 
 describe('MCP and OAuth routes', () => {
-  let app: INestApplication | undefined;
-  afterEach(async () => {
-    await app?.close();
-    app = undefined;
+  // One app serves every default-option test; only mock call history resets.
+  let booted: Awaited<ReturnType<typeof boot>>;
+  beforeAll(async () => {
+    booted = await boot();
+  });
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+  afterAll(async () => {
+    await booted?.app.close();
   });
 
   it('serves protected resource metadata at the root, without a session', async () => {
-    const booted = await boot();
-    app = booted.app;
     await booted.http
       .get('/.well-known/oauth-protected-resource/mcp')
       .expect(200, {
@@ -202,8 +206,6 @@ describe('MCP and OAuth routes', () => {
   });
 
   it('answers an MCP call without a token with 401 and the metadata pointer', async () => {
-    const booted = await boot();
-    app = booted.app;
     const response = await booted.http
       .post('/mcp')
       .send({ jsonrpc: '2.0', id: 1, method: 'initialize' })
@@ -220,8 +222,6 @@ describe('MCP and OAuth routes', () => {
   });
 
   it('reads the grant status for the signed-in owner and refuses others', async () => {
-    const booted = await boot();
-    app = booted.app;
     const response = await booted.http
       .get('/mcp/delegation')
       .set('authorization', 'Bearer good')
@@ -247,8 +247,6 @@ describe('MCP and OAuth routes', () => {
   });
 
   it('answers the app preflight for browser routes itself', async () => {
-    const booted = await boot();
-    app = booted.app;
     const response = await booted.http
       .options('/mcp/delegation/prepare')
       .set('origin', APP_ORIGIN)
@@ -263,8 +261,6 @@ describe('MCP and OAuth routes', () => {
   });
 
   it('issues an owner challenge only for a token and a valid body', async () => {
-    const booted = await boot();
-    app = booted.app;
     await booted.http
       .post('/mcp/delegation/authorization')
       .send({ action: 'revoke', delegationId: INTENT_ID })
@@ -287,8 +283,6 @@ describe('MCP and OAuth routes', () => {
   });
 
   it('answers 503 for grant enrollment while delegated trades are off', async () => {
-    const booted = await boot();
-    app = booted.app;
     await booted.http
       .post('/mcp/delegation/prepare')
       .set('authorization', 'Bearer good')
@@ -297,8 +291,6 @@ describe('MCP and OAuth routes', () => {
   });
 
   it('shows the review page its intent and hides malformed ids', async () => {
-    const booted = await boot();
-    app = booted.app;
     const response = await booted.http
       .get(`/mcp/intents/${INTENT_ID}`)
       .set('authorization', 'Bearer good')
@@ -318,8 +310,6 @@ describe('MCP and OAuth routes', () => {
   });
 
   it('only lets the Oren app bind an approval', async () => {
-    const booted = await boot();
-    app = booted.app;
     await booted.http
       .post(`/mcp/intents/${INTENT_ID}/approval/approval-1`)
       .set('authorization', 'Bearer good')
@@ -332,8 +322,6 @@ describe('MCP and OAuth routes', () => {
   });
 
   it('lists and revokes OAuth connections for the signed-in user', async () => {
-    const booted = await boot();
-    app = booted.app;
     const list = await booted.http
       .get('/oauth/connections')
       .set('authorization', 'Bearer good')
@@ -358,15 +346,20 @@ describe('MCP and OAuth routes', () => {
   });
 
   it('hands every other /oauth path to the OAuth provider', async () => {
-    const booted = await boot();
-    app = booted.app;
     await booted.http.get('/oauth/jwks').expect(200, { provider: true });
     await booted.http
       .get('/.well-known/oauth-authorization-server/oauth')
       .expect(200, { provider: true });
   });
+});
 
-  it('answers like an unknown route while MCP OAuth is off', async () => {
+describe('MCP and OAuth routes while MCP OAuth is off', () => {
+  let app: INestApplication | undefined;
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  it('answers like an unknown route', async () => {
     const booted = await boot({ oauthEnabled: false });
     app = booted.app;
     const response = await booted.http.post('/mcp').expect(404);

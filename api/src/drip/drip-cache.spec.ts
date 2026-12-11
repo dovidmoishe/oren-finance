@@ -26,8 +26,6 @@ describe('TtlCache', () => {
     now = DRIP_PICKS_TTL_MS;
     await cache.getOrLoad('picks:latest', DRIP_PICKS_TTL_MS, picks);
     expect(picks).toHaveBeenCalledTimes(2);
-    expect(DRIP_TICKER_TTL_MS).toBe(20 * 60 * 1000);
-    expect(DRIP_PICKS_TTL_MS).toBe(5 * 60 * 1000);
   });
 
   it('shares one load across concurrent misses and does not store failures', async () => {

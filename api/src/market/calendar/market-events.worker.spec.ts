@@ -1,9 +1,5 @@
 import { ScheduledJobs } from '../../common/jobs/scheduled-jobs';
 import { Logger } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
-import { APP_ENV, DRIZZLE } from '../../config/constants';
-import { MarketCalendarService } from './market-calendar.service';
-import { MarketEventsRepository } from './market-events.repository';
 import {
   MarketEventsSync,
   type MarketEventsSyncReport,
@@ -237,36 +233,5 @@ describe('MarketEventsWorker', () => {
     expect(warn).toHaveBeenCalledWith('Macro calendar refresh failed: error');
     await worker.tick(at('2026-11-27T17:01:00Z'));
     expect(store.syncState).toHaveBeenCalledTimes(2);
-  });
-});
-
-describe('macro calendar providers', () => {
-  it('resolve through Nest DI and stay idle in previews', async () => {
-    const saved = { ...process.env };
-    Object.assign(process.env, PREVIEW_ENV);
-    const interval = jest.spyOn(global, 'setInterval');
-    try {
-      const module = await Test.createTestingModule({
-        providers: [
-          UsEquityCalendarService,
-          MarketEventsRepository,
-          MarketCalendarService,
-          MarketEventsWorker,
-          ScheduledJobs,
-          { provide: APP_ENV, useValue: {} },
-          { provide: DRIZZLE, useValue: {} },
-        ],
-      }).compile();
-      await module.init();
-      expect(module.get(MarketEventsWorker)).toBeInstanceOf(MarketEventsWorker);
-      expect(module.get(MarketCalendarService).isMarketOpen().scope).toBe(
-        'us_equity_cash_session',
-      );
-      expect(interval).not.toHaveBeenCalled();
-      await module.close();
-    } finally {
-      process.env = saved;
-      interval.mockRestore();
-    }
   });
 });

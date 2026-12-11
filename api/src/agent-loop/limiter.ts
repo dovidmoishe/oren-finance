@@ -1,4 +1,4 @@
-import { sleep } from './errors';
+import { sleep as realSleep } from './errors';
 
 /**
  * Keeps requests under a gateway's rate limit before the gateway has to
@@ -18,6 +18,10 @@ export class RequestLimiter {
     readonly limit: number,
     readonly windowMs: number,
     private readonly now: () => number = Date.now,
+    private readonly sleep: (
+      ms: number,
+      signal?: AbortSignal,
+    ) => Promise<void> = realSleep,
   ) {
     if (limit < 1 || windowMs < 1)
       throw new Error('limit and window must be positive');
@@ -51,7 +55,7 @@ export class RequestLimiter {
         this.starts.push(now);
         return;
       }
-      await sleep(wait, signal);
+      await this.sleep(wait, signal);
     }
   }
 }

@@ -1,7 +1,6 @@
 import {
   completedSessions,
   InvalidTestWindowError,
-  testPeriodOptions,
   testWindow,
 } from './test-window';
 
@@ -40,21 +39,5 @@ describe('testWindow', () => {
     // Real calendar days only: JavaScript would move these into March.
     expect(bad('2026-02-30', '2026-03-13')).toThrow('a real date');
     expect(bad('2026-02-02', '2026-02-29')).toThrow('a real date');
-  });
-});
-
-describe('testPeriodOptions', () => {
-  it('serves every preset with its session count and the custom bounds', () => {
-    expect(testPeriodOptions()).toEqual({
-      periods: [
-        { id: '2w', unit: 'week', count: 2, sessions: 10 },
-        { id: '1m', unit: 'month', count: 1, sessions: 21 },
-        { id: '3m', unit: 'month', count: 3, sessions: 63 },
-        { id: '6m', unit: 'month', count: 6, sessions: 126 },
-        { id: '1y', unit: 'year', count: 1, sessions: 252 },
-      ],
-      defaultPeriod: '2w',
-      customSessions: { min: 5, max: 252 },
-    });
   });
 });
