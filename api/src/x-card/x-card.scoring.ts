@@ -6,6 +6,11 @@ export interface PostTagging {
   /** `post` 0 is the bio; 1..n are posts, newest first. */
   tags: { post: number; ticker: string }[];
   themes: { ticker: string; theme: string }[];
+  /**
+   * Companies that fit the person's posts overall, best first. They fill the card's empty
+   * slots when posts point to fewer than three companies; their post count is 0.
+   */
+  related?: string[];
 }
 
 export interface CatalogStock {
@@ -166,7 +171,9 @@ function withoutAccents(text: string): string {
 
 /**
  * Counts each post once for the stock it points to and keeps the top three. Ties go to
- * the stock seen in the most recent post. The model tags; this decides the ranking.
+ * the stock seen in the most recent post. When posts point to fewer than three stocks,
+ * the model's related companies fill the rest, with 0 posts. The model tags; this
+ * decides the ranking.
  */
 export function rankPicks(
   tagging: PostTagging,
@@ -201,22 +208,28 @@ export function rankPicks(
     const theme = cleanCopy(item.theme, THEME_MAX);
     if (theme && !themes.has(item.ticker)) themes.set(item.ticker, theme);
   }
-  return [...counts.entries()]
-    .sort(
-      ([tickerA, a], [tickerB, b]) =>
-        b.posts - a.posts ||
-        a.newest - b.newest ||
-        tickerA.localeCompare(tickerB),
-    )
-    .slice(0, CARD_PICKS)
-    .map(([ticker, { stock, ...entry }]) => {
-      return {
-        assetId: stock.assetId,
-        ticker: stock.ticker,
-        name: stock.name,
-        ...(stock.logo ? { logo: stock.logo } : {}),
-        ...(themes.has(ticker) ? { theme: themes.get(ticker) } : {}),
-        posts: entry.posts,
-      };
-    });
+  const ranked = [...counts.entries()].sort(
+    ([tickerA, a], [tickerB, b]) =>
+      b.posts - a.posts ||
+      a.newest - b.newest ||
+      tickerA.localeCompare(tickerB),
+  );
+  // Related companies only fill a card that already has a stock from the posts.
+  for (const ticker of ranked.length ? (tagging.related ?? []) : []) {
+    const stock = byTicker.get(ticker);
+    if (!stock || counts.has(ticker)) continue;
+    const entry = { stock, posts: 0, newest: Number.MAX_SAFE_INTEGER };
+    counts.set(ticker, entry);
+    ranked.push([ticker, entry]);
+  }
+  return ranked.slice(0, CARD_PICKS).map(([ticker, { stock, ...entry }]) => {
+    return {
+      assetId: stock.assetId,
+      ticker: stock.ticker,
+      name: stock.name,
+      ...(stock.logo ? { logo: stock.logo } : {}),
+      ...(themes.has(ticker) ? { theme: themes.get(ticker) } : {}),
+      posts: entry.posts,
+    };
+  });
 }

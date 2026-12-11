@@ -95,13 +95,12 @@ export function shareCaption(card: ShareCard, mine: boolean) {
   return `${shareText(card, mine)}\n${cardShareUrl(card.id)}`;
 }
 
-/** The card link people share. Its tags let the site's visit reports credit the campaign. */
+/**
+ * The link people share: the card maker, crediting this card (`?ref=`), so whoever taps it
+ * lands ready to make their own. /card's metadata shows this card's image for the link.
+ */
 export function cardShareUrl(id: string) {
-  const url = new URL(absoluteUrl(cardPath(id)));
-  url.searchParams.set("utm_source", "x");
-  url.searchParams.set("utm_medium", "social");
-  url.searchParams.set("utm_campaign", "x_card");
-  return url.href;
+  return absoluteUrl(makeYoursPath(id));
 }
 
 export function shareIntentUrl(card: ShareCard, mine: boolean) {

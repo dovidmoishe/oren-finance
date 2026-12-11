@@ -21,11 +21,14 @@ describe("the shared card page", () => {
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
   });
 
-  it("invites a visitor to make their own card, crediting this one", () => {
+  it("invites a visitor to make their own card, crediting this one, and to post this one", () => {
     renderWithProviders(<SharedCardIntro card={card} />);
     expect(screen.getByRole("heading", { name: /@dave’s timeline/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Make your card" })).toHaveAttribute("href", "/card?ref=abcdefghijkl");
-    expect(screen.queryByRole("link", { name: "Post on X" })).not.toBeInTheDocument();
+    const post = new URL(screen.getByRole("link", { name: "Post on X" }).getAttribute("href") ?? "");
+    expect(post.searchParams.get("text")).toMatch(/^dave's X timeline in stocks, by @orenfinance_/);
+    expect(post.searchParams.get("url")).toBe("https://oren.finance/card?ref=abcdefghijkl");
+    expect(screen.getByRole("link", { name: "Download image" })).toHaveAttribute("href", "/card/abcdefghijkl/image?download=1");
   });
 
   it("leads with sharing for whoever just made the card in this browser", () => {
@@ -38,6 +41,14 @@ describe("the shared card page", () => {
     expect(new URL(post.getAttribute("href") ?? "").searchParams.get("text")).toMatch(/^my X timeline in stocks, by @orenfinance_/);
     expect(screen.getByRole("link", { name: "Download image" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Make another card" })).toHaveAttribute("href", "/card");
+  });
+
+  it("speaks in the first person on a remade card for a handle this browser made a card for", () => {
+    window.localStorage.setItem("oren.card.last", JSON.stringify({ id: "zzzzzzzzzzzz", username: "someone" }));
+    window.localStorage.setItem("oren.card.handles", JSON.stringify(["someone", "dave"]));
+    renderWithProviders(<SharedCardIntro card={{ ...card, username: "Dave" }} />);
+    const post = screen.getByRole("link", { name: "Post on X" });
+    expect(new URL(post.getAttribute("href") ?? "").searchParams.get("text")).toMatch(/^my X timeline in stocks/);
   });
 
   it("treats unreadable storage as a visitor", () => {
