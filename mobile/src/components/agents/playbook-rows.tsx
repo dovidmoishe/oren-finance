@@ -7,7 +7,7 @@ import { TickerStack } from '@/components/strategies/ticker-stack'
 import { haptic } from '@/services/haptics'
 import type { StrategySummary } from '@/types/strategies'
 
-/** Plain rows of playbooks led by their stocks, each opening its page. */
+/** Plain rows of playbooks with their stocks beneath the summary, each opening its page. */
 export function PlaybookRows({
   title,
   playbooks,
@@ -30,9 +30,6 @@ export function PlaybookRows({
           onPress={() => onOpen(p.versionId)}
           className="min-h-16 flex-row items-center gap-3.5 active:opacity-60"
         >
-          <View className="w-12">
-            {p.defaultAssets.length ? <TickerStack tickers={p.defaultAssets} size={28} max={2} /> : null}
-          </View>
           <View
             className={cn(
               'flex-1 flex-row items-center gap-3 self-stretch py-3',
@@ -46,6 +43,11 @@ export function PlaybookRows({
               <Text numberOfLines={1} className="text-[13px] text-muted">
                 {p.summary}
               </Text>
+              {p.defaultAssets.length > 0 && (
+                <View className="mt-1.5 self-start">
+                  <TickerStack tickers={p.defaultAssets} size={22} max={3} />
+                </View>
+              )}
             </View>
             <ChevronRight size={16} color={colors.muted} />
           </View>
