@@ -1,15 +1,19 @@
-import { RefreshControl, ScrollView, View } from 'react-native'
+import { useState, type ReactNode } from 'react'
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native'
+import { ChevronDown } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { AgentCard } from '@/components/agents/agent-card'
 import { DescribeAgent } from '@/components/agents/describe-agent'
 import { PlaybookRows } from '@/components/agents/playbook-rows'
-import { Disclosure, DisclosureGroup } from '@/components/strategies/disclosure'
 import { Loading, StrategyGate } from '@/components/strategies/parts'
 import { FloatingBar, useFloatingBarSpace } from '@/components/ui/floating-bar'
+import { Mascot } from '@/components/ui/mascot'
 import { Text } from '@/components/ui/text'
+import { useColors } from '@/components/ui/use-colors'
 import { useAskAgent, useDescribeAgent } from '@/hooks/use-agent-chat'
 import { usePullRefresh } from '@/hooks/use-pull-refresh'
-import { splitAgents } from '@/lib/agents'
+import { PAPER_FUNDS_LABEL, splitAgents } from '@/lib/agents'
+import { haptic } from '@/services/haptics'
 import { useStrategies, useStrategyRuns } from '@/store/strategies-queries'
 import type { StrategyRunSummary } from '@/types/strategies'
 
@@ -53,39 +57,36 @@ function AgentsHome() {
     <View className="flex-1 bg-background">
       <ScrollView
         className="flex-1 bg-background"
-        contentContainerClassName="gap-8 px-5 pt-2"
+        contentContainerClassName="gap-10 px-5 pt-2"
         contentContainerStyle={{ paddingBottom: space }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         refreshControl={<RefreshControl {...pull} />}
       >
         <Text className="text-[15px] leading-[22px] text-muted">
-          Agents trade paper money by rules you approve. Describe one to Oren, or start from a playbook.
+          Agents trade paper money by rules you approve. Nothing real is bought or sold.
         </Text>
         {error ? <Text className="text-[14px] text-negative">{error.message}</Text> : null}
 
-        <DescribeAgent onSubmit={describe} />
-
         {none ? (
-          <Text className="text-[15px] text-muted">Your first agent starts with $10,000 of paper money.</Text>
+          <FirstAgent />
         ) : (
           <View className="gap-3">
             <Heading>Your agents</Heading>
             {active.map(card)}
-            {ended.length ? (
-              <DisclosureGroup>
-                <Disclosure first title="Ended" detail={String(ended.length)}>
-                  {ended.map(card)}
-                </Disclosure>
-              </DisclosureGroup>
-            ) : null}
+            {ended.length ? <EndedAgents count={ended.length}>{ended.map(card)}</EndedAgents> : null}
           </View>
         )}
 
-        <View className="gap-4">
+        <View className="gap-3">
+          <Heading>New agent</Heading>
+          <DescribeAgent onSubmit={describe} />
+        </View>
+
+        <View className="gap-5">
           <Heading>Start from a playbook</Heading>
           <PlaybookRows title="From Oren" playbooks={builtIn} onOpen={openPlaybook} />
-          <PlaybookRows title="Your playbooks" playbooks={mine} onOpen={openPlaybook} />
+          <PlaybookRows title="Yours" playbooks={mine} onOpen={openPlaybook} />
         </View>
       </ScrollView>
       <FloatingBar />
@@ -95,4 +96,44 @@ function AgentsHome() {
 
 function Heading({ children }: { children: string }) {
   return <Text className="font-display text-[22px] font-bold tracking-tight text-foreground">{children}</Text>
+}
+
+/** Before the first agent: Oren, and what an agent starts with. */
+function FirstAgent() {
+  return (
+    <View className="items-center gap-3 px-6 py-4">
+      <Mascot size={56} />
+      <Text className="text-center font-display text-[22px] font-bold tracking-tight text-foreground">
+        No agents yet
+      </Text>
+      <Text className="text-center text-[15px] leading-[22px] text-muted">
+        Describe one below or pick a playbook. Each starts with {PAPER_FUNDS_LABEL} of paper money.
+      </Text>
+    </View>
+  )
+}
+
+/** Ended agents stay out of the way until asked for. */
+function EndedAgents({ count, children }: { count: number; children: ReactNode }) {
+  const colors = useColors()
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPressIn={haptic.tap}
+        onPress={() => setOpen((value) => !value)}
+        className="min-h-11 flex-row items-center gap-1.5 self-start active:opacity-60"
+      >
+        <Text className="text-[14px] font-medium text-muted">
+          {open ? 'Hide ended' : `Ended`} <Text className="font-money tabular-nums">{count}</Text>
+        </Text>
+        <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}>
+          <ChevronDown size={15} color={colors.muted} />
+        </View>
+      </Pressable>
+      {open ? children : null}
+    </>
+  )
 }

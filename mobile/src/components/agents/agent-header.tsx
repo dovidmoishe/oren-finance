@@ -15,7 +15,7 @@ import { changePct } from '@/lib/strategies'
 import { haptic } from '@/services/haptics'
 import { useRunChange } from '@/store/strategies-queries'
 import type { StrategyRunView } from '@/types/strategies'
-import { AgentAvatar, PaperBadge } from './agent-avatar'
+import { AgentAvatar } from './agent-avatar'
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
@@ -42,9 +42,9 @@ export function AgentHeader({ run }: { run: StrategyRunView }) {
   }
 
   return (
-    <View className="gap-4">
-      <View className="flex-row items-center gap-3">
-        <AgentAvatar name={run.name} status={run.status} size={52} />
+    <View className="gap-6">
+      <View className="flex-row items-center gap-3.5">
+        <AgentAvatar name={run.name} status={run.status} size={48} />
         {rename.editing ? (
           <View className="flex-1 gap-1">
             <View className="flex-row items-center gap-1">
@@ -71,12 +71,13 @@ export function AgentHeader({ run }: { run: StrategyRunView }) {
             <Text className="text-[12px] text-muted">Leave it blank to use the playbook’s name.</Text>
           </View>
         ) : (
-          <View className="flex-1 gap-1">
+          <View className="flex-1 gap-0.5">
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Rename ${run.name}`}
               onPressIn={haptic.tap}
               onPress={rename.start}
+              hitSlop={6}
               className="flex-row items-center gap-2 self-start active:opacity-60"
             >
               <Text
@@ -85,20 +86,18 @@ export function AgentHeader({ run }: { run: StrategyRunView }) {
               >
                 {run.name}
               </Text>
-              <Pencil size={15} color={colors.muted} />
+              <Pencil size={14} color={colors.muted} />
             </Pressable>
-            <View className="flex-row items-center gap-2">
-              <PaperBadge />
-              <Text className="text-[13px] text-muted">
-                {AGENT_STATUS_LABEL[run.status]} · since {day(run.createdAt)}
-              </Text>
-            </View>
+            <Text className="text-[13px] text-muted">
+              {AGENT_STATUS_LABEL[run.status]} · since {day(run.createdAt)}
+            </Text>
           </View>
         )}
       </View>
 
-      <View>
-        <Money value={book?.lastMarkUsd ?? undefined} className="text-[40px] font-semibold leading-[46px]" />
+      <View className="gap-1">
+        <Text className="text-[13px] font-medium text-muted">Paper money</Text>
+        <Money value={book?.lastMarkUsd ?? undefined} className="text-[44px] font-semibold leading-[50px]" />
         {change !== null ? (
           <ChangeText value={change} className="text-[15px]" />
         ) : (
@@ -106,7 +105,7 @@ export function AgentHeader({ run }: { run: StrategyRunView }) {
         )}
       </View>
 
-      <View className="flex-row items-center gap-2">
+      <View className="flex-row items-center gap-2.5">
         <Button
           className="flex-1"
           icon={<MessageCircle size={17} color={colors.inkForeground} />}
@@ -114,7 +113,11 @@ export function AgentHeader({ run }: { run: StrategyRunView }) {
         >
           {`Ask ${run.name}`}
         </Button>
-        <IconButton label="More actions" onPress={() => setMenu(true)} className="size-12 bg-default">
+        <IconButton
+          label="More actions"
+          onPress={() => setMenu(true)}
+          className="size-14 rounded-[10px] bg-panel-subtle"
+        >
           <Ellipsis size={20} color={colors.foreground} />
         </IconButton>
       </View>

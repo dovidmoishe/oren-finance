@@ -1,12 +1,13 @@
 import { Pressable, View } from 'react-native'
 import { ChevronRight } from 'lucide-react-native'
+import { cn } from 'heroui-native/utils'
 import { Text } from '@/components/ui/text'
 import { useColors } from '@/components/ui/use-colors'
 import { TickerStack } from '@/components/strategies/ticker-stack'
 import { haptic } from '@/services/haptics'
 import type { StrategySummary } from '@/types/strategies'
 
-/** Compact rows of playbooks, each opening its page. */
+/** Plain rows of playbooks led by their stocks, each opening its page. */
 export function PlaybookRows({
   title,
   playbooks,
@@ -19,20 +20,24 @@ export function PlaybookRows({
   const colors = useColors()
   if (!playbooks.length) return null
   return (
-    <View className="gap-1">
-      <Text className="mb-1 text-[15px] font-semibold text-muted">{title}</Text>
-      <View className="overflow-hidden rounded-[22px] bg-panel-subtle">
-        {playbooks.map((p, index) => (
-          <Pressable
-            key={p.id}
-            accessibilityRole="button"
-            onPressIn={haptic.tap}
-            onPress={() => onOpen(p.versionId)}
-            className={
-              index === 0
-                ? 'min-h-14 flex-row items-center gap-3 px-4 py-3 active:opacity-60'
-                : 'min-h-14 flex-row items-center gap-3 border-t border-border px-4 py-3 active:opacity-60'
-            }
+    <View>
+      <Text className="mb-1 text-[13px] font-medium text-muted">{title}</Text>
+      {playbooks.map((p, index) => (
+        <Pressable
+          key={p.id}
+          accessibilityRole="button"
+          onPressIn={haptic.tap}
+          onPress={() => onOpen(p.versionId)}
+          className="min-h-16 flex-row items-center gap-3.5 active:opacity-60"
+        >
+          <View className="w-12">
+            {p.defaultAssets.length ? <TickerStack tickers={p.defaultAssets} size={28} max={2} /> : null}
+          </View>
+          <View
+            className={cn(
+              'flex-1 flex-row items-center gap-3 self-stretch py-3',
+              index > 0 && 'border-t border-border',
+            )}
           >
             <View className="flex-1 gap-0.5">
               <Text numberOfLines={1} className="text-[16px] font-medium text-foreground">
@@ -42,11 +47,10 @@ export function PlaybookRows({
                 {p.summary}
               </Text>
             </View>
-            {p.defaultAssets.length ? <TickerStack tickers={p.defaultAssets} size={22} max={3} /> : null}
             <ChevronRight size={16} color={colors.muted} />
-          </Pressable>
-        ))}
-      </View>
+          </View>
+        </Pressable>
+      ))}
     </View>
   )
 }

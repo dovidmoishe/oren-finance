@@ -9,7 +9,7 @@ import { AGENT_STATUS_LABEL, agentLine, needsYouLabel } from '@/lib/agents'
 import { changePct } from '@/lib/strategies'
 import { haptic } from '@/services/haptics'
 import type { StrategyRunSummary } from '@/types/strategies'
-import { AgentAvatar, PaperBadge } from './agent-avatar'
+import { AgentAvatar } from './agent-avatar'
 
 /** One agent on the home screen: who it is, what it is worth on paper, and what it last did. */
 export function AgentCard({
@@ -25,25 +25,28 @@ export function AgentCard({
 }) {
   const colors = useColors()
   const change = changePct(run.valueUsd, run.startingUsd)
+  const ended = run.status === 'ended'
+  const needsYou = !ended && run.openFindings > 0
   return (
     <Animated.View entering={FadeInDown.delay(40 * Math.min(index, 6)).duration(260)}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${run.name}, ${AGENT_STATUS_LABEL[run.status]}`}
+        accessibilityLabel={`${run.name}, ${AGENT_STATUS_LABEL[run.status]}, paper money`}
         onPressIn={haptic.tap}
         onPress={onOpen}
-        className="gap-3 rounded-[24px] border border-border bg-panel p-4 active:opacity-80"
+        // Pressed is a static style, so the card answers the finger at once without animating.
+        style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}
+        className="gap-3 rounded-[24px] bg-panel-subtle p-4 active:opacity-90"
       >
-        <View className="flex-row items-start gap-3">
-          <AgentAvatar name={run.name} status={run.status} />
-          <View className="flex-1 gap-1">
+        <View className="flex-row items-center gap-3">
+          <AgentAvatar name={run.name} status={run.status} size={44} />
+          <View className="flex-1 gap-0.5">
             <Text numberOfLines={1} className="text-[17px] font-semibold text-foreground">
               {run.name}
             </Text>
-            <View className="flex-row items-center gap-2">
-              <PaperBadge />
-              <Text className="text-[13px] text-muted">{AGENT_STATUS_LABEL[run.status]}</Text>
-            </View>
+            <Text numberOfLines={1} className="text-[13px] text-muted">
+              {AGENT_STATUS_LABEL[run.status]} · Paper money
+            </Text>
           </View>
           <View className="items-end gap-0.5">
             <Money value={run.valueUsd ?? undefined} className="text-[17px] font-semibold" />
@@ -55,31 +58,42 @@ export function AgentCard({
           </View>
         </View>
 
-        <Text numberOfLines={2} className="text-[14px] leading-[20px] text-muted">
-          {agentLine(run)}
-        </Text>
-
-        <View className="flex-row items-center justify-between gap-2">
-          {run.openFindings > 0 ? (
-            <View className="rounded-full bg-warning-soft px-2.5 py-1">
-              <Text className="text-[12px] font-semibold text-warning">{needsYouLabel(run.openFindings)}</Text>
-            </View>
-          ) : (
-            <View />
+        {needsYou ? <Line run={run} /> : null}
+        <View className="flex-row items-end gap-3">
+          <View className="flex-1">
+            {needsYou ? (
+              <View className="flex-row items-center gap-1.5">
+                <View className="size-1.5 rounded-full bg-warning" />
+                <Text className="text-[13px] font-semibold text-warning">{needsYouLabel(run.openFindings)}</Text>
+              </View>
+            ) : (
+              <Line run={run} />
+            )}
+          </View>
+          {ended ? null : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Ask ${run.name}`}
+              onPressIn={haptic.tap}
+              onPress={onAsk}
+              hitSlop={8}
+              className="h-8 flex-row items-center gap-1.5 rounded-full bg-background px-3 active:opacity-60"
+            >
+              <MessageCircle size={14} strokeWidth={2} color={colors.foreground} />
+              <Text className="text-[13px] font-semibold text-foreground">Ask</Text>
+            </Pressable>
           )}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Ask ${run.name}`}
-            onPressIn={haptic.tap}
-            onPress={onAsk}
-            hitSlop={6}
-            className="h-9 flex-row items-center gap-1.5 rounded-full bg-default px-3.5 active:opacity-70"
-          >
-            <MessageCircle size={15} color={colors.foreground} />
-            <Text className="text-[14px] font-semibold text-foreground">Ask</Text>
-          </Pressable>
         </View>
       </Pressable>
     </Animated.View>
+  )
+}
+
+/** What the agent last did, or why it waits. */
+function Line({ run }: { run: StrategyRunSummary }) {
+  return (
+    <Text numberOfLines={2} className="text-[14px] leading-[20px] text-muted">
+      {agentLine(run)}
+    </Text>
   )
 }

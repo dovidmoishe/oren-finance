@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { View } from 'react-native'
-import { Button } from '@/components/ui/button'
+import { Pressable, View } from 'react-native'
+import { ArrowUp } from 'lucide-react-native'
+import { cn } from 'heroui-native/utils'
 import { Text, TextInput } from '@/components/ui/text'
 import { useColors } from '@/components/ui/use-colors'
+import { haptic } from '@/services/haptics'
 
-/** One box to describe a new agent in plain words; Oren drafts its playbook in chat. */
+/** One box to describe a new agent in plain words, sent like a chat message; Oren drafts its playbook. */
 export function DescribeAgent({ onSubmit }: { onSubmit: (text: string) => void }) {
   const colors = useColors()
   const [text, setText] = useState('')
@@ -15,8 +17,7 @@ export function DescribeAgent({ onSubmit }: { onSubmit: (text: string) => void }
     setText('')
   }
   return (
-    <View className="gap-3 rounded-[24px] border border-border bg-panel p-4">
-      <Text className="text-[16px] font-semibold text-foreground">Describe a new agent</Text>
+    <View className="rounded-[24px] bg-panel-subtle p-2">
       <TextInput
         value={text}
         onChangeText={setText}
@@ -25,12 +26,26 @@ export function DescribeAgent({ onSubmit }: { onSubmit: (text: string) => void }
         multiline
         maxLength={1_000}
         accessibilityLabel="Describe a new agent"
-        className="min-h-20 rounded-[14px] bg-panel-subtle px-3 py-2.5 text-[15px] leading-[21px] text-foreground"
+        className="min-h-[72px] px-2.5 pt-2 text-[16px] leading-[22px] text-foreground"
         style={{ textAlignVertical: 'top' }}
       />
-      <Button size="sm" disabled={!ready} onPress={submit}>
-        Ask Oren to build it
-      </Button>
+      <View className="flex-row items-center gap-3 pl-2.5">
+        <Text className="flex-1 text-[13px] text-muted">Oren drafts the rules for you to approve.</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Ask Oren to build it"
+          accessibilityState={{ disabled: !ready }}
+          disabled={!ready}
+          onPressIn={haptic.tap}
+          onPress={submit}
+          className={cn(
+            'size-9 items-center justify-center rounded-full bg-ink active:opacity-70',
+            !ready && 'opacity-25',
+          )}
+        >
+          <ArrowUp size={18} strokeWidth={2.25} color={colors.inkForeground} />
+        </Pressable>
+      </View>
     </View>
   )
 }

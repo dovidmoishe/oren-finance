@@ -26,12 +26,3 @@ export function AgentAvatar({ name, size = 40, status }: { name: string; size?: 
     </View>
   )
 }
-
-/** "Paper money": every agent trades paper money today, and says so wherever its value shows. */
-export function PaperBadge() {
-  return (
-    <View className="self-start rounded-full bg-default px-2 py-0.5">
-      <Text className="text-[11px] font-semibold text-muted">Paper money</Text>
-    </View>
-  )
-}
