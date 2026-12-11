@@ -1,10 +1,10 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Download, Plus } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
 import { useT } from "@/i18n/i18n";
-import { cardNumber, cardRarity, makeYoursPath, shareIntentUrl } from "@/lib/x-card";
+import { cardImagePath, cardNumber, cardRarity, makeYoursPath, shareIntentUrl } from "@/lib/x-card";
 import { lastCardSnapshot, parseLastCard, subscribeLastCard } from "@/lib/x-card-visitor";
 import { recordCardAction } from "@/services/x-card-service";
 import type { XCard } from "@/types/x-card";
@@ -24,7 +24,7 @@ function useMadeHere(id: string) {
 /**
  * The shared card page's heading and actions, in the visitor's language. Whoever just made
  * the card here gets the share actions first; everyone else is invited to make their own, and
- * can still post this one (its owner on another device among them).
+ * can still post or download this one (its owner on another device among them).
  */
 export function SharedCardIntro({ card }: { card: XCard }) {
   const t = useT();
@@ -71,6 +71,9 @@ export function SharedCardIntro({ card }: { card: XCard }) {
         </Link>
         <a className={cardSecondaryLink} href={shareIntentUrl(card, false)} onClick={() => recordCardAction(card.id, "post")} rel="noopener noreferrer" target="_blank">
           <XLogo className="size-[15px]" /> {t("card.share.postOnX")}
+        </a>
+        <a className={cardSecondaryLink} download href={cardImagePath(card.id, true)} onClick={() => recordCardAction(card.id, "download")}>
+          <Download aria-hidden size={16} /> {t("card.share.downloadImage")}
         </a>
       </div>
       <p className={disclaimer}>{t("card.shared.disclaimer")}</p>

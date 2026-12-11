@@ -28,6 +28,7 @@ describe("the shared card page", () => {
     const post = new URL(screen.getByRole("link", { name: "Post on X" }).getAttribute("href") ?? "");
     expect(post.searchParams.get("text")).toMatch(/^dave's X timeline in stocks, by @orenfinance_/);
     expect(post.searchParams.get("url")).toBe("https://oren.finance/card?ref=abcdefghijkl");
+    expect(screen.getByRole("link", { name: "Download image" })).toHaveAttribute("href", "/card/abcdefghijkl/image?download=1");
   });
 
   it("leads with sharing for whoever just made the card in this browser", () => {
