@@ -37,3 +37,4 @@ export type {
   StrategyDraftView,
   StrategyRunProposal,
 } from '../../../api/types/strategy-drafts'
+export type { FindingFacts, FindingKind, FindingStatus, RunFindingView } from '../../../api/types/strategy-watch'

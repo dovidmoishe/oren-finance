@@ -5,7 +5,9 @@ jest.mock('@/services/agent-service', () => ({ getAgentThreadMessages: jest.fn()
 jest.mock('@/services/preferences-service', () => ({ readRecentThreads: () => [], writeRecentThreads: jest.fn() }))
 
 // eslint-disable-next-line import/first -- the mocks above must register before the store loads
-import { applyEvent } from '../agent-store'
+import { applyEvent, useAgentStore } from '../agent-store'
+// eslint-disable-next-line import/first -- the mocked module, for its calls
+import { streamAgentMessage } from '@/services/agent-service'
 
 const base = { turnId: 't1', timestamp: '2026-12-10T00:00:00.000Z' }
 const question: AgentDisplayMessage = { id: 'local-user-1', role: 'user', content: 'price of apple', createdAt: 'now' }
@@ -90,5 +92,51 @@ describe('applyEvent', () => {
       },
     ] as AgentStreamEvent[])
     expect(done[1].activities?.[0]).toMatchObject({ status: 'completed', label: 'Listed your strategies' })
+  })
+})
+
+describe('tagging an agent', () => {
+  const agent = { id: 'run-1', name: 'Trend keeper' }
+  const stream = jest.mocked(streamAgentMessage)
+
+  it('sends the agent id with the message and shows the tag on the question and the reply', async () => {
+    stream.mockResolvedValueOnce(undefined)
+    useAgentStore.getState().initialize('wallet-1')
+    useAgentStore.getState().newChat()
+    await useAgentStore.getState().send('Why did you sell?', undefined, agent)
+
+    expect(stream.mock.calls[0][0]).toMatchObject({ message: 'Why did you sell?', agentId: 'run-1' })
+    const [question, reply] = useAgentStore.getState().messages
+    expect(question).toMatchObject({ role: 'user', agent })
+    expect(reply).toMatchObject({ role: 'assistant', agent })
+  })
+
+  it('asks the same agent again on retry', async () => {
+    stream.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(undefined)
+    useAgentStore.getState().newChat()
+    await useAgentStore.getState().send('How are you doing?', undefined, agent)
+    await useAgentStore.getState().retry()
+
+    expect(stream.mock.calls.at(-1)?.[0]).toMatchObject({ agentId: 'run-1' })
+  })
+
+  it('sends no agent id to Oren when nothing is tagged', async () => {
+    stream.mockResolvedValueOnce(undefined)
+    useAgentStore.getState().newChat()
+    await useAgentStore.getState().send('Hello')
+    expect(stream.mock.calls.at(-1)?.[0].agentId).toBeUndefined()
+    expect(useAgentStore.getState().messages[0].agent).toBeUndefined()
+  })
+
+  it("keeps the answering agent from the server's finished reply", () => {
+    const final: AgentDisplayMessage = {
+      id: 'server-reply-1',
+      role: 'assistant',
+      content: 'I sold QQQ because it closed below its 200-day average.',
+      createdAt: 'now',
+      agent,
+    }
+    const messages = run([{ ...base, sequence: 0, type: 'turn_completed', threadId: 'thread-1', message: final }])
+    expect(messages[1].agent).toEqual(agent)
   })
 })
