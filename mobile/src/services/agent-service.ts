@@ -3,7 +3,8 @@ import { apiRequest, buildApiUrl, toApiError } from './api-client'
 import { normalizeEvent, normalizeMessage } from './agent-artifacts'
 import { parseAgentSseChunk } from './agent-sse'
 import { DEMO_MODE } from './config'
-import { demoAgentStream } from './demo-fixtures'
+import { demoAgentModels, demoAgentStream } from './demo-fixtures'
+import { parseAgentModels } from '@/lib/agent-models'
 import { sessionAuthorization } from './session-token'
 import type { AgentRequest, AgentStreamEvent, AgentThreadMessagesResponse } from '@/types'
 
@@ -45,4 +46,20 @@ export function getAgentThreadMessages(threadId: string, walletAddress: string) 
     query: { walletAddress },
     authenticated: true,
   }).then((response) => ({ ...response, messages: response.messages.map(normalizeMessage) }))
+}
+
+/** The chat models on offer, the saved choice and the allowance left for this wallet. */
+export async function getAgentModels(walletAddress: string, signal?: AbortSignal) {
+  if (DEMO_MODE) return demoAgentModels()
+  return parseAgentModels(
+    await apiRequest<unknown>('/agent/models', { query: { walletAddress }, authenticated: true, signal }),
+  )
+}
+
+/** Saves the chat model for next time. A chat setting only: it moves no money. */
+export async function saveAgentModel(model: string) {
+  if (DEMO_MODE) return demoAgentModels(model)
+  return parseAgentModels(
+    await apiRequest<unknown>('/me/agent-model', { method: 'PUT', body: { model }, authenticated: true }),
+  )
 }

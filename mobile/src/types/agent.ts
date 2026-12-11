@@ -98,6 +98,26 @@ export interface AgentRequest {
   threadId?: string
   message: string
   context?: AgentPageContext
+  /** A catalog id from GET /agent/models; left out, the server uses the saved choice. */
+  model?: string
+}
+
+export type AgentModelProvider = 'openai' | 'anthropic'
+
+export interface AgentModelOption {
+  id: string
+  label: string
+  provider: AgentModelProvider
+  /** Allowance spent per message. */
+  weight: number
+  canAuthor: boolean
+}
+
+export interface AgentModelsResponse {
+  models: AgentModelOption[]
+  selected: string
+  defaultModel: string
+  allowance: { limit: number; used: number; remaining: number; resetsAt: string | null } | null
 }
 
 export interface AgentResponse {
