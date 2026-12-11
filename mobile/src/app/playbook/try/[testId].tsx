@@ -20,7 +20,7 @@ import { changePct } from '@/lib/strategies'
 import { useStrategyTest } from '@/store/strategies-queries'
 import type { StrategyTestResult, StrategyTestView, TestDay, TestPlayKind } from '@/types/strategies'
 
-export default function StrategyTestScreen() {
+export default function TryOnHistoryScreen() {
   return (
     <StrategyGate>
       <TestLoader />
@@ -65,7 +65,7 @@ function TestView({ test }: { test: StrategyTestView }) {
     return (
       <View className="flex-1 bg-background p-5">
         <Notice tone="negative">
-          <Text className="text-[15px] font-semibold text-foreground">The test did not finish</Text>
+          <Text className="text-[15px] font-semibold text-foreground">The try did not finish</Text>
           {test.error ? <Text className="text-[14px] text-foreground">{test.error}</Text> : null}
         </Notice>
       </View>
@@ -136,7 +136,7 @@ function TestResult({ test, result }: { test: StrategyTestView; result: Strategy
             </Disclosure>
           </DisclosureGroup>
         ) : null}
-        <Text className="text-[12px] leading-[17px] text-muted">A test on past prices. It is not a prediction.</Text>
+        <Text className="text-[12px] leading-[17px] text-muted">A try on past prices. It is not a prediction.</Text>
       </ScrollView>
 
       <View
@@ -146,7 +146,7 @@ function TestResult({ test, result }: { test: StrategyTestView; result: Strategy
         <Button
           onPress={() =>
             router.replace({
-              pathname: '/strategy/[versionId]',
+              pathname: '/playbook/[versionId]',
               params: {
                 versionId: test.versionId,
                 params: JSON.stringify(test.params),
@@ -155,7 +155,7 @@ function TestResult({ test, result }: { test: StrategyTestView; result: Strategy
             })
           }
         >
-          Start on paper with these settings
+          Start an agent with these settings
         </Button>
       </View>
     </View>

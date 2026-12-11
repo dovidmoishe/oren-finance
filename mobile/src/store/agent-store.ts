@@ -1,7 +1,15 @@
 import { create } from 'zustand'
 import { getAgentThreadMessages, streamAgentMessage } from '@/services/agent-service'
 import { readRecentThreads, writeRecentThreads } from '@/services/preferences-service'
-import type { AgentDisplayMessage, AgentPageContext, AgentRecentThread, AgentRequest, AgentStreamEvent } from '@/types'
+import { useComposerDraft } from './composer-draft-store'
+import type {
+  AgentDisplayMessage,
+  AgentPageContext,
+  AgentRecentThread,
+  AgentRequest,
+  AgentStreamEvent,
+  AgentTag,
+} from '@/types'
 
 const MAX_RECENTS = 20
 let activeController: AbortController | undefined
@@ -15,10 +23,18 @@ interface AgentState {
   isLoadingHistory: boolean
   error?: string
   lastRequest?: AgentRequest
+  /** The agent the last message tagged, so Retry asks it again. */
+  lastAgent?: AgentTag
   initialize: (walletAddress: string) => void
   newChat: () => void
   openThread: (threadId: string) => Promise<void>
-  send: (message: string, context?: AgentPageContext) => Promise<void>
+  /** `agent`: one of the user's agents, tagged to answer from its own records. */
+  send: (message: string, context?: AgentPageContext, agent?: AgentTag) => Promise<void>
+  /**
+   * A message from the chat itself (composer, starters, follow-up suggestions): it goes to the
+   * agent tagged in the composer, if any, so every way of asking reaches the same one.
+   */
+  sendFromChat: (message: string) => Promise<void>
   stop: () => void
   retry: () => Promise<void>
 }
@@ -44,13 +60,23 @@ export const useAgentStore = create<AgentState>((set, get) => ({
 
   newChat() {
     activeController?.abort()
-    set({ threadId: undefined, messages: [], isSending: false, error: undefined, lastRequest: undefined })
+    // A new chat starts untagged; "Ask {name}" tags its agent right after.
+    useComposerDraft.getState().tag(null)
+    set({
+      threadId: undefined,
+      messages: [],
+      isSending: false,
+      error: undefined,
+      lastRequest: undefined,
+      lastAgent: undefined,
+    })
   },
 
   async openThread(threadId) {
     const walletAddress = get().walletAddress
     if (!walletAddress || get().threadId === threadId) return
     activeController?.abort()
+    useComposerDraft.getState().tag(null)
     set({ threadId, messages: [], isLoadingHistory: true, error: undefined })
     try {
       const history = await getAgentThreadMessages(threadId, walletAddress)
@@ -61,18 +87,19 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     }
   },
 
-  async send(message, context) {
+  async send(message, context, agent) {
     const { walletAddress, threadId, isSending } = get()
     const text = message.trim()
     if (!walletAddress || !text || isSending) return
 
-    const request: AgentRequest = { walletAddress, threadId, message: text, context }
+    const request: AgentRequest = { walletAddress, threadId, message: text, context, agentId: agent?.id }
     const now = new Date().toISOString()
     const userMessage: AgentDisplayMessage = {
       id: `local-user-${Date.now()}`,
       role: 'user',
       content: text,
       createdAt: now,
+      agent,
     }
     // The reply streams into this placeholder; turn_completed swaps in the server's copy.
     const replyMessage: AgentDisplayMessage = {
@@ -83,6 +110,8 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       streaming: true,
       activities: [],
       artifacts: [],
+      // The tagged agent answers, so its name shows over the reply while it streams.
+      agent,
     }
     activeController = new AbortController()
     const controller = activeController
@@ -91,6 +120,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       isSending: true,
       error: undefined,
       lastRequest: request,
+      lastAgent: agent,
     }))
 
     try {
@@ -116,19 +146,23 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     }
   },
 
+  sendFromChat(message) {
+    return get().send(message, undefined, useComposerDraft.getState().tagged ?? undefined)
+  },
+
   stop() {
     activeController?.abort()
   },
 
   async retry() {
-    const last = get().lastRequest
+    const { lastRequest: last, lastAgent } = get()
     if (!last) return
     // Drop the failed turn (question and partial reply) so it is not shown twice.
     set((state) => {
       const lastQuestion = state.messages.findLastIndex((m) => m.role === 'user')
       return { messages: lastQuestion < 0 ? state.messages : state.messages.slice(0, lastQuestion) }
     })
-    await get().send(last.message, last.context)
+    await get().send(last.message, last.context, lastAgent)
   },
 }))
 
