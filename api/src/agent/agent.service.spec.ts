@@ -1264,4 +1264,101 @@ describe('AgentService', () => {
     expect(repository.insertMessage).not.toHaveBeenCalled();
     expect(model.turn).not.toHaveBeenCalled();
   });
+
+  it('answers a bad tag on the JSON endpoint with a 400, not an outage', async () => {
+    tools.dispatch.mockRejectedValue(new NotFoundException('run not found'));
+    await expect(
+      service.message(
+        {
+          walletAddress: 'wallet-1',
+          message: '@Someone how are you?',
+          agentId: '7f3c2a10-0000-4000-8000-000000000003',
+        },
+        { userId: 'user-1', surface: 'app' },
+      ),
+    ).rejects.toThrow(
+      new BadRequestException('agentId is not one of your agents'),
+    );
+  });
+
+  it('asks a different agent anew instead of reusing an unanswered question', async () => {
+    const first = '7f3c2a10-0000-4000-8000-000000000004';
+    const second = '7f3c2a10-0000-4000-8000-000000000005';
+    tools.dispatch.mockResolvedValue({
+      output: { runId: second, name: 'Second' },
+    });
+    const unanswered: AgentMessage = {
+      id: 'msg-unanswered',
+      threadId: 'thread-1',
+      role: 'user',
+      content: 'How are you doing?',
+      agent: { id: first, name: 'First' },
+      createdAt: new Date('2026-09-13T10:00:00Z'),
+    };
+    repository.listMessages.mockResolvedValue([unanswered]);
+    model.turn.mockImplementation(textTurn('I am holding cash.'));
+
+    const events: AgentStreamEvent[] = [];
+    for await (const event of service.streamMessage(
+      {
+        walletAddress: 'wallet-1',
+        threadId: 'thread-1',
+        message: 'How are you doing?',
+        agentId: second,
+      },
+      undefined,
+      { userId: 'user-1', surface: 'app' },
+    ))
+      events.push(event);
+
+    expect(repository.insertMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        role: 'user',
+        agent: { id: second, name: 'Second' },
+      }),
+    );
+    expect(events[0]).toEqual(
+      expect.objectContaining({
+        type: 'turn_started',
+        message: expect.objectContaining({
+          agent: { id: second, name: 'Second' },
+        }) as unknown,
+      }),
+    );
+  });
+
+  it('still reuses an unanswered question sent again to the same agent', async () => {
+    const agent = { id: '7f3c2a10-0000-4000-8000-000000000006', name: 'Same' };
+    tools.dispatch.mockResolvedValue({
+      output: { runId: agent.id, name: 'Same' },
+    });
+    repository.listMessages.mockResolvedValue([
+      {
+        id: 'msg-unanswered',
+        threadId: 'thread-1',
+        role: 'user',
+        content: 'Why cash?',
+        agent,
+        createdAt: new Date('2026-09-13T10:00:00Z'),
+      },
+    ]);
+    model.turn.mockImplementation(
+      textTurn('Because QQQ closed below its average.'),
+    );
+    for await (const event of service.streamMessage(
+      {
+        walletAddress: 'wallet-1',
+        threadId: 'thread-1',
+        message: 'Why cash?',
+        agentId: agent.id,
+      },
+      undefined,
+      { userId: 'user-1', surface: 'app' },
+    ))
+      void event;
+
+    expect(repository.insertMessage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ role: 'user' }),
+    );
+  });
 });

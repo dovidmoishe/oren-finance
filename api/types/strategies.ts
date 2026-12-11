@@ -365,6 +365,7 @@ export type RunEventType =
   | 'fill'
   | 'skip'
   | 'summary'
+  | 'watch'
   | 'ended';
 
 /** One strategy in `GET /me/strategies`: its latest version, built-in or the user's. */
