@@ -1,4 +1,3 @@
-// @vitest-environment node
 import sharp from "sharp";
 import { expect, it } from "vitest";
 import { renderStockCard, STOCK_OG_SIZE } from "@/lib/stock-og";

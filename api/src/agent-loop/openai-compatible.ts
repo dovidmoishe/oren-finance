@@ -61,6 +61,8 @@ export interface OpenAICompatibleOptions {
   /** Gateway-specific headers from a request, such as trace ids. */
   extraHeaders?: (request: ModelRequest) => Record<string, string>;
   fetch?: typeof fetch;
+  /** Waits between retries. Tests pass a stub; defaults to a real timer. */
+  sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
 }
 
 type Json = Record<string, unknown>;
@@ -336,6 +338,7 @@ export function openAICompatibleModel(
   options: OpenAICompatibleOptions,
 ): ChatModel {
   const doFetch = options.fetch ?? fetch;
+  const wait = options.sleep ?? sleep;
   const url = options.baseURL.replace(/\/+$/, '') + '/chat/completions';
   const stream = options.stream ?? true;
   const maxRetries = options.maxRetries ?? 4;
@@ -583,10 +586,10 @@ export function openAICompatibleModel(
           const backoff =
             Math.min(30_000, 1000 * 2 ** attempt) *
             (0.75 + Math.random() * 0.5);
-          const wait = err.options.retryAfterMs ?? backoff;
-          if (wait > maxRetryWaitMs) throw err;
-          request.onRetry?.(attempt + 1, Math.round(wait), err.message);
-          await sleep(wait, request.signal);
+          const delay = err.options.retryAfterMs ?? backoff;
+          if (delay > maxRetryWaitMs) throw err;
+          request.onRetry?.(attempt + 1, Math.round(delay), err.message);
+          await wait(delay, request.signal);
         } finally {
           clearTimeout(timer);
           request.signal?.removeEventListener('abort', onAbort);

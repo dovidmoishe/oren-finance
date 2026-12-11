@@ -1,0 +1,14 @@
+{
+  "$comment": "Most seconds one test file may take in CI. A file over its limit fails the run. Raise a limit only with a reason, and prefer making the test cheaper.",
+  "defaultSeconds": 10,
+  "files": {
+    "api/src/strategies/templates.spec.ts": {
+      "seconds": 30,
+      "reason": "Runs every strategy gate over a year of daily bars in the QuickJS sandbox; the backtest gate needs at least 250 sessions."
+    },
+    "app/tests/unit/x-card-video.test.ts": {
+      "seconds": 60,
+      "reason": "Encodes two real card videos with ffmpeg; skipped where ffmpeg is missing."
+    }
+  }
+}

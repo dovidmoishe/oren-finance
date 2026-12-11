@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { Keypair } from "@solana/web3.js";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

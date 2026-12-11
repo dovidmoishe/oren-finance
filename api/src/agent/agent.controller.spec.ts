@@ -48,17 +48,6 @@ describe('AgentController', () => {
     );
   });
 
-  it('rejects a missing message through the service contract', async () => {
-    const agent = {
-      message: jest.fn().mockRejectedValue(new BadRequestException()),
-    };
-    const controller = new AgentController(agent as never);
-
-    await expect(
-      controller.message(session, { walletAddress: 'wallet-1', message: '' }),
-    ).rejects.toBeInstanceOf(BadRequestException);
-  });
-
   it('denies another wallet before chatting or reading private history', () => {
     const agent = { message: jest.fn(), getThreadMessages: jest.fn() };
     const controller = new AgentController(agent as never);

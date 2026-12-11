@@ -397,10 +397,15 @@ describe('OpenAI-compatible adapter', () => {
             ],
           },
     );
+    const waits: number[] = [];
     const model = openAICompatibleModel({
       model: 'gpt-5.5',
       baseURL: gw.url,
       apiKey: 'k',
+      sleep: (ms) => {
+        waits.push(ms);
+        return Promise.resolve();
+      },
     });
     const why: string[] = [];
     const r = await model.turn(
@@ -409,6 +414,10 @@ describe('OpenAI-compatible adapter', () => {
     await gw.close();
     expect(r.message.content).toBe('Whole.');
     expect(why).toEqual(['the stream ended before the reply finished']);
+    // First retry backs off about a second, with jitter.
+    expect(waits).toHaveLength(1);
+    expect(waits[0]).toBeGreaterThanOrEqual(750);
+    expect(waits[0]).toBeLessThanOrEqual(1250);
   });
 
   it('prices a reply from the table when the gateway reports a zero cost', async () => {
@@ -443,16 +452,25 @@ describe('OpenAI-compatible adapter', () => {
 describe('request limiter', () => {
   it('lets at most `limit` requests start in any window', async () => {
     let now = 0;
-    const limiter = new RequestLimiter(2, 1000, () => now);
+    const waits: number[] = [];
+    const limiter = new RequestLimiter(
+      2,
+      1000,
+      () => now,
+      (ms) => {
+        waits.push(ms);
+        now += ms;
+        return Promise.resolve();
+      },
+    );
     await limiter.acquire();
+    now = 400;
     await limiter.acquire();
-    let third = false;
-    const p = limiter.acquire().then(() => (third = true));
-    await new Promise((r) => setTimeout(r, 20));
-    expect(third).toBe(false);
-    now = 1000;
-    await p;
-    expect(third).toBe(true);
+    expect(waits).toEqual([]);
+    // The third waits until the first start leaves the window.
+    await limiter.acquire();
+    expect(waits).toEqual([600]);
+    expect(now).toBe(1000);
   });
 });
 

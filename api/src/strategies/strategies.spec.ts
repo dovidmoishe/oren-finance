@@ -173,7 +173,9 @@ describe('strategy sandbox', () => {
       expect.objectContaining({ code: 'over_budget' }) as Error,
     );
     const hog = sandbox.load(
-      okStrategy('const a = []; while (true) a.push(new Array(1e5).fill(1));'),
+      // Doubling a string reaches the memory limit in a few steps; filling arrays
+      // trips the same guard but takes seconds to unwind.
+      okStrategy('let s = "x"; while (true) s += s;'),
     );
     expect(() => hog.evaluate(ctx, {}, null)).toThrow(StrategyError);
     // The sandbox still works afterwards.

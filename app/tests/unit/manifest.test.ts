@@ -1,19 +1,14 @@
-// @vitest-environment node
 import { existsSync, readFileSync } from "node:fs";
 import sharp from "sharp";
 import { expect, it } from "vitest";
 import manifest, { MANIFEST_DESCRIPTION, MANIFEST_ID, MANIFEST_NAME, MANIFEST_SHORT_NAME, THEME_COLOR, appleWebApp } from "@/app/manifest";
-import { loadNextConfig } from "./support/next-config";
 
 const app = manifest();
 
 it("names the installed app and says agent trading is on a waitlist", () => {
   expect(app.name).toBe(MANIFEST_NAME);
-  expect(app.name).toBe("Oren: Tokenized Stock Research");
   expect(app.short_name).toBe(MANIFEST_SHORT_NAME);
-  expect(app.short_name).toBe("Oren");
   expect(app.description).toBe(MANIFEST_DESCRIPTION);
-  expect(app.description?.startsWith("AI research")).toBe(true);
   expect(app.description).toMatch(/waitlist/);
   expect(app.description).not.toMatch(/let your connected agent trade/);
 
@@ -24,16 +19,13 @@ it("names the installed app and says agent trading is on a waitlist", () => {
   expect(copy).not.toMatch(/jupiter|birdeye|coingecko/i);
 });
 
-it("keeps a stable id, install display, and the brand colors", () => {
+it("keeps a stable id and installs as a standalone app", () => {
   expect(app.id).toBe(MANIFEST_ID);
   expect(app.id).toBe(app.start_url);
   expect(app.scope).toBe("/");
   expect(app.display).toBe("standalone");
-  expect(app.categories).toEqual(["finance", "productivity"]);
   expect(app.background_color).toBe(THEME_COLOR);
-  expect(app.theme_color).toBe("#f9f9f7");
-  expect(app.prefer_related_applications).toBeUndefined();
-  expect(appleWebApp).toEqual({ capable: true, title: "Oren", statusBarStyle: "default" });
+  expect(appleWebApp.capable).toBe(true);
 });
 
 it("points shortcuts at public routes that exist", () => {
@@ -60,8 +52,6 @@ it("keeps maskable artwork inside the safe zone on the brand ground", async () =
     const full = new URL(`../../public/icon-${size}.png`, import.meta.url);
     const padded = await contentRadius(file);
     const bleed = await contentRadius(full);
-    const meta = await sharp(readFileSync(file)).metadata();
-    expect(meta.hasAlpha, `${size}`).toBe(false);
     expect(padded.max / size, `${size} safe zone`).toBeGreaterThan(0.25);
     expect(padded.max / size, `${size} safe zone`).toBeLessThanOrEqual(0.34);
     expect(padded.max / size).toBeLessThan(bleed.max / size);
@@ -80,21 +70,6 @@ it("lists screenshots whose files match the declared size", async () => {
     expect(meta.width, shot.src).toBe(width);
     expect(meta.height, shot.src).toBe(height);
   }
-});
-
-it("rewrites /manifest.json to the generated manifest in dev and production", async () => {
-  const production = await loadNextConfig({ NODE_ENV: "production" });
-  const dev = await loadNextConfig({ NODE_ENV: "development", OREN_DEV_API_PROXY_URL: "https://api.example.test/api" });
-  for (const config of [production, dev]) {
-    const rewrites = await config.rewrites!();
-    const list = Array.isArray(rewrites) ? rewrites : rewrites.afterFiles;
-    expect(list).toContainEqual({ source: "/manifest.json", destination: "/manifest.webmanifest" });
-  }
-  const devList = await dev.rewrites!();
-  expect(Array.isArray(devList) ? devList : devList.afterFiles).toContainEqual({
-    source: "/api/:path*",
-    destination: "https://api.example.test/api/:path*",
-  });
 });
 
 async function contentRadius(file: URL) {

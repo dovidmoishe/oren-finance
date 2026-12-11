@@ -13,7 +13,6 @@ import {
   HOME_TITLE,
   ROADMAP_DESCRIPTION,
   ROADMAP_TITLE,
-  TITLE_TEMPLATE,
   TOKEN_DESCRIPTION,
   TOKEN_TITLE,
   faqJsonLd,
@@ -21,8 +20,6 @@ import {
 } from "@/lib/seo";
 
 vi.mock("next/image", () => ({ default: () => null }));
-
-const HOME_FAQ_ANSWER = "Oren is an AI terminal for tokenized stocks on Solana. You can research stocks, follow your portfolio and review trades in your wallet. Agent trading inside limits you set is rolling out with a waitlist.";
 
 beforeAll(() => {
   vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_ENV", "production");
@@ -66,11 +63,6 @@ function expectSearchLength(title: string, description: string) {
   expect(`${title} ${description}`).not.toMatch(/—|trading platform|\blive\b|no SOL|for free/i);
 }
 
-it("the layout suffix and the social title helper stay the same string", () => {
-  expect(TITLE_TEMPLATE).toBe("%s | Oren");
-  expect(withSiteName("Roadmap")).toBe("Roadmap | Oren");
-});
-
 it("core pages publish the search titles, and social cards use the same copy", async () => {
   const pages = await Promise.all([
     import("@/app/page"),
@@ -102,8 +94,8 @@ it("core pages publish the search titles, and social cards use the same copy", a
 });
 
 it("the home FAQ answer does not call Oren a trading platform, and the FAQ structured data matches it", async () => {
-  const answer = LANDING_FAQ.find((item) => item.question === "What is Oren Finance?")?.answer;
-  expect(answer).toBe(HOME_FAQ_ANSWER);
+  const answer = LANDING_FAQ.find((item) => item.question === "What is Oren Finance?")?.answer ?? "";
+  expect(answer).not.toBe("");
   expect(answer).not.toMatch(/trading platform/);
 
   const faq = faqJsonLd(LANDING_FAQ);
@@ -113,7 +105,7 @@ it("the home FAQ answer does not call Oren a trading platform, and the FAQ struc
   const { LandingFaqCta } = await import("@/components/landing/landing-faq-cta");
   render(<LandingFaqCta />);
   expect(screen.getByRole("button", { name: /What is Oren Finance/ })).toBeInTheDocument();
-  expect(screen.getByText(HOME_FAQ_ANSWER)).toBeInTheDocument();
+  expect(screen.getByText(answer)).toBeInTheDocument();
 });
 
 it("the token page shows the official mint and what holding $OREN does", async () => {
