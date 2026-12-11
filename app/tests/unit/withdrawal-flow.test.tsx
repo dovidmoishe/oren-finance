@@ -1,4 +1,5 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+// @vitest-environment jsdom
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { TradeApproval } from "@/services/approval-service";
 import { renderWithProviders } from "./support/render";
@@ -201,10 +202,13 @@ describe("withdrawal flow", () => {
   });
 
   it("never asks to authorize an expired withdrawal", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     mocks.prepare.mockImplementation(async () => approval({ expiresAt: new Date(Date.now() + 1_500).toISOString() }));
     await fillAndReview();
     confirmCheck();
-    await screen.findByText(/expired/i, undefined, { timeout: 3_000 });
+    expect(screen.queryByText(/expired/i)).not.toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(2_000));
+    expect(screen.getByText(/expired/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Confirm transfer" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Confirm transfer" }));
     await new Promise((resolve) => setTimeout(resolve, 0));

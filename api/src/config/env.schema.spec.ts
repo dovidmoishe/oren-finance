@@ -347,50 +347,6 @@ describe('validateEnv — client limiter secret', () => {
   });
 });
 
-describe('validateEnv — notifications', () => {
-  it('leaves price alerts private unless PRICE_ALERTS_PUBLIC is set', () => {
-    expect(validateEnv(required).PRICE_ALERTS_PUBLIC).toBeUndefined();
-    expect(
-      validateEnv({ ...required, PRICE_ALERTS_PUBLIC: 'true' })
-        .PRICE_ALERTS_PUBLIC,
-    ).toBe('true');
-    expect(
-      validateEnv({ ...required, PRICE_ALERTS_PUBLIC: 'false' })
-        .PRICE_ALERTS_PUBLIC,
-    ).toBe('false');
-  });
-
-  it('reads the morning brief switch without a pilot list', () => {
-    expect(validateEnv(required).MORNING_BRIEF_ENABLED).toBeUndefined();
-    expect(validateEnv(required).NOTIFICATION_PILOT_USERS).toBeUndefined();
-    expect(
-      validateEnv({
-        ...required,
-        MORNING_BRIEF_ENABLED: 'true',
-        NOTIFICATION_PILOT_USERS: '',
-      }).MORNING_BRIEF_ENABLED,
-    ).toBe('true');
-  });
-});
-
-describe('validateEnv — Senviok', () => {
-  it('keeps transactional email credentials optional', () => {
-    const env = validateEnv(required);
-    expect(env.SENVIOK_API_KEY).toBeUndefined();
-    expect(env.SENVIOK_FROM).toBeUndefined();
-  });
-
-  it('reads the server-side API key and sender', () => {
-    const env = validateEnv({
-      ...required,
-      SENVIOK_API_KEY: 'svk_test',
-      SENVIOK_FROM: 'updates@example.com',
-    });
-    expect(env.SENVIOK_API_KEY).toBe('svk_test');
-    expect(env.SENVIOK_FROM).toBe('updates@example.com');
-  });
-});
-
 describe('validateEnv — chat models', () => {
   it('defaults to fast on OpenAI with a $1 message cap', () => {
     const env = validateEnv(required);

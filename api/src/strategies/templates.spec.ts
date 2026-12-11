@@ -46,26 +46,36 @@ function data(): StrategyData {
     asset: 'QQQ',
     ticker: 'QQQ',
     roundTripBps: 10,
-    ...sessionCandles(bars(1100, 0)),
+    // 2012 is warm-up for the longest allowed average (250 days); 2013 is the window.
+    ...sessionCandles(bars(740, 0)),
   };
   // A younger listing: its history starts a year later.
   const young = {
     asset: 'NEWCO',
     ticker: 'NEWCO',
     roundTripBps: 10,
-    ...sessionCandles(bars(700, 20, '2013-01-02')),
+    ...sessionCandles(bars(375, 20, '2013-01-02')),
   };
   return { assets: [qqq, young], index: qqq.daily };
 }
 
+/** Just over the backtest gate's 250 daily decisions, to keep every gate run short. */
 const window: Omit<GateOptions, 'variantsTried'> = {
-  from: Date.parse('2012-12-01'),
-  to: Date.parse('2015-01-06'),
+  from: Date.parse('2013-01-01'),
+  to: Date.parse('2014-01-06'),
   periods: [
-    { label: '2013', from: '2013-01-01', to: '2014-01-01' },
-    { label: '2014', from: '2014-01-01', to: '2015-01-01' },
+    { label: 'H1 2013', from: '2013-01-01', to: '2013-07-01' },
+    { label: 'H2 2013', from: '2013-07-01', to: '2014-01-01' },
   ],
-  stressYears: [2014],
+  stressYears: [2013],
+};
+/**
+ * A short sweep window for tests about sweep failures and scheduling rather
+ * than the sweep's results: each setting replays only these last weeks.
+ */
+const shortSweep = {
+  from: Date.parse('2013-11-01'),
+  to: window.to,
 };
 
 const strategy = (params: string, body: string) => `
@@ -99,7 +109,8 @@ describe('strategy gates', () => {
     expect(r.costPctPerYear!).toBeLessThan(0.5);
     expect(r.sweep.every((s) => s.costPctPerYear < 3)).toBe(true);
     expect(formatReport(r)).toMatch(/Trading costs: .*budget 3% a year/);
-    expect(r.replay!.decisions).toBeGreaterThan(400);
+    // A daily decision for each session of the year-long window.
+    expect(r.replay!.decisions).toBeGreaterThanOrEqual(250);
     // Settings that resolve to the defaults run once.
     expect(new Set(r.sweep.map((s) => JSON.stringify(s.params))).size).toBe(
       r.sweep.length,
@@ -112,7 +123,11 @@ describe('strategy gates', () => {
         'asset = NEWCO',
       ]),
     );
-    expect(r.periods.map((p) => p.label)).toEqual(['Full', '2013', '2014']);
+    expect(r.periods.map((p) => p.label)).toEqual([
+      'Full',
+      'H1 2013',
+      'H2 2013',
+    ]);
     expect(r.periods[0].buyAndHold).not.toBeNull();
     expect(r.latest?.checks[0].id).toBe('index_above_average');
     expect(formatReport(r)).toMatch(/^PASSED/);
@@ -158,7 +173,8 @@ describe('strategy gates', () => {
       {
         ...window,
         variantsTried: 1,
-        sweep: { from: window.from + 1, to: window.to },
+        // Not the reporting window, so no setting reuses the defaults run.
+        sweep: shortSweep,
       },
       helpers,
     );
@@ -202,7 +218,11 @@ describe('strategy gates', () => {
        return { targets: avg !== null && last >= avg ? { QQQ: 1 } : {},
          checks: [{ id: "above", label: "QQQ above its average", value: last ?? null, threshold: avg, pass: avg !== null && last >= avg }], state: null };`,
     );
-    const r = await runGates(sandbox, edge, d, { ...window, variantsTried: 1 });
+    const r = await runGates(sandbox, edge, d, {
+      ...window,
+      variantsTried: 1,
+      sweep: shortSweep,
+    });
     const sweep = r.gates.find((g) => g.id === 'sweep')!;
     expect(sweep.pass).toBe(false);
     expect(sweep.summary).toMatch(/n at its maximum: .*boom/);
@@ -338,7 +358,11 @@ describe('strategy author', () => {
   let sandbox: StrategySandbox;
   const d = data();
   const gates = (source: string, variantsTried: number) =>
-    runGates(sandbox, source, d, { ...window, variantsTried });
+    runGates(sandbox, source, d, {
+      ...window,
+      variantsTried,
+      sweep: shortSweep,
+    });
   beforeAll(async () => {
     sandbox = await StrategySandbox.create();
   });

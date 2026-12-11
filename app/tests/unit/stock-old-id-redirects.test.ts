@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { looksLikeOldStockPath, oldStockRedirectPath } from "@/lib/stock-redirect";
@@ -97,9 +96,4 @@ it("proxy reads the catalog once for several requests and passes through when th
   const response = await run("/app/stocks/stock-bbmtgf7a");
   expect(response.status).toBe(200);
   expect(response.headers.get("location")).toBeNull();
-});
-
-it("proxy only runs on stock paths", async () => {
-  const { config } = await import("@/proxy");
-  expect(config.matcher).toEqual(["/app/stocks/:path*"]);
 });

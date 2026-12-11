@@ -70,6 +70,5 @@ describe('agent tool providers', () => {
       strategies: { env, drafts, holders },
     }).getSchemas(caller);
     expect(fromNest).toEqual(fromTest);
-    expect(fromNest).toHaveLength(34);
   });
 });

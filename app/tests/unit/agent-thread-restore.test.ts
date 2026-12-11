@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const agent = vi.hoisted(() => ({ getAgentThreadMessages: vi.fn(), streamAgentMessage: vi.fn() }));

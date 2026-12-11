@@ -17,7 +17,11 @@ function evaluate(ctx, p, state) {
 }
 `;
 
-/** Three years of synthetic QQQ closes in the Tiingo cache format. */
+/**
+ * About seven months of synthetic QQQ closes in the Tiingo cache format: the
+ * gate thread tests all of it, and this is enough to warm every allowed
+ * average (up to 100 days) while keeping each gate run short.
+ */
 function writeHistory(dir: string) {
   const value: {
     date: string;
@@ -26,7 +30,7 @@ function writeHistory(dir: string) {
     low: number;
     close: number;
   }[] = [];
-  for (let d = 0, t = Date.parse('2022-01-03'); d < 1100; d++, t += DAY) {
+  for (let d = 0, t = Date.parse('2022-01-03'); d < 200; d++, t += DAY) {
     const wd = new Date(t).getUTCDay();
     if (wd === 0 || wd === 6) continue;
     const close = 100 + 15 * Math.sin(value.length / 45) + value.length * 0.02;

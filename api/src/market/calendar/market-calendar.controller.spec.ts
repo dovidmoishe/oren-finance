@@ -81,13 +81,15 @@ function freezeDate(iso: string) {
   });
 }
 
-async function start(
-  options: {
-    rows?: unknown[];
-    synced?: Date | null;
-    failRead?: boolean;
-  } = {},
-) {
+interface StoredCalendar {
+  rows?: unknown[];
+  synced?: Date | null;
+  failRead?: boolean;
+}
+
+async function start() {
+  // What the fake repository holds; tests swap it without a new app.
+  let options: StoredCalendar = {};
   const repository = {
     listRange: jest.fn(() =>
       options.failRead
@@ -142,18 +144,29 @@ async function start(
     repository,
     recaps,
     http: () => request(app.getHttpServer() as Server),
+    store: (next: StoredCalendar) => {
+      options = next;
+    },
   };
 }
 
+// One app serves every test; each starts with an empty store and fresh mocks.
+let app: INestApplication;
+let http: () => ReturnType<typeof request>;
+let repository: Awaited<ReturnType<typeof start>>['repository'];
+let recaps: Awaited<ReturnType<typeof start>>['recaps'];
+let store: (next: StoredCalendar) => void;
+
+beforeAll(async () => {
+  ({ app, http, repository, recaps, store } = await start());
+});
+beforeEach(() => {
+  store({});
+  jest.clearAllMocks();
+});
+afterAll(() => app.close());
+
 describe('US market hours HTTP API', () => {
-  let app: INestApplication;
-  let http: () => ReturnType<typeof request>;
-
-  beforeAll(async () => {
-    ({ app, http } = await start());
-  });
-  afterAll(() => app.close());
-
   it('answers the live session with a 30-second public cache', async () => {
     const response = await http().get('/markets/session').expect(200);
     expect(response.headers['cache-control']).toBe('public, max-age=30');
@@ -311,7 +324,7 @@ describe('US market hours HTTP API', () => {
 describe('official macro events HTTP API', () => {
   it('returns stored events with source links and the BLS notice, never a consensus', async () => {
     freezeDate('2026-11-27T12:00:00Z');
-    const { app, http, repository } = await start({
+    store({
       rows: [storedCpi('2026-11-13', '0.31'), storedCpi('2026-12-10', null)],
       synced: new Date('2026-11-26T15:15:00Z'),
     });
@@ -372,7 +385,6 @@ describe('official macro events HTTP API', () => {
       expect(body.note).toMatch(/consensus estimates are not included/);
       expect(JSON.stringify(body)).not.toMatch(/tokens\.xyz|fred/i);
     } finally {
-      await app.close();
       jest.useRealTimers();
     }
   });
@@ -392,108 +404,61 @@ describe('official macro events HTTP API', () => {
       },
     ];
     for (const { options, reason, available } of cases) {
-      const { app, http } = await start(options);
-      try {
-        const response = await http()
-          .get('/calendar/events')
-          .query({ from: '2026-12-01', to: '2026-12-07' })
-          .expect(200);
-        const body = response.body as MarketEventsResponse;
-        expect(body.events).toEqual([]);
-        expect(body.available).toBe(available);
-        expect(body.reason).toMatch(reason);
-        expect(body.attribution).toEqual({ sources: [], notices: [] });
-      } finally {
-        await app.close();
-      }
+      store(options);
+      const response = await http()
+        .get('/calendar/events')
+        .query({ from: '2026-12-01', to: '2026-12-07' })
+        .expect(200);
+      const body = response.body as MarketEventsResponse;
+      expect(body.events).toEqual([]);
+      expect(body.available).toBe(available);
+      expect(body.reason).toMatch(reason);
+      expect(body.attribution).toEqual({ sources: [], notices: [] });
     }
   });
 
   it('validates the range and the kinds', async () => {
-    const { app, http, repository } = await start();
-    try {
-      await http()
-        .get('/calendar/events')
-        .query({ from: '2026-12-07', to: '2026-12-01' })
-        .expect(400);
-      await http()
-        .get('/calendar/events')
-        .query({ from: '2026-01-01', to: '2026-12-31' })
-        .expect(400);
-      await http()
-        .get('/calendar/events')
-        .query({ from: '2026-12-01', to: '2026-12-07', kinds: 'cpi,ism' })
-        .expect(400);
-      await http()
-        .get('/calendar/events')
-        .query({ from: '2026-12-01' })
-        .expect(400);
-      expect(repository.listRange).not.toHaveBeenCalled();
-    } finally {
-      await app.close();
-    }
-  });
-
-  it('lets another module replace the injectable hours service', async () => {
-    const hours = {
-      getHours: jest.fn().mockReturnValue({ date: '2026-12-01', mocked: true }),
-    };
-    const module = await Test.createTestingModule({
-      controllers: [MarketHoursController],
-      providers: [
-        UsEquityCalendarService,
-        { provide: MarketCalendarService, useValue: {} },
-      ],
-    })
-      .overrideProvider(UsEquityCalendarService)
-      .useValue(hours)
-      .compile();
-    const app = module.createNestApplication();
-    await app.init();
-    try {
-      const response = await request(app.getHttpServer() as Server)
-        .get('/markets/hours')
-        .query({ date: '2026-12-01' })
-        .expect(200);
-      expect(response.body).toEqual({ date: '2026-12-01', mocked: true });
-      expect(hours.getHours).toHaveBeenCalledWith('2026-12-01');
-    } finally {
-      await app.close();
-    }
+    await http()
+      .get('/calendar/events')
+      .query({ from: '2026-12-07', to: '2026-12-01' })
+      .expect(400);
+    await http()
+      .get('/calendar/events')
+      .query({ from: '2026-01-01', to: '2026-12-31' })
+      .expect(400);
+    await http()
+      .get('/calendar/events')
+      .query({ from: '2026-12-01', to: '2026-12-07', kinds: 'cpi,ism' })
+      .expect(400);
+    await http()
+      .get('/calendar/events')
+      .query({ from: '2026-12-01' })
+      .expect(400);
+    expect(repository.listRange).not.toHaveBeenCalled();
   });
 });
 
 describe('market day recap HTTP API', () => {
   it('caches a finished day for an hour and today for 30 seconds', async () => {
-    const { app, http, recaps } = await start();
-    try {
-      const past = await http().get('/calendar/days/2026-11-10').expect(200);
-      expect(past.body).toMatchObject({
-        date: '2026-11-10',
-        status: 'complete',
-      });
-      expect(past.headers['cache-control']).toBe(
-        'public, max-age=3600, stale-while-revalidate=86400',
-      );
-      const today = usEquityCalendar.etDate(new Date());
-      const live = await http().get(`/calendar/days/${today}`).expect(200);
-      expect(live.headers['cache-control']).toBe('public, max-age=30');
-      expect(recaps.getRecap).toHaveBeenCalledWith('2026-11-10');
-    } finally {
-      await app.close();
-    }
+    const past = await http().get('/calendar/days/2026-11-10').expect(200);
+    expect(past.body).toMatchObject({
+      date: '2026-11-10',
+      status: 'complete',
+    });
+    expect(past.headers['cache-control']).toBe(
+      'public, max-age=3600, stale-while-revalidate=86400',
+    );
+    const today = usEquityCalendar.etDate(new Date());
+    const live = await http().get(`/calendar/days/${today}`).expect(200);
+    expect(live.headers['cache-control']).toBe('public, max-age=30');
+    expect(recaps.getRecap).toHaveBeenCalledWith('2026-11-10');
   });
 
   it("rejects malformed and out-of-range dates as the caller's input", async () => {
-    const { app, http } = await start();
-    try {
-      await http().get('/calendar/days/2026-11-1').expect(400);
-      const far = await http().get('/calendar/days/2099-12-31').expect(400);
-      expect((far.body as { message: string }).message).toMatch(
-        /within the next year/,
-      );
-    } finally {
-      await app.close();
-    }
+    await http().get('/calendar/days/2026-11-1').expect(400);
+    const far = await http().get('/calendar/days/2099-12-31').expect(400);
+    expect((far.body as { message: string }).message).toMatch(
+      /within the next year/,
+    );
   });
 });

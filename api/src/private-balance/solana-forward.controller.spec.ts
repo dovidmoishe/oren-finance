@@ -50,11 +50,13 @@ type Seen = {
 
 describe('SolanaForwardController', () => {
   let upstream: Server;
-  let seen: Seen[];
+  let seen: Seen[] = [];
   let base: string;
+  // The default app serves every test that does not change the env.
+  let app: Awaited<ReturnType<typeof boot>>['app'];
+  let http: Awaited<ReturnType<typeof boot>>['http'];
 
-  beforeEach(async () => {
-    seen = [];
+  beforeAll(async () => {
     upstream = createServer((req, res) => {
       const chunks: Buffer[] = [];
       req.on('data', (chunk: Buffer) => chunks.push(chunk));
@@ -83,11 +85,17 @@ describe('SolanaForwardController', () => {
       upstream.listen(0, '127.0.0.1', resolve),
     );
     base = `http://127.0.0.1:${(upstream.address() as AddressInfo).port}`;
+    ({ app, http } = await boot());
   });
 
-  afterEach(
-    () => new Promise<void>((resolve) => upstream.close(() => resolve())),
-  );
+  beforeEach(() => {
+    seen = [];
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await new Promise<void>((resolve) => upstream.close(() => resolve()));
+  });
 
   async function boot(enabled = true, partnerKey?: string) {
     const auth = {
@@ -123,7 +131,6 @@ describe('SolanaForwardController', () => {
   }
 
   it('passes an encrypted proof request through byte for byte', async () => {
-    const { app, http } = await boot();
     const body = Buffer.from([1, 2, 3, 0, 255, 128]);
     const response = await http
       .post('/api/solana/spr/prove/key_1/indexed?wait=1')
@@ -157,11 +164,9 @@ describe('SolanaForwardController', () => {
     expect(seen[0].headers['x-sync']).toBe('true');
     expect(seen[0].headers.authorization).toBeUndefined();
     expect(seen[0].headers.cookie).toBeUndefined();
-    await app.close();
   });
 
   it('forwards JSON exactly as sent, and leaves other routes parsed', async () => {
-    const { app, http } = await boot();
     const text = '{"jsonrpc":"2.0", "id":1,  "method":"getAccountInfo"}';
     await http
       .post('/api/solana/rpc')
@@ -176,11 +181,9 @@ describe('SolanaForwardController', () => {
       .send({ a: 1 })
       .expect(201)
       .expect({ body: { a: 1 } });
-    await app.close();
   });
 
   it('relays the status read and the signed transaction', async () => {
-    const { app, http } = await boot();
     await http
       .get('/api/solana/relay')
       .set('authorization', 'Bearer good')
@@ -196,61 +199,58 @@ describe('SolanaForwardController', () => {
       'POST /api/solana/relay',
     ]);
     expect(seen[1].body.toString()).toBe('{"tx":"AQID"}');
-    await app.close();
   });
 
   it('hands back an upstream refusal with its status', async () => {
-    const { app, http } = await boot();
     const response = await http
       .post('/api/solana/spr/busy')
       .set('authorization', 'Bearer good')
       .send('{}');
     expect(response.status).toBe(429);
     expect(response.headers['retry-after']).toBe('3');
-    await app.close();
   });
 
   it('sends nothing upstream without a session, when off, or for a refused call', async () => {
-    const on = await boot();
-    await on.http.post('/api/solana/rpc').send('{}').expect(401);
-    await on.http
+    await http.post('/api/solana/rpc').send('{}').expect(401);
+    await http
       .post('/api/solana/rpc')
       .set('authorization', 'Bearer good')
       .set('content-type', 'application/json')
       .send('{"method":"getProgramAccounts"}')
       .expect(403);
-    await on.http
+    await http
       .post('/api/solana/rpc')
       .set('authorization', 'Bearer good')
       .set('content-type', 'application/json')
       .send('{"method":"sendTransaction"}')
       .expect(400);
-    await on.http
+    await http
       .get('/api/solana/rpc')
       .set('authorization', 'Bearer good')
       .expect(405);
-    await on.http
+    await http
       .post('/api/solana/spr/a/..%2f..%2frelay')
       .set('authorization', 'Bearer good')
       .send('{}')
       .expect(404);
-    await on.app.close();
 
     const off = await boot(false);
-    await off.http
-      .post('/api/solana/relay')
-      .set('authorization', 'Bearer good')
-      .send('{"tx":"AQID"}')
-      .expect(404);
-    // The hot route verifies the token only, never loading the Privy user.
-    expect(off.auth.authenticate).not.toHaveBeenCalled();
-    await off.app.close();
+    try {
+      await off.http
+        .post('/api/solana/relay')
+        .set('authorization', 'Bearer good')
+        .send('{"tx":"AQID"}')
+        .expect(404);
+      // The hot route verifies the token only, never loading the Privy user.
+      expect(off.auth.authenticate).not.toHaveBeenCalled();
+    } finally {
+      await off.app.close();
+    }
 
     expect(seen).toHaveLength(0);
   });
 
   it('rebroadcasts a transaction the relay paid for, and nothing else', async () => {
-    const { app, http } = await boot();
     const send = (tx: string) =>
       http
         .post('/api/solana/rpc')
@@ -269,37 +269,41 @@ describe('SolanaForwardController', () => {
     const forwarded = seen.filter((call) => call.url === '/api/solana/rpc');
     expect(forwarded).toHaveLength(1);
     expect(forwarded[0].body.toString()).toContain('cmVsYXllZA==');
-    await app.close();
   });
 
   it('adds the partner key to relay sends only, never to other calls', async () => {
-    const { app, http } = await boot(true, 'gloam_live_test123');
-    await http
-      .post('/api/solana/relay')
-      .set('authorization', 'Bearer good')
-      .set('content-type', 'application/json')
-      .send('{"tx":"AQID"}')
-      .expect(200);
-    await http
-      .get('/api/solana/relay')
-      .set('authorization', 'Bearer good')
-      .expect(200);
-    await http
-      .post('/api/solana/spr/getEncryptedUtxosByTags')
-      .set('authorization', 'Bearer good')
-      .send('{}')
-      .expect(200);
-    const byCall = Object.fromEntries(
-      seen.map((call) => [
-        `${call.method} ${call.url}`,
-        call.headers.authorization,
-      ]),
-    );
-    expect(byCall['POST /api/solana/relay']).toBe('Bearer gloam_live_test123');
-    expect(byCall['GET /api/solana/relay']).toBeUndefined();
-    expect(
-      byCall['POST /api/solana/spr/getEncryptedUtxosByTags'],
-    ).toBeUndefined();
-    await app.close();
+    const keyed = await boot(true, 'gloam_live_test123');
+    try {
+      await keyed.http
+        .post('/api/solana/relay')
+        .set('authorization', 'Bearer good')
+        .set('content-type', 'application/json')
+        .send('{"tx":"AQID"}')
+        .expect(200);
+      await keyed.http
+        .get('/api/solana/relay')
+        .set('authorization', 'Bearer good')
+        .expect(200);
+      await keyed.http
+        .post('/api/solana/spr/getEncryptedUtxosByTags')
+        .set('authorization', 'Bearer good')
+        .send('{}')
+        .expect(200);
+      const byCall = Object.fromEntries(
+        seen.map((call) => [
+          `${call.method} ${call.url}`,
+          call.headers.authorization,
+        ]),
+      );
+      expect(byCall['POST /api/solana/relay']).toBe(
+        'Bearer gloam_live_test123',
+      );
+      expect(byCall['GET /api/solana/relay']).toBeUndefined();
+      expect(
+        byCall['POST /api/solana/spr/getEncryptedUtxosByTags'],
+      ).toBeUndefined();
+    } finally {
+      await keyed.app.close();
+    }
   });
 });

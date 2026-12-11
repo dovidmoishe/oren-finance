@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { screen } from "@testing-library/react";
 import { renderWithProviders } from "./support/render";

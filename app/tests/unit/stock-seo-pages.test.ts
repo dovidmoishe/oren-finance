@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { afterEach, expect, it, vi } from "vitest";
 import { STOCK_FALLBACK_DESCRIPTION } from "@/lib/seo-stock";
 

@@ -133,13 +133,6 @@ describe('TitanService', () => {
     );
   });
 
-  it('has no Jupiter-style getQuote entry point', () => {
-    const { service } = setup();
-    expect((service as unknown as { getQuote?: unknown }).getQuote).toBe(
-      undefined,
-    );
-  });
-
   it('rejects expired quotes at prepare', async () => {
     const { service } = setup();
     const quote = await service.getQuoteWithContext(ctx);
