@@ -29,6 +29,26 @@ const eslintConfig = defineConfig([
       }],
     },
   },
+  {
+    // Tests must assert behaviour. See "Tests" in AGENTS.md for what not to write.
+    files: ["tests/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": ["error",
+        {
+          selector: "CallExpression[callee.object.name=/^(it|test|describe)$/][callee.property.name='only']",
+          message: "Focused tests skip the rest of the suite in CI.",
+        },
+        {
+          selector: "CallExpression[callee.name=/^(it|test)$/] > Literal.arguments:first-child[value=/^(should )?(be defined|be created|exists?|is defined|renders?( without crashing)?)$/i]",
+          message: "A test that only checks something renders or exists protects nothing. Assert what the user sees or does.",
+        },
+        {
+          selector: "CallExpression[callee.property.name=/^toMatch(Inline|File)?Snapshot$/]",
+          message: "Snapshots mirror the source. Assert the behaviour that matters instead.",
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
