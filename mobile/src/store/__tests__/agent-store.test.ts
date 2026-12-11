@@ -183,3 +183,27 @@ describe('the tag in the composer', () => {
     expect(useComposerDraft.getState()).toMatchObject({ draft: '', tagged: agent })
   })
 })
+
+describe('sendFromChat', () => {
+  const agent = { id: 'run-1', name: 'Trend keeper' }
+
+  it('sends a follow-up suggestion to the agent shown in the chip', async () => {
+    jest.mocked(streamAgentMessage).mockResolvedValue(undefined)
+    useAgentStore.getState().initialize('wallet-1')
+    useAgentStore.getState().newChat()
+    useComposerDraft.getState().tag(agent)
+
+    await useAgentStore.getState().sendFromChat('Set alerts on my biggest holdings')
+    expect(jest.mocked(streamAgentMessage).mock.calls.at(-1)?.[0]).toMatchObject({
+      message: 'Set alerts on my biggest holdings',
+      agentId: 'run-1',
+    })
+    expect(useAgentStore.getState().messages[0].agent).toEqual(agent)
+  })
+
+  it('goes to Oren when no agent is tagged', async () => {
+    useAgentStore.getState().newChat()
+    await useAgentStore.getState().sendFromChat('What is moving today?')
+    expect(jest.mocked(streamAgentMessage).mock.calls.at(-1)?.[0].agentId).toBeUndefined()
+  })
+})

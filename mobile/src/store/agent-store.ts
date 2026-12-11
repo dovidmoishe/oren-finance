@@ -30,6 +30,11 @@ interface AgentState {
   openThread: (threadId: string) => Promise<void>
   /** `agent`: one of the user's agents, tagged to answer from its own records. */
   send: (message: string, context?: AgentPageContext, agent?: AgentTag) => Promise<void>
+  /**
+   * A message from the chat itself (composer, starters, follow-up suggestions): it goes to the
+   * agent tagged in the composer, if any, so every way of asking reaches the same one.
+   */
+  sendFromChat: (message: string) => Promise<void>
   stop: () => void
   retry: () => Promise<void>
 }
@@ -139,6 +144,10 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       if (activeController === controller) activeController = undefined
       set({ isSending: false })
     }
+  },
+
+  sendFromChat(message) {
+    return get().send(message, undefined, useComposerDraft.getState().tagged ?? undefined)
   },
 
   stop() {

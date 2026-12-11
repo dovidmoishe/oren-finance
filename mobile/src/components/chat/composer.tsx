@@ -9,7 +9,6 @@ import { useGlassTint } from '@/components/ui/glass-theme'
 import { TextInput, type TextInputHandle } from '@/components/ui/text'
 import { useColors } from '@/components/ui/use-colors'
 import { useComposerDraft } from '@/store/composer-draft-store'
-import type { AgentTag } from '@/types'
 import { AgentChip, AgentPicker } from './agent-picker'
 import { useAgentMention } from './use-agent-mention'
 
@@ -28,7 +27,8 @@ export function Composer({
 }: {
   target?: number
   busy: boolean
-  onSend: (text: string, agent?: AgentTag) => void
+  /** The chat sends to the tagged agent itself (`sendFromChat`), so only the text comes back. */
+  onSend: (text: string) => void
   onStop: () => void
 }) {
   const glass = useGlassTint()
@@ -56,7 +56,7 @@ export function Composer({
 
   const send = () => {
     if (!hasText || busy) return
-    onSend(text, mention.tagged ?? undefined)
+    onSend(text)
     setText('')
     // The tag stays, so a back-and-forth keeps going to that agent until the chip is removed.
     mention.close()

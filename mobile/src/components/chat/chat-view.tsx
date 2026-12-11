@@ -40,7 +40,7 @@ export function ChatView({ threadId }: { threadId?: string }) {
   const isSending = useAgentStore((s) => s.isSending)
   const isLoadingHistory = useAgentStore((s) => s.isLoadingHistory)
   const error = useAgentStore((s) => s.error)
-  const send = useAgentStore((s) => s.send)
+  const send = useAgentStore((s) => s.sendFromChat)
   const stop = useAgentStore((s) => s.stop)
   const retry = useAgentStore((s) => s.retry)
   const openThread = useAgentStore((s) => s.openThread)
@@ -118,12 +118,7 @@ export function ChatView({ threadId }: { threadId?: string }) {
       <ChatHeader target={glassTargetId} onNewChat={newChat} />
       <KeyboardStickyView offset={{ closed: 0, opened: insets.bottom }} className="absolute inset-x-0 bottom-0">
         <View ref={composerRef} onLayout={handleComposerLayout}>
-          <Composer
-            target={glassTargetId}
-            busy={isSending}
-            onSend={(text, agent) => void send(text, undefined, agent)}
-            onStop={stop}
-          />
+          <Composer target={glassTargetId} busy={isSending} onSend={(text) => void send(text)} onStop={stop} />
         </View>
       </KeyboardStickyView>
     </View>
