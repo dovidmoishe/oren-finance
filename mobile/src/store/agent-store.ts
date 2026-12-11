@@ -15,6 +15,9 @@ interface AgentState {
   isLoadingHistory: boolean
   error?: string
   lastRequest?: AgentRequest
+  /** The chat model picked this session; unset, the server uses the saved choice. */
+  model?: string
+  setModel: (model: string | undefined) => void
   initialize: (walletAddress: string) => void
   newChat: () => void
   openThread: (threadId: string) => Promise<void>
@@ -29,6 +32,10 @@ export const useAgentStore = create<AgentState>((set, get) => ({
   isSending: false,
   isLoadingHistory: false,
 
+  setModel(model) {
+    set({ model })
+  },
+
   initialize(walletAddress) {
     if (get().walletAddress === walletAddress) return
     activeController?.abort()
@@ -37,6 +44,8 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       threadId: undefined,
       messages: [],
       recentThreads: readRecentThreads(walletAddress),
+      // Another account starts from its own saved model, not the last account's pick.
+      model: undefined,
       isSending: false,
       error: undefined,
     })
@@ -62,11 +71,11 @@ export const useAgentStore = create<AgentState>((set, get) => ({
   },
 
   async send(message, context) {
-    const { walletAddress, threadId, isSending } = get()
+    const { walletAddress, threadId, isSending, model } = get()
     const text = message.trim()
     if (!walletAddress || !text || isSending) return
 
-    const request: AgentRequest = { walletAddress, threadId, message: text, context }
+    const request: AgentRequest = { walletAddress, threadId, message: text, context, model }
     const now = new Date().toISOString()
     const userMessage: AgentDisplayMessage = {
       id: `local-user-${Date.now()}`,

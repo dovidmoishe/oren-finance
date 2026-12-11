@@ -136,23 +136,11 @@ export interface AgentRequest {
   model?: string;
 }
 
-/** One chat model the server offers. `weight` is the allowance each message spends. */
-export type AgentModelProvider = "openai" | "anthropic";
-
-export interface AgentModelOption {
-  id: string;
-  label: string;
-  provider: AgentModelProvider;
-  weight: number;
-  canAuthor: boolean;
-}
-
-export interface AgentModelsResponse {
-  models: AgentModelOption[];
-  selected: string;
-  defaultModel: string;
-  allowance: { limit: number; used: number; remaining: number; resetsAt: string | null } | null;
-}
+export type {
+  AgentModelOption,
+  AgentModelProvider,
+  AgentModelsResponse,
+} from "@/components/agent/agent-models-wire";
 
 export interface AgentResponse {
   threadId: string;

@@ -6,6 +6,7 @@ import type {
   StockCoinGeckoQuote,
   AgentArtifact,
   AgentDisplayMessage,
+  AgentModelsResponse,
   AgentRequest,
   AgentStreamEvent,
   ChartRange,
@@ -226,6 +227,21 @@ const wait = (ms: number, signal?: AbortSignal) =>
       reject(new DOMException('Aborted', 'AbortError'))
     })
   })
+
+/** The production catalog's four chat models, for UI work without an API. */
+export function demoAgentModels(selected = 'fast'): AgentModelsResponse {
+  return {
+    models: [
+      { id: 'fast', label: 'Fast', provider: 'openai', weight: 1, canAuthor: false },
+      { id: 'gpt-5.5', label: 'GPT-5.5', provider: 'openai', weight: 6, canAuthor: true },
+      { id: 'claude-sonnet', label: 'Claude Sonnet', provider: 'anthropic', weight: 3, canAuthor: false },
+      { id: 'claude-opus', label: 'Claude Opus', provider: 'anthropic', weight: 6, canAuthor: true },
+    ],
+    selected,
+    defaultModel: 'fast',
+    allowance: { limit: 50, used: 8, remaining: 42, resetsAt: null },
+  }
+}
 
 export async function demoAgentStream(
   request: AgentRequest,
