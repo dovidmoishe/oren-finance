@@ -43,6 +43,7 @@ import {
   bump,
   insertEvent,
   lockRun,
+  type Tx,
   type RunRow,
   type StrategyEventType,
 } from './run-writes';
@@ -252,52 +253,57 @@ export class StrategyRunStore {
   async setLimits(runId: string, ownerId: string, given: unknown) {
     return lockRun(this.db, runId, ownerId, async (tx, run) => {
       if (run.endedAt) throw new ConflictException('the run has ended');
-      let next: RunLimits;
-      try {
-        next = parseLimits(given, run.assets);
-      } catch (e) {
-        throw new BadRequestException(
-          e instanceof LimitsError ? e.message : 'invalid limits',
-        );
-      }
-      const before = run.limits;
-      const lines = (l: RunLimits) => describeLimits(l);
-      const keys = Object.keys(LIMIT_LABELS) as (keyof typeof LIMIT_LABELS)[];
-      const changed: string[] = [];
-      keys.forEach((k, i) => {
-        if (JSON.stringify(before[k]) === JSON.stringify(next[k])) return;
-        const value = (l: RunLimits) =>
-          lines(l)[i].substring(LIMIT_LABELS[k].length + 2);
-        changed.push(
-          `${LIMIT_LABELS[k].toLowerCase()} from ${value(before)} to ${value(next)}`,
-        );
-      });
-      if (!changed.length) return run;
-      let holds = run.holds;
-      let lifted = false;
-      if (holds.some((h) => h.kind === 'limit')) {
-        holds = liftHold(holds, 'limit', 'new_limits').holds;
-        lifted = true;
-      }
-      const [out] = await tx
-        .update(strategyRuns)
-        .set({
-          limits: next,
-          holds,
-          nextAt: lifted ? new Date() : run.nextAt,
-          ...bump(run),
-        })
-        .where(eq(strategyRuns.id, run.id))
-        .returning();
-      await insertEvent(
-        tx,
-        run.id,
-        'limits',
-        { before, after: next },
-        `You changed ${changed.join('; ')}.${lifted ? ' The stop at a limit is lifted; the run checks the new limits at its next step.' : ''}`,
-      );
-      return out;
+      return this.writeLimits(tx, run, given);
     });
+  }
+
+  /** Replaces the limits of a run already locked in `tx`. */
+  private async writeLimits(tx: Tx, run: RunRow, given: unknown) {
+    let next: RunLimits;
+    try {
+      next = parseLimits(given, run.assets);
+    } catch (e) {
+      throw new BadRequestException(
+        e instanceof LimitsError ? e.message : 'invalid limits',
+      );
+    }
+    const before = run.limits;
+    const lines = (l: RunLimits) => describeLimits(l);
+    const keys = Object.keys(LIMIT_LABELS) as (keyof typeof LIMIT_LABELS)[];
+    const changed: string[] = [];
+    keys.forEach((k, i) => {
+      if (JSON.stringify(before[k]) === JSON.stringify(next[k])) return;
+      const value = (l: RunLimits) =>
+        lines(l)[i].substring(LIMIT_LABELS[k].length + 2);
+      changed.push(
+        `${LIMIT_LABELS[k].toLowerCase()} from ${value(before)} to ${value(next)}`,
+      );
+    });
+    if (!changed.length) return run;
+    let holds = run.holds;
+    let lifted = false;
+    if (holds.some((h) => h.kind === 'limit')) {
+      holds = liftHold(holds, 'limit', 'new_limits').holds;
+      lifted = true;
+    }
+    const [out] = await tx
+      .update(strategyRuns)
+      .set({
+        limits: next,
+        holds,
+        nextAt: lifted ? new Date() : run.nextAt,
+        ...bump(run),
+      })
+      .where(eq(strategyRuns.id, run.id))
+      .returning();
+    await insertEvent(
+      tx,
+      run.id,
+      'limits',
+      { before, after: next },
+      `You changed ${changed.join('; ')}.${lifted ? ' The stop at a limit is lifted; the run checks the new limits at its next step.' : ''}`,
+    );
+    return out;
   }
 
   async getRun(runId: string, ownerId?: string) {
@@ -318,34 +324,72 @@ export class StrategyRunStore {
   async setParams(runId: string, ownerId: string, given: Params) {
     return lockRun(this.db, runId, ownerId, async (tx, run) => {
       if (run.endedAt) throw new ConflictException('the run has ended');
-      const v = await this.versions.getVersion(run.versionId);
-      const params = this.versions.resolveParams(
-        v,
-        { ...run.params, ...given },
-        run.assets,
-      );
-      const changed = Object.keys(params).filter(
-        (k) => params[k] !== run.params[k],
-      );
-      if (!changed.length) return run;
-      const [out] = await tx
-        .update(strategyRuns)
-        .set({
-          params,
-          paramsRevision: run.paramsRevision + 1,
-          ...bump(run),
-        })
-        .where(eq(strategyRuns.id, run.id))
-        .returning();
-      await insertEvent(
-        tx,
-        run.id,
-        'params',
-        { from: run.params, to: params, revision: out.paramsRevision },
-        `Changed ${changed.map((k) => `${v.paramsSchema[k].label.toLowerCase()} from ${run.params[k]} to ${params[k]}`).join('; ')}.`,
-      );
-      return out;
+      return this.writeParams(tx, run, given);
     });
+  }
+
+  /**
+   * Locks the run and hands `fn` writers bound to the same transaction, for a
+   * change that must commit, or fail, together with other rows (such as a
+   * Watcher finding moving to applied).
+   */
+  async changeLocked<T>(
+    runId: string,
+    ownerId: string,
+    fn: (
+      tx: Tx,
+      run: RunRow,
+      write: {
+        params: (run: RunRow, given: Params) => Promise<RunRow>;
+        limits: (run: RunRow, given: unknown) => Promise<RunRow>;
+      },
+    ) => Promise<T>,
+  ): Promise<T> {
+    return this.db.transaction(async (tx) => {
+      const [run] = await tx
+        .select()
+        .from(strategyRuns)
+        .where(eq(strategyRuns.id, runId))
+        .for('update');
+      if (!run || run.ownerId !== ownerId)
+        throw new NotFoundException('run not found');
+      if (run.endedAt) throw new ConflictException('the run has ended');
+      return fn(tx, run, {
+        params: (r, given) => this.writeParams(tx, r, given),
+        limits: (r, given) => this.writeLimits(tx, r, given),
+      });
+    });
+  }
+
+  /** Changes the params of a run already locked in `tx`. */
+  private async writeParams(tx: Tx, run: RunRow, given: Params) {
+    const v = await this.versions.getVersion(run.versionId);
+    const params = this.versions.resolveParams(
+      v,
+      { ...run.params, ...given },
+      run.assets,
+    );
+    const changed = Object.keys(params).filter(
+      (k) => params[k] !== run.params[k],
+    );
+    if (!changed.length) return run;
+    const [out] = await tx
+      .update(strategyRuns)
+      .set({
+        params,
+        paramsRevision: run.paramsRevision + 1,
+        ...bump(run),
+      })
+      .where(eq(strategyRuns.id, run.id))
+      .returning();
+    await insertEvent(
+      tx,
+      run.id,
+      'params',
+      { from: run.params, to: params, revision: out.paramsRevision },
+      `Changed ${changed.map((k) => `${v.paramsSchema[k].label.toLowerCase()} from ${run.params[k]} to ${params[k]}`).join('; ')}.`,
+    );
+    return out;
   }
 
   /** Hold a run. `ownerId` is required for a user's pause; system holds pass none. */

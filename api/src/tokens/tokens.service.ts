@@ -12,6 +12,7 @@ import {
   extractCandles,
   extractNews,
   isEquityAsset,
+  isUnnamedEquity,
   mapCandles,
   mapEquity,
   mapEquityList,
@@ -40,7 +41,7 @@ export class TokensService implements TokensServiceContract {
       list: 'stocks',
       groupBy: 'asset',
     });
-    return mapEquityList(extractAssetList(raw));
+    return this.nameUnnamed(mapEquityList(extractAssetList(raw)));
   }
 
   async getStocksPage(
@@ -57,11 +58,51 @@ export class TokensService implements TokensServiceContract {
       offset,
       limit,
     });
-    const stocks = mapEquityList(extractAssetList(raw));
+    const stocks = await this.nameUnnamed(mapEquityList(extractAssetList(raw)));
     const total = raw.pagination?.total ?? offset + stocks.length;
     const hasMore = raw.pagination?.hasMore ?? offset + stocks.length < total;
 
     return { stocks, total, hasMore };
+  }
+
+  /**
+   * tokens.xyz's curated list sometimes carries a stock's loose token variants instead of the
+   * stock, with no name or ticker: Cloudflare arrives as `solana-NETqru…` and `stock-ztay65fc`.
+   * Look each one up to find the stock it belongs to. A row that still has no name is dropped,
+   * so a mint is never shown as a stock.
+   */
+  private async nameUnnamed(stocks: Equity[]): Promise<Equity[]> {
+    const named = await Promise.all(
+      stocks.map(async (stock) =>
+        isUnnamedEquity(stock) ? this.findNamedStock(stock.id) : stock,
+      ),
+    );
+    const unique = new Map<string, Equity>();
+    for (const stock of named) {
+      if (stock && !unique.has(stock.id)) unique.set(stock.id, stock);
+    }
+    return [...unique.values()];
+  }
+
+  private async findNamedStock(id: string): Promise<Equity | null> {
+    try {
+      const detail = await this.client.get<TokensAssetRaw>(
+        `/assets/${encodeURIComponent(id)}`,
+      );
+      const assetId = (detail.asset ?? detail).assetId;
+      if (!assetId || assetId === id) return null;
+      const results = await this.searchStocks(assetId);
+      return (
+        results.find(
+          (stock) => stock.id === assetId && !isUnnamedEquity(stock),
+        ) ?? null
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Unnamed catalog stock lookup failed: assetId=${id} error=${error instanceof Error ? error.name : 'Error'}`,
+      );
+      return null;
+    }
   }
 
   async searchStocks(query: string): Promise<Equity[]> {

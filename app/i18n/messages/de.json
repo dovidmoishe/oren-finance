@@ -1906,7 +1906,8 @@
       "fill": "Trade",
       "skip": "Ausgelassen",
       "summary": "Tag",
-      "ended": "Beendet"
+      "ended": "Beendet",
+      "watch": "Wächter"
     },
     "versionStatus": {
       "draft": "Entwurf",
@@ -1973,6 +1974,18 @@
       "noTests": "Noch keine Tests.",
       "testedSetup": "Verlauf und Bestände unten nutzen die getesteten Standardeinstellungen mit {assets}.",
       "notYourSetup": "Du hast Einstellungen oder Werte geändert, deshalb zeigen die Ergebnisse unten sie nicht. Teste die letzten 2 Wochen, um deine Einstellungen zu sehen."
+    },
+    "watch": {
+      "title": "Wächter",
+      "aside": "Prüft diesen Lauf nach jedem Börsenschluss, mit dem Modell, das du im Chat gewählt hast",
+      "loading": "Wird geprüft…",
+      "empty": "Nichts braucht deine Aufmerksamkeit.",
+      "byAgent": "Von deinem Agenten",
+      "byChecks": "Aus Orens Prüfungen",
+      "proposed": "Vorgeschlagene Änderung",
+      "apply": "Änderung übernehmen",
+      "applying": "Wird übernommen…",
+      "dismiss": "Verwerfen"
     }
   },
   "wrapped": {

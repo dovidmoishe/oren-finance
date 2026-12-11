@@ -3,6 +3,7 @@
 import {
   bigserial,
   boolean,
+  date,
   index,
   integer,
   jsonb,
@@ -28,6 +29,12 @@ import type {
   VersionAuthoring,
   VersionStatus,
 } from '../../types/strategies';
+import type { StrategyRunProposal } from '../../types/strategy-drafts';
+import type {
+  FindingFacts,
+  FindingKind,
+  FindingStatus,
+} from '../../types/strategy-watch';
 import type {
   StrategyDraftProgress,
   StrategyDraftStatus,
@@ -158,6 +165,7 @@ export type StrategyEventType =
   | 'fill'
   | 'skip'
   | 'summary'
+  | 'watch'
   | 'ended';
 
 export const strategyEvents = pgTable(
@@ -270,4 +278,39 @@ export const strategyDrafts = pgTable(
       .notNull(),
   },
   (t) => [index('strategy_drafts_owner_created').on(t.ownerId, t.createdAt)],
+);
+
+/** The Watcher's schedule per run (migration 0055): last watched day and a worker lease. */
+export const strategyWatch = pgTable('strategy_watch', {
+  runId: uuid('run_id')
+    .primaryKey()
+    .references(() => strategyRuns.id),
+  watchedOn: date('watched_on', { mode: 'string' }),
+  claimedUntil: timestamp('claimed_until', { withTimezone: true }),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+/** What the Watcher found on a run; statuses move only through `StrategyWatchStore`. */
+export const strategyFindings = pgTable(
+  'strategy_findings',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    runId: uuid('run_id')
+      .references(() => strategyRuns.id)
+      .notNull(),
+    kind: text('kind').$type<FindingKind>().notNull(),
+    status: text('status').$type<FindingStatus>().notNull().default('open'),
+    facts: jsonb('facts').$type<FindingFacts>().notNull(),
+    note: text('note').notNull(),
+    noteModel: text('note_model').notNull(),
+    proposal: jsonb('proposal').$type<StrategyRunProposal>(),
+    openedAt: timestamp('opened_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    seenAt: timestamp('seen_at', { withTimezone: true }).defaultNow().notNull(),
+    closedAt: timestamp('closed_at', { withTimezone: true }),
+  },
+  (t) => [index('strategy_findings_run').on(t.runId, t.openedAt)],
 );

@@ -14,7 +14,14 @@ import {
 } from "lucide-react";
 import { useOrenAuth } from "@/components/auth/auth-context";
 import { Button, cn, formatDateTime } from "@/components/ui";
-import { useChangeStrategyRun, useStrategiesQuery, useStrategyRunQuery, type RunChange } from "@/hooks/queries/strategies";
+import {
+  useActOnFinding,
+  useChangeStrategyRun,
+  useRunFindingsQuery,
+  useStrategiesQuery,
+  useStrategyRunQuery,
+  type RunChange,
+} from "@/hooks/queries/strategies";
 import { useI18n } from "@/i18n/i18n";
 import {
   EVENT_LABEL,
@@ -39,6 +46,7 @@ import {
   limitErrors,
   paramErrors,
 } from "./parts";
+import { RunFindings } from "./run-findings";
 
 const EVENT_TONE: Partial<Record<RunEventType, "positive" | "negative" | "warning" | "muted">> = {
   fill: "positive",
@@ -54,6 +62,8 @@ export function StrategyRun({ runId }: { runId: string }) {
   const runQuery = useStrategyRunQuery(userId, runId, auth.getAccessToken);
   const strategies = useStrategiesQuery(userId, auth.getAccessToken);
   const change = useChangeStrategyRun(userId, runId, auth.getAccessToken);
+  const findings = useRunFindingsQuery(userId, runId, auth.getAccessToken);
+  const findingAction = useActOnFinding(userId, runId, auth.getAccessToken);
   const [editing, setEditing] = useState<null | "params" | "limits">(null);
   const [paramsDraft, setParamsDraft] = useState<Record<string, ParamValue> | null>(null);
   const [limitsDraft, setLimitsDraft] = useState<RunLimits | null>(null);
@@ -203,6 +213,15 @@ export function StrategyRun({ runId }: { runId: string }) {
           </div>
         </Section>
       )}
+
+      <RunFindings
+        findings={findings.data}
+        loading={findings.isPending}
+        busyId={findingAction.isPending ? (findingAction.variables?.findingId ?? null) : null}
+        error={findingAction.error ? findingAction.error.message || t("strategies.run.actionFailed") : null}
+        ended={ended}
+        onAct={(findingId, action) => findingAction.mutate({ findingId, action })}
+      />
 
       <Section title={t("strategies.run.latestDecision")} aside={run.decision ? <span className="text-xs text-muted">{formatDateTime(run.decision.at, locale)}</span> : null}>
         {run.decision ? (

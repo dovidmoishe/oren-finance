@@ -20,6 +20,38 @@ const catalog: CatalogStock[] = [
 ];
 
 describe('rankPicks', () => {
+  it('fills a card with related companies when posts point to fewer than three', () => {
+    const picks = rankPicks(
+      {
+        label: 'Builder',
+        tags: [
+          { post: 1, ticker: 'NVDA' },
+          { post: 2, ticker: 'SBUX' },
+        ],
+        themes: [{ ticker: 'AAPL', theme: 'phone and laptop talk' }],
+        // NVDA is already counted, MSFT isn't listed: both are skipped.
+        related: ['NVDA', 'MSFT', 'AAPL', 'TSLA'],
+      },
+      catalog,
+      2,
+    );
+    expect(picks.map((pick) => [pick.ticker, pick.posts])).toEqual([
+      ['NVDA', 1],
+      ['SBUX', 1],
+      ['AAPL', 0],
+    ]);
+    expect(picks[2].theme).toBe('phone and laptop talk');
+  });
+
+  it('never makes a card from related companies alone', () => {
+    const picks = rankPicks(
+      { label: 'Builder', tags: [], themes: [], related: ['AAPL', 'TSLA'] },
+      catalog,
+      2,
+    );
+    expect(picks).toEqual([]);
+  });
+
   it('counts each post once and keeps the top three by count', () => {
     const picks = rankPicks(
       {
@@ -185,11 +217,13 @@ describe('parseTagging', () => {
         label: 'Builder',
         tags: [{ post: 1, ticker: 'NVDA' }, { post: '2', ticker: 'X' }, null],
         themes: [{ ticker: 'NVDA', theme: 'GPUs' }, { ticker: 1 }],
+        related: ['AAPL', 7],
       }),
     ).toEqual({
       label: 'Builder',
       tags: [{ post: 1, ticker: 'NVDA' }],
       themes: [{ ticker: 'NVDA', theme: 'GPUs' }],
+      related: ['AAPL'],
     });
     expect(parseTagging(null)).toBeNull();
     expect(parseTagging({ tags: 'x', themes: [] })).toBeNull();

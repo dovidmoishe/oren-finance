@@ -23,6 +23,12 @@ import {
   StrategyVersionStore,
 } from './strategy-versions.store';
 
+import { AgentModelsModule } from '../agent/models/agent-models.module';
+import { StrategyFindingsController } from './strategy-findings.controller';
+import { StrategyFindingsService } from './strategy-findings.service';
+import { StrategyWatchStore } from './strategy-watch.store';
+import { StrategyWatchWorker } from './strategy-watch.worker';
+import { StrategyWatcher } from './strategy-watcher';
 /**
  * Strategy templates: the sandbox, the store, and paper runs on real quotes.
  * The worker only steps runs when STRATEGY_PAPER_ENABLED is on.
@@ -33,11 +39,13 @@ import {
     JupiterClientModule,
     CoinGeckoModule,
     AgentLoopModule,
+    AgentModelsModule,
   ],
   controllers: [
     StrategiesController,
     StrategyDraftsController,
     StrategyTestsController,
+    StrategyFindingsController,
   ],
   providers: [
     { provide: STRATEGY_SANDBOX, useFactory: () => StrategySandbox.create() },
@@ -54,6 +62,10 @@ import {
     StrategyTestStore,
     StrategyTestData,
     StrategyTestService,
+    StrategyWatchStore,
+    StrategyWatcher,
+    StrategyWatchWorker,
+    StrategyFindingsService,
   ],
   exports: [
     STRATEGY_SANDBOX,
@@ -63,6 +75,7 @@ import {
     StrategyRunner,
     TokensStrategyMarket,
     StrategyDraftService,
+    StrategyWatchStore,
   ],
 })
 export class StrategiesModule {}

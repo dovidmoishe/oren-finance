@@ -10,6 +10,7 @@ import {
   parseVersionHistory,
 } from "../lib/strategies";
 import { parseDraftView, type StrategyDraftView } from "../lib/strategy-drafts";
+import { parseFinding, parseFindings } from "../lib/strategy-watch";
 import { apiRequest } from "./api-client";
 
 type AccessToken = () => Promise<string | null>;
@@ -64,6 +65,18 @@ export const setRunLimits = (t: AccessToken, id: string, limits: RunLimits) =>
 
 export const runAction = (t: AccessToken, id: string, action: "pause" | "resume" | "end") =>
   authenticated<{ ok: true }>(t, `/strategy-runs/${encodeURIComponent(id)}/${action}`, { method: "POST" });
+
+/** The Watcher's open findings on a run. */
+export const listFindings = (t: AccessToken, runId: string, signal?: AbortSignal) =>
+  authenticated<unknown>(t, `/strategy-runs/${encodeURIComponent(runId)}/findings`, { signal }).then(parseFindings);
+
+/** Applies a finding's proposed change, or dismisses the finding. */
+export const actOnFinding = (t: AccessToken, runId: string, findingId: string, action: "apply" | "dismiss") =>
+  authenticated<unknown>(
+    t,
+    `/strategy-runs/${encodeURIComponent(runId)}/findings/${encodeURIComponent(findingId)}/${action}`,
+    { method: "POST" },
+  ).then(parseFinding);
 
 export const getDraft = (t: AccessToken, id: string, signal?: AbortSignal) =>
   authenticated<unknown>(t, `/strategy-drafts/${encodeURIComponent(id)}`, { signal }).then(parseDraftView);

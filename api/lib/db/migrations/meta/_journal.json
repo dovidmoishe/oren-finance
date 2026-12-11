@@ -390,8 +390,15 @@
     {
       "idx": 55,
       "version": "7",
+      "when": 1796772081018,
+      "tag": "0055_strategy_watch",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
       "when": 1796987787138,
-      "tag": "0055_token_holder_stats",
+      "tag": "0056_token_holder_stats",
       "breakpoints": true
     }
   ]
