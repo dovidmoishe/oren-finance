@@ -13,6 +13,7 @@ import type {
   AgentDisplayMessage,
   AgentMessage,
   AgentStreamEvent,
+  AgentTag,
   AgentThreadMessagesResponse,
   AgentToolActivity,
   AgentToolStatus,
@@ -32,6 +33,7 @@ import type {
 } from '../agent-loop/types';
 import { isSameReply, previousAssistantContent } from './agent-followup';
 import { buildInstructions, portfolioToContext } from './agent-context';
+import { loadTaggedAgent } from './tagged-agent';
 import {
   linkCompanyCitations,
   priorDripToolNote,
@@ -158,6 +160,17 @@ export class AgentService {
       const walletAddress = assertNonEmpty(body.walletAddress, 'walletAddress');
       const content = assertNonEmpty(body.message, 'message');
       const entry = await this.models.resolve(verified?.userId, body.model);
+      const caller: AgentToolContext = verified
+        ? {
+            walletAddress,
+            userId: verified.userId,
+            ...(verified.email ? { email: verified.email } : {}),
+          }
+        : await this.callerFor(walletAddress, authorization);
+      // Checked before the message is saved, so a bad tag leaves no trace in the thread.
+      const tagged = body.agentId
+        ? await loadTaggedAgent(this.tools, caller, body.agentId)
+        : undefined;
       const thread = body.threadId
         ? await this.loadThread(body.threadId, walletAddress)
         : await this.repository.createThread(walletAddress);
@@ -171,6 +184,7 @@ export class AgentService {
           threadId: thread.id,
           role: 'user',
           content,
+          agent: tagged?.tag,
         }));
 
       yield {
@@ -196,13 +210,6 @@ export class AgentService {
       const companySources: NonNullable<AgentToolResult['companySources']> = [];
       let assistantContent = '';
       const portfolioContext = await this.loadPortfolioContext(walletAddress);
-      const caller: AgentToolContext = verified
-        ? {
-            walletAddress,
-            userId: verified.userId,
-            ...(verified.email ? { email: verified.email } : {}),
-          }
-        : await this.callerFor(walletAddress, authorization);
       if (signal) caller.signal = signal;
       caller.threadId = thread.id;
       caller.chatModel = entry.id;
@@ -225,6 +232,7 @@ export class AgentService {
       );
       const priorDrip = priorDripToolNote(history);
       if (priorDrip) instructions += `\n\n${priorDrip}`;
+      if (tagged) instructions += `\n\n${tagged.instructions}`;
       let system = instructions;
       let echoRetries = 0;
       let toolsRan = false;
@@ -380,6 +388,7 @@ export class AgentService {
             thread.id,
             finalText,
             entry.id,
+            tagged?.tag,
           );
           await run.finish('end_turn', finalText, null);
           yield {
@@ -510,6 +519,7 @@ export class AgentService {
         thread.id,
         finalText,
         entry.id,
+        tagged?.tag,
       );
       await run.finish(stopReason, finalText, limitMessage);
       yield {
@@ -584,12 +594,14 @@ export class AgentService {
     threadId: string,
     content: string,
     model: string,
+    agent?: AgentTag,
   ): Promise<AgentMessage> {
     return this.repository.insertMessage({
       threadId,
       role: 'assistant',
       content,
       model,
+      agent,
     });
   }
 
@@ -713,6 +725,7 @@ function toDisplayMessage(
       : undefined,
     artifacts: artifacts?.length ? artifacts : undefined,
     model: message.role === 'assistant' ? message.model : undefined,
+    ...(message.agent ? { agent: message.agent } : {}),
   };
 }
 

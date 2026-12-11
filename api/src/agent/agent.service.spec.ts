@@ -3,7 +3,7 @@ import type {
   AgentStreamEvent,
   AgentThread,
 } from '../../types/agent';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { ModelError } from '../agent-loop/errors';
 import type {
   ModelRequest,
@@ -1177,5 +1177,91 @@ describe('AgentService', () => {
     });
     expect(result.message.content).toBe('Hello');
     expect(sink.finish).not.toHaveBeenCalled();
+  });
+
+  it('lets a tagged agent answer from its own records, under its name', async () => {
+    const runId = '7f3c2a10-0000-4000-8000-000000000001';
+    tools.dispatch.mockResolvedValue({
+      output: {
+        runId,
+        name: 'Steady SPY',
+        status: 'running',
+        events: [
+          {
+            type: 'fill',
+            explanation: 'Bought SPY: it closed above its 200-day average.',
+          },
+        ],
+      },
+    });
+    model.turn.mockImplementation(
+      textTurn('I bought SPY because it closed above its 200-day average.'),
+    );
+
+    const events: AgentStreamEvent[] = [];
+    for await (const event of service.streamMessage(
+      {
+        walletAddress: 'wallet-1',
+        message: '@Steady SPY why did you buy?',
+        agentId: runId,
+      },
+      undefined,
+      { userId: 'user-1', surface: 'app' },
+    ))
+      events.push(event);
+
+    expect(tools.dispatch).toHaveBeenCalledWith(
+      'getStrategyRun',
+      { runId },
+      expect.objectContaining({ userId: 'user-1' }),
+    );
+    const [[request]] = model.turn.mock.calls;
+    expect(request.system).toContain(
+      'Answer as Steady SPY, in the first person',
+    );
+    expect(request.system).toContain(
+      'Bought SPY: it closed above its 200-day average.',
+    );
+    const tag = { id: runId, name: 'Steady SPY' };
+    expect(repository.insertMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ role: 'user', agent: tag }),
+    );
+    expect(repository.insertMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ role: 'assistant', agent: tag }),
+    );
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: 'turn_completed',
+        message: expect.objectContaining({ agent: tag }) as unknown,
+      }),
+    );
+  });
+
+  it("refuses a tag for an agent that is not the user's before saving anything", async () => {
+    tools.dispatch.mockRejectedValue(new NotFoundException('run not found'));
+    const events: AgentStreamEvent[] = [];
+    for await (const event of service.streamMessage(
+      {
+        walletAddress: 'wallet-1',
+        message: '@Someone how are you doing?',
+        agentId: '7f3c2a10-0000-4000-8000-000000000002',
+      },
+      undefined,
+      { userId: 'user-1', surface: 'app' },
+    ))
+      events.push(event);
+
+    expect(events).toEqual([
+      expect.objectContaining({
+        type: 'turn_failed',
+        error: expect.objectContaining({
+          code: 'bad_request',
+          message: 'agentId is not one of your agents',
+        }) as unknown,
+      }),
+    ]);
+    expect(repository.createThread).not.toHaveBeenCalled();
+    expect(repository.insertMessage).not.toHaveBeenCalled();
+    expect(model.turn).not.toHaveBeenCalled();
   });
 });

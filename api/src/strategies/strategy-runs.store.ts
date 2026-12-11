@@ -49,6 +49,20 @@ import {
 } from './run-writes';
 import { StrategyVersionStore } from './strategy-versions.store';
 
+/** Longest agent name, matching `strategy_runs_name_check`. */
+export const AGENT_NAME_MAX = 40;
+
+/** A trimmed name with its whitespace collapsed, or null for a blank one. */
+export function agentName(given: string | undefined): string | null {
+  const name = given?.replace(/\s+/g, ' ').trim();
+  if (!name) return null;
+  if (name.length > AGENT_NAME_MAX)
+    throw new BadRequestException(
+      `An agent name is at most ${AGENT_NAME_MAX} characters`,
+    );
+  return name;
+}
+
 export type { RunRow, StrategyEventType };
 
 /** Versions a run may start on, by mode. A draft has not passed the gates. */
@@ -113,6 +127,8 @@ export class StrategyRunStore {
     refs?: Record<string, AssetRef>;
     /** Paper runs: starting cash in USD. Default 10,000. */
     startingUsd?: number;
+    /** The agent's own name; the strategy's name shows when absent. */
+    name?: string;
   }): Promise<RunRow> {
     const v = await this.assertCanStart(
       input.ownerId,
@@ -178,6 +194,7 @@ export class StrategyRunStore {
         .values({
           ownerId: input.ownerId,
           wallet: input.wallet ?? null,
+          name: agentName(input.name),
           versionId: v.id,
           mode: input.mode,
           assets,
@@ -206,6 +223,14 @@ export class StrategyRunStore {
         run: strategyRuns,
         strategy: strategies,
         version: strategyVersions,
+        // Findings waiting on the user, for the "needs you" mark on each agent.
+        openFindings: sql<number>`(select count(*)::int from strategy_findings f where f.run_id = ${strategyRuns.id} and f.status = 'open')`,
+        // The agent's latest recorded action, its "what I did last" line.
+        latest: sql<{
+          type: StrategyEventType;
+          explanation: string;
+          at: string;
+        } | null>`(select json_build_object('type', e.type, 'explanation', e.explanation, 'at', e.at) from strategy_events e where e.run_id = ${strategyRuns.id} order by e.id desc limit 1)`,
       })
       .from(strategyRuns)
       .innerJoin(
@@ -215,10 +240,13 @@ export class StrategyRunStore {
       .innerJoin(strategies, eq(strategies.id, strategyVersions.strategyId))
       .where(eq(strategyRuns.ownerId, ownerId))
       .orderBy(desc(strategyRuns.createdAt));
-    return rows.map(({ run, strategy, version }) => ({
+    return rows.map(({ run, strategy, version, openFindings, latest }) => ({
       id: run.id,
       versionId: run.versionId,
-      name: strategy.name,
+      name: run.name ?? strategy.name,
+      strategyName: strategy.name,
+      openFindings,
+      latest,
       version: version.version,
       mode: run.mode,
       assets: run.assets,
@@ -229,6 +257,19 @@ export class StrategyRunStore {
       lastDecisionAt: run.lastDecisionAt,
       createdAt: run.createdAt,
     }));
+  }
+
+  /** Names the agent; an empty name goes back to the strategy's. */
+  async rename(runId: string, ownerId: string, name: string) {
+    return lockRun(this.db, runId, ownerId, async (tx, run) => {
+      const [out] = await tx
+        .update(strategyRuns)
+        // Not a revision: the step never reads the name, so a rename cannot race a step.
+        .set({ name: agentName(name), updatedAt: sql`now()` })
+        .where(eq(strategyRuns.id, run.id))
+        .returning();
+      return out;
+    });
   }
 
   /** Ends a run for good. Paper positions stay as they are, for the record. */

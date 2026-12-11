@@ -24,6 +24,7 @@ import {
 import { TokensStrategyMarket } from './market';
 import { strategiesEnabledFor } from './enabled';
 import {
+  RenameStrategyRunDto,
   SetStrategyLimitsDto,
   SetStrategyParamsDto,
   StartStrategyRunDto,
@@ -113,6 +114,7 @@ export class StrategiesController {
       params: body.params,
       limits: body.limits,
       refs,
+      name: body.name,
     });
     return { id: run.id };
   }
@@ -133,6 +135,8 @@ export class StrategiesController {
     ]);
     return {
       id: run.id,
+      name: run.name ?? card.name,
+      strategyName: card.name,
       status: run.status,
       holdReasons: run.holdReasons,
       assets: run.assets,
@@ -180,6 +184,17 @@ export class StrategiesController {
     this.enabled(owner);
     await this.store.setLimits(id, owner, body.limits);
     return { ok: true };
+  }
+
+  @Put('strategy-runs/:id/name')
+  async rename(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: RenameStrategyRunDto,
+    @CurrentUserId() owner: string,
+  ) {
+    this.enabled(owner);
+    const run = await this.store.rename(id, owner, body.name);
+    return { name: run.name };
   }
 
   @Post('strategy-runs/:id/pause')

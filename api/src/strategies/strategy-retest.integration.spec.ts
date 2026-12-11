@@ -84,6 +84,7 @@ class FixtureData {
       '0046_strategy_tests',
       '0055_strategy_watch',
       '0056_strategy_retest',
+      '0057_agent_names',
     ])
       await client.unsafe(
         readFileSync(

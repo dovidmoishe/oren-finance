@@ -21,13 +21,13 @@ const RECENT_EVENTS = 20;
 export class GetStrategyRunTool implements AgentTool {
   readonly name = 'getStrategyRun';
   readonly activity = {
-    running: 'Checking the paper run',
-    done: 'Checked the paper run',
+    running: 'Checking your agent',
+    done: 'Checked your agent',
   };
   readonly terminalSafe = true;
   readonly definition = tool(
     this.name,
-    `Get one of the user's paper runs: status, params, limits, its recent decisions, each with the explanation Oren recorded when it happened, and the Watcher's open findings (what needs the user's attention, with any change already proposed). Quote those explanations; do not invent reasons. Read-only. ${NO_CLAIMS}`,
+    `Get one of the user's agents (a paper run of a strategy): status, params, limits, its recent decisions, each with the explanation Oren recorded when it happened, and the Watcher's open findings (what needs the user's attention, with any change already proposed). Quote those explanations; do not invent reasons. Read-only. ${NO_CLAIMS}`,
     { runId: stringSchema },
   );
 
@@ -58,7 +58,8 @@ export class GetStrategyRunTool implements AgentTool {
     ]);
     const output = {
       runId: run.id,
-      name: card.name,
+      name: run.name ?? card.name,
+      strategyName: card.name,
       versionId: run.versionId,
       mode: run.mode,
       status: run.status,

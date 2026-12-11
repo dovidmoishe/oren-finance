@@ -102,6 +102,8 @@ export const strategyRuns = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     ownerId: text('owner_id').notNull(),
     wallet: text('wallet'),
+    /** The agent's name, 1 to 40 characters; null shows the strategy's name. */
+    name: text('name'),
     /** Pinned: a run changes version only when its owner accepts a new one. */
     versionId: uuid('version_id')
       .references(() => strategyVersions.id)
