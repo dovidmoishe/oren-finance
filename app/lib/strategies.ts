@@ -1,4 +1,16 @@
+import type { z } from "zod";
 import type { MessageKey, Translate } from "@/i18n/i18n";
+import type {
+  checkSchema,
+  paperRunBookSchema,
+  paramSpecSchema,
+  paramValueSchema,
+  rulesCardSchema,
+  runEventTypeSchema,
+  runLimitsSchema,
+  runStatusSchema,
+  runViewSchema,
+} from "./strategy-schemas";
 
 /**
  * Strategy templates and paper runs. Mirrors `api/types/strategies.ts` and the
@@ -17,52 +29,14 @@ export function strategiesEnabled() {
   );
 }
 
-export type ParamSpec =
-  | { type: "integer" | "number"; label: string; min: number; max: number; default: number; step?: number }
-  | { type: "enum"; label: string; options: string[]; default: string }
-  | { type: "asset"; label: string; default: string };
-
-export type ParamValue = number | string;
-
-export interface Check {
-  id: string;
-  label: string;
-  value: number | null;
-  threshold: number | null;
-  pass: boolean;
-}
-
-export interface RulesCard {
-  name: string;
-  summary: string;
-  changesFromThesis: string[];
-  assets: string[];
-  params: { name: string; label: string; value: ParamValue; allowed: string }[];
-  checks: string[];
-  behaviour: {
-    worstDropPct: number | null;
-    buyAndHoldWorstDropPct: number | null;
-    investedPct: number | null;
-    changesPerYear: number | null;
-    costPctPerYear: number | null;
-  };
-  warnings: string[];
-  gatesPassed: boolean;
-}
-
-export interface RunLimits {
-  version: 1;
-  allowedAssets: string[];
-  maxPositionPct: number;
-  maxOrderUsd: number;
-  maxDrawdownPct: number;
-  maxDailyLossPct: number | null;
-  maxCostPctPerYear: number;
-  maxRoundTripBps: number;
-}
+export type ParamSpec = z.infer<typeof paramSpecSchema>;
+export type ParamValue = z.infer<typeof paramValueSchema>;
+export type Check = z.infer<typeof checkSchema>;
+export type RulesCard = z.infer<typeof rulesCardSchema>;
+export type RunLimits = z.infer<typeof runLimitsSchema>;
 
 export type VersionStatus = "draft" | "gated" | "paper" | "approved" | "live" | "retired";
-export type RunStatus = "running" | "held" | "ended";
+export type RunStatus = z.infer<typeof runStatusSchema>;
 
 export interface StrategySummary {
   id: string;
@@ -104,43 +78,10 @@ export interface VersionView {
 /** An agent in the list; parsed in `lib/agents.ts`. */
 export type { RunSummary } from "./agents";
 
-export interface PaperRunBook {
-  cashUsdcRaw: string;
-  positions: Record<string, { mint: string; quantityRaw: string }>;
-  peakUsd: number;
-  previousCloseUsd: number | null;
-  lastMarkUsd: number | null;
-  lastMarkAt: string | null;
-  startingUsd?: number;
-  costs: { at: string; usd: number }[];
-}
-
-export type RunEventType =
-  | "created" | "params" | "limits" | "hold" | "release" | "decision" | "order" | "fill" | "skip" | "summary" | "watch" | "ended";
-
-export interface RunView {
-  id: string;
-  /** The playbook version the agent follows. */
-  versionId: string;
-  /** The agent's own name, or its playbook's when it has none. */
-  name: string;
-  strategyName: string;
-  status: RunStatus;
-  holdReasons: string[];
-  assets: string[];
-  params: Record<string, ParamValue>;
-  paramsSchema: Record<string, ParamSpec>;
-  limits: RunLimits;
-  limitLines: string[];
-  book: PaperRunBook | null;
-  nextAt: string | null;
-  lastDecisionAt: string | null;
-  endedAt: string | null;
-  createdAt: string;
-  card: RulesCard;
-  decision: { at: string; targets: Record<string, number>; checks: Check[] } | null;
-  events: { id: number; at: string; type: RunEventType; explanation: string }[];
-}
+export type PaperRunBook = z.infer<typeof paperRunBookSchema>;
+export type RunEventType = z.infer<typeof runEventTypeSchema>;
+/** `GET /me/strategy-runs/:id`, parsed by `parseRunView` in `lib/agents.ts`. */
+export type RunView = z.infer<typeof runViewSchema>;
 
 export function formatUsd(value: number | null | undefined, locale: string) {
   if (value == null) return "—";

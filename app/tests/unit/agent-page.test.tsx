@@ -1,7 +1,8 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AgentPage } from "@/components/agents/agent-page";
+import { queryKeys } from "@/lib/query/keys";
 import type { RunView } from "@/lib/strategies";
 import { useAgentStore } from "@/store";
 import { renderWithProviders } from "./support/render";
@@ -69,10 +70,32 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("agent page", () => {
+  it("drops a settings draft once a finding changes the run's settings", async () => {
+    const withParam: RunView = {
+      ...run,
+      params: { average_days: 200 },
+      paramsSchema: { average_days: { type: "integer", label: "Average days", default: 200, min: 50, max: 250 } },
+    };
+    api.getRun.mockResolvedValue(withParam);
+    const { client } = renderWithProviders(<AgentPage runId={RUN_ID} />);
+    const field = await screen.findByLabelText(/Average days/);
+    fireEvent.change(field, { target: { value: "120" } });
+    expect(field).toHaveValue(120);
+    expect(screen.getByRole("button", { name: "Save settings" })).toBeEnabled();
+    // A finding is applied (or the run changes elsewhere): the run reloads with a new value.
+    api.getRun.mockResolvedValue({ ...withParam, params: { average_days: 80 } });
+    await client.invalidateQueries({ queryKey: queryKeys.account.strategyRun("user-1", RUN_ID) });
+    expect(await screen.findByDisplayValue("80")).toBe(field);
+    expect(screen.getByRole("button", { name: "Save settings" })).toBeDisabled();
+  });
+
   it("refuses a run view without the ids it links with", async () => {
     const { parseRunView } = await import("@/lib/agents");
     expect(parseRunView(run).versionId).toBe(run.versionId);
     expect(() => parseRunView({ ...run, versionId: undefined })).toThrow();
+    expect(() => parseRunView({ ...run, paramsSchema: undefined })).toThrow();
+    // Parsed, not cast: a field the API adds later is dropped rather than trusted.
+    expect(parseRunView({ ...run, extra: 1 })).not.toHaveProperty("extra");
   });
 
   it("renames the agent inline", async () => {

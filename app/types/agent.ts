@@ -13,6 +13,7 @@ import type {
   TradingCalendarDayResponse,
   TradingCalendarResponse,
 } from "./calendar";
+import type { AgentTag } from "@/lib/agents";
 
 export type AgentPage =
   | "dashboard"
@@ -123,12 +124,8 @@ export interface AgentDisplayMessage {
   agent?: AgentTag;
 }
 
-/** One of the user's agents (a paper run), as chat shows it. Mirrors `AgentTag` in `api/types/agent.ts`. */
-export interface AgentTag {
-  /** The run id. */
-  id: string;
-  name: string;
-}
+/** One of the user's agents, as chat shows it; defined by its schema in `lib/agents.ts`. */
+export type { AgentTag };
 
 export interface AgentRecentThread {
   id: string;

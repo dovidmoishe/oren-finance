@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { MessageKey } from "@/i18n/i18n";
 import type { RunView } from "./strategies";
+import { runEventTypeSchema, runStatusSchema, runViewSchema } from "./strategy-schemas";
 
 /**
  * The user's agents: each is a paper run (`GET /me/strategy-runs`) following
@@ -11,7 +12,6 @@ import type { RunView } from "./strategies";
 /** Longest agent name the API keeps, after trimming. */
 export const AGENT_NAME_MAX = 40;
 
-const eventType = z.enum(["created", "params", "limits", "hold", "release", "decision", "order", "fill", "skip", "summary", "watch", "ended"]);
 
 const runSummarySchema = z.object({
   id: z.string(),
@@ -19,11 +19,11 @@ const runSummarySchema = z.object({
   name: z.string(),
   strategyName: z.string(),
   openFindings: z.number().int().nonnegative(),
-  latest: z.object({ type: eventType, explanation: z.string(), at: z.string() }).nullable(),
+  latest: z.object({ type: runEventTypeSchema, explanation: z.string(), at: z.string() }).nullable(),
   version: z.number(),
   mode: z.enum(["paper", "live"]),
   assets: z.array(z.string()),
-  status: z.enum(["running", "held", "ended"]),
+  status: runStatusSchema,
   holdReasons: z.array(z.string()),
   valueUsd: z.number().nullable(),
   startingUsd: z.number().nullable(),
@@ -35,31 +35,24 @@ export type RunSummary = z.infer<typeof runSummarySchema>;
 
 export const parseRunSummaries = (body: unknown): RunSummary[] => z.object({ runs: z.array(runSummarySchema) }).parse(body).runs;
 
-const runViewSchema = z.looseObject({
-  id: z.string(),
-  versionId: z.string(),
-  name: z.string(),
-  strategyName: z.string(),
-  status: z.enum(["running", "held", "ended"]),
-  holdReasons: z.array(z.string()),
-  assets: z.array(z.string()),
-  events: z.array(z.object({ id: z.number(), at: z.string(), type: eventType, explanation: z.string() })),
+/** `GET /me/strategy-runs/:id`, parsed whole; throws on a malformed run. */
+export const parseRunView = (body: unknown): RunView => runViewSchema.parse(body);
+
+const agentTagSchema = z.object({
+  /** The run id. */
+  id: z.string().min(1),
+  name: z.string().min(1),
 });
 
 /**
- * `GET /me/strategy-runs/:id`: checks the fields the agent page branches on
- * or links with (its ids, name, status and events). Throws on anything else.
+ * One of the user's agents (a paper run), as chat shows it. The app's only
+ * definition: `tests/unit/agents-contract.test.ts` pins it to `AgentTag` in
+ * `api/types/agent.ts`, since the app image builds without `api/`.
  */
-export function parseRunView(body: unknown): RunView {
-  runViewSchema.parse(body);
-  // Checked above; the rest are the rules card, book and limits the API builds and the forms display.
-  return body as RunView;
-}
-
-const agentTagSchema = z.object({ id: z.string().min(1), name: z.string().min(1) });
+export type AgentTag = z.infer<typeof agentTagSchema>;
 
 /** The `agent` on a chat message; undefined when absent or malformed (older messages have none). */
-export function parseAgentTag(value: unknown): { id: string; name: string } | undefined {
+export function parseAgentTag(value: unknown): AgentTag | undefined {
   const parsed = agentTagSchema.safeParse(value);
   return parsed.success ? parsed.data : undefined;
 }
@@ -104,4 +97,19 @@ export function agentLine(run: Pick<RunSummary, "latest" | "holdReasons">): stri
 export function splitAgents(runs: RunSummary[]) {
   const byNewest = [...runs].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return { active: byNewest.filter((r) => r.status !== "ended"), ended: byNewest.filter((r) => r.status === "ended") };
+}
+
+/** An edit to a run's settings or limits, with the values it started from. */
+export interface Draft<T> {
+  from: T;
+  value: T;
+}
+
+/**
+ * The draft while the run still has the values it was edited from; null once
+ * they changed (a finding applied, a save elsewhere), so a form never offers
+ * to write back values from before.
+ */
+export function currentDraft<T>(draft: Draft<T> | null, current: T): T | null {
+  return draft && JSON.stringify(draft.from) === JSON.stringify(current) ? draft.value : null;
 }

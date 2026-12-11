@@ -8,6 +8,7 @@ import { Button } from "@/components/ui";
 import { useStrategyVersionQuery, type RunChange } from "@/hooks/queries/strategies";
 import { useI18n } from "@/i18n/i18n";
 import { playbookHref } from "@/lib/agent-routes";
+import { currentDraft, type Draft } from "@/lib/agents";
 import { costsLastYear, formatUsd, type ParamValue, type RunLimits, type RunView } from "@/lib/strategies";
 import { Disclosure, FormErrors, LimitsForm, ParamsForm, RulesCardView, Section, limitErrors, paramErrors } from "@/components/strategies/parts";
 
@@ -25,8 +26,14 @@ export function AgentRules({ run, versionId, maxCostBudgetPct, busy, stoppedAtLi
   onChange: (change: RunChange, onDone: () => void) => void;
 }) {
   const { locale, t } = useI18n();
-  const [paramsDraft, setParamsDraft] = useState<Record<string, ParamValue> | null>(null);
-  const [limitsDraft, setLimitsDraft] = useState<RunLimits | null>(null);
+  // Each draft remembers the values it was edited from; once the run's own
+  // values change (a finding applied, a save elsewhere) it is dropped, not kept stale.
+  const [paramsEdit, setParamsEdit] = useState<Draft<Record<string, ParamValue>> | null>(null);
+  const [limitsEdit, setLimitsEdit] = useState<Draft<RunLimits> | null>(null);
+  const paramsDraft = currentDraft(paramsEdit, run.params);
+  const limitsDraft = currentDraft(limitsEdit, run.limits);
+  const setParamsDraft = (value: Record<string, ParamValue> | null) => setParamsEdit(value && { from: run.params, value });
+  const setLimitsDraft = (value: RunLimits | null) => setLimitsEdit(value && { from: run.limits, value });
   const ended = run.status === "ended";
   const params = paramsDraft ?? run.params;
   const limits = limitsDraft ?? run.limits;

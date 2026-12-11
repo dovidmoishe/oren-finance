@@ -104,6 +104,22 @@ describe("tagging an agent in the composer", () => {
   });
 });
 
+describe("follow-ups while an agent is tagged", () => {
+  it("sends prompt chips and card follow-ups to the tagged agent, and new chats to Oren", async () => {
+    const store = useAgentStore.getState();
+    store.setAgentTag({ id: "run-1", name: "Momentum Max" });
+    // Prompt chips and the draft card's "Change something" call sendMessage without an agent.
+    await store.sendMessage("I'd like to change something in the playbook", "wallet-1");
+    expect(agentService.streamAgentMessage.mock.calls[0][0].agentId).toBe("run-1");
+    // The stream mock never finishes the turn; end it as a completed reply would.
+    useAgentStore.setState({ isSending: false });
+    // News and calendar asks start a new chat first, which clears the tag.
+    useAgentStore.getState().newChat("wallet-1");
+    await useAgentStore.getState().sendMessage("What moved today?", "wallet-1");
+    expect(agentService.streamAgentMessage.mock.calls[1][0]).not.toHaveProperty("agentId");
+  });
+});
+
 describe("tagged messages in the conversation", () => {
   const handlers = { onReviewQuote: vi.fn(), onReviewBasket: vi.fn(), onReviewLimitOrder: vi.fn() };
 
