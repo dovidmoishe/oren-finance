@@ -66,10 +66,7 @@ function RootStack() {
         <Stack.Screen name="(drawer)" options={{ headerShown: false }} />
         <Stack.Screen name="stock/[assetId]" options={{ headerShown: false }} />
         <Stack.Screen name="playbook/[versionId]" options={{ title: 'Playbook', headerBackTitle: 'Back' }} />
-        <Stack.Screen
-          name="playbook/try/[testId]"
-          options={{ title: 'How it would have done', headerBackTitle: 'Back' }}
-        />
+        <Stack.Screen name="playbook/try/[testId]" options={{ title: 'Try on history', headerBackTitle: 'Back' }} />
         <Stack.Screen name="agent/[runId]" options={{ title: 'Agent', headerBackTitle: 'Back' }} />
         <Stack.Screen
           name="share/[assetId]"
