@@ -47,6 +47,7 @@ import {
   paramErrors,
 } from "./parts";
 import { RunFindings } from "./run-findings";
+import { AGENTS_HOME } from "@/lib/agent-routes";
 
 const EVENT_TONE: Partial<Record<RunEventType, "positive" | "negative" | "warning" | "muted">> = {
   fill: "positive",
@@ -117,7 +118,7 @@ export function StrategyRun({ runId }: { runId: string }) {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-6 sm:px-6">
       <div className="flex items-center justify-between gap-3">
-        <Link href="/app/strategies" className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
+        <Link href={AGENTS_HOME} className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
           <ArrowLeftIcon className="size-4" aria-hidden />{t("strategies.title")}
         </Link>
         <Button size="sm" variant="ghost" onClick={reload} disabled={loading} aria-label={t("strategies.run.refresh")}>

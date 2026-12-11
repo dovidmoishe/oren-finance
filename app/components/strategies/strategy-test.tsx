@@ -7,6 +7,7 @@ import { Button, formatDate } from "@/components/ui";
 import { useStrategyTestQuery } from "@/hooks/queries/strategies";
 import { useI18n } from "@/i18n/i18n";
 import { PLAY_LABEL, encodeTestParams, formatUsd, type StrategyTestView, type TestPlayKind } from "@/lib/strategies";
+import { AGENTS_HOME, playbookHref } from "@/lib/agent-routes";
 import { Gate, Pill, Section } from "./parts";
 import { TestChart } from "./test-chart";
 
@@ -28,7 +29,7 @@ export function StrategyTest({ testId }: { testId: string }) {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-6 sm:px-6">
-      <Link href={test ? `/app/strategies/${test.versionId}` : "/app/strategies"} className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
+      <Link href={test ? playbookHref(test.versionId) : AGENTS_HOME} className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
         <ArrowLeftIcon className="size-4" aria-hidden />{t("strategies.title")}
       </Link>
       {!test ? (
@@ -66,7 +67,7 @@ function TestBody({ test }: { test: StrategyTestView }) {
           <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span><span className="font-medium">{t("strategies.test.failed")}</span>{test.error ? `: ${test.error}` : ""}</span>
         </p>
-        <Link href={`/app/strategies/${test.versionId}`} className="mt-3 inline-block text-sm underline underline-offset-2">{t("strategies.test.testAgain")}</Link>
+        <Link href={playbookHref(test.versionId)} className="mt-3 inline-block text-sm underline underline-offset-2">{t("strategies.test.testAgain")}</Link>
       </Section>
     );
 
@@ -78,7 +79,7 @@ function TestBody({ test }: { test: StrategyTestView }) {
     ...r.days.map((d) => ({ label: date(d.session), rules: d.equityUsd, hold: d.buyAndHoldUsd })),
   ];
   const roundTrip = Object.values(r.roundTripBps)[0] ?? 0;
-  const startHref = `/app/strategies/${test.versionId}?params=${encodeURIComponent(encodeTestParams(r.params))}&assets=${encodeURIComponent(r.assets.join(","))}`;
+  const startHref = playbookHref(test.versionId, `params=${encodeURIComponent(encodeTestParams(r.params))}&assets=${encodeURIComponent(r.assets.join(","))}`);
 
   return (
     <>

@@ -1759,7 +1759,7 @@
     }
   },
   "strategies": {
-    "title": "Strategies",
+    "title": "Agents",
     "intro": "A strategy is a set of rules the agent follows. Every one passed Oren's checks on history since 2000. Start it on paper money with your own limits, and every trade comes with the rule behind it.",
     "signInTitle": "Sign in to use strategies",
     "signInDescription": "Strategies run on paper money first, inside limits you set.",

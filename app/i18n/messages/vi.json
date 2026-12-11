@@ -1759,7 +1759,7 @@
     }
   },
   "strategies": {
-    "title": "Chiến lược",
+    "title": "Tác nhân",
     "intro": "Chiến lược là một bộ quy tắc mà tác nhân tuân theo. Mỗi chiến lược đã vượt qua các bài kiểm tra của Oren trên dữ liệu từ năm 2000. Hãy chạy nó bằng tiền giả lập với giới hạn của riêng bạn, và mỗi giao dịch đều đi kèm quy tắc đứng sau.",
     "signInTitle": "Đăng nhập để dùng chiến lược",
     "signInDescription": "Chiến lược chạy bằng tiền giả lập trước, trong giới hạn bạn đặt.",

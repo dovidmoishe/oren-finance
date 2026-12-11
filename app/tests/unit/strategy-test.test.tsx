@@ -84,7 +84,7 @@ describe("strategy test page", () => {
     expect(screen.getByText("1 trade · none skipped · $38.20 in trading costs")).toBeTruthy();
     const start = screen.getByRole("link", { name: /Start on paper with these settings/ });
     expect(start.getAttribute("href")).toBe(
-      `/app/strategies/${done.versionId}?params=${encodeURIComponent(JSON.stringify(done.result!.params))}&assets=QQQ`,
+      `/app/agents/playbooks/${done.versionId}?params=${encodeURIComponent(JSON.stringify(done.result!.params))}&assets=QQQ`,
     );
   });
 

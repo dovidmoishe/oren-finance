@@ -10,6 +10,7 @@ import { PillSwitch } from "@/components/ui/pill-switch";
 import { useStartStrategyTest, useStrategyTestsQuery } from "@/hooks/queries/strategies";
 import { useI18n } from "@/i18n/i18n";
 import { CUSTOM_PERIOD, TEST_FUNDS, TEST_STATUS_LABEL, formatUsd, testWindowBody, type ParamValue, type TestPeriodOption, type TestWindow } from "@/lib/strategies";
+import { agentTestHref } from "@/lib/agent-routes";
 import { Pill } from "./parts";
 
 /** Errors for the starting paper money of a test. */
@@ -36,7 +37,7 @@ export function useTestLauncher(versionId: string) {
       start.mutate({ ...body, ...range }, {
         onSuccess: (test) => {
           setOpening(true);
-          router.push(`/app/strategies/tests/${test.id}`);
+          router.push(agentTestHref(test.id));
         },
       });
     },
@@ -106,7 +107,7 @@ export function RecentTests({ versionId, empty = null }: { versionId: string; em
     <ul className="divide-y divide-border">
       {recent.map((x) => (
         <li key={x.id}>
-          <Link href={`/app/strategies/tests/${x.id}`} className="flex items-center gap-2 py-2.5 text-sm transition-colors hover:text-foreground/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20">
+          <Link href={agentTestHref(x.id)} className="flex items-center gap-2 py-2.5 text-sm transition-colors hover:text-foreground/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20">
             <span className="text-muted tabular-nums">{formatDate(x.createdAt, locale)}</span>
             <Pill tone={x.status === "failed" ? "warning" : "muted"}>{t(TEST_STATUS_LABEL[x.status])}</Pill>
             {x.endUsd !== null && x.buyAndHoldEndUsd !== null && (

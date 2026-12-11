@@ -7,6 +7,7 @@ import { useOrenAuth } from "@/components/auth/auth-context";
 import { useStrategiesQuery, useStrategyRunsQuery, useStrategyTestsQuery } from "@/hooks/queries/strategies";
 import { useI18n } from "@/i18n/i18n";
 import { VERSION_STATUS_LABEL, changePct, formatUsd, signedPct, type RunSummary, type StrategySummary, type StrategyTestView } from "@/lib/strategies";
+import { agentHref, playbookHref } from "@/lib/agent-routes";
 import { Gate, Pill, Section, StatusPill } from "./parts";
 
 export function StrategiesHome() {
@@ -54,7 +55,7 @@ export function StrategiesHome() {
                   const change = changePct(run.valueUsd, run.startingUsd);
                   return (
                     <li key={run.id}>
-                      <Link href={`/app/strategies/runs/${run.id}`} className="flex items-center gap-3 py-3 transition-colors hover:text-foreground/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20">
+                      <Link href={agentHref(run.id)} className="flex items-center gap-3 py-3 transition-colors hover:text-foreground/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20">
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-medium">{run.name}</span>
@@ -112,7 +113,7 @@ function StrategyList({ items, runs, tests }: { items: StrategySummary[]; runs: 
         return (
           <li key={s.id}>
             <Link
-              href={`/app/strategies/${s.versionId}`}
+              href={playbookHref(s.versionId)}
               className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-3.5 transition-colors hover:bg-panel-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20"
             >
               <div className="min-w-0 flex-1">

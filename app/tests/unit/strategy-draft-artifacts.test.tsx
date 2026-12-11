@@ -120,7 +120,7 @@ describe("strategy draft card", () => {
     expect(await screen.findByText("QQQ 200 Switch")).toBeInTheDocument();
     expect(screen.getByText("Ready · passed every check")).toBeInTheDocument();
     expect(screen.getByText("Written by GPT-5.5")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open strategy" })).toHaveAttribute("href", `/app/strategies/${VERSION_ID}`);
+    expect(screen.getByRole("link", { name: "Open strategy" })).toHaveAttribute("href", `/app/agents/playbooks/${VERSION_ID}`);
     // The limits, changes, settings and backtest moved to the strategy page.
     expect(screen.queryByText("You asked to check daily; it checks once a week.")).not.toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();

@@ -8,6 +8,7 @@ import { useOrenAuth } from "@/components/auth/auth-context";
 import { Button } from "@/components/ui";
 import { useStartStrategyRun, useStrategiesQuery, useStrategyVersionQuery } from "@/hooks/queries/strategies";
 import { useI18n } from "@/i18n/i18n";
+import { agentHref, AGENTS_HOME } from "@/lib/agent-routes";
 import { TEST_FUNDS, formatUsd, type ParamValue, type RunLimits, type TestWindow } from "@/lib/strategies";
 import { Disclosure, FormErrors, Gate, LimitsForm, ParamsForm, Pill, limitErrors, paramErrors } from "./parts";
 import { HistoryCompare, LatestHoldings } from "./strategy-history";
@@ -99,7 +100,7 @@ export function StrategyDetail({ versionId, initialParams = null, initialAssets 
       {
         onSuccess: ({ id }) => {
           setStarted(true);
-          router.push(`/app/strategies/runs/${id}`);
+          router.push(agentHref(id));
         },
       },
     );
@@ -108,7 +109,7 @@ export function StrategyDetail({ versionId, initialParams = null, initialAssets 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-8 px-4 py-6 sm:px-6">
       <div className="space-y-4">
-        <Link href="/app/strategies" className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
+        <Link href={AGENTS_HOME} className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
           <ArrowLeftIcon className="size-4" aria-hidden />{t("strategies.title")}
         </Link>
         <header>

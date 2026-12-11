@@ -10,7 +10,7 @@ export function PreviewBanner() {
   }
   return (
     <aside aria-label="Preview environment" className="fixed inset-x-0 bottom-0 z-[9999] bg-valley-ink px-4 py-2 text-center text-xs text-white">
-      Preview PR #{prNumber} · {process.env.NEXT_PUBLIC_COMMIT_SHA?.slice(0, 7)} · Financial execution disabled · {paperLabEnabled() ? <><Link className="underline" href="/app/paper">Paper traders</Link> · </> : null}{strategiesEnabled() ? <><Link className="underline" href="/app/strategies">Strategies</Link> · </> : null}<a className="underline" href="/_preview/logout">Lock preview</a>
+      Preview PR #{prNumber} · {process.env.NEXT_PUBLIC_COMMIT_SHA?.slice(0, 7)} · Financial execution disabled · {paperLabEnabled() ? <><Link className="underline" href="/app/paper">Paper traders</Link> · </> : null}{strategiesEnabled() ? <><Link className="underline" href="/app/agents">Agents</Link> · </> : null}<a className="underline" href="/_preview/logout">Lock preview</a>
     </aside>
   );
 }
