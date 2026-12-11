@@ -137,6 +137,7 @@ export class StrategiesController {
       id: run.id,
       name: run.name ?? card.name,
       strategyName: card.name,
+      versionId: run.versionId,
       status: run.status,
       holdReasons: run.holdReasons,
       assets: run.assets,

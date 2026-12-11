@@ -448,6 +448,8 @@ export interface StrategyRunView {
   /** The agent's own name, or its strategy's when it has none. */
   name: string;
   strategyName: string;
+  /** The playbook version the agent follows. */
+  versionId: string;
   status: RunStatus;
   holdReasons: string[];
   assets: string[];
