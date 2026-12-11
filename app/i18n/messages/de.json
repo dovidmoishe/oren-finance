@@ -1977,7 +1977,7 @@
     },
     "watch": {
       "title": "Wächter",
-      "aside": "Prüft diesen Lauf nach jedem Börsenschluss",
+      "aside": "Prüft diesen Lauf nach jedem Börsenschluss, mit dem Modell, das du im Chat gewählt hast",
       "loading": "Wird geprüft…",
       "empty": "Nichts braucht deine Aufmerksamkeit.",
       "byAgent": "Von deinem Agenten",

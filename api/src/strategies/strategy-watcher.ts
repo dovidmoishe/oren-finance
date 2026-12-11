@@ -1,16 +1,14 @@
 import { createHash } from 'node:crypto';
-import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
-import {
-  AGENT_MODELS,
-  type AgentModels,
-} from '../agent-loop/agent-loop.module';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { AgentModelService } from '../agent/models/agent-models.service';
+import type { ChatModelSource } from '../agent/models/agent-models.service';
 import { isNyseTradingDay } from '../paper/market-data';
 import { checkLine } from './explain';
 import { StrategyRunStore } from './strategy-runs.store';
 import { StrategyVersionStore } from './strategy-versions.store';
 import { StrategyWatchStore } from './strategy-watch.store';
 import { watchRun } from './watch';
-import { DEFAULT_WATCH_MODEL, writeWatchNote } from './watch-note';
+import { writeWatchNote } from './watch-note';
 
 /** Minutes after midnight, New York time, when a trading day's watch may start: after the 16:00 close. */
 export const WATCH_AFTER_MINUTES = 16 * 60 + 30;
@@ -57,9 +55,9 @@ export class StrategyWatcher {
     private readonly store: StrategyWatchStore,
     private readonly runs: StrategyRunStore,
     private readonly versions: StrategyVersionStore,
-    @Optional()
-    @Inject(AGENT_MODELS)
-    private readonly models: AgentModels = null,
+    /** The model each user picked in chat; the Watcher writes with the same one. */
+    @Inject(AgentModelService)
+    private readonly models: ChatModelSource | null,
   ) {}
 
   async tick(now = new Date()) {
@@ -124,7 +122,10 @@ export class StrategyWatcher {
       limits: run.limits,
     };
     const latestChecks = (decisions[0]?.checks ?? []).map(checkLine);
-    const model = this.models ? this.models(DEFAULT_WATCH_MODEL) : null;
+    // The user's own pick from the chat model picker, or the default when they made none.
+    const model = this.models
+      ? this.models.chatModel(await this.models.resolve(run.ownerId))
+      : null;
     for (const finding of fresh) {
       const note = await writeWatchNote(
         finding,

@@ -23,9 +23,8 @@ import type { Finding } from './watch';
  */
 
 export const WATCH_PROMPT_VERSION = 'watch-note-v1';
-export const DEFAULT_WATCH_MODEL = 'gpt-5.5';
-/** Hard cap per request, enforced by the gateway. Two requests at most. */
-export const WATCH_MAX_COST_USD = 0.05;
+/** Hard cap per request, enforced by the gateway, enough for the largest model the user can pick. Two requests at most. */
+export const WATCH_MAX_COST_USD = 0.1;
 const MAX_NOTE_CHARS = 600;
 
 export interface WatchFacts {

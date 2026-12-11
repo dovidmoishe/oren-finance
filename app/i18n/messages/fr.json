@@ -1977,7 +1977,7 @@
     },
     "watch": {
       "title": "Veille",
-      "aside": "Vérifie ce test après chaque clôture",
+      "aside": "Vérifie ce test après chaque clôture, avec le modèle choisi dans le chat",
       "loading": "Vérification…",
       "empty": "Rien ne demande votre attention.",
       "byAgent": "De votre agent",

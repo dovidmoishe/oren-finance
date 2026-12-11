@@ -23,6 +23,7 @@ import {
   StrategyVersionStore,
 } from './strategy-versions.store';
 
+import { AgentModelsModule } from '../agent/models/agent-models.module';
 import { StrategyFindingsController } from './strategy-findings.controller';
 import { StrategyFindingsService } from './strategy-findings.service';
 import { StrategyWatchStore } from './strategy-watch.store';
@@ -38,6 +39,7 @@ import { StrategyWatcher } from './strategy-watcher';
     JupiterClientModule,
     CoinGeckoModule,
     AgentLoopModule,
+    AgentModelsModule,
   ],
   controllers: [
     StrategiesController,

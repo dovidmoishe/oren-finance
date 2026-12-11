@@ -1977,7 +1977,7 @@
     },
     "watch": {
       "title": "Pemantau",
-      "aside": "Memeriksa run ini setiap pasar tutup",
+      "aside": "Memeriksa run ini setiap pasar tutup, dengan model yang kamu pilih di chat",
       "loading": "Memeriksa…",
       "empty": "Tidak ada yang perlu kamu perhatikan.",
       "byAgent": "Dari agenmu",

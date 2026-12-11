@@ -1977,7 +1977,7 @@
     },
     "watch": {
       "title": "Theo dõi",
-      "aside": "Kiểm tra lượt chạy này sau mỗi phiên đóng cửa",
+      "aside": "Kiểm tra lượt chạy này sau mỗi phiên đóng cửa, bằng mô hình bạn đã chọn trong chat",
       "loading": "Đang kiểm tra…",
       "empty": "Không có gì cần bạn chú ý.",
       "byAgent": "Từ agent của bạn",

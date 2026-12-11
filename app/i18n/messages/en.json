@@ -1977,7 +1977,7 @@
     },
     "watch": {
       "title": "Watcher",
-      "aside": "Checks this run after every close",
+      "aside": "Checks this run after every close, with the model you picked in chat",
       "loading": "Checking…",
       "empty": "Nothing needs your attention.",
       "byAgent": "From your agent",

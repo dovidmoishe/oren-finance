@@ -1977,7 +1977,7 @@
     },
     "watch": {
       "title": "Vigia",
-      "aside": "Verifica esta execução após cada fechamento",
+      "aside": "Verifica esta execução após cada fechamento, com o modelo que você escolheu no chat",
       "loading": "Verificando…",
       "empty": "Nada precisa da sua atenção.",
       "byAgent": "Do seu agente",

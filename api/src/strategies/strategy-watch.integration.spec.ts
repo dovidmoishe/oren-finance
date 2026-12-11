@@ -6,6 +6,8 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import type { GateReport } from '../../types/strategies';
 import type { ChatModel, ModelRequest } from '../agent-loop/types';
+import type { AgentModelEntry } from '../agent/models/catalog';
+import type { ChatModelSource } from '../agent/models/agent-models.service';
 import * as schema from '../database/schema';
 import { StrategySandbox } from './sandbox';
 import { StrategyFindingsService } from './strategy-findings.service';
@@ -21,10 +23,26 @@ const REFS = { QQQ: { assetId: 'invesco-qqq', mint: 'QQQx', decimals: 8 } };
 const NOW = new Date('2026-12-10T22:00:00Z');
 
 /** A model that answers review_run with the given arguments and records what it was asked. */
-function fakeModel(answer: Record<string, unknown>) {
+/** The user's pick from the chat model picker: each owner resolves to the model saved for them. */
+function pickedModels(byOwner: Record<string, ChatModel>) {
+  const resolvedFor: string[] = [];
+  const source: ChatModelSource = {
+    maxMessageUsd: 1,
+    resolve(userId) {
+      resolvedFor.push(userId ?? '');
+      return Promise.resolve({ id: userId } as unknown as AgentModelEntry); // only chatModel reads it back
+    },
+    chatModel(entry) {
+      return byOwner[entry.id as unknown as string] ?? null; // the fake entry carries the owner id
+    },
+  };
+  return { source, resolvedFor };
+}
+
+function fakeModel(answer: Record<string, unknown>, id = 'fake/watch') {
   const requests: ModelRequest[] = [];
   const model: ChatModel = {
-    id: 'fake/watch',
+    id,
     model: 'watch',
     parallelToolCalls: false,
     turn(request) {
@@ -101,7 +119,7 @@ function fakeModel(answer: Record<string, unknown>) {
     await admin?.end();
   });
 
-  async function startRun() {
+  async function startRun(ownerId = 'alice') {
     const v = await versions.ensureBuiltin('market-switch');
     if (v.status === 'draft')
       await versions.recordGates(v.id, {
@@ -111,7 +129,7 @@ function fakeModel(answer: Record<string, unknown>) {
         warnings: [],
       } as unknown as GateReport);
     const run = await runs.startRun({
-      ownerId: 'alice',
+      ownerId,
       versionId: v.id,
       mode: 'paper',
       assets: ['QQQ'],
@@ -193,7 +211,12 @@ function fakeModel(answer: Record<string, unknown>) {
       },
       reason: 'Hold less in one asset.',
     });
-    const watcher = new StrategyWatcher(watch, runs, versions, () => model);
+    const watcher = new StrategyWatcher(
+      watch,
+      runs,
+      versions,
+      pickedModels({ alice: model }).source,
+    );
     await markDown(runId, 8_400);
     await watcher.watch(runId, NOW);
     expect(requests).toHaveLength(1);
@@ -232,13 +255,42 @@ function fakeModel(answer: Record<string, unknown>) {
       },
       reason: 'More room.',
     });
-    const watcher = new StrategyWatcher(watch, runs, versions, () => model);
+    const watcher = new StrategyWatcher(
+      watch,
+      runs,
+      versions,
+      pickedModels({ alice: model }).source,
+    );
     await markDown(runId, 8_400);
     await watcher.watch(runId, NOW);
     expect(requests).toHaveLength(2);
     const [f] = await watch.open(runId);
     expect(f.noteModel).toBe('template');
     expect(f.proposal).toBeNull();
+  });
+
+  it("writes each user's note with the model that user picked in chat", async () => {
+    const answer = {
+      note: 'Down 16% from its peak.',
+      params: null,
+      limits: null,
+      reason: null,
+    };
+    const opus = fakeModel(answer, 'cencori/claude-opus-5-5');
+    const fast = fakeModel(answer, 'cencori/gpt-5-mini');
+    const picked = pickedModels({ alice: opus.model, bob: fast.model });
+    const watcher = new StrategyWatcher(watch, runs, versions, picked.source);
+    const aliceRun = await startRun('alice');
+    const bobRun = await startRun('bob');
+    await markDown(aliceRun, 8_400);
+    await markDown(bobRun, 8_400);
+    await watcher.watch(aliceRun, NOW);
+    await watcher.watch(bobRun, NOW);
+    expect(picked.resolvedFor).toEqual(['alice', 'bob']);
+    expect((await watch.open(aliceRun))[0].noteModel).toBe(
+      'cencori/claude-opus-5-5',
+    );
+    expect((await watch.open(bobRun))[0].noteModel).toBe('cencori/gpt-5-mini');
   });
 
   it('lets only one worker claim a run per day', async () => {
