@@ -120,7 +120,7 @@ describe("strategy draft card", () => {
     expect(await screen.findByText("QQQ 200 Switch")).toBeInTheDocument();
     expect(screen.getByText("Ready · passed every check")).toBeInTheDocument();
     expect(screen.getByText("Written by GPT-5.5")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open strategy" })).toHaveAttribute("href", `/app/agents/playbooks/${VERSION_ID}`);
+    expect(screen.getByRole("link", { name: "Open playbook" })).toHaveAttribute("href", `/app/agents/playbooks/${VERSION_ID}`);
     // The limits, changes, settings and backtest moved to the strategy page.
     expect(screen.queryByText("You asked to check daily; it checks once a week.")).not.toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
@@ -157,7 +157,7 @@ describe("strategy draft card", () => {
     mocks.auth.authenticated = false;
     mocks.auth.userId = undefined;
     renderWithProviders(<AgentArtifacts artifacts={[draftArtifact]} {...handlers()} />);
-    expect(screen.getByText("Sign in to see this strategy draft.")).toBeInTheDocument();
+    expect(screen.getByText("Sign in to see this playbook draft.")).toBeInTheDocument();
     expect(mocks.getDraft).not.toHaveBeenCalled();
   });
 });
@@ -183,7 +183,7 @@ describe("run change proposal card", () => {
     expect(mocks.setRunParams).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Apply change" }));
     await waitFor(() => expect(mocks.setRunParams).toHaveBeenCalledWith(expect.any(Function), proposal.data.runId, { days: 150 }));
-    expect(await screen.findByText("Applied to the run.")).toBeInTheDocument();
+    expect(await screen.findByText("Applied to the agent.")).toBeInTheDocument();
     expect(mocks.setRunLimits).not.toHaveBeenCalled();
   });
 });
@@ -194,14 +194,14 @@ describe("strategy cards in chat", () => {
     const analysis = { type: "analysis", data: { ticker: "SPCX" } } as unknown as AgentArtifact;
     const message: AgentDisplayMessage = { id: "a-1", role: "assistant", content: "Drafting it now.", createdAt: "", artifacts: [analysis, draftArtifact] };
     renderWithProviders(<AgentMessage message={message} {...handlers()} />);
-    expect(await screen.findByText("Strategy draft · paper")).toBeInTheDocument();
+    expect(await screen.findByText("Playbook draft · paper")).toBeInTheDocument();
     expect(screen.queryByText("Oren analysis")).not.toBeInTheDocument();
   });
 
   it("are hidden while the reply is still streaming", () => {
     const message: AgentDisplayMessage = { id: "a-1", role: "assistant", content: "Drafting", createdAt: "", artifacts: [draftArtifact], streaming: true };
     renderWithProviders(<AgentMessage message={message} {...handlers()} />);
-    expect(screen.queryByText("Strategy draft · paper")).not.toBeInTheDocument();
+    expect(screen.queryByText("Playbook draft · paper")).not.toBeInTheDocument();
   });
 });
 
