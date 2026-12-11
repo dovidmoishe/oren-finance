@@ -110,6 +110,55 @@ export class StrategyWatchStore {
       .where(eq(strategyWatch.runId, runId));
   }
 
+  /**
+   * Claims running paper runs due a monthly retest on `day`: started at least
+   * `everyDays` ago and not retested in that long. Same lease pattern as the
+   * daily watch, on its own columns.
+   */
+  async claimRetest(
+    day: string,
+    everyDays = 30,
+    limit = 5,
+    leaseMs = 15 * 60_000,
+  ) {
+    await this.db.execute(sql`
+      INSERT INTO strategy_watch (run_id)
+      SELECT id FROM strategy_runs
+      WHERE ended_at IS NULL AND mode = 'paper'
+      ON CONFLICT (run_id) DO NOTHING`);
+    const rows = await this.db.execute<{ run_id: string }>(sql`
+      UPDATE strategy_watch SET retest_claimed_until = now() + ${`${leaseMs} milliseconds`}::interval, updated_at = now()
+      WHERE run_id IN (
+        SELECT w.run_id FROM strategy_watch w
+        JOIN strategy_runs r ON r.id = w.run_id
+        WHERE r.ended_at IS NULL AND r.mode = 'paper'
+          AND r.created_at <= ${day}::date - ${everyDays}::int
+          AND (w.retested_on IS NULL OR w.retested_on <= ${day}::date - ${everyDays}::int)
+          AND (w.retest_claimed_until IS NULL OR w.retest_claimed_until < now())
+        ORDER BY w.retested_on NULLS FIRST
+        LIMIT ${limit}
+        FOR UPDATE OF w SKIP LOCKED
+      )
+      RETURNING run_id`);
+    return rows.map((r) => r.run_id);
+  }
+
+  /** Marks the run retested on `day` and lets go of the retest lease. */
+  async finishRetest(runId: string, day: string) {
+    await this.db
+      .update(strategyWatch)
+      .set({ retestedOn: day, retestClaimedUntil: null, updatedAt: sql`now()` })
+      .where(eq(strategyWatch.runId, runId));
+  }
+
+  /** Lets go of the retest lease without marking the day, so it is tried again tomorrow. */
+  async releaseRetest(runId: string) {
+    await this.db
+      .update(strategyWatch)
+      .set({ retestClaimedUntil: null, updatedAt: sql`now()` })
+      .where(eq(strategyWatch.runId, runId));
+  }
+
   /** What the checks read: recent decisions and skipped buys, newest first. */
   async history(
     runId: string,

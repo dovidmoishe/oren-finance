@@ -393,6 +393,13 @@
       "when": 1796772081018,
       "tag": "0055_strategy_watch",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796772081019,
+      "tag": "0056_strategy_retest",
+      "breakpoints": true
     }
   ]
 }

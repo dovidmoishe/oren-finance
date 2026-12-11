@@ -1985,7 +1985,8 @@
       "proposed": "Proposed change",
       "apply": "Apply change",
       "applying": "Applying…",
-      "dismiss": "Dismiss"
+      "dismiss": "Dismiss",
+      "seeRetest": "See the retest"
     }
   },
   "wrapped": {

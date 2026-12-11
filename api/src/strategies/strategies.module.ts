@@ -26,6 +26,8 @@ import {
 import { AgentModelsModule } from '../agent/models/agent-models.module';
 import { StrategyFindingsController } from './strategy-findings.controller';
 import { StrategyFindingsService } from './strategy-findings.service';
+import { StrategyRetestWorker } from './strategy-retest.worker';
+import { StrategyRetester } from './strategy-retester';
 import { StrategyWatchStore } from './strategy-watch.store';
 import { StrategyWatchWorker } from './strategy-watch.worker';
 import { StrategyWatcher } from './strategy-watcher';
@@ -65,6 +67,8 @@ import { StrategyWatcher } from './strategy-watcher';
     StrategyWatchStore,
     StrategyWatcher,
     StrategyWatchWorker,
+    StrategyRetester,
+    StrategyRetestWorker,
     StrategyFindingsService,
   ],
   exports: [

@@ -287,6 +287,9 @@ export const strategyWatch = pgTable('strategy_watch', {
     .references(() => strategyRuns.id),
   watchedOn: date('watched_on', { mode: 'string' }),
   claimedUntil: timestamp('claimed_until', { withTimezone: true }),
+  /** New York day of the last finished monthly retest. */
+  retestedOn: date('retested_on', { mode: 'string' }),
+  retestClaimedUntil: timestamp('retest_claimed_until', { withTimezone: true }),
   updatedAt: timestamp('updated_at', { withTimezone: true })
     .defaultNow()
     .notNull(),

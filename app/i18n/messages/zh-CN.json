@@ -1985,7 +1985,8 @@
       "proposed": "建议的更改",
       "apply": "应用更改",
       "applying": "正在应用…",
-      "dismiss": "忽略"
+      "dismiss": "忽略",
+      "seeRetest": "查看复测"
     }
   },
   "wrapped": {

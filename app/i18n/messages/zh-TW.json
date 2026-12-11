@@ -1985,7 +1985,8 @@
       "proposed": "建議的變更",
       "apply": "套用變更",
       "applying": "正在套用…",
-      "dismiss": "略過"
+      "dismiss": "略過",
+      "seeRetest": "查看重測"
     }
   },
   "wrapped": {

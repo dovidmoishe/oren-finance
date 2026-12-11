@@ -1985,7 +1985,8 @@
       "proposed": "Thay đổi đề xuất",
       "apply": "Áp dụng thay đổi",
       "applying": "Đang áp dụng…",
-      "dismiss": "Bỏ qua"
+      "dismiss": "Bỏ qua",
+      "seeRetest": "Xem lần kiểm tra lại"
     }
   },
   "wrapped": {

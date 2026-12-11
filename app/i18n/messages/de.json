@@ -1985,7 +1985,8 @@
       "proposed": "Vorgeschlagene Änderung",
       "apply": "Änderung übernehmen",
       "applying": "Wird übernommen…",
-      "dismiss": "Verwerfen"
+      "dismiss": "Verwerfen",
+      "seeRetest": "Zum erneuten Test"
     }
   },
   "wrapped": {

@@ -1,9 +1,10 @@
 "use client";
 
-import { EyeIcon, SparklesIcon } from "lucide-react";
+import Link from "next/link";
+import { ArrowUpRightIcon, EyeIcon, SparklesIcon } from "lucide-react";
 import { Button, formatDateTime } from "@/components/ui";
 import { useI18n } from "@/i18n/i18n";
-import { proposalLines, writtenByAgent, type RunFinding } from "@/lib/strategy-watch";
+import { proposalLines, retestId, writtenByAgent, type RunFinding } from "@/lib/strategy-watch";
 import { FormErrors, Section } from "./parts";
 
 /**
@@ -39,6 +40,7 @@ export function RunFindings({
           {findings.map((f) => {
             const lines = f.proposal ? proposalLines(f.proposal) : [];
             const busy = busyId === f.id;
+            const retest = retestId(f);
             return (
               <li key={f.id} className="rounded-xl border border-border p-3">
                 <p className="text-sm">{f.note}</p>
@@ -48,6 +50,15 @@ export function RunFindings({
                   {" · "}
                   {formatDateTime(f.openedAt, locale)}
                 </p>
+                {retest && (
+                  <Link
+                    href={`/app/strategies/tests/${encodeURIComponent(retest)}`}
+                    className="mt-2 inline-flex items-center gap-1 text-xs text-muted underline-offset-2 hover:text-foreground hover:underline"
+                  >
+                    {t("strategies.watch.seeRetest")}
+                    <ArrowUpRightIcon className="size-3" aria-hidden />
+                  </Link>
+                )}
                 {lines.length > 0 && (
                   <div className="mt-3 rounded-lg bg-panel-subtle p-3">
                     <p className="text-xs font-medium">{t("strategies.watch.proposed")}</p>

@@ -7,6 +7,7 @@ import { checkLine } from './explain';
 import { StrategyRunStore } from './strategy-runs.store';
 import { StrategyVersionStore } from './strategy-versions.store';
 import { StrategyWatchStore } from './strategy-watch.store';
+import { WATCH_KINDS } from '../../types/strategy-watch';
 import { watchRun } from './watch';
 import { writeWatchNote } from './watch-note';
 
@@ -97,8 +98,12 @@ export class StrategyWatcher {
     });
     const live = await this.store.live(runId);
 
+    // Only the daily kinds: a drift finding waits for the next monthly retest.
     for (const row of live)
-      if (!found.some((f) => f.kind === row.kind))
+      if (
+        WATCH_KINDS.includes(row.kind) &&
+        !found.some((f) => f.kind === row.kind)
+      )
         await this.store.transition(row.id, 'resolved');
 
     const fresh = found.filter((f) => !live.some((r) => r.kind === f.kind));

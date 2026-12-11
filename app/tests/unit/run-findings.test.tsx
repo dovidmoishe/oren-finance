@@ -10,6 +10,7 @@ const finding: RunFinding = {
   status: "open",
   note: "3 buys were skipped in the last 10 trading days by your largest single buy.",
   noteModel: "cencori/gpt-5.5",
+  facts: {},
   proposal: {
     params: [],
     limits: {
@@ -47,6 +48,14 @@ describe("RunFindings", () => {
   it("says when nothing needs attention", () => {
     renderWithProviders(<RunFindings findings={[]} loading={false} busyId={null} error={null} ended={false} onAct={() => {}} />);
     expect(screen.getByText("Nothing needs your attention.")).toBeTruthy();
+  });
+});
+
+describe("RunFindings retest link", () => {
+  it("links a drift finding to the retest it came from", () => {
+    const drift = { ...finding, kind: "drift", proposal: null, facts: { testId: "t-1" } };
+    renderWithProviders(<RunFindings findings={[drift]} loading={false} busyId={null} error={null} ended={false} onAct={() => {}} />);
+    expect(screen.getByRole("link", { name: /See the retest/ }).getAttribute("href")).toBe("/app/strategies/tests/t-1");
   });
 });
 

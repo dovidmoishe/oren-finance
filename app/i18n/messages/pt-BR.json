@@ -1985,7 +1985,8 @@
       "proposed": "Mudança proposta",
       "apply": "Aplicar mudança",
       "applying": "Aplicando…",
-      "dismiss": "Dispensar"
+      "dismiss": "Dispensar",
+      "seeRetest": "Ver o novo teste"
     }
   },
   "wrapped": {
