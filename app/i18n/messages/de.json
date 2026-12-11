@@ -2228,5 +2228,24 @@
       "failedBody": "Der Account wurde nicht abgemeldet. Versuch es noch einmal.",
       "backToWall": "Zurück zur Wand"
     }
+  },
+  "agents": {
+    "state": {
+      "running": "Läuft",
+      "paused": "Pausiert",
+      "ended": "Beendet"
+    },
+    "mention": {
+      "label": "Deine Agenten",
+      "remove": "@{name} entfernen",
+      "button": "Agenten markieren",
+      "askName": "{name} fragen …"
+    },
+    "chat": {
+      "toAgent": "An",
+      "thinking": "{name} sieht in seinen Aufzeichnungen nach",
+      "replyFrom": "Antwort von {name}",
+      "agentLabel": "Agent"
+    }
   }
 }

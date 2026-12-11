@@ -2228,5 +2228,24 @@
       "failedBody": "帳號沒有退出。請再試一次。",
       "backToWall": "返回卡片牆"
     }
+  },
+  "agents": {
+    "state": {
+      "running": "執行中",
+      "paused": "已暫停",
+      "ended": "已結束"
+    },
+    "mention": {
+      "label": "你的智慧代理",
+      "remove": "移除 @{name}",
+      "button": "標記智慧代理",
+      "askName": "詢問 {name}…"
+    },
+    "chat": {
+      "toAgent": "傳給",
+      "thinking": "{name} 正在查看自己的紀錄",
+      "replyFrom": "來自 {name} 的回覆",
+      "agentLabel": "智慧代理"
+    }
   }
 }

@@ -2228,5 +2228,24 @@
       "failedBody": "Le compte n’a pas été retiré. Réessaie.",
       "backToWall": "Retour au mur"
     }
+  },
+  "agents": {
+    "state": {
+      "running": "En cours",
+      "paused": "En pause",
+      "ended": "Terminé"
+    },
+    "mention": {
+      "label": "Vos agents",
+      "remove": "Retirer @{name}",
+      "button": "Mentionner un agent",
+      "askName": "Demander à {name}…"
+    },
+    "chat": {
+      "toAgent": "À",
+      "thinking": "{name} consulte ses archives",
+      "replyFrom": "Réponse de {name}",
+      "agentLabel": "agent"
+    }
   }
 }

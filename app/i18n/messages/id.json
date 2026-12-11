@@ -2228,5 +2228,24 @@
       "failedBody": "Akun belum dikeluarkan. Coba lagi.",
       "backToWall": "Kembali ke dinding"
     }
+  },
+  "agents": {
+    "state": {
+      "running": "Berjalan",
+      "paused": "Dijeda",
+      "ended": "Selesai"
+    },
+    "mention": {
+      "label": "Agenmu",
+      "remove": "Hapus @{name}",
+      "button": "Tandai agen",
+      "askName": "Tanya {name}…"
+    },
+    "chat": {
+      "toAgent": "Kepada",
+      "thinking": "{name} sedang memeriksa catatannya",
+      "replyFrom": "Balasan dari {name}",
+      "agentLabel": "agen"
+    }
   }
 }

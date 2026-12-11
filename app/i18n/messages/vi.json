@@ -2228,5 +2228,24 @@
       "failedBody": "Chưa gỡ được tài khoản. Hãy thử lại.",
       "backToWall": "Quay lại tường"
     }
+  },
+  "agents": {
+    "state": {
+      "running": "Đang chạy",
+      "paused": "Tạm dừng",
+      "ended": "Đã kết thúc"
+    },
+    "mention": {
+      "label": "Tác nhân của bạn",
+      "remove": "Bỏ @{name}",
+      "button": "Gắn thẻ một tác nhân",
+      "askName": "Hỏi {name}…"
+    },
+    "chat": {
+      "toAgent": "Gửi",
+      "thinking": "{name} đang xem lại hồ sơ của mình",
+      "replyFrom": "Trả lời từ {name}",
+      "agentLabel": "tác nhân"
+    }
   }
 }

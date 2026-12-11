@@ -2228,5 +2228,24 @@
       "failedBody": "The handle wasn’t opted out. Try again.",
       "backToWall": "Back to the wall"
     }
+  },
+  "agents": {
+    "state": {
+      "running": "Running",
+      "paused": "Paused",
+      "ended": "Ended"
+    },
+    "mention": {
+      "label": "Your agents",
+      "remove": "Remove @{name}",
+      "button": "Tag an agent",
+      "askName": "Ask {name}…"
+    },
+    "chat": {
+      "toAgent": "To",
+      "thinking": "{name} is checking its records",
+      "replyFrom": "Reply from {name}",
+      "agentLabel": "agent"
+    }
   }
 }

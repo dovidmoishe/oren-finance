@@ -3,12 +3,12 @@ import {
   type ParamValue,
   parseTestPeriods,
   type RunLimits,
-  type RunSummary,
   type RunView,
   type StrategiesResponse,
   type VersionView,
   parseVersionHistory,
 } from "../lib/strategies";
+import { parseRename, parseRunSummaries } from "../lib/agents";
 import { parseDraftView, type StrategyDraftView } from "../lib/strategy-drafts";
 import { parseFinding, parseFindings } from "../lib/strategy-watch";
 import { apiRequest } from "./api-client";
@@ -46,16 +46,21 @@ export const getVersion = (t: AccessToken, id: string, signal?: AbortSignal) =>
     ({ report, ...view }): VersionView => ({ ...view, history: parseVersionHistory(report) }),
   );
 
+/** The user's agents (paper runs), parsed. */
 export const listRuns = (t: AccessToken, signal?: AbortSignal) =>
-  authenticated<{ runs: RunSummary[] }>(t, "/strategy-runs", { signal });
+  authenticated<unknown>(t, "/strategy-runs", { signal }).then(parseRunSummaries);
 
 export const getRun = (t: AccessToken, id: string, signal?: AbortSignal) =>
   authenticated<RunView>(t, `/strategy-runs/${encodeURIComponent(id)}`, { signal });
 
 export const startRun = (
   t: AccessToken,
-  body: { versionId: string; assets: string[]; params: Record<string, ParamValue>; limits: RunLimits },
+  body: { versionId: string; assets: string[]; params: Record<string, ParamValue>; limits: RunLimits; name?: string },
 ) => authenticated<{ id: string }>(t, "/strategy-runs", { method: "POST", body });
+
+/** Names an agent; a blank name goes back to its playbook's. */
+export const renameRun = (t: AccessToken, id: string, name: string) =>
+  authenticated<unknown>(t, `/strategy-runs/${encodeURIComponent(id)}/name`, { method: "PUT", body: { name } }).then(parseRename);
 
 export const setRunParams = (t: AccessToken, id: string, params: Record<string, ParamValue>) =>
   authenticated<{ ok: true }>(t, `/strategy-runs/${encodeURIComponent(id)}/params`, { method: "PUT", body: { params } });

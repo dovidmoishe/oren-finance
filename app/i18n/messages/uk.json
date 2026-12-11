@@ -2228,5 +2228,24 @@
       "failedBody": "Акаунт не прибрано. Спробуй ще раз.",
       "backToWall": "Назад до стіни"
     }
+  },
+  "agents": {
+    "state": {
+      "running": "Працює",
+      "paused": "На паузі",
+      "ended": "Завершено"
+    },
+    "mention": {
+      "label": "Ваші агенти",
+      "remove": "Прибрати @{name}",
+      "button": "Позначити агента",
+      "askName": "Запитати {name}…"
+    },
+    "chat": {
+      "toAgent": "Для",
+      "thinking": "{name} переглядає свої записи",
+      "replyFrom": "Відповідь від {name}",
+      "agentLabel": "агент"
+    }
   }
 }

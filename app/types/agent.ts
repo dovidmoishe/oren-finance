@@ -119,6 +119,15 @@ export interface AgentDisplayMessage {
   streaming?: boolean;
   /** Catalog id of the model that wrote an assistant reply; absent on older replies. */
   model?: string;
+  /** The agent a user message tagged, or the agent that answered a reply; absent on older messages. */
+  agent?: AgentTag;
+}
+
+/** One of the user's agents (a paper run), as chat shows it. Mirrors `AgentTag` in `api/types/agent.ts`. */
+export interface AgentTag {
+  /** The run id. */
+  id: string;
+  name: string;
 }
 
 export interface AgentRecentThread {
@@ -134,6 +143,8 @@ export interface AgentRequest {
   context?: AgentPageContext;
   /** Chat model catalog id from GET /agent/models. Unset uses the saved choice. */
   model?: string;
+  /** Run id of the agent the user tagged: it answers from its own records. */
+  agentId?: string;
 }
 
 /** One chat model the server offers. `weight` is the allowance each message spends. */

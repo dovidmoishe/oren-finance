@@ -2228,5 +2228,24 @@
       "failedBody": "A conta não foi retirada. Tente de novo.",
       "backToWall": "Voltar ao mural"
     }
+  },
+  "agents": {
+    "state": {
+      "running": "Ativo",
+      "paused": "Pausado",
+      "ended": "Encerrado"
+    },
+    "mention": {
+      "label": "Seus agentes",
+      "remove": "Remover @{name}",
+      "button": "Marcar um agente",
+      "askName": "Perguntar a {name}…"
+    },
+    "chat": {
+      "toAgent": "Para",
+      "thinking": "{name} está consultando seus registros",
+      "replyFrom": "Resposta de {name}",
+      "agentLabel": "agente"
+    }
   }
 }

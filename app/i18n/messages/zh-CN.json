@@ -2228,5 +2228,24 @@
       "failedBody": "账号没有退出。请再试一次。",
       "backToWall": "返回卡片墙"
     }
+  },
+  "agents": {
+    "state": {
+      "running": "运行中",
+      "paused": "已暂停",
+      "ended": "已结束"
+    },
+    "mention": {
+      "label": "你的智能体",
+      "remove": "移除 @{name}",
+      "button": "标记智能体",
+      "askName": "询问 {name}…"
+    },
+    "chat": {
+      "toAgent": "发给",
+      "thinking": "{name} 正在查看自己的记录",
+      "replyFrom": "来自 {name} 的回复",
+      "agentLabel": "智能体"
+    }
   }
 }

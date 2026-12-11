@@ -101,20 +101,8 @@ export interface VersionView {
   history: VersionHistory | null;
 }
 
-export interface RunSummary {
-  id: string;
-  versionId: string;
-  name: string;
-  version: number;
-  mode: "paper" | "live";
-  assets: string[];
-  status: RunStatus;
-  holdReasons: string[];
-  valueUsd: number | null;
-  startingUsd: number | null;
-  lastDecisionAt: string | null;
-  createdAt: string;
-}
+/** An agent in the list; parsed in `lib/agents.ts`. */
+export type { RunSummary } from "./agents";
 
 export interface PaperRunBook {
   cashUsdcRaw: string;
@@ -132,6 +120,9 @@ export type RunEventType =
 
 export interface RunView {
   id: string;
+  /** The agent's own name, or its playbook's when it has none. */
+  name: string;
+  strategyName: string;
   status: RunStatus;
   holdReasons: string[];
   assets: string[];
