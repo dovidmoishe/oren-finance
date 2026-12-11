@@ -152,7 +152,7 @@ jobs:
           echo "NOTIFICATION_TEST_REDIS_URL=redis://127.0.0.1:$TEST_REDIS_PORT" >> "$GITHUB_ENV"
           echo "MCP_TEST_POSTGRES_URL=postgres://oren_test:oren_test@127.0.0.1:$TEST_DB_PORT/oren_mcp_test" >> "$GITHUB_ENV"
           echo "PAPER_TEST_DATABASE_URL=postgres://oren_test:oren_test@127.0.0.1:$TEST_DB_PORT/oren_mcp_test" >> "$GITHUB_ENV"
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
         with:
           version: 11.22.0
           run_install: false
@@ -207,7 +207,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
         with:
           version: 11.22.0
           run_install: false
@@ -272,7 +272,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
         with:
           version: 11.22.0
           run_install: false
@@ -332,7 +332,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
         with:
           version: 11.22.0
           run_install: false
