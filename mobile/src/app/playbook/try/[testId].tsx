@@ -16,6 +16,7 @@ import { Fade } from '@/components/ui/fade'
 import { StockLogo } from '@/components/ui/stock-logo'
 import { haptic } from '@/services/haptics'
 import { useTickerLogos } from '@/store/stock-queries'
+import { HistoryReplay } from '@/components/history-replay/history-replay'
 import { TestChart } from '@/components/strategies/test-chart'
 import { formatUsd } from '@/lib/format'
 import { rangeLabel } from '@/lib/test-window'
@@ -114,7 +115,10 @@ function TestResult({ test, result }: { test: StrategyTestView; result: Strategy
           </View>
         </View>
 
-        <TestChart result={result} />
+        <View className="gap-4">
+          <TestChart result={result} />
+          {result.days.length > 0 ? <HistoryReplay result={result} /> : null}
+        </View>
 
         <View className="flex-row">
           <Stat label="Trades" value={String(result.fills)} />
