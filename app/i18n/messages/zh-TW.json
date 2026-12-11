@@ -1986,6 +1986,7 @@
     "basket": {
       "open": "用這些股票組一個籃子",
       "title": "組一個籃子",
+      "back": "返回 @{username} 的卡片",
       "close": "關閉",
       "splitByPosts": "依 @{username} 的貼文分配",
       "splitEvenly": "平均分配",

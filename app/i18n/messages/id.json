@@ -1986,6 +1986,7 @@
     "basket": {
       "open": "Buat keranjang dari saham-saham ini",
       "title": "Buat keranjang",
+      "back": "Kembali ke kartu @{username}",
       "close": "Tutup",
       "splitByPosts": "Dibagi berdasarkan postingan @{username}",
       "splitEvenly": "Dibagi rata",

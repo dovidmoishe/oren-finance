@@ -94,20 +94,20 @@ export function BasketReview({ basket, progress }: BasketReviewProps) {
 
             return (
               <article className="rounded-[18px] border border-border p-4" key={allocation.assetId}>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <StockLogo className="size-[30px] rounded-full" name={allocation.ticker} size={30} ticker={allocation.ticker} />
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-display text-lg font-semibold">{allocation.ticker}</h3>
-                        <span className="rounded-full bg-panel-subtle px-2 py-1 font-mono text-[11px] text-muted">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <StockLogo className="size-[30px] shrink-0 rounded-full" name={allocation.ticker} size={30} ticker={allocation.ticker} />
+                    <div className="min-w-0">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <h3 className="truncate font-display text-lg font-semibold">{allocation.ticker}</h3>
+                        <span className="shrink-0 rounded-full bg-panel-subtle px-2 py-1 font-mono text-[11px] text-muted">
                           {formatNumber(allocation.weightPercent, locale, 1)}%
                         </span>
                       </div>
-                      {allocation.name ? <p className="text-xs text-muted">{allocation.name}</p> : null}
+                      {allocation.name ? <p className="truncate text-xs text-muted">{allocation.name}</p> : null}
                     </div>
                   </div>
-                  <div className="text-right">
+                  <div className="shrink-0 text-right">
                     <p className="font-mono text-sm font-semibold">{formatCurrency(allocation.amountUsd, locale)}</p>
                     <div className={cn("mt-2 inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[11px] font-semibold", statusTone[status])}>
                       <Icon className={status === "quoting" || status === "submitted" ? "animate-spin" : undefined} color="currentColor" size={12} strokeWidth={1.5} />

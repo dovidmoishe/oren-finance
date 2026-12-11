@@ -1,5 +1,10 @@
 import { largeAvatar } from './x-api.client';
-import { cleanCopy, rankPicks, type CatalogStock } from './x-card.scoring';
+import {
+  catalogStocks,
+  cleanCopy,
+  rankPicks,
+  type CatalogStock,
+} from './x-card.scoring';
 import { parseTagging } from './x-card.tagger';
 
 const catalog: CatalogStock[] = [
@@ -204,5 +209,24 @@ describe('largeAvatar', () => {
       largeAvatar('http://pbs.twimg.com/profile_images/1/abc_normal.jpg'),
     ).toBeUndefined();
     expect(largeAvatar(undefined)).toBeUndefined();
+  });
+});
+
+describe('catalogStocks', () => {
+  it('skips rows the catalog could not name, so a card never prints a mint', () => {
+    const mint = 'solana-NETqruv6aqCknkyHpuMCBiBM3kxkhTEMPqhqNNUWFUe';
+    const stocks = catalogStocks([
+      { id: mint, ticker: mint.toUpperCase(), name: mint, logo: 'x' },
+      {
+        id: 'stock-ztay65fc',
+        ticker: 'STOCK-ZTAY65FC',
+        name: 'stock-ztay65fc',
+      },
+      { id: 'coin', ticker: 'COIN', name: 'Coinbase' },
+      { id: 'brk', ticker: 'BRK.B', name: 'Berkshire Hathaway' },
+      { id: 'coin-2', ticker: 'COIN', name: 'Coinbase' },
+      { id: 'blank', name: 'No ticker' },
+    ]);
+    expect(stocks.map((stock) => stock.ticker)).toEqual(['COIN', 'BRK.B']);
   });
 });

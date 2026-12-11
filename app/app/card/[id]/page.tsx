@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { AppProviders } from "@/app/providers";
-import { CardBasket } from "@/components/card/card-basket";
+import { CardBasketLink } from "@/components/card/card-basket-link";
 import { CardNav } from "@/components/card/card-nav";
 import { SharedCardIntro, SharedCardPending } from "@/components/card/shared-card-copy";
 import { TradingCard } from "@/components/card/trading-card";
@@ -52,9 +51,7 @@ export default async function SharedCardPage({ params, searchParams }: Props) {
                 <span aria-hidden className="pointer-events-none absolute inset-[-12%] -z-1 rounded-full bg-[radial-gradient(closest-side,rgb(244_191_174/.55),rgb(175_167_202/.25)_55%,transparent)] blur-2xl" />
                 <TradingCard card={card} className="mx-auto" />
               </div>
-              <AppProviders bare>
-                <CardBasket card={card} className="w-full max-w-[420px] at-most-767:max-w-[300px]" />
-              </AppProviders>
+              <CardBasketLink cardId={card.id} className="w-full max-w-[420px] at-most-767:max-w-[300px]" />
             </div>
           </div>
           </div>

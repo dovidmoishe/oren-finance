@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowLeft, Equal, LoaderCircle, MessageSquareText, Plus, X as XIcon } from "lucide-react";
-import { useEffect, useId, useRef } from "react";
+import { ArrowLeft, Equal, LoaderCircle, MessageSquareText, Plus } from "lucide-react";
+import { useId } from "react";
 import { StockLogo } from "@/components/stock/stock-logo";
 import { BasketProposal } from "@/components/trading/basket-proposal";
 import { Button, cn, formatCurrency, formatNumber } from "@/components/ui";
@@ -11,63 +11,20 @@ import { BASKET_AMOUNT_PRESETS, MIN_BASKET_LEG_USD, parseBasketAmount, type Bask
 import type { MessageKey } from "@/i18n/i18n";
 
 /**
- * The basket sheet: a bottom sheet on phones, a centred dialog on larger screens.
- * It renders the hook's state; every decision lives in `useCardBasket`.
+ * The basket builder on the in-app card basket page: the picks and amount, then the
+ * server's basket. It renders the hook's state; every decision lives in `useCardBasket`.
  */
-export function CardBasketSheet({ state }: { state: CardBasketState }) {
+export function CardBasketPanel({ state }: { state: CardBasketState }) {
   const { t } = useI18n();
-  const titleId = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
-  const { closeSheet } = state;
-
-  useEffect(() => {
-    const element = dialog.current;
-    if (!element) return;
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const previousOverflow = document.body.style.overflow;
-    element.showModal();
-    document.body.style.overflow = "hidden";
-    return () => {
-      element.close();
-      document.body.style.overflow = previousOverflow;
-      previousFocus?.focus();
-    };
-  }, []);
-
+  if (!state.basket) return <BasketForm state={state} />;
   return (
-    <dialog
-      aria-labelledby={titleId}
-      className="oren-deposit-modal m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-3xl border border-border bg-panel p-5 text-foreground shadow-2xl sm:p-6 at-most-767:mb-0 at-most-767:max-h-[92dvh] at-most-767:w-full at-most-767:max-w-none at-most-767:rounded-b-none at-most-767:border-b-0 at-most-767:pb-[max(1.25rem,env(safe-area-inset-bottom))]"
-      onCancel={closeSheet}
-      onClick={(event) => {
-        if (event.target !== event.currentTarget) return;
-        const rect = event.currentTarget.getBoundingClientRect();
-        if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeSheet();
-      }}
-      ref={dialog}
-    >
-      <span aria-hidden className="mx-auto -mt-1 mb-3 hidden h-1 w-10 rounded-full bg-border at-most-767:block" />
-      <div className="flex items-center justify-between gap-4">
-        <h2 className="font-display text-xl font-semibold" id={titleId}>{t("card.basket.title")}</h2>
-        <button aria-label={t("card.basket.close")} className="grid size-9 place-items-center rounded-full text-muted hover:bg-panel-subtle focus-visible:outline-2 focus-visible:outline-focus" onClick={closeSheet} type="button">
-          <XIcon aria-hidden size={16} />
-        </button>
-      </div>
-
-      {state.basket ? (
-        <div className="mt-4 space-y-4">
-          <BasketProposal basket={state.basket} onReview={state.review} />
-          <Dropped state={state} />
-          <button className="inline-flex min-h-10 items-center gap-1.5 text-sm text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus" onClick={state.startOver} type="button">
-            <ArrowLeft aria-hidden size={15} /> {t("card.basket.change")}
-          </button>
-        </div>
-      ) : (
-        <BasketForm state={state} />
-      )}
-
-      <p className="mt-4 text-center text-xs text-muted">{t("card.basket.notRecommendation")}</p>
-    </dialog>
+    <div className="space-y-4">
+      <BasketProposal basket={state.basket} onReview={state.review} />
+      <Dropped state={state} />
+      <button className="inline-flex min-h-10 items-center gap-1.5 text-sm text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus" onClick={state.startOver} type="button">
+        <ArrowLeft aria-hidden size={15} /> {t("card.basket.change")}
+      </button>
+    </div>
   );
 }
 
@@ -91,7 +48,6 @@ function BasketForm({ state }: { state: CardBasketState }) {
   };
   return (
     <form
-      className="mt-1"
       onSubmit={(event) => {
         event.preventDefault();
         state.submit();
@@ -102,7 +58,7 @@ function BasketForm({ state }: { state: CardBasketState }) {
         {split.kind === "equal" ? t("card.basket.splitEvenly") : t("card.basket.splitByPosts", { username: split.username })}
       </p>
 
-      <fieldset className="mt-4">
+      <fieldset className="mt-4 min-w-0">
         <legend className="text-xs font-semibold text-muted">{t("card.basket.stocks")}</legend>
         <ul className="mt-2 space-y-2">
           {plan.rows.map((row, index) => {
@@ -115,7 +71,7 @@ function BasketForm({ state }: { state: CardBasketState }) {
                   <StockLogo className="mt-0.5 size-8 rounded-full" logoUrl={row.pick.logo} size={32} ticker={row.pick.ticker} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-3">
-                      <span className="truncate text-sm font-medium">{row.pick.ticker} <span className="font-normal text-muted">{row.pick.name}</span></span>
+                      <span className="min-w-0 truncate text-sm font-medium">{row.pick.ticker} <span className="font-normal text-muted">{row.pick.name}</span></span>
                       <span className="shrink-0 font-mono text-sm tabular-nums">{formatCurrency(shown?.amountUsd, locale)}</span>
                     </span>
                     <span className="mt-0.5 block text-xs tabular-nums text-muted">
