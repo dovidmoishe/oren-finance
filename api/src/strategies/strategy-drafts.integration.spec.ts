@@ -71,6 +71,7 @@ const migration = (name: string) =>
       });
       await client.unsafe(migration('0043_strategy_templates.sql'));
       await client.unsafe(migration('0045_strategy_drafts.sql'));
+      await client.unsafe(migration('0057_agent_names.sql'));
       sandbox = await StrategySandbox.create();
       const db = drizzle(client, { schema });
       versions = new StrategyVersionStore(db, sandbox);

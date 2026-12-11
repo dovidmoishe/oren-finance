@@ -22,6 +22,7 @@ import type {
   WrappedStats,
 } from '../../types/wrapped';
 import type { XCardBasketPlan } from '../../types/x-card';
+import { strategyRuns } from './strategies.schema';
 
 /** Retired manual ATA subsidy audit history. Preserve existing rows; no runtime writes. */
 export const ataRentSponsorships = pgTable(
@@ -823,6 +824,10 @@ export const agentMessages = pgTable(
     toolPayload: jsonb('tool_payload'),
     /** Catalog id (src/agent/models/catalog.ts) of the model that wrote an assistant message. */
     model: text('model'),
+    /** The agent (paper run) a user message tagged, or that answered as an assistant message. */
+    agentRunId: uuid('agent_run_id').references(() => strategyRuns.id, {
+      onDelete: 'set null',
+    }),
     createdAt: timestamp('created_at', { withTimezone: true })
       .defaultNow()
       .notNull(),

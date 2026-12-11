@@ -14,6 +14,7 @@ import {
   IsIn,
   IsOptional,
   IsString,
+  IsUUID,
   MaxLength,
   MinLength,
   ValidateNested,
@@ -81,6 +82,11 @@ class AgentMessageDto implements PostAgentMessageRequest {
   @MinLength(1)
   @MaxLength(40)
   model?: string;
+
+  /** Run id of the agent the user tagged; the service checks it is theirs. */
+  @IsOptional()
+  @IsUUID()
+  agentId?: string;
 }
 
 class AgentHistoryQueryDto {

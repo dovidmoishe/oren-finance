@@ -365,6 +365,7 @@ export type RunEventType =
   | 'fill'
   | 'skip'
   | 'summary'
+  | 'watch'
   | 'ended';
 
 /** One strategy in `GET /me/strategies`: its latest version, built-in or the user's. */
@@ -420,11 +421,17 @@ export interface StrategyVersionView {
   defaultLimits: RunLimitsDoc;
 }
 
-/** One run in `GET /me/strategy-runs`. */
+/** One run in `GET /me/strategy-runs`: an agent in the app. */
 export interface StrategyRunSummary {
   id: string;
   versionId: string;
+  /** The agent's own name, or its strategy's when it has none. */
   name: string;
+  strategyName: string;
+  /** Watcher and Re-tester findings waiting on the user. */
+  openFindings: number;
+  /** The latest recorded event, explained; null before the first. */
+  latest: { type: RunEventType; explanation: string; at: string } | null;
   version: number;
   mode: 'paper' | 'live';
   assets: string[];
@@ -439,6 +446,11 @@ export interface StrategyRunSummary {
 /** `GET /me/strategy-runs/:id`: a run with its last decision and recent events. */
 export interface StrategyRunView {
   id: string;
+  /** The agent's own name, or its strategy's when it has none. */
+  name: string;
+  strategyName: string;
+  /** The playbook version the agent follows. */
+  versionId: string;
   status: RunStatus;
   holdReasons: string[];
   assets: string[];
