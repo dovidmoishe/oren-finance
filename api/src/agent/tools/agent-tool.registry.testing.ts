@@ -65,6 +65,7 @@ export interface AgentToolFakes {
     versions?: unknown;
     runs?: unknown;
     watch?: unknown;
+    tests?: unknown;
   };
 }
 
@@ -152,6 +153,7 @@ export function agentToolRegistryForTest(
           fake(s.runs),
           fake(s.versions),
           fake(s.watch ?? { open: () => Promise.resolve([]) }),
+          fake(s.tests ?? { list: () => Promise.resolve([]) }),
         ),
         new ProposeRunChangeTool(access, fake(s.runs), fake(s.versions)),
       ];
