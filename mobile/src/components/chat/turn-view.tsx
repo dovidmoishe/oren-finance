@@ -105,7 +105,7 @@ function Reply({ message, continued, last }: { message: AgentDisplayMessage; con
       ) : null}
       <View className="flex-row items-end gap-2 pr-10">
         <View className={last ? undefined : 'opacity-0'}>
-          {agent ? <AgentAvatar name={agent.name} size={AVATAR} /> : <Mascot size={AVATAR} />}
+          {agent ? <AgentAvatar name={agent.name} seed={agent.id} size={AVATAR} /> : <Mascot size={AVATAR} />}
         </View>
         {typing ? (
           <TypingBubble />

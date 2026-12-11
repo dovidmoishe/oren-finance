@@ -24,7 +24,7 @@ export function AgentPicker({ agents, onPick }: { agents: AgentTag[]; onPick: (a
           onPress={() => onPick(agent)}
           className="min-h-12 flex-row items-center gap-3 px-4 active:bg-default"
         >
-          <AgentAvatar name={agent.name} size={28} />
+          <AgentAvatar name={agent.name} seed={agent.id} size={28} />
           <Text numberOfLines={1} className="flex-1 text-[16px] text-foreground">
             {agent.name}
           </Text>
@@ -39,7 +39,7 @@ export function AgentChip({ agent, onRemove }: { agent: AgentTag; onRemove?: () 
   const colors = useColors()
   return (
     <View className="flex-row items-center gap-1.5 self-start rounded-full bg-brand-soft py-1 pl-1 pr-2">
-      <AgentAvatar name={agent.name} size={20} />
+      <AgentAvatar name={agent.name} seed={agent.id} size={20} />
       <Text numberOfLines={1} className="max-w-56 text-[13px] font-semibold text-brand-text">
         @{agent.name}
       </Text>

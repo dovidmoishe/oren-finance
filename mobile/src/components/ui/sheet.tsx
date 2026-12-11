@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Modal, Pressable, View } from 'react-native'
+import { KeyboardAvoidingView, Modal, Platform, Pressable, View } from 'react-native'
 import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -9,7 +9,8 @@ export function Sheet({ open, onClose, children }: { open: boolean; onClose: () 
   return (
     <Modal visible={open} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
       {open ? (
-        <View className="flex-1 justify-end">
+        // A sheet with a text field rises with the keyboard instead of hiding under it.
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 justify-end">
           <Animated.View
             entering={FadeIn.duration(180)}
             exiting={FadeOut.duration(150)}
@@ -26,7 +27,7 @@ export function Sheet({ open, onClose, children }: { open: boolean; onClose: () 
             <View className="mb-3 h-1 w-9 self-center rounded-full bg-border" />
             {children}
           </Animated.View>
-        </View>
+        </KeyboardAvoidingView>
       ) : null}
     </Modal>
   )

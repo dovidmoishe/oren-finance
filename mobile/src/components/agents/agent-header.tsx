@@ -44,7 +44,7 @@ export function AgentHeader({ run }: { run: StrategyRunView }) {
   return (
     <View className="gap-6">
       <View className="flex-row items-center gap-3.5">
-        <AgentAvatar name={run.name} status={run.status} size={48} />
+        <AgentAvatar name={run.name} seed={run.id} status={run.status} size={48} />
         {rename.editing ? (
           <View className="flex-1 gap-1">
             <View className="flex-row items-center gap-1">
