@@ -34,6 +34,70 @@ export interface CoinMarketQuote {
   updatedAt?: Date;
 }
 
+/**
+ * A Solana token's holders from CoinGecko's onchain Token Info (beta). The
+ * distribution is each rank band's share of total supply, exchanges, pools
+ * and the issuer included, so a high top-10 share is often custody.
+ */
+export interface TokenHolderInfo {
+  count: number;
+  top10Pct?: number;
+  rank11to20Pct?: number;
+  rank21to40Pct?: number;
+  restPct?: number;
+  updatedAt?: Date;
+}
+
+function decimal(value: unknown): number | undefined {
+  const n = typeof value === 'string' ? Number(value) : value;
+  return finite(n);
+}
+
+/** `holders` from a Token Info body, or null when CoinGecko has no count. */
+export function parseTokenHolders(body: unknown): TokenHolderInfo | null {
+  const holders = (
+    body as { data?: { attributes?: { holders?: unknown } } } | null
+  )?.data?.attributes?.holders;
+  if (!holders || typeof holders !== 'object') return null;
+  const h = holders as Record<string, unknown>;
+  const count = finite(h.count);
+  if (count === undefined || count < 0 || !Number.isInteger(count)) return null;
+  const dist = (h.distribution_percentage ?? {}) as Record<string, unknown>;
+  const updated =
+    typeof h.last_updated === 'string' ? new Date(h.last_updated) : undefined;
+  return {
+    count,
+    top10Pct: decimal(dist.top_10),
+    rank11to20Pct: decimal(dist['11_20']),
+    rank21to40Pct: decimal(dist['21_40']),
+    restPct: decimal(dist.rest),
+    updatedAt: updated && !Number.isNaN(+updated) ? updated : undefined,
+  };
+}
+
+/** `[ms, holderCount]` points from a Holders Chart body, oldest first. */
+export function parseHoldersChart(body: unknown): [number, number][] {
+  const list = (
+    body as {
+      data?: { attributes?: { token_holders_list?: unknown } };
+    } | null
+  )?.data?.attributes?.token_holders_list;
+  if (!Array.isArray(list)) return [];
+  const points: [number, number][] = [];
+  for (const point of list) {
+    if (!Array.isArray(point)) continue;
+    const at =
+      typeof point[0] === 'string' ? Date.parse(point[0]) : finite(point[0]);
+    const count = finite(point[1]);
+    if (at === undefined || !Number.isFinite(at) || count === undefined)
+      continue;
+    if (count < 0 || !Number.isInteger(count)) continue;
+    // Seconds or milliseconds: anything before 2001 in ms is a seconds value.
+    points.push([at < 1e12 ? at * 1000 : at, count]);
+  }
+  return points.sort((a, b) => a[0] - b[0]);
+}
+
 function finite(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value)
     ? value
@@ -170,6 +234,35 @@ export class CoinGeckoClient {
       };
     }
     return quotes;
+  }
+
+  /**
+   * Holder count and distribution for a Solana mint (onchain Token Info,
+   * beta), or null when CoinGecko has no holder data for it.
+   */
+  async tokenHolders(mint: string): Promise<TokenHolderInfo | null> {
+    const body = await this.get<unknown>(
+      `/onchain/networks/solana/tokens/${encodeURIComponent(mint)}/info`,
+      {},
+      true,
+    );
+    return parseTokenHolders(body);
+  }
+
+  /**
+   * Holder counts over time for a Solana mint (Holders Chart, beta; Analyst
+   * plan and above). `30` gives daily points.
+   */
+  async holdersChart(
+    mint: string,
+    days: '7' | '30' | 'max',
+  ): Promise<[number, number][]> {
+    const body = await this.get<unknown>(
+      `/onchain/networks/solana/tokens/${encodeURIComponent(mint)}/holders_chart`,
+      { days },
+      true,
+    );
+    return parseHoldersChart(body);
   }
 
   /** A GET against the API; null on 404 when `missingIsNull`. */

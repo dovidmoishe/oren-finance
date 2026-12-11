@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { PaidProviderToolBudget } from '../../common/rate-limit';
 import { DripModule } from '../../drip/drip.module';
 import { ExecutionModule } from '../../execution/execution.module';
+import { HoldersModule } from '../../holders/holders.module';
 import { IntelligenceModule } from '../../intelligence/intelligence.module';
 import { MarketModule } from '../../market/market.module';
 import { NewsModule } from '../../news/news.module';
@@ -20,6 +21,7 @@ import { AgentToolRegistry } from './agent-tool.registry';
   imports: [
     DripModule,
     ExecutionModule,
+    HoldersModule,
     IntelligenceModule,
     MarketModule,
     NewsModule,

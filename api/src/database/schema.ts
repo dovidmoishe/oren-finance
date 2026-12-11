@@ -1732,3 +1732,29 @@ export const xCardBaskets = pgTable(
     index('x_card_baskets_card_idx').on(table.cardId, table.createdAt),
   ],
 );
+
+/**
+ * Daily holder counts for Solana stock tokens from CoinGecko's onchain data
+ * (beta). A cache of public market data: one row per mint per UTC day.
+ */
+export const tokenHolderStats = pgTable(
+  'token_holder_stats',
+  {
+    mint: text('mint').notNull(),
+    day: date('day', { mode: 'string' }).notNull(),
+    source: text('source').$type<'token_info' | 'holders_chart'>().notNull(),
+    holderCount: integer('holder_count').notNull(),
+    top10Pct: numeric('top10_pct', { precision: 7, scale: 4 }),
+    rank11to20Pct: numeric('rank11_20_pct', { precision: 7, scale: 4 }),
+    rank21to40Pct: numeric('rank21_40_pct', { precision: 7, scale: 4 }),
+    restPct: numeric('rest_pct', { precision: 7, scale: 4 }),
+    sourceUpdatedAt: timestamp('source_updated_at', { withTimezone: true }),
+    fetchedAt: timestamp('fetched_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.mint, table.day] }),
+    index('token_holder_stats_fetched_idx').on(table.fetchedAt),
+  ],
+);

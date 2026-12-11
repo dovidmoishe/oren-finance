@@ -386,6 +386,13 @@
       "when": 1796772081017,
       "tag": "0054_x_card_optouts",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796987787138,
+      "tag": "0055_token_holder_stats",
+      "breakpoints": true
     }
   ]
 }
