@@ -1,6 +1,6 @@
 # Oren mobile
 
-The Oren Android app for Solana Seeker. You can browse tokenized stocks, see each stock's token priced on CoinGecko next to the stock, ask the agent, set email price alerts and trade from a mobile or embedded wallet. A home screen widget shows your watchlist.
+The Oren Android app for Solana Seeker. You can browse tokenized stocks, see each stock's token priced on CoinGecko next to the stock, ask Oren, set email price alerts and trade from a mobile or embedded wallet. A home screen widget shows your watchlist.
 
 It runs on the live Oren API (`EXPO_PUBLIC_OREN_API_URL`). Live builds use Solana mainnet. Demo builds (`EXPO_PUBLIC_DEMO_MODE=true`) use fixtures and devnet.
 

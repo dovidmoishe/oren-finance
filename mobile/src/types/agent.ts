@@ -85,6 +85,14 @@ export interface AgentDisplayMessage {
   artifacts?: AgentArtifact[]
   interrupted?: boolean
   streaming?: boolean
+  /** The tagged agent on a user message, or the agent that answered a reply; absent on older messages. */
+  agent?: AgentTag
+}
+
+/** One of the user's agents (a paper run), as chat shows it. `id` is the run id. */
+export interface AgentTag {
+  id: string
+  name: string
 }
 
 export interface AgentRecentThread {
@@ -98,6 +106,8 @@ export interface AgentRequest {
   threadId?: string
   message: string
   context?: AgentPageContext
+  /** Run id of the agent the user tagged: it answers from its own records. */
+  agentId?: string
   /** A catalog id from GET /agent/models; left out, the server uses the saved choice. */
   model?: string
 }

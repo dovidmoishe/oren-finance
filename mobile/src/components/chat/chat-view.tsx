@@ -41,7 +41,7 @@ export function ChatView({ threadId }: { threadId?: string }) {
   const isSending = useAgentStore((s) => s.isSending)
   const isLoadingHistory = useAgentStore((s) => s.isLoadingHistory)
   const error = useAgentStore((s) => s.error)
-  const send = useAgentStore((s) => s.send)
+  const send = useAgentStore((s) => s.sendFromChat)
   const stop = useAgentStore((s) => s.stop)
   const retry = useAgentStore((s) => s.retry)
   const openThread = useAgentStore((s) => s.openThread)

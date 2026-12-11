@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  actOnFinding,
   discardDraft,
   getDraft,
   getRun,
@@ -7,13 +8,16 @@ import {
   getVersion,
   listRuns,
   listStrategies,
+  listFindings,
   listTests,
+  renameRun,
   runAction,
   setRunLimits,
   setRunParams,
   startRun,
   startTest,
   strategyAccess,
+  type FindingAction,
   type RunAction,
 } from '@/services/strategies-service'
 import type { Params, RunLimitsDoc } from '@/types/strategies'
@@ -87,7 +91,7 @@ export function useStartTest(versionId: string) {
   })
 }
 
-/** Pause, resume, end, or change a run's settings or limits; the run and the list refresh after. */
+/** Pause, resume, end, rename, or change an agent's settings or limits; the agent and the list refresh after. */
 export function useRunChange(runId: string) {
   const client = useQueryClient()
   const settle = () =>
@@ -99,7 +103,32 @@ export function useRunChange(runId: string) {
     action: useMutation({ mutationFn: (action: RunAction) => runAction(runId, action), onSettled: settle }),
     params: useMutation({ mutationFn: (params: Params) => setRunParams(runId, params), onSettled: settle }),
     limits: useMutation({ mutationFn: (limits: RunLimitsDoc) => setRunLimits(runId, limits), onSettled: settle }),
+    rename: useMutation({ mutationFn: (name: string) => renameRun(runId, name), onSettled: settle }),
   }
+}
+
+/** The findings waiting on the user for one agent ("Needs you"). */
+export function useRunFindings(runId: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.runFindings(runId),
+    queryFn: ({ signal }) => listFindings(runId, signal),
+    enabled,
+  })
+}
+
+/** Apply or dismiss one finding; the findings, the agent and the list refresh after. */
+export function useFindingAction(runId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ findingId, action }: { findingId: string; action: FindingAction }) =>
+      actOnFinding(runId, findingId, action),
+    onSettled: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: queryKeys.runFindings(runId) }),
+        client.invalidateQueries({ queryKey: queryKeys.strategyRun(runId) }),
+        client.invalidateQueries({ queryKey: queryKeys.strategyRuns }),
+      ]),
+  })
 }
 
 export function useDiscardDraft(id: string) {

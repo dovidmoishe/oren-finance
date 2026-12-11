@@ -5,6 +5,7 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  MaxLength,
   IsUUID,
   Matches,
   ValidateBy,
@@ -54,6 +55,19 @@ export class StartStrategyRunDto {
   @IsOptional()
   @IsObject({ message: START_MESSAGE })
   limits?: Record<string, unknown>;
+
+  /** The agent's name; trimmed and bounded by `agentName` in the store. */
+  @IsOptional()
+  @IsString({ message: START_MESSAGE })
+  @MaxLength(120, { message: START_MESSAGE })
+  name?: string;
+}
+
+export class RenameStrategyRunDto {
+  /** Trimmed and bounded by `agentName` in the store; blank resets it. */
+  @IsString({ message: 'Expected a name' })
+  @MaxLength(120, { message: 'Expected a name' })
+  name!: string;
 }
 
 export class SetStrategyParamsDto {

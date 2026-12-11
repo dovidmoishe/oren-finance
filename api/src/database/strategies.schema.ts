@@ -102,6 +102,8 @@ export const strategyRuns = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     ownerId: text('owner_id').notNull(),
     wallet: text('wallet'),
+    /** The agent's name, 1 to 40 characters; null shows the strategy's name. */
+    name: text('name'),
     /** Pinned: a run changes version only when its owner accepts a new one. */
     versionId: uuid('version_id')
       .references(() => strategyVersions.id)
@@ -287,6 +289,11 @@ export const strategyWatch = pgTable('strategy_watch', {
     .references(() => strategyRuns.id),
   watchedOn: date('watched_on', { mode: 'string' }),
   claimedUntil: timestamp('claimed_until', { withTimezone: true }),
+  /** New York day of the last finished monthly retest. */
+  retestedOn: date('retested_on', { mode: 'string' }),
+  retestClaimedUntil: timestamp('retest_claimed_until', { withTimezone: true }),
+  /** After a failed retest, the earliest New York day to try again. */
+  retestNextOn: date('retest_next_on', { mode: 'string' }),
   updatedAt: timestamp('updated_at', { withTimezone: true })
     .defaultNow()
     .notNull(),

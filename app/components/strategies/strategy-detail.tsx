@@ -5,25 +5,27 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeftIcon, CheckIcon, PlayIcon } from "lucide-react";
 import { useOrenAuth } from "@/components/auth/auth-context";
-import { Button } from "@/components/ui";
+import { Button, cn } from "@/components/ui";
 import { useStartStrategyRun, useStrategiesQuery, useStrategyVersionQuery } from "@/hooks/queries/strategies";
 import { useI18n } from "@/i18n/i18n";
+import { agentHref, AGENTS_HOME } from "@/lib/agent-routes";
+import { AGENT_NAME_MAX, normalizeAgentName } from "@/lib/agents";
 import { TEST_FUNDS, formatUsd, type ParamValue, type RunLimits, type TestWindow } from "@/lib/strategies";
 import { Disclosure, FormErrors, Gate, LimitsForm, ParamsForm, Pill, limitErrors, paramErrors } from "./parts";
 import { HistoryCompare, LatestHoldings } from "./strategy-history";
 import { RecentTests, TestButton, TestPeriodPicker, fundsErrors, useTestLauncher, windowErrors } from "./test-launcher";
 
-/** Paper runs start with this much test money. */
+/** Agents start with this much paper money. */
 const PAPER_STARTING_USD = 10_000;
 
 const field = "w-full rounded-xl border border-border bg-panel px-3 py-2 text-sm tabular-nums outline-none focus-visible:border-foreground/40";
 
 /**
- * One strategy version, read top to bottom: what it is, the two things you
- * can do with it, how it behaved on history and what it holds now. Settings,
- * limits, the daily conditions and the code sit in closed rows below.
- * `initialParams` and `initialAssets` come from a test's "Start on paper",
- * so the run starts from the settings that were tested.
+ * A playbook (a strategy version): what it is, then one card to start an agent
+ * on it or try it on history. How it did, what it holds, its settings, limits,
+ * conditions, recent tries and code sit in closed rows below.
+ * `initialParams` and `initialAssets` come from a try's "Start an agent",
+ * so the agent starts from the settings that were tried.
  */
 export function StrategyDetail({ versionId, initialParams = null, initialAssets = null }: {
   versionId: string;
@@ -45,6 +47,8 @@ export function StrategyDetail({ versionId, initialParams = null, initialAssets 
   const [windowDraft, setTestWindow] = useState<TestWindow | null>(null);
   // Stays on after a successful start, while the page moves to the new run.
   const [started, setStarted] = useState(false);
+  // Null until edited: the agent is named after the playbook by default.
+  const [nameDraft, setName] = useState<string | null>(null);
 
   const version = versionQuery.data;
   const maxCostBudgetPct = strategies.data?.maxCostBudgetPct;
@@ -71,7 +75,9 @@ export function StrategyDetail({ versionId, initialParams = null, initialAssets 
   const limits = limitsDraft ?? (initialAssets?.length ? { ...version.defaultLimits, allowedAssets: assets } : version.defaultLimits);
   const runnable = version.status !== "draft" && version.status !== "retired";
   const settingErrors = paramErrors(version.paramsSchema, params, t);
-  const runErrors = [...settingErrors, ...limitErrors(limits, maxCostBudgetPct, t)];
+  const agentName = normalizeAgentName(nameDraft ?? card.name);
+  const nameErrors = agentName.length > AGENT_NAME_MAX ? [t("agents.rename.tooLong", { max: AGENT_NAME_MAX })] : [];
+  const runErrors = [...settingErrors, ...nameErrors, ...limitErrors(limits, maxCostBudgetPct, t)];
   const testErrors = [
     ...settingErrors,
     ...fundsErrors(funds, t("strategies.detail.testFundsError", { min: formatUsd(TEST_FUNDS.min, locale), max: formatUsd(TEST_FUNDS.max, locale) })),
@@ -95,11 +101,11 @@ export function StrategyDetail({ versionId, initialParams = null, initialAssets 
   function startRun() {
     if (runErrors.length || !runnable) return;
     start.mutate(
-      { versionId, assets, params, limits },
+      { versionId, assets, params, limits, ...(agentName && agentName !== card.name ? { name: agentName } : {}) },
       {
         onSuccess: ({ id }) => {
           setStarted(true);
-          router.push(`/app/strategies/runs/${id}`);
+          router.push(agentHref(id));
         },
       },
     );
@@ -108,7 +114,7 @@ export function StrategyDetail({ versionId, initialParams = null, initialAssets 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-8 px-4 py-6 sm:px-6">
       <div className="space-y-4">
-        <Link href="/app/strategies" className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
+        <Link href={AGENTS_HOME} className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
           <ArrowLeftIcon className="size-4" aria-hidden />{t("strategies.title")}
         </Link>
         <header>
@@ -129,48 +135,54 @@ export function StrategyDetail({ versionId, initialParams = null, initialAssets 
         </header>
 
         <div className="rounded-2xl border border-border bg-panel p-4 sm:p-5">
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Button className="sm:flex-1" disabled={submitting || !runnable || runErrors.length > 0} onClick={startRun} variant="primary">
-              <PlayIcon className="size-4" aria-hidden />
-              {submitting ? t("strategies.detail.starting") : t("strategies.detail.start", { amount: formatUsd(PAPER_STARTING_USD, locale) })}
-            </Button>
+          <label className="block" htmlFor="agent-name">
+            <span className="text-xs text-muted">{t("agents.start.name")}</span>
+            <input
+              id="agent-name"
+              className={cn(field, "mt-1")}
+              disabled={submitting || !runnable}
+              maxLength={AGENT_NAME_MAX + 20}
+              onChange={(e) => setName(e.target.value)}
+              value={nameDraft ?? card.name}
+            />
+          </label>
+          <Button className="mt-3 w-full" disabled={submitting || !runnable || runErrors.length > 0} onClick={startRun} variant="primary">
+            <PlayIcon className="size-4" aria-hidden />
+            {submitting ? t("strategies.detail.starting") : t("strategies.detail.start", { amount: formatUsd(PAPER_STARTING_USD, locale) })}
+          </Button>
+          <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-start sm:justify-between">
+            {testPeriods ? <TestPeriodPicker onChange={setTestWindow} periods={testPeriods.periods} value={testWindow} /> : <span />}
             <TestButton busy={test.busy} disabled={testErrors.length > 0 || windowProblems.length > 0} onClick={() => test.run({ startingUsd: funds, params, assets }, testWindow)} />
           </div>
-          {testPeriods && <div className="mt-3"><TestPeriodPicker onChange={setTestWindow} periods={testPeriods.periods} value={testWindow} /></div>}
           <p className="mt-2.5 text-xs text-muted">{t("strategies.page.actionsNote")}</p>
           {!runnable && <p className="mt-2 text-sm text-warning">{t("strategies.detail.notRunnable")}</p>}
           {failures.length > 0 && <div className="mt-2"><FormErrors errors={failures} /></div>}
         </div>
       </div>
 
-      {history && (history.periods.length > 0 || history.latest) && (
-        <div className="space-y-2">
-          <p className="text-xs text-muted">{t("strategies.page.testedSetup", { assets: testedAssets.join(", ") })}</p>
-          {!onTestedSetup && (
-            <p className="rounded-xl border border-warning-border bg-warning-surface px-3 py-2 text-sm text-warning" role="note">
-              {t("strategies.page.notYourSetup")}
-            </p>
-          )}
-        </div>
-      )}
-
-      {history && history.periods.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="text-lg">{t("strategies.page.history")}</h2>
-          <HistoryCompare periods={history.periods} />
-        </section>
-      )}
-
-      {history?.latest && (
-        <section className="space-y-3">
-          <h2 className="text-lg">{t("strategies.page.holdsNow")}</h2>
-          <LatestHoldings latest={history.latest} />
-        </section>
-      )}
-
       <section>
         <h2 className="mb-1 text-lg">{t("strategies.page.details")}</h2>
+        {history && (history.periods.length > 0 || history.latest) && (
+          <div className="space-y-2 pb-2">
+            <p className="text-xs text-muted">{t("strategies.page.testedSetup", { assets: testedAssets.join(", ") })}</p>
+            {!onTestedSetup && (
+              <p className="rounded-xl border border-warning-border bg-warning-surface px-3 py-2 text-sm text-warning" role="note">
+                {t("strategies.page.notYourSetup")}
+              </p>
+            )}
+          </div>
+        )}
         <div>
+          {history && history.periods.length > 0 && (
+            <Disclosure title={t("strategies.page.history")} summary={t("agents.playbook.historySummary")}>
+              <HistoryCompare periods={history.periods} />
+            </Disclosure>
+          )}
+          {history?.latest && (
+            <Disclosure title={t("strategies.page.holdsNow")}>
+              <LatestHoldings latest={history.latest} />
+            </Disclosure>
+          )}
           {card.changesFromThesis.length > 0 && (
             <Disclosure title={t("strategies.card.changed")} summary={t("strategies.page.changesSummary", { count: card.changesFromThesis.length })}>
               <ul className="list-disc space-y-1.5 pl-5 text-sm">

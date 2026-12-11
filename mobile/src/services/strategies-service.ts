@@ -1,4 +1,5 @@
 import { apiRequest } from './api-client'
+import { normalizeRunSummary, parseFinding, parseFindings } from '@/lib/agents'
 import type {
   Params,
   RunLimitsDoc,
@@ -29,17 +30,23 @@ export const getVersion = (id: string, signal?: AbortSignal) =>
 
 export async function listRuns(signal?: AbortSignal) {
   const { runs } = await apiRequest<{ runs: StrategyRunSummary[] }>('/me/strategy-runs', { ...me, signal })
-  return runs
+  return runs.map(normalizeRunSummary)
 }
 
-export const getRun = (id: string, signal?: AbortSignal) =>
-  apiRequest<StrategyRunView>(`/me/strategy-runs/${encodeURIComponent(id)}`, { ...me, signal })
+export async function getRun(id: string, signal?: AbortSignal) {
+  const run = await apiRequest<StrategyRunView>(`/me/strategy-runs/${encodeURIComponent(id)}`, { ...me, signal })
+  // An older API sends no names; the agent then goes by its playbook's.
+  const strategyName = typeof run.strategyName === 'string' ? run.strategyName : run.card.name
+  return { ...run, strategyName, name: typeof run.name === 'string' && run.name ? run.name : strategyName }
+}
 
 export async function startRun(request: {
   versionId: string
   assets: string[]
   params?: Params
   limits?: RunLimitsDoc
+  /** The agent's name; blank or absent uses the playbook's. */
+  name?: string
 }) {
   const { id } = await apiRequest<{ id: string }>('/me/strategy-runs', { ...me, method: 'POST', body: request })
   return id
@@ -49,6 +56,34 @@ export type RunAction = 'pause' | 'resume' | 'end'
 
 export async function runAction(id: string, action: RunAction) {
   await apiRequest(`/me/strategy-runs/${encodeURIComponent(id)}/${action}`, { ...me, method: 'POST' })
+}
+
+/** Names an agent; a blank name goes back to its playbook's. Returns the name the API kept. */
+export async function renameRun(id: string, name: string) {
+  const body = await apiRequest<unknown>(`/me/strategy-runs/${encodeURIComponent(id)}/name`, {
+    ...me,
+    method: 'PUT',
+    body: { name },
+  })
+  const kept = typeof body === 'object' && body !== null && 'name' in body ? body.name : null
+  return typeof kept === 'string' ? kept : null
+}
+
+/** What needs the user on an agent: the Watcher's and Re-tester's open findings. */
+export async function listFindings(runId: string, signal?: AbortSignal) {
+  const body = await apiRequest<unknown>(`/me/strategy-runs/${encodeURIComponent(runId)}/findings`, { ...me, signal })
+  return parseFindings(body)
+}
+
+export type FindingAction = 'apply' | 'dismiss'
+
+/** Apply a finding's proposed change or dismiss it; the server checks the change again. */
+export async function actOnFinding(runId: string, findingId: string, action: FindingAction) {
+  const body = await apiRequest<unknown>(
+    `/me/strategy-runs/${encodeURIComponent(runId)}/findings/${encodeURIComponent(findingId)}/${action}`,
+    { ...me, method: 'POST' },
+  )
+  return parseFinding(body)
 }
 
 export async function setRunParams(id: string, params: Params) {

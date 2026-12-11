@@ -2,20 +2,25 @@ import { useEffect, useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { haptic } from '@/services/haptics'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ArrowUp, AudioLines, Square } from 'lucide-react-native'
+import { ArrowUp, AtSign, AudioLines, Square } from 'lucide-react-native'
 import { cn } from 'heroui-native/utils'
 import { Glass } from 'oren-glass'
 import { useGlassTint } from '@/components/ui/glass-theme'
 import { TextInput, type TextInputHandle } from '@/components/ui/text'
 import { useColors } from '@/components/ui/use-colors'
 import { useComposerDraft } from '@/store/composer-draft-store'
+import { AgentChip, AgentPicker } from './agent-picker'
+import { useAgentMention } from './use-agent-mention'
 import type { ModelPicker as ModelPickerState } from '@/store/agent-model-queries'
 import { ModelPicker } from './model-picker'
 
 const MAX_LENGTH = 4_000
 const FOCUS_AFTER_MS = 350
 
-/** Floating pill composer; the main control turns into Stop while Oren is answering. */
+/**
+ * Floating pill composer; the main control turns into Stop while Oren is answering.
+ * "@" tags one of the user's agents, which then answers the message itself.
+ */
 export function Composer({
   target,
   busy,
@@ -25,6 +30,7 @@ export function Composer({
 }: {
   target?: number
   busy: boolean
+  /** The chat sends to the tagged agent itself (`sendFromChat`), so only the text comes back. */
   /** The chat model chip; left out while loading or when one model is offered. */
   picker?: ModelPickerState
   onSend: (text: string) => void
@@ -36,6 +42,7 @@ export function Composer({
   const [text, setText] = useState('')
   const hasText = text.trim().length > 0
   const input = useRef<TextInputHandle>(null)
+  const mention = useAgentMention(text, setText)
 
   // Another screen handed over a starting line ("Buy "): take it once and open the keyboard.
   // A subscription, so a composer that is already mounted (the drawer keeps screens alive) sees it too.
@@ -56,10 +63,18 @@ export function Composer({
     if (!hasText || busy) return
     onSend(text)
     setText('')
+    // The tag stays, so a back-and-forth keeps going to that agent until the chip is removed.
+    mention.close()
   }
 
   return (
     <View className="px-3 pt-1.5" style={{ paddingBottom: insets.bottom + 8 }}>
+      {mention.picker.open ? <AgentPicker agents={mention.picker.matches} onPick={mention.pick} /> : null}
+      {mention.tagged ? (
+        <View className="mb-1.5 px-1">
+          <AgentChip agent={mention.tagged} onRemove={mention.remove} />
+        </View>
+      ) : null}
       <Glass
         target={target}
         radius={24}
@@ -69,13 +84,18 @@ export function Composer({
         edge={glass.edge}
         elevation={glass.elevation}
         rim={glass.rim}
-        className="flex-row items-end gap-1 py-1 pl-4 pr-1"
+        className={cn('flex-row items-end gap-1 py-1 pr-1', mention.available ? 'pl-1' : 'pl-4')}
       >
+        {mention.available ? (
+          <ControlButton label="Tag an agent" onPress={mention.toggle}>
+            <AtSign size={17} color={colors.foreground} />
+          </ControlButton>
+        ) : null}
         <TextInput
           ref={input}
           value={text}
           onChangeText={setText}
-          placeholder="Message Oren"
+          placeholder={mention.tagged ? `Ask ${mention.tagged.name}` : 'Message Oren'}
           placeholderTextColor={colors.muted}
           multiline
           maxLength={MAX_LENGTH}
