@@ -16,6 +16,7 @@ import { APP_ENV } from '../../config/constants';
 import { StrategyDraftService } from '../../strategies/strategy-drafts.service';
 import { StrategyRunStore } from '../../strategies/strategy-runs.store';
 import { StrategyVersionStore } from '../../strategies/strategy-versions.store';
+import { StrategyWatchStore } from '../../strategies/strategy-watch.store';
 import { CompanyBriefService } from '../company-brief.service';
 import { agentToolProviders } from './agent-tool.providers';
 import { AgentToolRegistry } from './agent-tool.registry';
@@ -41,6 +42,7 @@ describe('agent tool providers', () => {
       CompanyBriefService,
       StrategyRunStore,
       StrategyVersionStore,
+      StrategyWatchStore,
     ].map((provide) => ({ provide, useValue: {} }));
     const moduleRef = await Test.createTestingModule({
       providers: [

@@ -1906,7 +1906,8 @@
       "fill": "成交",
       "skip": "已跳过",
       "summary": "当日",
-      "ended": "已结束"
+      "ended": "已结束",
+      "watch": "监控"
     },
     "versionStatus": {
       "draft": "草稿",
@@ -1973,6 +1974,18 @@
       "noTests": "还没有测试。",
       "testedSetup": "下方的历史和持仓使用已测试的默认设置，资产为 {assets}。",
       "notYourSetup": "你改了设置或资产，所以下方结果并未反映它们。在最近 2 周上测试即可查看你的设置。"
+    },
+    "watch": {
+      "title": "监控",
+      "aside": "每次收盘后用你在聊天中选择的模型检查此运行",
+      "loading": "正在检查…",
+      "empty": "暂无需要你处理的事项。",
+      "byAgent": "来自你的智能体",
+      "byChecks": "来自 Oren 的检查",
+      "proposed": "建议的更改",
+      "apply": "应用更改",
+      "applying": "正在应用…",
+      "dismiss": "忽略"
     }
   },
   "wrapped": {

@@ -1906,7 +1906,8 @@
       "fill": "Negociação",
       "skip": "Pulada",
       "summary": "Dia",
-      "ended": "Encerrada"
+      "ended": "Encerrada",
+      "watch": "Vigia"
     },
     "versionStatus": {
       "draft": "Rascunho",
@@ -1973,6 +1974,18 @@
       "noTests": "Nenhum teste ainda.",
       "testedSetup": "O histórico e as posições abaixo usam os ajustes padrão testados em {assets}.",
       "notYourSetup": "Você mudou os ajustes ou os ativos, então os resultados abaixo não os refletem. Teste nas últimas 2 semanas para ver seus ajustes."
+    },
+    "watch": {
+      "title": "Vigia",
+      "aside": "Verifica esta execução após cada fechamento, com o modelo que você escolheu no chat",
+      "loading": "Verificando…",
+      "empty": "Nada precisa da sua atenção.",
+      "byAgent": "Do seu agente",
+      "byChecks": "Das verificações da Oren",
+      "proposed": "Mudança proposta",
+      "apply": "Aplicar mudança",
+      "applying": "Aplicando…",
+      "dismiss": "Dispensar"
     }
   },
   "wrapped": {

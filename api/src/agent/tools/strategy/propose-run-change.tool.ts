@@ -1,12 +1,13 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import type { AgentArtifact } from '../../../../types/agent';
-import type { Params } from '../../../../types/strategies';
 import type { StrategyRunProposal } from '../../../../types/strategy-drafts';
 import {
-  describeLimits,
-  LimitsError,
-  parseLimits,
-} from '../../../strategies/limits';
+  buildRunProposal,
+  InvalidProposalError,
+  limitsFromInput,
+  paramsFromInput,
+  PROPOSABLE_LIMITS,
+} from '../../../strategies/run-proposal';
 import { StrategyRunStore } from '../../../strategies/strategy-runs.store';
 import { StrategyVersionStore } from '../../../strategies/strategy-versions.store';
 import type { DripCaller } from '../../../drip/drip-access';
@@ -21,16 +22,6 @@ import {
 } from '../agent-tool';
 import { required } from '../tool-input';
 import { NO_CLAIMS, StrategyToolAccess, UUID } from './strategy-tool-access';
-
-/** Limit fields the agent may propose; allowed assets and the version stay as they are. */
-const LIMIT_FIELDS = [
-  'maxPositionPct',
-  'maxOrderUsd',
-  'maxDrawdownPct',
-  'maxDailyLossPct',
-  'maxCostPctPerYear',
-  'maxRoundTripBps',
-] as const;
 
 export function restoreProposalArtifact(
   output: unknown,
@@ -75,9 +66,9 @@ export class ProposeRunChangeTool implements AgentTool {
       limits: {
         type: ['object', 'null'],
         properties: Object.fromEntries(
-          LIMIT_FIELDS.map((f) => [f, nullableNumberSchema]),
+          PROPOSABLE_LIMITS.map((f) => [f, nullableNumberSchema]),
         ),
-        required: [...LIMIT_FIELDS],
+        required: [...PROPOSABLE_LIMITS],
         additionalProperties: false,
       },
       reason: stringSchema,
@@ -115,92 +106,41 @@ export class ProposeRunChangeTool implements AgentTool {
       this.versions.card(run.versionId, ownerId),
     ]);
 
-    const given = paramsFrom(input.params);
-    let nextParams: Params | null = null;
-    const params: StrategyRunProposal['params'] = [];
-    if (Object.keys(given).length) {
-      // Throws 400 when a value is outside the version's bounds.
-      const resolved = this.versions.resolveParams(
-        version,
-        { ...run.params, ...given },
-        run.assets,
+    let proposal: StrategyRunProposal | null;
+    try {
+      proposal = buildRunProposal(
+        {
+          id: runId,
+          name: card.name,
+          assets: run.assets,
+          params: run.params,
+          paramsSchema: version.paramsSchema,
+          limits: run.limits,
+        },
+        {
+          params: paramsFromInput(input.params),
+          limits: limitsFromInput(input.limits),
+          reason,
+        },
       );
-      for (const [name, to] of Object.entries(resolved))
-        if (to !== run.params[name])
-          params.push({
-            name,
-            label: version.paramsSchema[name]?.label ?? name,
-            from: run.params[name] ?? null,
-            to,
-          });
-      if (params.length) nextParams = resolved;
+    } catch (e) {
+      if (e instanceof InvalidProposalError)
+        throw new BadRequestException(e.message);
+      throw e;
     }
-
-    const limitChanges = limitsFrom(input.limits);
-    let nextLimits: StrategyRunProposal['nextLimits'] = null;
-    let limits: StrategyRunProposal['limits'] = null;
-    if (Object.keys(limitChanges).length) {
-      try {
-        const parsed = parseLimits(
-          { ...run.limits, ...limitChanges },
-          run.assets,
-        );
-        const from = describeLimits(run.limits);
-        const to = describeLimits(parsed);
-        if (to.some((line, i) => line !== from[i])) {
-          nextLimits = parsed;
-          limits = { from, to };
-        }
-      } catch (e) {
-        if (e instanceof LimitsError) throw new BadRequestException(e.message);
-        throw e;
-      }
-    }
-    if (!nextParams && !nextLimits)
+    if (!proposal)
       throw new BadRequestException(
         'Nothing would change: the run already has these params and limits.',
       );
 
-    const proposal: StrategyRunProposal = {
-      runId,
-      name: card.name,
-      params,
-      nextParams,
-      limits,
-      nextLimits,
-      reason,
-    };
     return {
       output: proposal,
       modelOutput: {
         runId,
-        proposed: { params, limits },
+        proposed: { params: proposal.params, limits: proposal.limits },
         next: 'Nothing has changed yet. The card shows the change; the user applies it with a tap if they agree.',
       },
       artifact: { type: 'strategy_run_proposal', data: proposal },
     };
   }
-}
-
-function paramsFrom(value: unknown): Params {
-  if (!Array.isArray(value)) return {};
-  const out: Params = {};
-  for (const item of value) {
-    if (typeof item !== 'object' || item === null) continue;
-    const { name, value: v } = item as { name?: unknown; value?: unknown };
-    if (typeof name !== 'string' || !name.trim()) continue;
-    if (typeof v === 'number' && Number.isFinite(v)) out[name.trim()] = v;
-    else if (typeof v === 'string') out[name.trim()] = v.trim();
-  }
-  return out;
-}
-
-function limitsFrom(value: unknown): Record<string, number> {
-  if (typeof value !== 'object' || value === null) return {};
-  const out: Record<string, number> = {};
-  for (const field of LIMIT_FIELDS) {
-    const v = (value as Record<string, unknown>)[field];
-    if (typeof v === 'number' && Number.isFinite(v)) out[field] = v;
-  }
-  return out;
 }

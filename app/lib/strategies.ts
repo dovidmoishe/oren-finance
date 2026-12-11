@@ -128,7 +128,7 @@ export interface PaperRunBook {
 }
 
 export type RunEventType =
-  | "created" | "params" | "limits" | "hold" | "release" | "decision" | "order" | "fill" | "skip" | "summary" | "ended";
+  | "created" | "params" | "limits" | "hold" | "release" | "decision" | "order" | "fill" | "skip" | "summary" | "watch" | "ended";
 
 export interface RunView {
   id: string;
@@ -194,6 +194,7 @@ export const EVENT_LABEL: Record<RunEventType, MessageKey> = {
   fill: "strategies.event.fill",
   skip: "strategies.event.skip",
   summary: "strategies.event.summary",
+  watch: "strategies.event.watch",
   ended: "strategies.event.ended",
 };
 

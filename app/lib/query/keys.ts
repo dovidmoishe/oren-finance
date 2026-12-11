@@ -59,6 +59,7 @@ export const queryKeys = {
     strategyVersion: (userId: string, versionId: string) => ["account", userId, "strategy-version", versionId] as const,
     strategyRuns: (userId: string) => ["account", userId, "strategy-runs"] as const,
     strategyRun: (userId: string, runId: string) => ["account", userId, "strategy-run", runId] as const,
+    strategyFindings: (userId: string, runId: string) => ["account", userId, "strategy-run", runId, "findings"] as const,
     strategyDraft: (userId: string, draftId: string) => ["account", userId, "strategy-draft", draftId] as const,
     strategyTests: (userId: string) => ["account", userId, "strategy-tests"] as const,
     strategyTest: (userId: string, testId: string) => ["account", userId, "strategy-test", testId] as const,

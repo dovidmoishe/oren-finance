@@ -1906,7 +1906,8 @@
       "fill": "Transaksi",
       "skip": "Dilewati",
       "summary": "Hari",
-      "ended": "Selesai"
+      "ended": "Selesai",
+      "watch": "Pemantau"
     },
     "versionStatus": {
       "draft": "Draf",
@@ -1973,6 +1974,18 @@
       "noTests": "Belum ada tes.",
       "testedSetup": "Riwayat dan kepemilikan di bawah memakai pengaturan default yang diuji pada {assets}.",
       "notYourSetup": "Anda mengubah pengaturan atau aset, jadi hasil di bawah tidak mencerminkannya. Uji pada 2 minggu terakhir untuk melihat pengaturan Anda."
+    },
+    "watch": {
+      "title": "Pemantau",
+      "aside": "Memeriksa run ini setiap pasar tutup, dengan model yang kamu pilih di chat",
+      "loading": "Memeriksa…",
+      "empty": "Tidak ada yang perlu kamu perhatikan.",
+      "byAgent": "Dari agenmu",
+      "byChecks": "Dari pemeriksaan Oren",
+      "proposed": "Perubahan yang diusulkan",
+      "apply": "Terapkan perubahan",
+      "applying": "Menerapkan…",
+      "dismiss": "Abaikan"
     }
   },
   "wrapped": {

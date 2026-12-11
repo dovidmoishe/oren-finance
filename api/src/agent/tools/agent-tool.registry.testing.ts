@@ -64,6 +64,7 @@ export interface AgentToolFakes {
     drafts?: unknown;
     versions?: unknown;
     runs?: unknown;
+    watch?: unknown;
   };
 }
 
@@ -146,7 +147,12 @@ export function agentToolRegistryForTest(
           fake(s.drafts),
         ),
         new ListStrategyAssetsTool(access, fake(s.drafts)),
-        new GetStrategyRunTool(access, fake(s.runs), fake(s.versions)),
+        new GetStrategyRunTool(
+          access,
+          fake(s.runs),
+          fake(s.versions),
+          fake(s.watch ?? { open: () => Promise.resolve([]) }),
+        ),
         new ProposeRunChangeTool(access, fake(s.runs), fake(s.versions)),
       ];
     }),
