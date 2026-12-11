@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type Service = Partial<Record<"listReleaseReminders" | "createReleaseReminder" | "deleteReleaseReminder", (...args: never[]) => unknown>>;

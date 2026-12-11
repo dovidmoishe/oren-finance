@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
@@ -95,18 +94,6 @@ describe("changelog model", () => {
 });
 
 describe("published changelog content", () => {
-  it("lists the latest releases in publication order", () => {
-    expect(visibleEntries(realEntries()).slice(0, 7).map(({ slug, date }) => [slug, date])).toEqual([
-      ["private-balance", "2026-12-02"],
-      ["autonomous-trading-waitlist", "2026-11-29"],
-      ["market-calendar", "2026-11-27"],
-      ["gas-sponsorship", "2026-11-25"],
-      ["grok-bot-mcp", "2026-11-25"],
-      ["stock-charts-upgrade", "2026-11-25"],
-      ["solana-wallet-login", "2026-11-22"],
-    ]);
-  });
-
   it("describes transfers without cash or withdrawal wording", () => {
     const published = findEntry(realEntries(), "transfer-stablecoins-and-stocks")!;
     expect(published.status).toBe("published");

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { Metadata } from "next";
 import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";

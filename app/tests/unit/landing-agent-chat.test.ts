@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { test } from "vitest";
+import { expect, test } from "vitest";
 import * as chat from "@/components/landing/agent-chat-script";
 import type { StockInput } from "@/components/landing/agent-chat-script";
 
@@ -12,35 +11,34 @@ const base: StockInput = {
 
 test('the answer and chips come only from real data, with the score on its scale', () => {
   const stock = chat.chatStock(base);
-  assert.equal(stock.answer, "NVIDIA is down 1.37% over 24 hours. On the daily chart it's in a downtrend. Daily-return volatility over 30 days is 7.21%.");
-  assert.deepEqual([...stock.chips], ['Oren score 44/100', 'Trend: down', '7-day momentum +2.76%']);
-  assert.equal(stock.question, "What's happening with NVIDIA?");
+  expect(stock.answer).toBe("NVIDIA is down 1.37% over 24 hours. On the daily chart it's in a downtrend. Daily-return volatility over 30 days is 7.21%.");
+  expect([...stock.chips]).toStrictEqual(['Oren score 44/100', 'Trend: down', '7-day momentum +2.76%']);
+  expect(stock.question).toBe("What's happening with NVIDIA?");
 });
 
 test('the offer follows the data: a limit at the low in a downtrend, a plain buy otherwise', () => {
   const falling = chat.chatStock({ ...base, price: 160 });
-  assert.equal(falling.offer.kind, 'limit');
-  assert.equal(falling.offer.price, 148.58);
-  assert.match(falling.offerText, /limit buy at \$148\.58, its lowest close in 12 trading days/);
+  expect(falling.offer).toMatchObject({ kind: 'limit', price: 148.58 });
+  expect(falling.offerText).toMatch(/limit buy at \$148\.58, its lowest close in 12 trading days/);
   // Already trading at its low: no point in a limit below the market.
-  assert.equal(chat.chatStock(base).offer.kind, 'market');
-  assert.equal(chat.chatStock({ ...base, analysis: { ...base.analysis, regime: 'uptrend' } }).offer.kind, 'market');
+  expect(chat.chatStock(base).offer.kind).toBe('market');
+  expect(chat.chatStock({ ...base, analysis: { ...base.analysis, regime: 'uptrend' } }).offer.kind).toBe('market');
   const preview = chat.orderPreview(falling, 100);
-  assert.equal(preview.price, 148.58);
-  assert.ok(Math.abs(preview.shares - 100 / 148.58) < 1e-9);
+  expect(preview.price).toBe(148.58);
+  expect(Math.abs(preview.shares - 100 / 148.58) < 1e-9).toBe(true);
 });
 
 test('missing signals are left out, and broken data is not usable', () => {
   const bare = chat.chatStock({ ...base, analysis: undefined });
-  assert.equal(bare.answer, 'NVIDIA is down 1.37% over 24 hours.');
-  assert.equal(bare.chips.length, 0);
-  assert.equal(chat.usable(base), true);
-  assert.equal(chat.usable({ ...base, closes: [1] }), false);
-  assert.equal(chat.usable({ ...base, price: 0 }), false);
-  assert.equal(chat.usable({ ...base, closes: [1, Number.NaN] }), false);
+  expect(bare.answer).toBe('NVIDIA is down 1.37% over 24 hours.');
+  expect(bare.chips.length).toBe(0);
+  expect(chat.usable(base)).toBe(true);
+  expect(chat.usable({ ...base, closes: [1] })).toBe(false);
+  expect(chat.usable({ ...base, price: 0 })).toBe(false);
+  expect(chat.usable({ ...base, closes: [1, Number.NaN] })).toBe(false);
   const sample = chat.chatStock(chat.SAMPLE_STOCK, true);
-  assert.match(sample.answer, /^In this sample, NVIDIA is up/);
-  assert.equal(sample.chips[0], 'Sample data');
+  expect(sample.answer).toMatch(/^In this sample, NVIDIA is up/);
+  expect(sample.chips[0]).toBe('Sample data');
 });
 
 test('the wallet review timeline stops at the draft', () => {
@@ -49,24 +47,24 @@ test('the wallet review timeline stops at the draft', () => {
   const line = chat.chatTimeline(texts);
   const at = (t: number) => chat.chatView(t, line, texts);
   const [askEnd, researchEnd, proposeEnd] = line.chapterEnds;
-  assert.equal(at(0).welcome, true);
-  assert.equal(at(askEnd).asked, true);
-  assert.equal(at(askEnd).answerChars, 0, 'research does not start inside the ask chapter');
-  assert.equal(at(researchEnd).answerChars, texts.answer.length, 'the answer finishes inside research');
-  assert.equal(at(researchEnd).offerChars, 0);
-  assert.equal(at(proposeEnd).draft, true);
-  assert.equal(at(proposeEnd).offerChars, texts.offer.length);
+  expect(at(0).welcome).toBe(true);
+  expect(at(askEnd).asked).toBe(true);
+  expect(at(askEnd).answerChars, 'research does not start inside the ask chapter').toBe(0);
+  expect(at(researchEnd).answerChars, 'the answer finishes inside research').toBe(texts.answer.length);
+  expect(at(researchEnd).offerChars).toBe(0);
+  expect(at(proposeEnd).draft).toBe(true);
+  expect(at(proposeEnd).offerChars).toBe(texts.offer.length);
   // Approval has no timeline: the last chapter ends where the draft waits.
-  assert.equal(line.chapterEnds[3], proposeEnd);
+  expect(line.chapterEnds[3]).toBe(proposeEnd);
   // Text is never left half-typed at a chapter boundary.
   for (const end of line.chapterEnds) {
     const view = at(end);
-    assert.ok(view.composer === '' || view.composer === texts.question || view.composer === chat.REPLY);
+    expect(view.composer === '' || view.composer === texts.question || view.composer === chat.REPLY).toBe(true);
   }
   let previous = at(0);
   for (let t = 0; t <= proposeEnd; t += 40) {
     const view = at(t);
-    assert.ok(view.answerChars >= previous.answerChars && view.offerChars >= previous.offerChars);
+    expect(view.answerChars >= previous.answerChars && view.offerChars >= previous.offerChars).toBe(true);
     previous = view;
   }
 });
@@ -74,23 +72,23 @@ test('the wallet review timeline stops at the draft', () => {
 test('an agent instruction reaches preparation without simulating a second user reply', () => {
   const texts = { question: 'Buy $25 using my grant.', answer: 'Research complete.', offer: 'Checking your grant.', reply: '' };
   const line = chat.chatTimeline(texts);
-  assert.equal(line.sendReply, line.offerEnd);
+  expect(line.sendReply).toBe(line.offerEnd);
   for (let t = line.offerEnd; t <= line.draft; t += 50) {
-    assert.equal(chat.chatView(t, line, texts).composer, '');
+    expect(chat.chatView(t, line, texts).composer).toBe('');
   }
-  assert.equal(chat.chatView(line.draft, line, texts).draft, true);
+  expect(chat.chatView(line.draft, line, texts).draft).toBe(true);
 });
 
 test('progress fills per chapter', () => {
   const line = chat.chatTimeline({ question: 'q?', answer: 'An answer.', offer: 'An offer?' });
-  assert.deepEqual([...chat.chapterProgress(0, line)], [0, 0, 0, 0]);
-  assert.deepEqual([...chat.chapterProgress(line.chapterEnds[1], line)], [1, 1, 0, 0]);
+  expect([...chat.chapterProgress(0, line)]).toStrictEqual([0, 0, 0, 0]);
+  expect([...chat.chapterProgress(line.chapterEnds[1], line)]).toStrictEqual([1, 1, 0, 0]);
 });
 
 test('the sparkline fits its box and handles a flat market', () => {
   const path = chat.sparkline([10, 12, 11, 15]);
   const ys = [...path.matchAll(/[ML][\d.]+ ([\d.]+)/g)].map((m) => Number(m[1]));
-  assert.ok(ys.every((y) => y >= 4 && y <= 60));
-  assert.ok(chat.sparkline([5, 5, 5]).length > 0);
-  assert.equal(chat.sparkline([5]), '');
+  expect(ys.every((y) => y >= 4 && y <= 60)).toBe(true);
+  expect(chat.sparkline([5, 5, 5]).length > 0).toBe(true);
+  expect(chat.sparkline([5])).toBe('');
 });

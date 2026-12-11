@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { solanaAccountMessage } from "@gloamtrade/sdk/solana";
 import { describe, expect, it } from "vitest";
 import { atomicToUsdc, usdcToAtomic } from "@/services/private-balance/private-add-service";
