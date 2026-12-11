@@ -50,6 +50,17 @@ describe('retestBehaviour', () => {
   });
 });
 
+describe('retestBehaviour change rule', () => {
+  it('counts only moves the backtest counts: over 2 points of weight', () => {
+    const nudged = (i: number) => ({
+      ...day(i, true),
+      targets: { QQQ: 0.9 + (i % 2) * 0.01 },
+    });
+    const b = retestBehaviour(result([0, 1, 2, 3].map(nudged)))!;
+    expect(b.changesPerYear).toBe(0);
+  });
+});
+
 describe('driftFinding', () => {
   it('says nothing when the month looks like the backtest', () => {
     expect(

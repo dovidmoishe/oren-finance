@@ -290,6 +290,8 @@ export const strategyWatch = pgTable('strategy_watch', {
   /** New York day of the last finished monthly retest. */
   retestedOn: date('retested_on', { mode: 'string' }),
   retestClaimedUntil: timestamp('retest_claimed_until', { withTimezone: true }),
+  /** After a failed retest, the earliest New York day to try again. */
+  retestNextOn: date('retest_next_on', { mode: 'string' }),
   updatedAt: timestamp('updated_at', { withTimezone: true })
     .defaultNow()
     .notNull(),

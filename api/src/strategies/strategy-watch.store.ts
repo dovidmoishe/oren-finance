@@ -135,6 +135,7 @@ export class StrategyWatchStore {
           AND r.created_at <= ${day}::date - ${everyDays}::int
           AND (w.retested_on IS NULL OR w.retested_on <= ${day}::date - ${everyDays}::int)
           AND (w.retest_claimed_until IS NULL OR w.retest_claimed_until < now())
+          AND (w.retest_next_on IS NULL OR w.retest_next_on <= ${day}::date)
         ORDER BY w.retested_on NULLS FIRST
         LIMIT ${limit}
         FOR UPDATE OF w SKIP LOCKED
@@ -147,16 +148,52 @@ export class StrategyWatchStore {
   async finishRetest(runId: string, day: string) {
     await this.db
       .update(strategyWatch)
-      .set({ retestedOn: day, retestClaimedUntil: null, updatedAt: sql`now()` })
+      .set({
+        retestedOn: day,
+        retestClaimedUntil: null,
+        retestNextOn: null,
+        updatedAt: sql`now()`,
+      })
       .where(eq(strategyWatch.runId, runId));
   }
 
-  /** Lets go of the retest lease without marking the day, so it is tried again tomorrow. */
-  async releaseRetest(runId: string) {
+  /**
+   * After a failed retest: lets go of the lease and holds the run back until
+   * the next day, so a failing test is not started again on the next tick.
+   */
+  async deferRetest(runId: string, day: string) {
     await this.db
       .update(strategyWatch)
-      .set({ retestClaimedUntil: null, updatedAt: sql`now()` })
+      .set({
+        retestClaimedUntil: null,
+        retestNextOn: sql`${day}::date + 1`,
+        updatedAt: sql`now()`,
+      })
       .where(eq(strategyWatch.runId, runId));
+  }
+
+  /** A new month's retest still drifts: its numbers, note and change replace the old ones together. */
+  async renew(
+    findingId: string,
+    facts: FindingFacts,
+    note: { text: string; model: string },
+    proposal: StrategyRunProposal | null,
+  ) {
+    await this.db
+      .update(strategyFindings)
+      .set({
+        facts,
+        note: note.text,
+        noteModel: note.model,
+        proposal,
+        seenAt: sql`now()`,
+      })
+      .where(
+        and(
+          eq(strategyFindings.id, findingId),
+          eq(strategyFindings.status, 'open'),
+        ),
+      );
   }
 
   /** What the checks read: recent decisions and skipped buys, newest first. */

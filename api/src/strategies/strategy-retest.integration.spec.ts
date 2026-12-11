@@ -9,7 +9,11 @@ import { isNyseTradingDay } from '../paper/market-data';
 import { StrategySandbox } from './sandbox';
 import { StrategyRetester } from './strategy-retester';
 import { StrategyRunStore } from './strategy-runs.store';
-import type { StrategyTestData, TestData } from './strategy-test-data';
+import {
+  TestDataError,
+  type StrategyTestData,
+  type TestData,
+} from './strategy-test-data';
 import { StrategyTestService } from './strategy-tests.service';
 import { StrategyTestStore } from './strategy-tests.store';
 import { StrategyVersionStore } from './strategy-versions.store';
@@ -26,7 +30,12 @@ const REFS = { QQQ: { assetId: 'invesco-qqq', mint: 'QQQx', decimals: 8 } };
 /** Stands in for CoinGecko, the network edge: flat warm-up at 100, then the window's closes. */
 class FixtureData {
   window: (i: number) => number = () => 105;
+  fail = false;
   load(tickers: string[], sessions: number[]): Promise<TestData> {
+    if (this.fail)
+      return Promise.reject(
+        new TestDataError('Prices for QQQ are unavailable'),
+      );
     const s: SessionClose[] = [];
     for (let d = sessions[0] - DAY; s.length < 300; d -= DAY)
       if (isNyseTradingDay(d)) s.unshift({ session: d, close: 100 });
@@ -148,6 +157,36 @@ class FixtureData {
     await retester.retest(runId, NOW);
     await new StrategyWatcher(watch, runs, versions, null).watch(runId, NOW);
     expect((await watch.open(runId)).map((f) => f.kind)).toEqual(['drift']);
+  });
+
+  it('rewrites the note and the test link when a new month still drifts', async () => {
+    const runId = await startRun('dave');
+    data.window = (i) => (i % 2 ? 90 : 110);
+    await retester.retest(runId, NOW);
+    const [first] = await watch.open(runId);
+    // A month later (here: the next session's window) it still flips daily.
+    await retester.retest(runId, new Date(+NOW + DAY));
+    const [second] = await watch.open(runId);
+    expect(second.id).toBe(first.id);
+    expect(second.facts.testId).not.toBe(first.facts.testId);
+    expect(second.note).toContain(String(second.facts.from));
+    expect(second.note).not.toBe(first.note);
+  });
+
+  it('holds a failed retest back until the next day instead of the next tick', async () => {
+    const runId = await startRun('erin');
+    await client`update strategy_runs set created_at = '2026-11-01' where id = ${runId}`;
+    data.fail = true;
+    try {
+      await retester.tick(NOW);
+    } finally {
+      data.fail = false;
+    }
+    expect(await watch.claimRetest('2026-12-10', 30, 100)).not.toContain(runId);
+    expect(await watch.claimRetest('2026-12-11', 30, 100)).toContain(runId);
+    const [row] =
+      await client`select status from strategy_tests where owner_id = 'erin'`;
+    expect(row.status).toBe('failed');
   });
 
   it('claims a run once it is a month old, once per month', async () => {

@@ -29,6 +29,21 @@ export function toStrategyContext(ctx: RebalanceContext): StrategyContext {
   };
 }
 
+/** The smallest move in one asset's weight that counts as a change of holdings. */
+export const TARGET_CHANGE = 0.02;
+
+/**
+ * Whether the targets changed the holdings, the one rule both the backtest's
+ * changes a year and the Re-tester's count use, so the two measure the same thing.
+ */
+export function targetsMoved(
+  previous: Record<string, number>,
+  next: Record<string, number>,
+): boolean {
+  return [...new Set([...Object.keys(previous), ...Object.keys(next)])].some(
+    (a) => Math.abs((next[a] ?? 0) - (previous[a] ?? 0)) > TARGET_CHANGE,
+  );
+}
 /**
  * Adapts a sandboxed strategy to the backtest engine's `targets` callback.
  * It carries the strategy's state from one decision to the next and records
@@ -123,10 +138,7 @@ export function backtestStrategy(
       const out = run.targets(ctx);
       const d = run.decisions.at(-1)!;
       record?.push({ ctx: toStrategyContext(ctx), decision: d });
-      const moved = [
-        ...new Set([...Object.keys(previous), ...Object.keys(d.targets)]),
-      ].some((a) => Math.abs((d.targets[a] ?? 0) - (previous[a] ?? 0)) > 0.02);
-      if (moved) changes.push(ctx.at);
+      if (targetsMoved(previous, d.targets)) changes.push(ctx.at);
       previous = d.targets;
       return out;
     },

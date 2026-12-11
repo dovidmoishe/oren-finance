@@ -6,7 +6,10 @@ import { backtestBehaviour, driftFinding, retestBehaviour } from './drift';
 import { StrategyRunStore } from './strategy-runs.store';
 import { StrategyTestService } from './strategy-tests.service';
 import { StrategyVersionStore } from './strategy-versions.store';
-import { StrategyWatchStore } from './strategy-watch.store';
+import {
+  FindingTransitionError,
+  StrategyWatchStore,
+} from './strategy-watch.store';
 import { watchDay } from './strategy-watcher';
 import { writeWatchNote } from './watch-note';
 
@@ -51,14 +54,14 @@ export class StrategyRetester {
         await this.retest(runId, now);
         await this.store.finishRetest(runId, day);
       } catch (e) {
-        // Class name only: provider messages can carry URLs and keys. A test the
-        // user's daily allowance refused is tried again tomorrow the same way.
+        // Class name only: provider messages can carry URLs and keys. A failed or
+        // refused test is tried again the next day, never on the next tick.
         this.log.warn({
           msg: 'Strategy retest failed',
           runId,
           error: e instanceof Error ? e.name : 'error',
         });
-        await this.store.releaseRetest(runId);
+        await this.store.deferRetest(runId, day);
       }
     }
   }
@@ -98,15 +101,11 @@ export class StrategyRetester {
     });
     const live = (await this.store.live(runId)).find((r) => r.kind === 'drift');
     if (!finding) {
-      if (live) await this.store.transition(live.id, 'resolved');
+      if (live) await this.resolve(live.id);
       return;
     }
-    if (live) {
-      // Still drifting: keep the newest month's numbers. A dismissed one stays quiet.
-      if (live.status === 'open')
-        await this.store.refresh(live.id, finding.facts);
-      return;
-    }
+    // A dismissed drift finding stays quiet until a retest matches again.
+    if (live?.status === 'dismissed') return;
 
     const card = await this.versions.card(run.versionId, run.ownerId);
     const model = this.models
@@ -133,11 +132,19 @@ export class StrategyRetester {
         traceId: `retest-${run.id}`,
       },
     );
-    await this.store.openFinding(
-      runId,
-      finding,
-      { text: note.text, model: note.model },
-      note.proposal,
-    );
+    const written = { text: note.text, model: note.model };
+    // Still drifting a month later: the new numbers, note, change and test link replace the old ones together.
+    if (live)
+      await this.store.renew(live.id, finding.facts, written, note.proposal);
+    else await this.store.openFinding(runId, finding, written, note.proposal);
+  }
+
+  /** Resolves a drift finding that no longer holds; one the user applied or dismissed meanwhile is left as it is. */
+  private async resolve(findingId: string) {
+    try {
+      await this.store.transition(findingId, 'resolved');
+    } catch (e) {
+      if (!(e instanceof FindingTransitionError)) throw e;
+    }
   }
 }

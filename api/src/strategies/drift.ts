@@ -1,4 +1,5 @@
 import type { GateReport, StrategyTestResult } from '../../types/strategies';
+import { targetsMoved } from './engine';
 import type { Finding } from './watch';
 
 /**
@@ -34,18 +35,13 @@ const round = (v: number, digits = 1) => {
   return Math.round(v * f) / f;
 };
 
-const sameTargets = (a: Record<string, number>, b: Record<string, number>) => {
-  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
-  return [...keys].every((k) => Math.abs((a[k] ?? 0) - (b[k] ?? 0)) < 0.005);
-};
-
 /** How the strategy behaved over the retest. Null when the test had no sessions. */
 export function retestBehaviour(r: StrategyTestResult): Behaviour | null {
   const days = r.days;
   if (!days.length) return null;
   let changes = 0;
   for (let i = 1; i < days.length; i++)
-    if (!sameTargets(days[i].targets, days[i - 1].targets)) changes++;
+    if (targetsMoved(days[i - 1].targets, days[i].targets)) changes++;
   const invested = days.filter((d) =>
     Object.values(d.targets).some((w) => w > 0),
   ).length;
