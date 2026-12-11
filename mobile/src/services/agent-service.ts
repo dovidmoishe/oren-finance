@@ -25,7 +25,7 @@ export async function streamAgentMessage(
     signal,
   })
   if (!response.ok) throw toApiError(response.status, await response.json().catch(() => undefined))
-  if (!response.body) throw new Error('The agent stream did not open.')
+  if (!response.body) throw new Error('Oren could not start answering. Try again.')
 
   const reader = response.body.getReader()
   const decoder = new TextDecoder()

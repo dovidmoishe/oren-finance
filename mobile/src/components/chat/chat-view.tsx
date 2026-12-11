@@ -118,7 +118,12 @@ export function ChatView({ threadId }: { threadId?: string }) {
       <ChatHeader target={glassTargetId} onNewChat={newChat} />
       <KeyboardStickyView offset={{ closed: 0, opened: insets.bottom }} className="absolute inset-x-0 bottom-0">
         <View ref={composerRef} onLayout={handleComposerLayout}>
-          <Composer target={glassTargetId} busy={isSending} onSend={(text) => void send(text)} onStop={stop} />
+          <Composer
+            target={glassTargetId}
+            busy={isSending}
+            onSend={(text, agent) => void send(text, undefined, agent)}
+            onStop={stop}
+          />
         </View>
       </KeyboardStickyView>
     </View>
