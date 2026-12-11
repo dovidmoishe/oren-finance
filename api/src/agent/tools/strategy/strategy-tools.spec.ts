@@ -27,6 +27,63 @@ const view = (over: Partial<StrategyDraftView> = {}): StrategyDraftView => ({
   ...over,
 });
 
+/** A finished three-month test that bought QQQ, then sold it. */
+const historyTest = (id: string, params: Record<string, number>) => ({
+  id,
+  ownerId: OWNER,
+  versionId: VERSION,
+  assets: ['QQQ'],
+  params,
+  startingUsd: 1000,
+  windowStart: '2026-09-14',
+  windowEnd: '2026-12-10',
+  status: 'done',
+  summary: 'Bought QQQ in September and sold it in November.',
+  error: null,
+  createdAt: new Date('2026-12-10T12:00:00Z'),
+  result: {
+    window: { from: '2026-09-14', to: '2026-12-10', sessions: 3 },
+    startingUsd: 1000,
+    endUsd: 1050,
+    buyAndHoldEndUsd: 1080,
+    costUsd: 1.5,
+    fills: 2,
+    skips: 0,
+    stop: null,
+    days: [
+      {
+        session: '2026-09-14',
+        equityUsd: 1000,
+        plays: [
+          {
+            kind: 'buy',
+            asset: 'QQQ',
+            usd: 1000,
+            price: 500,
+            costUsd: 0.75,
+            explanation: 'Bought QQQ: it closed above its 200-day average.',
+          },
+        ],
+      },
+      { session: '2026-10-14', equityUsd: 1200, plays: [{ kind: 'hold' }] },
+      {
+        session: '2026-11-20',
+        equityUsd: 1050,
+        plays: [
+          {
+            kind: 'sell',
+            asset: 'QQQ',
+            usd: 1050,
+            price: 525,
+            costUsd: 0.75,
+            explanation: 'Sold QQQ: it closed below its 200-day average.',
+          },
+        ],
+      },
+    ],
+  },
+});
+
 function setup(
   env: Record<string, unknown> = {
     STRATEGY_PAPER_ENABLED: true,
@@ -130,10 +187,22 @@ function setup(
       ]),
     ),
   };
+  const tests = {
+    list: jest.fn(() =>
+      Promise.resolve([
+        historyTest('44444444-4444-4444-8444-444444444444', {
+          average_days: 200,
+        }),
+        historyTest('55555555-5555-4555-8555-555555555555', {
+          average_days: 100,
+        }),
+      ]),
+    ),
+  };
   const registry = agentToolRegistryForTest({
-    strategies: { env, drafts, versions, runs },
+    strategies: { env, drafts, versions, runs, tests },
   });
-  return { registry, drafts, versions, runs };
+  return { registry, drafts, versions, runs, tests };
 }
 
 const STRATEGY_TOOLS = new Set([
@@ -292,18 +361,47 @@ describe('strategy chat tools', () => {
     expect(result.artifact?.type).toBe('strategy_draft');
   });
 
-  it('reads a run with its recorded explanations', async () => {
-    const { registry, runs } = setup();
+  // Fails if the agent loses sight of the user's Try on history tests, the
+  // bug where a tagged agent said it could not see a three-month test.
+  it('reads a run with its recorded explanations and its playbook tests', async () => {
+    const { registry, runs, tests } = setup();
     const result = await registry.dispatch(
       'getStrategyRun',
       { runId: RUN },
       caller,
     );
     expect(runs.getRun).toHaveBeenCalledWith(RUN, OWNER);
+    expect(tests.list).toHaveBeenCalledWith(OWNER, VERSION, 5);
     expect(result.output).toMatchObject({
       name: 'Market switch',
       events: [
         { explanation: 'Held QQQ: it closed above its 200-day average.' },
+      ],
+      historyTests: [
+        {
+          kind: 'history_test',
+          from: '2026-09-14',
+          to: '2026-12-10',
+          endUsd: 1050,
+          buyAndHoldEndUsd: 1080,
+          sameSetupAsAgent: true,
+          // From the 1,200 high to 1,050.
+          worstFallPct: 12.5,
+          trades: [
+            {
+              session: '2026-09-14',
+              kind: 'buy',
+              explanation: 'Bought QQQ: it closed above its 200-day average.',
+            },
+            {
+              session: '2026-11-20',
+              kind: 'sell',
+              explanation: 'Sold QQQ: it closed below its 200-day average.',
+            },
+          ],
+          moreTrades: 0,
+        },
+        { sameSetupAsAgent: false },
       ],
     });
     expect(result.artifact).toBeUndefined();
