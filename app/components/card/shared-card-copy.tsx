@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
 import { useT } from "@/i18n/i18n";
 import { cardImagePath, cardNumber, cardRarity, makeYoursPath, shareIntentUrl } from "@/lib/x-card";
-import { lastCardSnapshot, parseLastCard, subscribeLastCard } from "@/lib/x-card-visitor";
+import { handlesSnapshot, lastCardSnapshot, madeHere, subscribeLastCard } from "@/lib/x-card-visitor";
 import { recordCardAction } from "@/services/x-card-service";
 import type { XCard } from "@/types/x-card";
 import { cardSecondaryLink } from "./card-button";
@@ -15,10 +15,11 @@ import { XLogo } from "./x-logo";
 const heading = "text-[clamp(2.2rem,4.6vw,3.6rem)] font-medium leading-[1.02] tracking-[-.055em] text-balance";
 const disclaimer = "mt-[14px] max-w-[380px] text-pretty text-[12.5px] leading-[1.6] text-[#8a8378]";
 
-/** Whether this browser just made this card: it then leads with sharing. A layout choice, not ownership. */
-function useMadeHere(id: string) {
-  const text = useSyncExternalStore(subscribeLastCard, lastCardSnapshot, () => null);
-  return useMemo(() => parseLastCard(text)?.id === id, [text, id]);
+/** Whether this browser made this card or one for its handle: it then leads with sharing, in the first person. */
+function useMadeHere(card: XCard) {
+  const last = useSyncExternalStore(subscribeLastCard, lastCardSnapshot, () => null);
+  const handles = useSyncExternalStore(subscribeLastCard, handlesSnapshot, () => null);
+  return useMemo(() => madeHere(card, last, handles), [card, last, handles]);
 }
 
 /**
@@ -28,10 +29,10 @@ function useMadeHere(id: string) {
  */
 export function SharedCardIntro({ card }: { card: XCard }) {
   const t = useT();
-  const madeHere = useMadeHere(card.id);
+  const mine = useMadeHere(card);
   const pulled = `${t("card.shared.pulled", { number: cardNumber(card.number), rarity: cardRarity(card.id) })} ${card.source === "interests" ? t("card.shared.fromInterests") : t("card.shared.fromPosts")}`;
 
-  if (madeHere) {
+  if (mine) {
     return (
       <div className="flex min-w-0 flex-col items-center text-center lg:items-start lg:text-left">
         <h1 className={heading}>
@@ -40,7 +41,7 @@ export function SharedCardIntro({ card }: { card: XCard }) {
         </h1>
         <p className="mt-[16px] max-w-[420px] text-pretty text-[16px] leading-[1.6] text-[#474139]">{pulled}</p>
         <div className="mt-[24px] w-full">
-          <CardSharePanel card={card} mine={madeHere} />
+          <CardSharePanel card={card} mine />
         </div>
         <Link
           className="mt-[18px] inline-flex min-h-[36px] items-center gap-[6px] text-[13.5px] text-valley-muted underline-offset-4 hover:text-valley-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"

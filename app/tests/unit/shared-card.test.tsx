@@ -43,6 +43,14 @@ describe("the shared card page", () => {
     expect(screen.getByRole("link", { name: "Make another card" })).toHaveAttribute("href", "/card");
   });
 
+  it("speaks in the first person on a remade card for a handle this browser made a card for", () => {
+    window.localStorage.setItem("oren.card.last", JSON.stringify({ id: "zzzzzzzzzzzz", username: "someone" }));
+    window.localStorage.setItem("oren.card.handles", JSON.stringify(["someone", "dave"]));
+    renderWithProviders(<SharedCardIntro card={{ ...card, username: "Dave" }} />);
+    const post = screen.getByRole("link", { name: "Post on X" });
+    expect(new URL(post.getAttribute("href") ?? "").searchParams.get("text")).toMatch(/^my X timeline in stocks/);
+  });
+
   it("treats unreadable storage as a visitor", () => {
     Object.defineProperty(globalThis, "localStorage", { value: { getItem() { throw new Error("blocked"); } }, configurable: true, writable: true });
     renderWithProviders(<SharedCardIntro card={card} />);
