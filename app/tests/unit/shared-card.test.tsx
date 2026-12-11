@@ -21,11 +21,13 @@ describe("the shared card page", () => {
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
   });
 
-  it("invites a visitor to make their own card, crediting this one", () => {
+  it("invites a visitor to make their own card, crediting this one, and to post this one", () => {
     renderWithProviders(<SharedCardIntro card={card} />);
     expect(screen.getByRole("heading", { name: /@dave’s timeline/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Make your card" })).toHaveAttribute("href", "/card?ref=abcdefghijkl");
-    expect(screen.queryByRole("link", { name: "Post on X" })).not.toBeInTheDocument();
+    const post = new URL(screen.getByRole("link", { name: "Post on X" }).getAttribute("href") ?? "");
+    expect(post.searchParams.get("text")).toMatch(/^dave's X timeline in stocks, by @orenfinance_/);
+    expect(post.searchParams.get("url")).toBe("https://oren.finance/card?ref=abcdefghijkl");
   });
 
   it("leads with sharing for whoever just made the card in this browser", () => {
