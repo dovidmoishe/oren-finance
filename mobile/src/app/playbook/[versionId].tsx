@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BadgeCheck, ChevronRight } from 'lucide-react-native'
 import { Button } from '@/components/ui/button'
-import { Text } from '@/components/ui/text'
+import { Text, TextInput } from '@/components/ui/text'
 import { useColors } from '@/components/ui/use-colors'
 import { Disclosure, DisclosureGroup } from '@/components/strategies/disclosure'
 import { LimitsEditor } from '@/components/strategies/limits-editor'
@@ -12,6 +12,7 @@ import { ParamsEditor } from '@/components/strategies/params-editor'
 import { KeyNumbers, Lines, Loading, Notice, StrategyGate, cardWarnings } from '@/components/strategies/parts'
 import { TestWindowPicker } from '@/components/strategies/test-window-picker'
 import { TickerStack } from '@/components/strategies/ticker-stack'
+import { AGENT_NAME_MAX, PAPER_FUNDS_LABEL, agentNameError, cleanAgentName } from '@/lib/agents'
 import { formatUsd } from '@/lib/format'
 import { TEST_FUNDS, changePct, initialParams, limitErrors, paramErrors } from '@/lib/strategies'
 import { CUSTOM_PERIOD, periodPhrase, rangeLabel, testWindowBody, type TestWindow } from '@/lib/test-window'
@@ -25,7 +26,7 @@ import {
 } from '@/store/strategies-queries'
 import type { Params, RunLimitsDoc, StrategyTestView, StrategyVersionView } from '@/types/strategies'
 
-export default function StrategyVersionScreen() {
+export default function PlaybookScreen() {
   return (
     <StrategyGate>
       <VersionLoader />
@@ -85,114 +86,147 @@ function VersionPlan({
   const card = version.card
   const assets = testedAssets?.length ? testedAssets : card.assets.length ? card.assets : version.defaultAssets
   const [params, setParams] = useState<Params>(() => initialParams(version.paramsSchema, testedParams))
-  // The default limits follow the assets the run trades, which a test may have changed.
+  // The default limits follow the assets the agent trades, which a try on history may have changed.
   const [limits, setLimits] = useState<RunLimitsDoc>(() =>
     testedAssets?.length ? { ...version.defaultLimits, allowedAssets: assets } : version.defaultLimits,
   )
+  const [name, setName] = useState(card.name)
   const [expanded, setExpanded] = useState(false)
   const start = useStartRun()
   const runnable = version.status !== 'draft' && version.status !== 'retired'
-  const errors = [...paramErrors(version.paramsSchema, params), ...limitErrors(limits, maxCostBudgetPct)]
+  const nameIssue = agentNameError(name)
+  const errors = [
+    ...paramErrors(version.paramsSchema, params),
+    ...limitErrors(limits, maxCostBudgetPct),
+    ...(nameIssue ? [nameIssue] : []),
+  ]
   const warnings = cardWarnings(card, maxCostBudgetPct)
   const settingCount = Object.keys(version.paramsSchema).length
 
-  const startRun = () =>
+  const startAgent = () =>
     start.mutate(
-      { versionId: version.id, assets, params, limits },
+      { versionId: version.id, assets, params, limits, name: cleanAgentName(name) || undefined },
       {
         onSuccess: (runId) => {
           haptic.success()
-          router.replace({ pathname: '/strategy/run/[runId]', params: { runId } })
+          router.replace({ pathname: '/agent/[runId]', params: { runId } })
         },
         onError: () => haptic.error(),
       },
     )
 
   return (
-    <View className="flex-1 bg-background">
-      <ScrollView
-        className="flex-1"
-        contentContainerClassName="gap-6 px-5 pt-2"
-        contentContainerStyle={{ paddingBottom: 120 + insets.bottom }}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-      >
-        <View className="gap-3">
-          <TickerStack tickers={assets} size={40} max={5} />
-          <Text className="font-display text-[30px] font-bold leading-[34px] tracking-tight text-foreground">
-            {card.name}
-          </Text>
-          {card.gatesPassed ? (
-            <View className="flex-row items-center gap-1.5">
-              <BadgeCheck size={16} color={colors.positive} />
-              <Text className="text-[14px] font-medium text-positive">Checked on prices since 2000</Text>
-            </View>
-          ) : null}
-          <Pressable onPress={() => setExpanded((value) => !value)} accessibilityRole="button">
-            <Text numberOfLines={expanded ? undefined : 3} className="text-[16px] leading-[23px] text-muted">
-              {card.summary}
-            </Text>
-          </Pressable>
-        </View>
-
-        <KeyNumbers card={card} />
-
-        {warnings.map((warning) => (
-          <Notice key={warning}>
-            <Text className="text-[14px] leading-[20px] text-foreground">{warning}</Text>
-          </Notice>
-        ))}
-
-        <TestLauncher versionId={version.id} params={params} assets={assets} disabled={errors.length > 0} />
-
-        <DisclosureGroup>
-          {card.changesFromThesis.length ? (
-            <Disclosure first title="Changed from your idea" detail={String(card.changesFromThesis.length)}>
-              <Lines items={card.changesFromThesis} />
-            </Disclosure>
-          ) : null}
-          <Disclosure first={!card.changesFromThesis.length} title="What it checks" detail={String(card.checks.length)}>
-            <Lines items={card.checks} />
-          </Disclosure>
-          <Disclosure title="Settings" detail={settingCount ? String(settingCount) : 'None'}>
-            <ParamsEditor schema={version.paramsSchema} value={params} onChange={setParams} />
-          </Disclosure>
-          <Disclosure title="Your limits" detail={`Stop at −${limits.maxDrawdownPct}%`}>
-            <LimitsEditor value={limits} maxCostBudgetPct={maxCostBudgetPct} onChange={setLimits} />
-          </Disclosure>
-          <Disclosure title="The code" detail={`v${version.version}`}>
-            <ScrollView horizontal className="rounded-[14px] bg-panel" contentContainerClassName="p-3">
-              <Text selectable className="font-mono text-[12px] leading-[17px] text-foreground">
-                {version.source}
-              </Text>
-            </ScrollView>
-          </Disclosure>
-        </DisclosureGroup>
-
-        <Text className="text-[12px] leading-[17px] text-muted">
-          Backtests show how the rules behaved in the past, not what they will return.
+    <ScrollView
+      className="flex-1 bg-background"
+      contentContainerClassName="gap-6 px-5 pt-2"
+      contentContainerStyle={{ paddingBottom: 48 + insets.bottom }}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+    >
+      <View className="gap-3">
+        <TickerStack tickers={assets} size={40} max={5} />
+        <Text className="font-display text-[30px] font-bold leading-[34px] tracking-tight text-foreground">
+          {card.name}
         </Text>
-      </ScrollView>
+        {card.gatesPassed ? (
+          <View className="flex-row items-center gap-1.5">
+            <BadgeCheck size={16} color={colors.positive} />
+            <Text className="text-[14px] font-medium text-positive">Passed its checks on prices since 2000</Text>
+          </View>
+        ) : null}
+        <Pressable onPress={() => setExpanded((value) => !value)} accessibilityRole="button">
+          <Text numberOfLines={expanded ? undefined : 3} className="text-[16px] leading-[23px] text-muted">
+            {card.summary}
+          </Text>
+        </Pressable>
+      </View>
 
-      <View
-        className="absolute inset-x-0 bottom-0 gap-2 bg-background px-5 pt-3"
-        style={{ paddingBottom: insets.bottom + 10 }}
-      >
+      <View className="gap-3 rounded-[24px] border border-border bg-panel p-4">
+        <Text className="text-[13px] font-semibold text-muted">Name your agent</Text>
+        <TextInput
+          value={name}
+          onChangeText={setName}
+          maxLength={AGENT_NAME_MAX + 10}
+          placeholder={card.name}
+          placeholderTextColor={colors.muted}
+          accessibilityLabel="Agent name"
+          className="h-12 rounded-[14px] bg-panel-subtle px-3 text-[17px] font-semibold text-foreground"
+        />
         {errors.length || start.error || !runnable ? (
-          <Text className="text-center text-[13px] text-negative">
+          <Text className="text-[13px] text-negative">
             {errors[0] ??
-              (start.error ? start.error.message : 'This version has not passed the checks, so it cannot run.')}
+              (start.error ? start.error.message : 'This playbook has not passed its checks, so it cannot run.')}
           </Text>
         ) : null}
-        <Button disabled={!runnable || errors.length > 0} loading={start.isPending} onPress={startRun}>
-          Start with $10,000 paper money
+        <Button disabled={!runnable || errors.length > 0} loading={start.isPending} onPress={startAgent}>
+          {`Start agent with ${PAPER_FUNDS_LABEL} paper money`}
         </Button>
+        <View className="my-1 h-px bg-border" />
+        <TestLauncher versionId={version.id} params={params} assets={assets} disabled={errors.length > 0} />
       </View>
+
+      {warnings.map((warning) => (
+        <Notice key={warning}>
+          <Text className="text-[14px] leading-[20px] text-foreground">{warning}</Text>
+        </Notice>
+      ))}
+
+      <DisclosureGroup>
+        <Disclosure first title="On history since 2000">
+          <KeyNumbers card={card} />
+        </Disclosure>
+        {card.changesFromThesis.length ? (
+          <Disclosure title="Changed from your idea" detail={String(card.changesFromThesis.length)}>
+            <Lines items={card.changesFromThesis} />
+          </Disclosure>
+        ) : null}
+        <Disclosure title="What it checks" detail={String(card.checks.length)}>
+          <Lines items={card.checks} />
+        </Disclosure>
+        <Disclosure title="Settings" detail={settingCount ? String(settingCount) : 'None'}>
+          <ParamsEditor schema={version.paramsSchema} value={params} onChange={setParams} />
+        </Disclosure>
+        <Disclosure title="Limits" detail={`Stop at −${limits.maxDrawdownPct}%`}>
+          <LimitsEditor value={limits} maxCostBudgetPct={maxCostBudgetPct} onChange={setLimits} />
+        </Disclosure>
+        <Disclosure title="Recent tries">
+          <RecentTries versionId={version.id} />
+        </Disclosure>
+        <Disclosure title="Code" detail={`v${version.version}`}>
+          <ScrollView horizontal className="rounded-[14px] bg-panel" contentContainerClassName="p-3">
+            <Text selectable className="font-mono text-[12px] leading-[17px] text-foreground">
+              {version.source}
+            </Text>
+          </ScrollView>
+        </Disclosure>
+      </DisclosureGroup>
+
+      <Text className="text-[12px] leading-[17px] text-muted">
+        Tries on history show how the rules behaved in the past, not what they will return.
+      </Text>
+    </ScrollView>
+  )
+}
+
+/** Every earlier try of this playbook, newest first. */
+function RecentTries({ versionId }: { versionId: string }) {
+  const router = useRouter()
+  const tests = useStrategyTests(versionId)
+  if (!tests.data?.length) return <Text className="text-[14px] text-muted">No tries yet.</Text>
+  return (
+    <View className="gap-2">
+      {tests.data.slice(0, 8).map((test) => (
+        <TestRow
+          key={test.id}
+          test={test}
+          onPress={() => router.push({ pathname: '/playbook/try/[testId]', params: { testId: test.id } })}
+        />
+      ))}
     </View>
   )
 }
 
-/** The latest test as one row, the window to test next, and a button that starts it. */
+/** The window to try next and a button that starts it. */
 function TestLauncher({
   versionId,
   params,
@@ -205,16 +239,14 @@ function TestLauncher({
   disabled: boolean
 }) {
   const router = useRouter()
-  const tests = useStrategyTests(versionId)
   const start = useStartTest(versionId)
   const periods = useStrategies().data?.testPeriods
   const [picked, setPicked] = useState<TestWindow | null>(null)
   const window = picked ?? { period: periods?.defaultPeriod ?? '', from: '', to: '' }
   const range = testWindowBody(window)
   const preset = periods?.periods.find((p) => p.id === window.period)
-  const latest = tests.data?.[0]
   const open = (test: StrategyTestView) =>
-    router.push({ pathname: '/strategy/test/[testId]', params: { testId: test.id } })
+    router.push({ pathname: '/playbook/try/[testId]', params: { testId: test.id } })
 
   const run = () => {
     if (!range) return
@@ -227,13 +259,13 @@ function TestLauncher({
   const label =
     window.period === CUSTOM_PERIOD
       ? range
-        ? 'Test these dates'
+        ? 'Try on these dates'
         : 'Pick both dates'
-      : `Test ${preset ? periodPhrase(preset) : 'recent days'}`
+      : `Try on ${preset ? periodPhrase(preset) : 'recent days'}`
 
   return (
     <View className="gap-2.5">
-      {latest ? <TestRow test={latest} onPress={() => open(latest)} /> : null}
+      <Text className="text-[13px] font-semibold text-muted">Try on history</Text>
       {periods ? <TestWindowPicker periods={periods.periods} value={window} onChange={setPicked} /> : null}
       <Button variant="secondary" size="sm" disabled={disabled || !range} loading={start.isPending} onPress={run}>
         {label}
@@ -256,12 +288,12 @@ function TestRow({ test, onPress }: { test: StrategyTestView; onPress: () => voi
       className="flex-row items-center gap-3 rounded-[18px] border border-border bg-panel px-4 py-3.5 active:opacity-70"
     >
       <View className="flex-1 gap-0.5">
-        <Text className="text-[13px] text-muted">{rangeLabel(test.windowStart, test.windowEnd) ?? 'Latest test'}</Text>
+        <Text className="text-[13px] text-muted">{rangeLabel(test.windowStart, test.windowEnd) ?? 'Latest try'}</Text>
         <Text className="font-money text-[17px] font-semibold tabular-nums text-foreground">
           {test.status === 'done'
             ? formatUsd(test.endUsd ?? undefined)
             : test.status === 'running'
-              ? 'Testing…'
+              ? 'Trying…'
               : 'Did not finish'}
         </Text>
       </View>

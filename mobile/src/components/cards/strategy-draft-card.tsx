@@ -23,7 +23,9 @@ export function StrategyDraftCard({ artifact }: { artifact: StrategyDraftArtifac
     <Card className="gap-3 p-4">
       <View className="flex-row items-center gap-2">
         <Route size={15} color={colors.brand} />
-        <Text className="text-[13px] font-semibold uppercase tracking-wider text-muted">Strategy draft · paper</Text>
+        <Text className="text-[13px] font-semibold uppercase tracking-wider text-muted">
+          Playbook draft · paper money
+        </Text>
       </View>
       {draft.data ? (
         <DraftBody draft={draft.data} />
@@ -52,7 +54,7 @@ function DraftBody({ draft }: { draft: StrategyDraftView }) {
         {draft.reason ? <Text className="text-[15px] leading-[21px] text-foreground">{draft.reason}</Text> : null}
         <Text className="text-[14px] leading-[20px] text-muted">
           {draft.status === 'declined'
-            ? 'Strategies only read daily closing prices of their assets and QQQ. Try an idea built on prices, such as a trend, a moving average or which asset is strongest.'
+            ? 'Playbooks only read daily closing prices of their assets and QQQ. Try an idea built on prices, such as a trend, a moving average or which asset is strongest.'
             : 'Try again, or make the idea simpler: fewer assets, or one condition to check.'}
         </Text>
         <Button
@@ -97,11 +99,11 @@ function DraftBody({ draft }: { draft: StrategyDraftView }) {
       <Text className="text-[12px] text-muted">Written by {draft.authorModel}. Passed every gate.</Text>
 
       {draft.discarded ? (
-        <Text className="text-[14px] text-muted">Discarded. The strategy stays in your list, unstarted.</Text>
+        <Text className="text-[14px] text-muted">Discarded. The playbook stays in your list, unstarted.</Text>
       ) : (
         <>
-          <Button size="sm" onPress={() => router.push({ pathname: '/strategy/[versionId]', params: { versionId } })}>
-            See the plan
+          <Button size="sm" onPress={() => router.push({ pathname: '/playbook/[versionId]', params: { versionId } })}>
+            See the playbook
           </Button>
           <View className="flex-row gap-2">
             <Button
@@ -109,7 +111,7 @@ function DraftBody({ draft }: { draft: StrategyDraftView }) {
               variant="secondary"
               className="flex-1"
               onPress={() =>
-                void send(`I'd like to change something in the strategy “${result.card.name}” (version ${versionId}).`)
+                void send(`I'd like to change something in the playbook “${result.card.name}” (version ${versionId}).`)
               }
             >
               Change something
@@ -135,7 +137,7 @@ function Drafting({ draft }: { draft: StrategyDraftView }) {
   return (
     <View className="gap-3">
       <View className="gap-1">
-        <Text className="text-[17px] font-semibold text-foreground">Writing your strategy</Text>
+        <Text className="text-[17px] font-semibold text-foreground">Writing your playbook</Text>
         <Text className="text-[14px] leading-[20px] text-muted">{draft.thesis}</Text>
       </View>
       <View className="gap-2">

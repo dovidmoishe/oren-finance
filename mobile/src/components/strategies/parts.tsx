@@ -110,13 +110,13 @@ export function EmptyState({ title, body, children }: { title: string; body: str
   )
 }
 
-/** Shows strategy screens only to accounts they are open to; everything else 404s anyway. */
+/** Shows agent and playbook screens only to accounts they are open to; everything else 404s anyway. */
 export function StrategyGate({ children }: { children: ReactNode }) {
   const access = useStrategyAccess()
   if (access.isPending) return <Loading />
   if (access.error) return <EmptyState title="Could not load" body={access.error.message} />
   if (!access.data)
-    return <EmptyState title="Strategies aren’t open yet" body="They’re being tried with a few accounts first." />
+    return <EmptyState title="Agents aren’t open yet" body="They’re being tried with a few accounts first." />
   return <>{children}</>
 }
 
