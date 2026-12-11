@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native'
 import { ChevronDown, Plus } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
@@ -7,7 +7,7 @@ import { DescribeAgent } from '@/components/agents/describe-agent'
 import { NeedsYouStrip } from '@/components/agents/needs-you-strip'
 import { PlaybookRows } from '@/components/agents/playbook-rows'
 import { Loading, StrategyGate } from '@/components/strategies/parts'
-import { FloatingBar, useFloatingBarSpace } from '@/components/ui/floating-bar'
+import { FloatingBar } from '@/components/ui/floating-bar'
 import { Mascot } from '@/components/ui/mascot'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
@@ -38,7 +38,6 @@ function AgentsHome() {
   const router = useRouter()
   const ask = useAskAgent()
   const describe = useDescribeAgent()
-  const space = useFloatingBarSpace()
   const [composing, setComposing] = useState(false)
 
   if (strategies.isPending || runs.isPending) return <Loading />
@@ -54,23 +53,20 @@ function AgentsHome() {
   const openPlaybook = (versionId: string) => router.push({ pathname: '/playbook/[versionId]', params: { versionId } })
   const rows = (group: StrategyRunSummary[]) =>
     group.map((run, index) => (
-      <Fragment key={run.id}>
-        {index > 0 ? <View className="ml-[62px] h-px bg-border" /> : null}
-        <AgentRow
-          run={run}
-          index={index}
-          onOpen={() => openAgent(run.id)}
-          onAsk={() => ask({ id: run.id, name: run.name })}
-        />
-      </Fragment>
+      <AgentRow
+        key={run.id}
+        run={run}
+        index={index}
+        onOpen={() => openAgent(run.id)}
+        onAsk={() => ask({ id: run.id, name: run.name })}
+      />
     ))
 
   return (
     <View className="flex-1 bg-background">
       <ScrollView
         className="flex-1 bg-background"
-        contentContainerClassName="gap-10 px-5 pt-3"
-        contentContainerStyle={{ paddingBottom: space }}
+        contentContainerClassName="gap-10 px-5 pt-3 pb-5"
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         refreshControl={<RefreshControl {...pull} />}
@@ -104,7 +100,10 @@ function AgentsHome() {
         </View>
       </ScrollView>
 
-      <FloatingBar actions={none ? [] : [{ label: 'New agent', icon: Plus, onPress: () => setComposing(true) }]} />
+      <FloatingBar
+        docked
+        actions={none ? [] : [{ label: 'New agent', icon: Plus, onPress: () => setComposing(true) }]}
+      />
 
       <Sheet open={composing} onClose={() => setComposing(false)}>
         <View className="gap-4 pb-2">

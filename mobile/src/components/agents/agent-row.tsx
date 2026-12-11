@@ -37,7 +37,7 @@ export function AgentRow({
         accessibilityLabel={`${run.name}, ${AGENT_STATUS_LABEL[run.status]}${needsYou ? ', needs you' : ''}`}
         onPressIn={haptic.tap}
         onPress={onOpen}
-        className="flex-row gap-3.5 py-4 active:opacity-60"
+        className="mb-3 flex-row gap-3.5 rounded-3xl bg-panel-subtle p-4 active:opacity-60"
       >
         <AgentAvatar name={run.name} seed={run.id} status={run.status} size={48} />
         <View className="flex-1 gap-1">

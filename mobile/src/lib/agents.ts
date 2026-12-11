@@ -261,12 +261,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * light and dark, so each agent keeps one face. `ink` says whether the letter is dark on it.
  */
 export const AGENT_PALETTES = [
-  { from: '#fdcda2', to: '#f4bfae', ink: true },
-  { from: '#fdd793', to: '#fdcda2', ink: true },
-  { from: '#afa7ca', to: '#f4bfae', ink: true },
-  { from: '#c9d3a0', to: '#fdd793', ink: true },
-  { from: '#8e8a3c', to: '#585d35', ink: false },
-  { from: '#afa7ca', to: '#7d72a8', ink: false },
+  { portrait: 'fox', from: '#fdcda2', to: '#f4bfae', ink: true },
+  { portrait: 'bear', from: '#fdd793', to: '#fdcda2', ink: true },
+  { portrait: 'rabbit', from: '#afa7ca', to: '#f4bfae', ink: true },
+  { portrait: 'frog', from: '#c9d3a0', to: '#fdd793', ink: true },
+  { portrait: 'owl', from: '#8e8a3c', to: '#585d35', ink: false },
+  { portrait: 'cat', from: '#afa7ca', to: '#7d72a8', ink: false },
 ] as const
 
 export type AgentPalette = (typeof AGENT_PALETTES)[number]
