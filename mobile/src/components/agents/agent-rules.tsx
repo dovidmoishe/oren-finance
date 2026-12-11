@@ -22,8 +22,8 @@ export function AgentRules({
   maxCostBudgetPct,
 }: {
   run: StrategyRunView
-  /** The playbook version, from the agents list; the run view does not carry it. */
-  versionId?: string
+  /** The playbook version the agent follows. */
+  versionId: string
   maxCostBudgetPct: number
 }) {
   const router = useRouter()
@@ -83,25 +83,21 @@ export function AgentRules({
             </>
           )}
         </Disclosure>
-        {versionId ? (
-          <Disclosure title="Code">
-            <Code versionId={versionId} />
-          </Disclosure>
-        ) : null}
-        {versionId ? (
-          <Pressable
-            accessibilityRole="link"
-            onPressIn={haptic.tap}
-            onPress={() => router.push({ pathname: '/playbook/[versionId]', params: { versionId } })}
-            className="min-h-14 flex-row items-center gap-3 border-t border-border px-4 active:opacity-60"
-          >
-            <Text className="flex-1 text-[16px] font-medium text-foreground">Playbook</Text>
-            <Text numberOfLines={1} className="max-w-[55%] text-[14px] text-muted">
-              {run.strategyName}
-            </Text>
-            <ChevronRight size={16} color={colors.muted} />
-          </Pressable>
-        ) : null}
+        <Disclosure title="Code">
+          <Code versionId={versionId} />
+        </Disclosure>
+        <Pressable
+          accessibilityRole="link"
+          onPressIn={haptic.tap}
+          onPress={() => router.push({ pathname: '/playbook/[versionId]', params: { versionId } })}
+          className="min-h-14 flex-row items-center gap-3 border-t border-border px-4 active:opacity-60"
+        >
+          <Text className="flex-1 text-[16px] font-medium text-foreground">Playbook</Text>
+          <Text numberOfLines={1} className="max-w-[55%] text-[14px] text-muted">
+            {run.strategyName}
+          </Text>
+          <ChevronRight size={16} color={colors.muted} />
+        </Pressable>
       </DisclosureGroup>
       {failed ? <Text className="text-[13px] text-negative">That did not work: {failed.message}</Text> : null}
     </View>

@@ -36,7 +36,6 @@ function AgentLoader() {
         <Text className="text-center text-[15px] text-muted">{run.error?.message ?? 'Could not load'}</Text>
       </View>
     )
-  const versionId = runs.data?.find((r) => r.id === runId)?.versionId
   return (
     <ScrollView
       className="flex-1 bg-background"
@@ -52,7 +51,7 @@ function AgentLoader() {
       <AgentRules
         key={run.data.id}
         run={run.data}
-        versionId={versionId}
+        versionId={run.data.versionId}
         maxCostBudgetPct={strategies.data?.maxCostBudgetPct ?? 2}
       />
       <Text className="text-[12px] leading-[17px] text-muted">
