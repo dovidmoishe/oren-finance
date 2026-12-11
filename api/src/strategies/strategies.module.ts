@@ -80,6 +80,7 @@ import { StrategyWatcher } from './strategy-watcher';
     TokensStrategyMarket,
     StrategyDraftService,
     StrategyWatchStore,
+    StrategyTestStore,
   ],
 })
 export class StrategiesModule {}
