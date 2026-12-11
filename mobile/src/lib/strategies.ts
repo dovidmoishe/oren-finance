@@ -43,6 +43,7 @@ export const EVENT_LABEL: Record<RunEventType, string> = {
   fill: 'Trade',
   skip: 'Skipped',
   summary: 'Day',
+  watch: 'Finding',
   ended: 'Ended',
 }
 
