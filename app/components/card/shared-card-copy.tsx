@@ -4,9 +4,11 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
 import { useT } from "@/i18n/i18n";
-import { cardNumber, cardRarity, makeYoursPath } from "@/lib/x-card";
+import { cardNumber, cardRarity, makeYoursPath, shareIntentUrl } from "@/lib/x-card";
 import { lastCardSnapshot, parseLastCard, subscribeLastCard } from "@/lib/x-card-visitor";
+import { recordCardAction } from "@/services/x-card-service";
 import type { XCard } from "@/types/x-card";
+import { cardSecondaryLink } from "./card-button";
 import { CardSharePanel } from "./card-share-panel";
 import { XLogo } from "./x-logo";
 
@@ -21,7 +23,8 @@ function useMadeHere(id: string) {
 
 /**
  * The shared card page's heading and actions, in the visitor's language. Whoever just made
- * the card here gets the share actions first; everyone else is invited to make their own.
+ * the card here gets the share actions first; everyone else is invited to make their own, and
+ * can still post this one (its owner on another device among them).
  */
 export function SharedCardIntro({ card }: { card: XCard }) {
   const t = useT();
@@ -59,12 +62,17 @@ export function SharedCardIntro({ card }: { card: XCard }) {
       <p className="mt-[16px] max-w-[420px] text-pretty text-[16px] leading-[1.6] text-[#474139]">
         {pulled} {t("card.shared.question")}
       </p>
-      <Link
-        className="mt-[26px] inline-flex min-h-[48px] items-center justify-center gap-[9px] rounded-full bg-valley-ink px-[24px] text-[15px] font-medium text-white shadow-[0_12px_26px_-12px_rgb(18_15_11/.55)] transition-[transform,background-color] duration-150 hover:bg-[#2b2620] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[.97] motion-reduce:transition-none"
-        href={makeYoursPath(card.id)}
-      >
-        <XLogo className="size-[15px]" /> {t("card.shared.make")}
-      </Link>
+      <div className="mt-[26px] flex flex-wrap items-center justify-center gap-[10px] lg:justify-start">
+        <Link
+          className="inline-flex min-h-[48px] items-center justify-center gap-[9px] rounded-full bg-valley-ink px-[24px] text-[15px] font-medium text-white shadow-[0_12px_26px_-12px_rgb(18_15_11/.55)] transition-[transform,background-color] duration-150 hover:bg-[#2b2620] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[.97] motion-reduce:transition-none"
+          href={makeYoursPath(card.id)}
+        >
+          <XLogo className="size-[15px]" /> {t("card.shared.make")}
+        </Link>
+        <a className={cardSecondaryLink} href={shareIntentUrl(card, false)} onClick={() => recordCardAction(card.id, "post")} rel="noopener noreferrer" target="_blank">
+          <XLogo className="size-[15px]" /> {t("card.share.postOnX")}
+        </a>
+      </div>
       <p className={disclaimer}>{t("card.shared.disclaimer")}</p>
     </div>
   );

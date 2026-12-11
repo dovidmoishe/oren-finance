@@ -33,8 +33,8 @@ describe("X card sharing", () => {
     expect(intent.origin + intent.pathname).toBe("https://x.com/intent/post");
     expect(intent.searchParams.get("text")).toBe(shareText(card, true));
     // The link follows "get yours:" as the intent's url, or as the caption's next line.
-    expect(intent.searchParams.get("url")).toBe("https://oren.finance/card/abcdefghijkl");
-    expect(shareCaption(card, true)).toBe(`${shareText(card, true)}\nhttps://oren.finance/card/abcdefghijkl`);
+    expect(intent.searchParams.get("url")).toBe("https://oren.finance/card?ref=abcdefghijkl");
+    expect(shareCaption(card, true)).toBe(`${shareText(card, true)}\nhttps://oren.finance/card?ref=abcdefghijkl`);
   });
 
   it("names someone else's handle without an @, so the account isn't pinged", () => {

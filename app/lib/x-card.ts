@@ -96,11 +96,11 @@ export function shareCaption(card: ShareCard, mine: boolean) {
 }
 
 /**
- * The card link people share: the bare card page, so X shows a clean oren.finance/card/… link.
- * X's own t.co referrer already marks these visits as coming from X.
+ * The link people share: the card maker, crediting this card (`?ref=`), so whoever taps it
+ * lands ready to make their own. /card's metadata shows this card's image for the link.
  */
 export function cardShareUrl(id: string) {
-  return absoluteUrl(cardPath(id));
+  return absoluteUrl(makeYoursPath(id));
 }
 
 export function shareIntentUrl(card: ShareCard, mine: boolean) {
