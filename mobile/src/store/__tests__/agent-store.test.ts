@@ -5,7 +5,7 @@ jest.mock('@/services/agent-service', () => ({ getAgentThreadMessages: jest.fn()
 jest.mock('@/services/preferences-service', () => ({ readRecentThreads: () => [], writeRecentThreads: jest.fn() }))
 
 // eslint-disable-next-line import/first -- the mocks above must register before the store loads
-import { applyEvent } from '../agent-store'
+import { applyEvent, useAgentStore } from '../agent-store'
 
 const base = { turnId: 't1', timestamp: '2026-12-10T00:00:00.000Z' }
 const question: AgentDisplayMessage = { id: 'local-user-1', role: 'user', content: 'price of apple', createdAt: 'now' }
@@ -90,5 +90,22 @@ describe('applyEvent', () => {
       },
     ] as AgentStreamEvent[])
     expect(done[1].activities?.[0]).toMatchObject({ status: 'completed', label: 'Listed your strategies' })
+  })
+})
+
+describe('initialize', () => {
+  it("drops the last account's model pick, so a new account uses its own saved model", () => {
+    const store = useAgentStore.getState()
+    store.initialize('wallet-a')
+    store.setModel('claude-opus')
+    useAgentStore.getState().initialize('wallet-b')
+    expect(useAgentStore.getState().model).toBeUndefined()
+  })
+
+  it('keeps the pick when the same account initializes again', () => {
+    useAgentStore.getState().initialize('wallet-c')
+    useAgentStore.getState().setModel('claude-opus')
+    useAgentStore.getState().initialize('wallet-c')
+    expect(useAgentStore.getState().model).toBe('claude-opus')
   })
 })

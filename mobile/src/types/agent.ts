@@ -102,23 +102,12 @@ export interface AgentRequest {
   model?: string
 }
 
-export type AgentModelProvider = 'openai' | 'anthropic'
-
-export interface AgentModelOption {
-  id: string
-  label: string
-  provider: AgentModelProvider
-  /** Allowance spent per message. */
-  weight: number
-  canAuthor: boolean
-}
-
-export interface AgentModelsResponse {
-  models: AgentModelOption[]
-  selected: string
-  defaultModel: string
-  allowance: { limit: number; used: number; remaining: number; resetsAt: string | null } | null
-}
+// One definition with the web app; see app/components/agent/agent-models-wire.ts.
+export type {
+  AgentModelOption,
+  AgentModelProvider,
+  AgentModelsResponse,
+} from '../../../app/components/agent/agent-models-wire'
 
 export interface AgentResponse {
   threadId: string

@@ -44,6 +44,8 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       threadId: undefined,
       messages: [],
       recentThreads: readRecentThreads(walletAddress),
+      // Another account starts from its own saved model, not the last account's pick.
+      model: undefined,
       isSending: false,
       error: undefined,
     })
