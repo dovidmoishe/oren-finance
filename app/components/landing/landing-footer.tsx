@@ -15,6 +15,7 @@ const groups: { title: string; links: FooterLink[] }[] = [
   ] },
   { title: "Agents", links: [
     { label: "Connect an agent", href: "/agents" },
+    { label: "Docs", href: "https://docs.oren.finance/docs", external: true },
     { label: "How it works", href: "/#how-it-works" },
     { label: "FAQ", href: "/#faq" },
     { label: "Launch Oren", href: "/app" },
