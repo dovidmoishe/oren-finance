@@ -7,6 +7,7 @@ import {
 import { Queue, Worker } from 'bullmq';
 import Redis from 'ioredis';
 import { sql } from 'drizzle-orm';
+import { reportError } from '../common/error-reporting/error-reporting';
 import { PricePolling } from './alerts';
 import { MorningBrief } from './brief';
 import { NotificationDelivery } from './delivery';
@@ -134,6 +135,11 @@ export class NotificationWorker
             this.logger.warn(
               `Notification job failed before completion: lane=${lane} error=${errorName(error)}`,
             );
+            reportError(error, {
+              source: 'notification',
+              tags: { lane },
+              fingerprint: ['notification', lane, errorName(error)],
+            });
           }
         },
         { connection: consumer, concurrency: lanes[lane] },

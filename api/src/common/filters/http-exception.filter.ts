@@ -12,6 +12,18 @@ import {
   type PriceMovedDetails,
   ProviderError,
 } from '../errors/provider.errors';
+import { reportError } from '../error-reporting/error-reporting';
+
+/** The matched route pattern, such as /api/portfolio/:wallet; never the raw URL. */
+function routePattern(request: Request): string {
+  const route: unknown = request.route;
+  return typeof route === 'object' &&
+    route !== null &&
+    'path' in route &&
+    typeof route.path === 'string'
+    ? route.path
+    : 'unmatched';
+}
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
@@ -63,13 +75,21 @@ export class HttpExceptionFilter implements ExceptionFilter {
       }
     }
 
-    if (
+    const unexpected =
       !(exception instanceof HttpException) &&
-      !(exception instanceof ProviderError)
-    ) {
+      !(exception instanceof ProviderError);
+    if (unexpected) {
       this.logger.error(
         exception instanceof Error ? exception.stack : String(exception),
       );
+    }
+    // Bugs only: client errors, deliberate 503s and provider outages are not
+    // reported one by one.
+    if (unexpected || status === HttpStatus.INTERNAL_SERVER_ERROR) {
+      reportError(exception, {
+        source: 'http',
+        tags: { method: request.method, route: routePattern(request) },
+      });
     }
 
     response.status(status).json({

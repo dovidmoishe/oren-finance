@@ -3,11 +3,19 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Logger as PinoNestLogger } from 'nestjs-pino';
 import { AppModule } from './app.module';
+import { initErrorReporting } from './common/error-reporting/error-reporting';
 import { configureHttp } from './common/http/configure-http';
 import { APP_ENV } from './config/constants';
-import type { AppEnv } from './config/env.schema';
+import { loadAppEnv, type AppEnv } from './config/env.schema';
 
 async function bootstrap() {
+  const bootEnv = loadAppEnv();
+  initErrorReporting({
+    dsn: bootEnv.SENTRY_DSN,
+    service: 'api',
+    environment: bootEnv.DEPLOYMENT_ENV,
+    release: bootEnv.COMMIT_SHA,
+  });
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bufferLogs: true,
     // configureHttp registers the parsers so MCP and OAuth can opt out.
