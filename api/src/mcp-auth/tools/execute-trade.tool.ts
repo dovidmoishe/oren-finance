@@ -94,7 +94,12 @@ export const executeTradeTool = defineMcpTool({
     intentId: z.uuid(),
     idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/),
   }),
-  annotations: { destructiveHint: true },
+  // Signs and broadcasts a real trade on Solana.
+  annotations: {
+    readOnlyHint: false,
+    destructiveHint: true,
+    openWorldHint: true,
+  },
   available: ({ connection }, deps) =>
     connection.tokenScopes.has('oren.trade.prepare') &&
     Boolean(deps.gate) &&

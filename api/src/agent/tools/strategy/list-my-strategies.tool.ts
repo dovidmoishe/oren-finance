@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { playbookOverview } from '../../../strategies/playbook-views';
 import { StrategyDraftService } from '../../../strategies/strategy-drafts.service';
 import { StrategyRunStore } from '../../../strategies/strategy-runs.store';
 import { StrategyVersionStore } from '../../../strategies/strategy-versions.store';
@@ -46,36 +47,7 @@ export class ListMyStrategiesTool implements AgentTool {
       this.runs.listRuns(ownerId),
       this.drafts.list(ownerId),
     ]);
-    const output = {
-      strategies: strategies.map((s) => ({
-        versionId: s.versionId,
-        name: s.name,
-        summary: s.summary,
-        version: s.version,
-        status: s.status,
-        author: s.authorKind,
-        model: s.model,
-        changes: s.changes,
-        defaultAssets: s.defaultAssets,
-      })),
-      runs: runs.map((r) => ({
-        runId: r.id,
-        name: r.name,
-        version: r.version,
-        mode: r.mode,
-        assets: r.assets,
-        status: r.status,
-        holdReasons: r.holdReasons,
-        lastDecisionAt: r.lastDecisionAt,
-      })),
-      drafts: drafts.slice(0, 5).map((d) => ({
-        draftId: d.id,
-        status: d.status,
-        thesis: d.thesis,
-        reason: d.reason,
-        versionId: d.versionId,
-      })),
-    };
+    const output = playbookOverview(strategies, runs, drafts);
     return { output };
   }
 }

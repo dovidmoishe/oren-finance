@@ -21,8 +21,8 @@ import {
   LIMIT_LABELS,
   MAX_COST_BUDGET_PCT,
 } from './limits';
-import { TokensStrategyMarket } from './market';
 import { strategiesEnabledFor } from './enabled';
+import { PaperRunStarter } from './paper-run-starter';
 import {
   RenameStrategyRunDto,
   SetStrategyLimitsDto,
@@ -44,7 +44,7 @@ export class StrategiesController {
     private readonly store: StrategyRunStore,
     private readonly steps: StrategyStepStore,
     private readonly versions: StrategyVersionStore,
-    private readonly market: TokensStrategyMarket,
+    private readonly starter: PaperRunStarter,
     @Inject(APP_ENV) private readonly env: AppEnv,
   ) {}
 
@@ -102,20 +102,7 @@ export class StrategiesController {
     @CurrentUserId() owner: string,
   ) {
     this.enabled(owner);
-    const assets = [...new Set(body.assets.map((a) => a.toUpperCase()))];
-    // Refuse foreign versions and full slots before spending provider calls.
-    await this.store.assertCanStart(owner, body.versionId, 'paper');
-    const refs = await this.market.resolve(assets);
-    const run = await this.store.startRun({
-      ownerId: owner,
-      versionId: body.versionId,
-      mode: 'paper',
-      assets,
-      params: body.params,
-      limits: body.limits,
-      refs,
-      name: body.name,
-    });
+    const run = await this.starter.start(owner, body);
     return { id: run.id };
   }
 

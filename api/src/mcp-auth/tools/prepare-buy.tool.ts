@@ -13,6 +13,11 @@ export const prepareBuyTool = defineMcpTool({
     amountUsd: z.number().finite().min(0.01).max(MAX_MCP_TRADE_USD),
     slippageBps: z.number().int().min(1).max(50).default(50),
   }),
+  annotations: {
+    readOnlyHint: false,
+    destructiveHint: false,
+    openWorldHint: false,
+  },
   available: ({ connection }) =>
     connection.tokenScopes.has('oren.trade.prepare') &&
     !connection.tokenScopes.has('oren.trade.execute'),
