@@ -45,8 +45,8 @@ describe("the page's handle on the private balance worker", () => {
     const { message, transfer } = worker.posted[0];
     expect(message.request?.type).toBe("open");
     expect(message.request?.wallet).toBe("wallet-1");
-    // The SDK adds /api/solana itself.
-    expect(message.request?.baseUrl).toBe("https://api.oren.test");
+    // Only the worker resolves the destination.
+    expect(message.request?.baseUrl).toBeUndefined();
     expect(message.request?.signature?.[0]).toBe(1);
     // The bytes are transferred, not copied.
     expect(transfer).toHaveLength(1);

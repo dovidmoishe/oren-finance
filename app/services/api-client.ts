@@ -98,8 +98,9 @@ export function buildApiUrl(
 ) {
   const baseUrl = API_BASE_URL.endsWith("/") ? API_BASE_URL : `${API_BASE_URL}/`;
   const requestPath = path.replace(/^\/+/, "");
+  const origin = globalThis.window?.location.origin ?? globalThis.location?.origin ?? "http://localhost";
   const resolvedBase = baseUrl.startsWith("/")
-    ? new URL(baseUrl, typeof window !== "undefined" ? window.location.origin : "http://localhost")
+    ? new URL(baseUrl, origin)
     : baseUrl;
   const url = new URL(requestPath, resolvedBase);
 

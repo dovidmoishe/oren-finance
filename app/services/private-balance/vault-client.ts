@@ -1,4 +1,3 @@
-import { buildApiUrl } from "../api-client";
 import type { FromWorker, ToWorker, VaultFailure, VaultRequest, VaultResults } from "./protocol";
 import { startPrivateBalanceWorker } from "./start-worker";
 
@@ -17,16 +16,6 @@ type WorkerLike = {
   onmessage: ((event: MessageEvent<FromWorker>) => void) | null;
   onerror: ((event: ErrorEvent) => void) | null;
 };
-
-/**
- * Where the SDK finds `/api/solana/*`: the Oren API's address without its
- * `/api` suffix, since the SDK appends that path itself.
- */
-export function privateBalanceBaseUrl(): string {
-  const api = buildApiUrl("").href.replace(/\/+$/, "");
-  if (!api.endsWith("/api")) throw new Error("Private balance needs the API under /api.");
-  return api.slice(0, -"/api".length);
-}
 
 /** The page's handle on the worker. Holds no key material. */
 export class PrivateVaultClient {
