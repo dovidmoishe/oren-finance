@@ -2,6 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { parseLimits } from '../strategies/limits';
 import type { StartPaperRunInput } from '../strategies/paper-run-starter';
 import { registerMcpTools, type McpResourceDeps } from './mcp-resource';
+import type { McpPaperOrders } from './tools/paper/paper-access';
 import type { McpPlaybooks } from './tools/playbooks/playbook-access';
 
 type Result = { content: { text: string }[]; isError?: boolean };
@@ -30,6 +31,7 @@ function toolsFor(
   scopes: string[],
   pb: McpPlaybooks | undefined,
   userId = OWNER,
+  paperOrders?: McpPaperOrders,
 ) {
   const tools = new Map<
     string,
@@ -46,6 +48,7 @@ function toolsFor(
     server,
     {
       playbooks: pb,
+      paperOrders,
       market: {},
       delegatedSides: { buy: true, sell: true },
       gate: {},
@@ -151,5 +154,29 @@ describe('MCP playbook and agent tools', () => {
     const limits = parseLimits(input.limits, ['QQQ', 'SPY']);
     expect(limits.maxOrderUsd).toBe(500);
     expect([...limits.allowedAssets].sort()).toEqual(['QQQ', 'SPY']);
+  });
+
+  it('refuses a paper sell sized in dollars instead of quietly selling a percent', async () => {
+    const place = jest.fn();
+    const paper: McpPaperOrders = {
+      enabledFor: (userId) => userId === OWNER,
+      orders: { place, account: jest.fn(), orders: jest.fn() },
+    };
+    const tools = toolsFor(
+      ['oren.read', 'oren.trade.prepare'],
+      undefined,
+      OWNER,
+      paper,
+    );
+    const result = await call(tools, 'place_paper_order', {
+      assetId: 'nvda',
+      side: 'sell',
+      amountUsd: 500,
+    });
+    expect(result.isError).toBe(true);
+    expect(place).not.toHaveBeenCalled();
+    expect(
+      toolsFor(['oren.read'], undefined, OWNER, paper).has('place_paper_order'),
+    ).toBe(false);
   });
 });

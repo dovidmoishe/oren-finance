@@ -9,7 +9,9 @@ import {
   type ObservedPaperQuote,
   type PaperValuation,
 } from '../../types/paper';
+import type { RateLane } from '../common/rate-limiter';
 import { USDC_MINT } from '../config/constants';
+import type { Equity, TokenizedEquity } from '../../types/equity';
 import { TokensService } from '../tokens/tokens.service';
 import { PaperRepository, type PaperRun } from './paper.repository';
 import {
@@ -25,6 +27,22 @@ import {
 import { PAPER_QUOTES, type PaperQuotes } from './quotes';
 
 const hour = 3600000;
+
+/** The stock's most liquid tradable token, which paper fills quote. */
+export function paperVariant(
+  equity: Pick<Equity, 'variants'>,
+  pinnedMint?: string,
+): TokenizedEquity | undefined {
+  return equity.variants
+    .filter(
+      (v) =>
+        v.tradable &&
+        v.mint &&
+        v.mint !== USDC_MINT &&
+        (!pinnedMint || v.mint === pinnedMint),
+    )
+    .sort((a, b) => (b.liquidity ?? 0) - (a.liquidity ?? 0))[0];
+}
 
 @Injectable()
 export class PaperService {
@@ -47,15 +65,7 @@ export class PaperService {
     const existing = await this.runs.findByIdentity(owner, assetId, strategy);
     if (existing) return existing;
     const equity = await this.tokens.getStock(assetId);
-    const variant = equity.variants
-      .filter(
-        (v) =>
-          v.tradable &&
-          v.mint &&
-          v.mint !== USDC_MINT &&
-          (!pinnedMint || v.mint === pinnedMint),
-      )
-      .sort((a, b) => (b.liquidity ?? 0) - (a.liquidity ?? 0))[0];
+    const variant = paperVariant(equity, pinnedMint);
     if (!variant || equity.id !== assetId)
       throw new BadRequestException(
         'Choose a supported canonical stock with a tradable token',
@@ -124,7 +134,13 @@ export class PaperService {
     }
   }
 
-  async route(mint: string, side: 'buy' | 'sell', amount: bigint) {
+  /** A checked paper quote. Workers use the background lane; a user's order waits on priority. */
+  async route(
+    mint: string,
+    side: 'buy' | 'sell',
+    amount: bigint,
+    lane: RateLane = 'background',
+  ) {
     const buy = side === 'buy';
     const requestedAt = Date.now();
     const raw = await this.quotes.getQuote({
@@ -132,7 +148,7 @@ export class PaperService {
       outputMint: buy ? mint : USDC_MINT,
       amount: amount.toString(),
       slippageBps: PAPER_MODEL.slippageBps,
-      lane: 'background',
+      lane,
     });
     return {
       ...quoteTerms(raw, mint, side, amount),

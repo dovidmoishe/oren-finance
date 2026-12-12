@@ -12,6 +12,12 @@ One strategy version runs in two environments. Researchers replay an ordered pri
 
 The paper module uses the shared market-data and Jupiter transport services. Its broker interface exposes a quote operation. All balances and fills belong to the simulation in PostgreSQL.
 
+## Paper orders
+
+`orders/` gives each user one paper account for their own market orders, separate from trials and from agents' runs. It opens on the first order with 10,000 virtual USDC. A buy names a USD amount and a sell names a whole percent of the holding. Each order is quoted on Jupiter in the priority lane and fills at once under `PAPER_MODEL`: the route's expected output less the 1 bp allowance, and a 0.01 USDC fee. A sell sizes from the holding it read, so the fill refuses it if the holding shrank before it committed (`PaperHoldingChangedError`).
+
+A fill is one transaction that holds the account row: the idempotency key, the daily cap of 200 orders, the cash or holding check and the writes all see the same state. A retried key returns the earlier order. Cash, quantities and cost are exact base-unit decimals (`numeric`). The account view values each holding at a live sell quote; a holding it cannot price is `null`, and so is the total. MCP clients reach it through `get_paper_account`, `place_paper_order` and `list_paper_orders`, which are on for the same users as playbooks.
+
 ## Initial strategies
 
 - **`breakout-v1`** enters when the last completed close exceeds the highs of the preceding 20 bars. It exits when the close falls below the lows of the preceding five bars.

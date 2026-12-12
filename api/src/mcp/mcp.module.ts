@@ -10,6 +10,7 @@ import { AlchemyModule } from '../alchemy/alchemy.module';
 import { AuthModule } from '../auth/auth.module';
 import { ExecutionModule } from '../execution/execution.module';
 import { MarketModule } from '../market/market.module';
+import { PaperModule } from '../paper/paper.module';
 import { PortfolioModule } from '../portfolio/portfolio.module';
 import { ResearchModule } from '../research/research.module';
 import { StrategiesModule } from '../strategies/strategies.module';
@@ -42,6 +43,7 @@ import {
 import { McpConnectionRepository } from './repositories/mcp-connection.repository';
 import { McpGrantRepository } from './repositories/mcp-grant.repository';
 import { McpIntentRepository } from './repositories/mcp-intent.repository';
+import { mcpPaperOrdersProvider } from './resource/mcp-paper-orders.provider';
 import { mcpPlaybooksProvider } from './resource/mcp-playbooks.provider';
 import { mcpResourceDepsProvider } from './resource/mcp-resource-deps.provider';
 import { McpResourceController } from './resource/mcp-resource.controller';
@@ -67,6 +69,7 @@ function withSubpaths(path: string) {
     AlchemyModule,
     ExecutionModule,
     MarketModule,
+    PaperModule,
     PortfolioModule,
     ResearchModule,
     StrategiesModule,
@@ -82,6 +85,7 @@ function withSubpaths(path: string) {
   providers: [
     mcpOAuthRuntimeProvider,
     mcpPlaybooksProvider,
+    mcpPaperOrdersProvider,
     McpSettings,
     McpOAuthEnabledGuard,
     McpConnectionRepository,
