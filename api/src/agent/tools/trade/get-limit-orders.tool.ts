@@ -13,6 +13,10 @@ import { connectedWallet, optional } from '../tool-input';
 @Injectable()
 export class GetLimitOrdersTool implements AgentTool {
   readonly name = 'getLimitOrders';
+  readonly activity = {
+    running: 'Checking your limit orders',
+    done: 'Checked your limit orders',
+  };
   readonly definition = tool(
     this.name,
     'List the wallet open (and optionally historical) Jupiter Trigger limit orders.',

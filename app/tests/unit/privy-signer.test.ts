@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { Keypair, SystemProgram, Transaction, TransactionMessage, VersionedTransaction, type Connection } from "@solana/web3.js";
 import { describe, expect, it } from "vitest";
 import { createPrivySigner } from "@/services/privy-signer";

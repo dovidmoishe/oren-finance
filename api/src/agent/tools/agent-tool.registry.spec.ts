@@ -7,9 +7,6 @@ import { agentToolRegistryForTest } from './agent-tool.registry.testing';
 
 describe('AgentToolRegistry', () => {
   const ctx = { walletAddress: 'wallet-1' };
-  const bitget = {
-    getMarketContext: jest.fn(),
-  };
   const portfolio = {
     getPortfolio: jest.fn(),
     getActivity: jest.fn(),
@@ -53,7 +50,6 @@ describe('AgentToolRegistry', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     registry = agentToolRegistryForTest({
-      bitget,
       portfolio,
       market,
       news,
@@ -63,6 +59,36 @@ describe('AgentToolRegistry', () => {
       social,
       calendar,
     });
+  });
+
+  it('returns reviewed swing guidance pointing to available tools', async () => {
+    const skill = await registry.dispatch('getTradingSkill', {
+      skill: 'factor-research',
+    });
+    expect(skill.output).toMatchObject({
+      version: 'swing-research-v1',
+      tools: ['getStockChart', 'analyzeStock', 'getSignals'],
+    });
+    await expect(
+      registry.dispatch('getTradingSkill', { skill: 'unknown' }),
+    ).rejects.toThrow();
+  });
+  it('describes every tool step in plain words, never its raw name', () => {
+    for (const { name } of registry.getSchemas()) {
+      const running = registry.activityLabel(name, 'running');
+      const done = registry.activityLabel(name, 'completed');
+      expect(running).not.toContain(name);
+      expect(running).toMatch(/^[A-Z][a-z]/);
+      expect(done).not.toBe(running);
+      // A failed call keeps the step it was on.
+      expect(registry.activityLabel(name, 'failed')).toBe(running);
+    }
+    expect(registry.activityLabel('getPortfolio', 'running')).toBe(
+      'Reading your portfolio',
+    );
+    expect(registry.activityLabel('noSuchTool', 'running')).toBe(
+      'Working on it',
+    );
   });
 
   it('publishes OpenAI-compatible strict function schemas', () => {
@@ -114,7 +140,6 @@ describe('AgentToolRegistry', () => {
         'getTradingCalendarDay',
         'proposeLimitOrder',
         'getLimitOrders',
-        'getBitgetMarketContext',
       ]),
     );
     expect(registry.getSchemas().map((schema) => schema.name)).not.toEqual(
@@ -134,54 +159,6 @@ describe('AgentToolRegistry', () => {
         .getSchemas()
         .find((schema) => schema.name === 'findOpportunities')?.description,
     ).toMatch(/not market sentiment/i);
-  });
-
-  it('combines canonical stock resolution with live Bitget context', async () => {
-    market.getStock.mockResolvedValue({
-      id: 'nvda',
-      ticker: 'NVDA',
-      price: 190,
-    });
-    bitget.getMarketContext.mockResolvedValue({
-      available: true,
-      assetId: 'nvda',
-      ticker: 'NVDA',
-      symbol: 'RNVDAUSDT',
-      candles: [],
-    });
-
-    await expect(
-      registry.dispatch('getBitgetMarketContext', {
-        assetIdOrTicker: 'NVDA',
-        range: '1D',
-      }),
-    ).resolves.toEqual({
-      output: {
-        available: true,
-        assetId: 'nvda',
-        ticker: 'NVDA',
-        symbol: 'RNVDAUSDT',
-        candles: [],
-        totalCandleCount: 0,
-      },
-      artifact: {
-        type: 'bitget_market',
-        data: {
-          available: true,
-          assetId: 'nvda',
-          ticker: 'NVDA',
-          symbol: 'RNVDAUSDT',
-          candles: [],
-          totalCandleCount: 0,
-        },
-      },
-    });
-    expect(bitget.getMarketContext).toHaveBeenCalledWith({
-      assetId: 'nvda',
-      ticker: 'NVDA',
-      referencePriceUsd: 190,
-      range: '1D',
-    });
   });
 
   it('ignores a wallet supplied by the model and uses the verified one', async () => {
@@ -541,6 +518,7 @@ describe('AgentToolRegistry', () => {
   });
 
   it('caps paid tool calls per verified wallet without charging ordinary reads', async () => {
+    market.getStock.mockResolvedValue({ id: 'nvda', ticker: 'NVDA' });
     news.getEquityNews.mockResolvedValue({ items: [] });
     portfolio.getPortfolio.mockResolvedValue({ walletAddress: 'wallet-1' });
     for (let i = 0; i < PROVIDER_REQUESTS_PER_MINUTE; i++) {

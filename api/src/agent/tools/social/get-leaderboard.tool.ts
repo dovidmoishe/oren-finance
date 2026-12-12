@@ -14,6 +14,10 @@ import { optionalNumber, optionalString } from '../tool-input';
 @Injectable()
 export class GetLeaderboardTool implements AgentTool {
   readonly name = 'getLeaderboard';
+  readonly activity = {
+    running: 'Checking the leaderboard',
+    done: 'Checked the leaderboard',
+  };
   readonly definition = tool(
     this.name,
     'Get the opt-in public social trading leaderboard ranked by observed portfolio P&L.',

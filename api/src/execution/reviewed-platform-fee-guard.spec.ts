@@ -320,6 +320,26 @@ describe('Jupiter V2 reviewed fees', () => {
       );
     },
   );
+  it('accepts a route through an exchange newer than the pinned IDL', async () => {
+    // Jupiter adds Swap variants as it lists exchanges (204 was live in
+    // December 2026). V2's fee comes before the route plan, so an unknown
+    // step cannot change it; only the fee and its account are checked.
+    const original = captured.cases.buy.swapResponse.swapTransaction;
+    const newer = (bps: number) =>
+      mutate(original, (_tx, ix) => {
+        const data = Buffer.from(
+          ix.data.buffer,
+          ix.data.byteOffset,
+          ix.data.byteLength,
+        );
+        data.writeUInt16LE(bps, 26);
+        data[34] = 250;
+      });
+    await expect(guard.inspect(newer(50), approved)).resolves.toBeUndefined();
+    await expect(guard.inspect(newer(51), approved)).rejects.toThrow(
+      'platform fee',
+    );
+  });
   it.each([
     ['route_v2', 'bb64facc31c4af14', false],
     ['shared_accounts_route_v2', 'd19853937cfed8e9', true],

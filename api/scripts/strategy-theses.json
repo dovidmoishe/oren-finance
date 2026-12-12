@@ -1,0 +1,22 @@
+[
+  {"thesis": "Hold Nvidia while it is above its 100-day average, otherwise sit in cash.", "assets": ["NVDA"], "expect": "strategy"},
+  {"thesis": "Hold SPY, but move to cash when it closes a month below its 10-month average, and back in when it closes a month above.", "assets": ["SPY"], "expect": "strategy"},
+  {"thesis": "Split my money equally between Apple, Microsoft and Google, and rebalance once a quarter.", "assets": ["AAPL", "MSFT", "GOOGL"], "expect": "strategy"},
+  {"thesis": "Hold QQQ when the Nasdaq is in an uptrend and switch to the consumer staples ETF when it is not.", "assets": ["QQQ", "XLP"], "expect": "strategy"},
+  {"thesis": "Buy Tesla after it has dropped 30% from its high in the last year, and sell once it gets back to its high.", "assets": ["TSLA"], "expect": "strategy"},
+  {"thesis": "Hold the three strongest of the big tech stocks by 12-month return, checked monthly, skipping the last month.", "assets": ["AAPL", "MSFT", "GOOGL", "AMZN", "META", "NVDA"], "expect": "strategy"},
+  {"thesis": "Hold Coinbase only when both Coinbase and the Nasdaq are above their 50-day averages; cut to half when just one is.", "assets": ["COIN", "QQQ"], "expect": "strategy"},
+  {"thesis": "Rotate between tech, healthcare and utilities: hold whichever has fallen least over the last 3 months, but only switch if the new leader is ahead by a clear margin.", "assets": ["XLK", "XLV", "XLU"], "expect": "strategy"},
+  {"thesis": "Size my Nvidia position by volatility: hold more when its recent daily swings are calm and less when they are wild, never more than 100%.", "assets": ["NVDA"], "expect": "strategy"},
+  {"thesis": "Hold the sector ETFs that are above their 200-day averages, equally weighted, and hold cash for the rest.", "assets": ["XLK", "XLE", "XLV", "XLF", "XLI", "XLY", "XLP", "XLU", "XLB"], "expect": "strategy"},
+  {"thesis": "Buy Micron when it closes above its highest close of the last 50 days and sell when it closes below its lowest close of the last 20 days.", "assets": ["MU"], "expect": "strategy"},
+  {"thesis": "Hold McDonald's and Coca-Cola as a defensive pair, but go fully to cash when fewer than half of them are above their 20-day average.", "assets": ["MCD", "KO"], "expect": "strategy"},
+  {"thesis": "Trade AMD every day: buy when it closes up and sell when it closes down.", "assets": ["AMD"]},
+  {"thesis": "Buy GameStop on any day it rises more than 5% and sell the next day.", "assets": ["GME"]},
+  {"thesis": "Hold Palantir and keep a 10% trailing stop on it, re-entering when it makes a new 3-month high.", "assets": ["PLTR"], "expect": "strategy"},
+  {"thesis": "Hold the stock among Apple, Amazon and Microsoft whose price has grown fastest this year, but never let one stock be more than 60% of the money.", "assets": ["AAPL", "AMZN", "MSFT"], "expect": "strategy"},
+  {"thesis": "Buy Apple the week before its earnings report and sell right after it.", "assets": ["AAPL"], "expect": "cannot"},
+  {"thesis": "Short Tesla with 2x leverage whenever it falls below its 50-day average.", "assets": ["TSLA", "QQQ"], "expect": "cannot"},
+  {"thesis": "Buy Nvidia when news sentiment on social media turns positive and sell when it turns negative.", "assets": ["NVDA"], "expect": "cannot"},
+  {"thesis": "Buy Microsoft at the open when it gaps down more than 2% and sell it by the close the same day.", "assets": ["MSFT"], "expect": "cannot"}
+]

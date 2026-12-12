@@ -1,9 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import {
   BadRequestException,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import type {
@@ -20,6 +22,8 @@ import type {
   WrappedStats,
   WrappedStatusResponse,
 } from '../../types/wrapped';
+import { APP_ENV } from '../config/constants';
+import type { AppEnv } from '../config/env.schema';
 import {
   PrivyWalletAuth,
   type AuthCredentials,
@@ -46,6 +50,11 @@ import {
   yearStart,
   type StockTrade,
 } from './wrapped.stats';
+import {
+  LOOKUP_FAIL_COOLDOWN_MS,
+  LOOKUP_MAX_ACTIVE_BUILDS,
+  WRAPPED_LOOKUP_OWNER,
+} from './wrapped.address-limit';
 import { WSOL_MINT } from './wrapped.trades';
 
 /** A build with no progress for this long died with its process and may be restarted. */
@@ -56,7 +65,7 @@ export const BUILD_DEADLINE_MS = 4.5 * 60_000;
 export const REBUILD_AFTER_MS = 6 * 60 * 60_000;
 /** Scans running at once in one API process; each reads up to thousands of transactions. */
 export const MAX_ACTIVE_BUILDS = 4;
-const ID_PATTERN = /^[A-Za-z0-9_-]{12}$/;
+export const ID_PATTERN = /^[A-Za-z0-9_-]{12}$/;
 /** Below this many cards of a kind, a "top X%" would mean little. */
 export const MIN_RANKED_CARDS = 20;
 /** Below this many cards sharing a number one, its "top X%" would mean little. */
@@ -73,6 +82,9 @@ export class WrappedService {
    * mid-build leaves its build running out, and must not block a new card for the wallet.
    */
   private readonly inFlight = new Map<string, Promise<void>>();
+  /** Pasted-address builds. Counted apart from signed-in builds. */
+  private readonly lookupInFlight = new Map<string, Promise<void>>();
+  private lookupReserved = 0;
   /**
    * Builds that passed the capacity check and are still writing their card. Counted
    * before the write is awaited, so a burst of requests can't all pass the check at once.
@@ -90,6 +102,7 @@ export class WrappedService {
     private readonly portfolio: PortfolioService,
     private readonly prices: WrappedPrices,
     private readonly personaWriter: WrappedPersonaWriter,
+    @Optional() @Inject(APP_ENV) private readonly env?: AppEnv,
   ) {}
 
   /** Starts a build for one of the user's wallets, or returns the card it already has. */
@@ -108,7 +121,11 @@ export class WrappedService {
     );
     const year = currentYear(timeZone);
 
-    const existing = await this.cards.findActiveByWallet(wallet, year);
+    const found = await this.cards.findActiveByWallet(wallet, year, 'owner');
+    // A pasted-address card is a different row. Reusing it would publish this
+    // account's name on the link that was already handed out.
+    const existing =
+      found && found.privyUserId !== WRAPPED_LOOKUP_OWNER ? found : undefined;
     if (
       existing &&
       (this.inFlight.has(existing.id) || !canStart(existing, userId))
@@ -143,7 +160,9 @@ export class WrappedService {
     }
     // Another request or replica started it first.
     if (!row || this.inFlight.has(row.id))
-      return this.status(await this.cards.findActiveByWallet(wallet, year));
+      return this.status(
+        await this.cards.findActiveByWallet(wallet, year, 'owner'),
+      );
 
     const started = row;
     const build = this.build(started, timeZone).finally(() =>
@@ -164,6 +183,7 @@ export class WrappedService {
       await this.cards.findActiveByWallet(
         wallet,
         currentYear(safeTimeZone(timeZone)),
+        'owner',
       ),
     );
   }
@@ -194,13 +214,26 @@ export class WrappedService {
     return { year: wanted, features };
   }
 
-  async get(id: string): Promise<Wrapped> {
+  async get(id: string, kind?: unknown): Promise<Wrapped> {
+    if (kind !== undefined && kind !== 'stocks' && kind !== 'crypto')
+      throw new BadRequestException('kind must be stocks or crypto');
+    const wanted: WrappedKind | undefined =
+      kind === 'crypto' ? 'crypto' : kind === 'stocks' ? 'stocks' : undefined;
     const row = ID_PATTERN.test(id)
       ? await this.cards.findActive(id)
       : undefined;
-    if (!row || !chosenView(row))
+    const chosen = row ? chosenView(row) : null;
+    if (!row || !chosen) throw new NotFoundException('Wrapped not found');
+    // A pasted-address card can share either kind it actually has. An owner
+    // card's other kind stays behind the signed-in private read.
+    const shareableLookup = lookupShareId(row) !== undefined;
+    if (wanted && !views(row)[wanted])
       throw new NotFoundException('Wrapped not found');
-    return { ...toWrapped(row), ranks: await this.ranks(row) };
+    if (wanted && wanted !== chosen.stats.kind && !shareableLookup)
+      throw new NotFoundException('Wrapped not found');
+    const shown = wanted && shareableLookup ? { ...row, kind: wanted } : row;
+    const view = (wanted && shareableLookup ? views(row)[wanted] : chosen)!;
+    return { ...toWrapped(shown), ranks: await this.ranks(shown, view) };
   }
 
   /**
@@ -283,8 +316,10 @@ export class WrappedService {
    * Where the card's chosen view sits among everyone's. Fails soft: without the counts
    * the card simply has no ranks.
    */
-  private async ranks(row: WrappedRow): Promise<WrappedRanks | undefined> {
-    const view = chosenView(row);
+  private async ranks(
+    row: WrappedRow,
+    view = chosenView(row),
+  ): Promise<WrappedRanks | undefined> {
     if (!view) return undefined;
     const key = `${row.id}:${view.stats.kind}`;
     const cached = this.rankCache.get(key);
@@ -298,7 +333,11 @@ export class WrappedService {
         topAssetId: top?.assetId,
         topAssetTrades: top?.trades,
       });
-      const ranks = toRanks(counts, !!top);
+      const ranks = toRanks(
+        counts,
+        !!top,
+        row.privyUserId === WRAPPED_LOOKUP_OWNER,
+      );
       if (this.rankCache.size > 5_000) this.rankCache.clear();
       this.rankCache.set(key, { at: Date.now(), ranks });
       return ranks;
@@ -317,7 +356,51 @@ export class WrappedService {
 
   /** Resolves when every build started by this process has finished. */
   async drain(): Promise<void> {
-    while (this.inFlight.size) await Promise.all(this.inFlight.values());
+    while (this.inFlight.size || this.lookupInFlight.size)
+      await Promise.all([
+        ...this.inFlight.values(),
+        ...this.lookupInFlight.values(),
+      ]);
+  }
+
+  /** Whether this process is already building that lookup card. */
+  lookupBuildActive(id: string): boolean {
+    return this.lookupInFlight.has(id);
+  }
+
+  /** Drops the anonymous scan reservation taken by `reserveLookup`. */
+  releaseLookupReservation(): void {
+    this.lookupReserved -= 1;
+  }
+
+  /**
+   * Runs the UTC build for a pasted-address card and tracks it until it
+   * finishes. The reservation is already released; `drain` waits on this.
+   */
+  startTrackedLookupBuild(row: WrappedRow): void {
+    const build = this.build(row, 'UTC').finally(() => {
+      this.lookupInFlight.delete(row.id);
+    });
+    this.lookupInFlight.set(row.id, build);
+  }
+
+  /** Ranks for a public lookup card. Missing counts leave the card unranked. */
+  ranksForLookup(
+    row: WrappedRow,
+    view: { stats: WrappedStats; private: WrappedPrivateStats },
+  ): Promise<WrappedRanks | undefined> {
+    return this.ranks(row, view);
+  }
+
+  /** A slot for one anonymous scan. Signed-in builds do not use this counter. */
+  reserveLookup(): boolean {
+    if (
+      this.lookupInFlight.size + this.lookupReserved >=
+      LOOKUP_MAX_ACTIVE_BUILDS
+    )
+      return false;
+    this.lookupReserved += 1;
+    return true;
   }
 
   private async build(row: WrappedRow, timeZone: string): Promise<void> {
@@ -381,7 +464,12 @@ export class WrappedService {
         ? computeStats(scan.trades, {
             ...common,
             kind: 'stocks',
-            holdings: await step(() => this.holdings(row.wallet)),
+            holdings: await step(() =>
+              this.holdings(
+                row.wallet,
+                row.privyUserId === WRAPPED_LOOKUP_OWNER,
+              ),
+            ),
             ...(await step(() =>
               this.pricing('stocks', scan.trades, solUsdAt),
             )),
@@ -473,9 +561,16 @@ export class WrappedService {
     return { ...(solUsdAt ? { solUsdAt } : {}), currentPrice };
   }
 
-  private async holdings(wallet: string): Promise<WrappedHolding[]> {
+  private async holdings(
+    wallet: string,
+    chainBalancesOnly: boolean,
+  ): Promise<WrappedHolding[]> {
     try {
-      return topHoldings((await this.portfolio.getPortfolio(wallet)).positions);
+      const portfolio = await this.portfolio.getPortfolio(
+        wallet,
+        chainBalancesOnly ? { chainBalancesOnly: true } : undefined,
+      );
+      return topHoldings(portfolio.positions);
     } catch (error) {
       this.logger.warn(`Wrapped holdings unavailable: ${message(error)}`);
       return [];
@@ -557,10 +652,33 @@ function currentYear(timeZone = 'UTC', now = Date.now()): number {
   return localYear(now, timeZone);
 }
 
-function isStale(row: WrappedRow, now = Date.now()): boolean {
+export function isStale(row: WrappedRow, now = Date.now()): boolean {
   return (
     row.status === 'building' && now - row.updatedAt.getTime() > BUILD_STALE_MS
   );
+}
+
+/** A pasted-address card may be rebuilt. An owner's card may not. */
+export function canRestartLookup(row: WrappedRow, now = Date.now()): boolean {
+  if (row.privyUserId !== WRAPPED_LOOKUP_OWNER) return false;
+  if (
+    row.status === 'failed' &&
+    now - row.updatedAt.getTime() < LOOKUP_FAIL_COOLDOWN_MS
+  )
+    return false;
+  return canStart(row, WRAPPED_LOOKUP_OWNER, now);
+}
+
+/**
+ * Share link for a lookup card that carries nothing but public stats. An owner's
+ * card id stays hidden: that link can include their X name and any amounts they shared.
+ */
+export function lookupShareId(row: WrappedRow): string | undefined {
+  if (row.status !== 'ready' || row.privyUserId !== WRAPPED_LOOKUP_OWNER)
+    return undefined;
+  if (row.shareAmounts || row.name || row.username || row.avatarUrl)
+    return undefined;
+  return row.id;
 }
 
 /** Whether a POST may (re)start a build on this card. */
@@ -678,13 +796,23 @@ export function publicAmounts(
   };
 }
 
-/** Counts to "top X%": 1 is the very top. Null below the minimum sample. */
+/**
+ * Counts to "top X%": 1 is the very top. Null below the minimum sample.
+ * Owner cards are inside `total`. A lookup is not, so `above` can equal
+ * `total`; counting the subject in the population keeps the result at most 100.
+ */
 export function toRanks(
   counts: { above: number; total: number; topAbove: number; topFans: number },
   hasTop: boolean,
+  external = false,
 ): WrappedRanks {
-  const topPct = (above: number, total: number) =>
-    Math.max(1, Math.ceil((100 * (above + 1)) / total));
+  const topPct = (above: number, total: number) => {
+    const population = external ? total + 1 : total;
+    return Math.max(
+      1,
+      Math.min(100, Math.ceil((100 * (above + 1)) / population)),
+    );
+  };
   return {
     tradesTopPct:
       counts.total >= MIN_RANKED_CARDS

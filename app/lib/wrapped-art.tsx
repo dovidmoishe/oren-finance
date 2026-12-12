@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import satori from "satori";
 import { RenderBusyError, renderQueue } from "./render-queue";
 import sharp from "sharp";
-import { fetchRemoteImage } from "@/lib/wrapped-fetch";
+import { inlineImage } from "@/lib/inline-image";
 import type { Wrapped, WrappedPlay, WrappedStock } from "@/types/wrapped";
 import {
   MONTHS,
@@ -67,36 +67,6 @@ function grain(name: Grain) {
 function loadMark() {
   mark ??= readFile(join(process.cwd(), "public/oren-mark.svg"), "base64").then((data) => `data:image/svg+xml;base64,${data}`);
   return mark;
-}
-
-const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/svg+xml", "image/webp", "image/avif"]);
-/** Types Satori can't draw: most Jupiter token icons are WebP. They're turned into PNG first. */
-const CONVERT_TYPES = new Set(["image/webp", "image/avif"]);
-
-/**
- * Inlines a logo or avatar, from our own public folder or over https, so a slow host can't
- * break the render. Token logos come from on-chain metadata anyone can set, so remote reads
- * refuse redirects and private hosts, and stop at 600 KB.
- */
-async function inlineImage(src: string | undefined): Promise<string | undefined> {
-  if (!src) return undefined;
-  try {
-    if (src.startsWith("/") && !src.includes("..")) {
-      const type = src.endsWith(".png") ? "image/png" : src.endsWith(".svg") ? "image/svg+xml" : /\.jpe?g$/.test(src) ? "image/jpeg" : "";
-      if (!type) return undefined;
-      return `data:${type};base64,${await readFile(join(process.cwd(), "public", src), "base64")}`;
-    }
-    const image = await fetchRemoteImage(src, IMAGE_TYPES);
-    if (!image) return undefined;
-    if (CONVERT_TYPES.has(image.type)) {
-      // Logos are drawn at most 620 px wide; bigger is wasted work for the renderer.
-      const png = await sharp(image.bytes, { limitInputPixels: 4096 * 4096 }).resize(640, 640, { fit: "inside", withoutEnlargement: true }).png().toBuffer();
-      return `data:image/png;base64,${png.toString("base64")}`;
-    }
-    return `data:${image.type};base64,${image.bytes.toString("base64")}`;
-  } catch {
-    return undefined;
-  }
 }
 
 type Art = {

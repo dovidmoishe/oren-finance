@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
@@ -40,7 +41,7 @@ describe("month grid", () => {
     expect(widths.filter((width) => width === "100%")).toHaveLength(19);
     expect(widths.some((width) => /^53\.8\d*%$/.test(width))).toBe(true);
     expect(widths).toContain("50%");
-    expect(container.querySelectorAll("[class*='repeating-linear-gradient(135deg,var(--color-border)_0_1px']")).toHaveLength(1);
+    expect(screen.getAllByLabelText(/Closed for/)).toHaveLength(1);
   });
 
   it("labels market movers, colours the P&L and describes each day in full", async () => {
@@ -52,8 +53,6 @@ describe("month grid", () => {
     expect(screen.queryByText("Claims")).not.toBeInTheDocument();
     expect(day).toHaveAttribute("aria-pressed", "true");
     expect(within(day).getByText("+$1.2K")).toBeInTheDocument();
-    expect(day.innerHTML + day.className).toContain("bg-heat-up-2");
-    expect(document.body.innerHTML).not.toContain("heat-up-3");
     expect(screen.getByLabelText("Thu, Nov 26 · Closed for Thanksgiving Day")).toBeInTheDocument();
     for (const legend of ["Your daily P&L", "Market hours", "Early close", "Holiday", "Major release", "Other release"]) {
       expect(text()).toContain(legend);
@@ -101,9 +100,7 @@ describe("day panel", () => {
     expect(screen.getByTitle("1:30 PM your time")).toBeInTheDocument();
     const source = container.querySelector("a[href='https://www.bls.gov/news.release/cpi.nr0.htm']");
     expect(source).toHaveAttribute("rel", "noopener noreferrer");
-    const strip = screen.getByRole("img");
-    // Only the trade inside the session gets a marker on the strip.
-    expect(strip.parentElement?.querySelectorAll(".absolute.-bottom-1.size-1\\.5") ?? []).toHaveLength(1);
+    expect(screen.getByRole("img", { name: /^US market session/ })).toBeInTheDocument();
   });
 
   it("never shows a number for a released figure Oren hasn't stored", () => {

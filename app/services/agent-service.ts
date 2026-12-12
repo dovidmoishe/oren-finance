@@ -1,3 +1,5 @@
+import { parseAgentModels } from '@/lib/agent-models';
+import { parseAgentTag } from '@/lib/agents';
 import { apiRequest, ApiError, buildApiUrl } from './api-client';
 import { mapStockDetail, mapStockSummary } from './market-service';
 import { mapPortfolio } from './portfolio-service';
@@ -79,6 +81,31 @@ export async function streamAgentMessage(
   }
 }
 
+/** The chat models the server offers, the saved choice and the wallet's allowance left today. */
+export async function getAgentModels(walletAddress: string, signal?: AbortSignal) {
+  const authorization = await agentAuthorization();
+  return parseAgentModels(
+    await apiRequest<unknown>('/agent/models', {
+      query: { walletAddress },
+      headers: authorization,
+      cache: 'no-store',
+      signal,
+    }),
+  );
+}
+
+/** Saves the chat model by catalog id. */
+export async function saveAgentModel(model: string) {
+  const authorization = await agentAuthorization();
+  return parseAgentModels(
+    await apiRequest<unknown>('/me/agent-model', {
+      method: 'PUT',
+      body: { model },
+      headers: authorization,
+    }),
+  );
+}
+
 export async function getAgentThreadMessages(
   threadId: string,
   walletAddress: string,
@@ -111,8 +138,11 @@ function normalizeEvent(event: AgentStreamEvent): AgentStreamEvent {
 }
 
 function normalizeMessage(message: AgentDisplayMessage): AgentDisplayMessage {
+  const { agent, ...rest } = message;
+  const tag = parseAgentTag(agent);
   return {
-    ...message,
+    ...rest,
+    ...(tag ? { agent: tag } : {}),
     createdAt: String(message.createdAt),
     artifacts: message.artifacts?.map(normalizeArtifact),
   };

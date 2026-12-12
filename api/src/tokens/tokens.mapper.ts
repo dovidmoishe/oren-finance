@@ -5,6 +5,11 @@ import type {
 } from '../../types/equity';
 import type { MarketCandle, OhlcvBar } from '../../types/market';
 import type { EquityRisk, MarketNewsItem } from '../../types/news';
+import {
+  catalogAliases,
+  catalogDescription,
+  catalogSymbols,
+} from './catalog-copy';
 import type {
   TokensAssetRaw,
   TokensCandleRaw,
@@ -130,8 +135,25 @@ export function mapEquity(rawInput: TokensAssetRaw): Equity {
       raw.primaryVariant?.market?.liquidity ??
       raw.primaryVariant?.market?.liquidityUSD,
     sector: raw.sector,
+    ...(raw.canonicalMarket?.source
+      ? { canonicalMarketSource: raw.canonicalMarket.source }
+      : {}),
+    symbols: catalogSymbols(
+      raw,
+      (raw.ticker ?? raw.symbol ?? id).toUpperCase(),
+    ),
+    aliases: catalogAliases(raw),
+    description: catalogDescription(rawInput, raw),
     variants,
   };
+}
+
+/**
+ * True for a row that has no name of its own: the mapper falls back to the asset id, which for
+ * a loose token variant is its mint (`solana-NETqru…`).
+ */
+export function isUnnamedEquity(equity: Pick<Equity, 'id' | 'name'>): boolean {
+  return equity.name === equity.id;
 }
 
 export function mapEquityList(items?: TokensAssetRaw[] | null): Equity[] {

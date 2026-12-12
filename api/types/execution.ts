@@ -26,7 +26,9 @@ export type ExecutionFeature =
   | 'agent'
   | 'basket'
   | 'copy_trade'
-  | 'limit_order';
+  | 'limit_order'
+  /** A basket built from an X card's stocks (`POST /api/x-card/:id/basket`). */
+  | 'x_card';
 
 /** Intent in canonical-equity terms (before mint / Jupiter resolution). */
 export interface TradeIntent {
@@ -99,10 +101,13 @@ export interface Basket {
   allocations: BasketAllocation[];
   thesis?: string;
   riskLabel?: string;
-  featureSource?: Extract<ExecutionFeature, 'basket' | 'copy_trade'>;
+  featureSource?: Extract<ExecutionFeature, 'basket' | 'copy_trade' | 'x_card'>;
   marketSession?: MarketSession;
   createdAt: Date;
 }
+
+/** A basket as it is sent to the web app (`BasketResponse` there). */
+export type BasketResponse = Basket;
 
 export interface BasketCandidate {
   assetId: string;

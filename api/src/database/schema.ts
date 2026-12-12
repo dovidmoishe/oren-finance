@@ -9,6 +9,7 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -20,6 +21,8 @@ import type {
   WrappedPrivateStats,
   WrappedStats,
 } from '../../types/wrapped';
+import type { XCardBasketPlan } from '../../types/x-card';
+import { strategyRuns } from './strategies.schema';
 
 /** Retired manual ATA subsidy audit history. Preserve existing rows; no runtime writes. */
 export const ataRentSponsorships = pgTable(
@@ -444,6 +447,7 @@ export const executionFeatureEnum = pgEnum('execution_feature', [
   'basket',
   'copy_trade',
   'limit_order',
+  'x_card',
 ]);
 
 export const tradeSideEnum = pgEnum('trade_side', ['buy', 'sell']);
@@ -818,6 +822,12 @@ export const agentMessages = pgTable(
     content: text('content').notNull(),
     toolName: text('tool_name'),
     toolPayload: jsonb('tool_payload'),
+    /** Catalog id (src/agent/models/catalog.ts) of the model that wrote an assistant message. */
+    model: text('model'),
+    /** The agent (paper run) a user message tagged, or that answered as an assistant message. */
+    agentRunId: uuid('agent_run_id').references(() => strategyRuns.id, {
+      onDelete: 'set null',
+    }),
     createdAt: timestamp('created_at', { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -934,6 +944,8 @@ export const userPreferences = pgTable('user_preferences', {
   tradeReceipts: boolean('trade_receipts').notNull().default(false),
   /** The account's Solana wallets, refreshed whenever preferences are saved. */
   receiptWallets: text('receipt_wallets').array().notNull().default([]),
+  /** Chat model catalog id (`src/agent/models/catalog.ts`); null is the default. */
+  agentModel: text('agent_model'),
 });
 
 export const cachedNews = pgTable(
@@ -1013,7 +1025,17 @@ export const growthDailyMetrics = pgTable(
     day: date('day').notNull(),
     timezone: text('timezone').$type<'UTC' | 'Africa/Lagos'>().notNull(),
     grain: text('grain')
-      .$type<'site' | 'path' | 'campaign' | 'country' | 'referrer'>()
+      .$type<
+        | 'site'
+        | 'path'
+        | 'campaign'
+        | 'country'
+        | 'referrer'
+        | 'page_referrer'
+        | 'landing'
+        | 'route'
+        | 'route_referrer'
+      >()
       .notNull(),
     dimension: text('dimension').notNull().default(''),
     source: text('source').$type<'beacon' | 'caddy'>().notNull(),
@@ -1432,9 +1454,16 @@ export const wrappedCards = pgTable(
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
   },
   (table) => [
-    uniqueIndex('wrapped_cards_active_wallet_year_idx')
+    uniqueIndex('wrapped_cards_active_owner_wallet_year_idx')
       .on(table.wallet, table.year)
-      .where(sql`${table.deletedAt} IS NULL`),
+      .where(
+        sql`${table.deletedAt} IS NULL AND ${table.privyUserId} <> 'did:oren:wrapped-lookup'`,
+      ),
+    uniqueIndex('wrapped_cards_active_lookup_wallet_year_idx')
+      .on(table.wallet, table.year)
+      .where(
+        sql`${table.deletedAt} IS NULL AND ${table.privyUserId} = 'did:oren:wrapped-lookup'`,
+      ),
     index('wrapped_cards_privy_user_idx').on(
       table.privyUserId,
       table.createdAt,
@@ -1487,5 +1516,250 @@ export const wrappedFeatured = pgTable(
       table.section,
       table.position,
     ),
+  ],
+);
+
+/**
+ * Distinct wallets a client address has opened Wrapped for. The address is stored
+ * as a hash, and rows older than a day are deleted on the next lookup.
+ */
+export const wrappedAddressLookups = pgTable(
+  'wrapped_address_lookups',
+  {
+    ipHash: text('ip_hash').notNull(),
+    wallet: text('wallet').notNull(),
+    seenAt: timestamp('seen_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.ipHash, table.wallet] }),
+    index('wrapped_address_lookups_seen_idx').on(table.seenAt),
+  ],
+);
+
+/** One row per pasted-address scan, so the hourly budget survives a restart. */
+export const wrappedLookupScans = pgTable(
+  'wrapped_lookup_scans',
+  {
+    id: integer('id').generatedAlwaysAsIdentity().primaryKey(),
+    startedAt: timestamp('started_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index('wrapped_lookup_scans_started_idx').on(table.startedAt)],
+);
+
+/**
+ * Shared client limiter hits (api/src/abuse): one row per bucket a request
+ * charged. `key` is `<kind>:<hmac hex>`; raw client values are never stored.
+ */
+export const clientLimitHits = pgTable(
+  'client_limit_hits',
+  {
+    id: integer('id').generatedAlwaysAsIdentity().primaryKey(),
+    action: text('action').notNull(),
+    key: text('key').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index('client_limit_hits_action_key_created_idx').on(
+      table.action,
+      table.key,
+      table.createdAt,
+    ),
+    index('client_limit_hits_created_idx').on(table.createdAt),
+  ],
+);
+
+export * from './paper.schema';
+export * from './strategies.schema';
+export * from './strategy-tests.schema';
+
+/** One stock in an X card: a tradable stock and the theme from the posts behind it. */
+export interface XCardPickRow {
+  assetId: string;
+  ticker: string;
+  name: string;
+  logo?: string;
+  /** Short phrase about what the person posts, never about the stock. */
+  theme?: string;
+  posts: number;
+}
+
+/**
+ * Shareable "your timeline in stocks" cards, made for a typed X username. Posts are
+ * read once and never stored; only the X identity shown on the card and the picks
+ * are kept. A posts card is the handle's card (one active per X account and per
+ * lowercased username); an interests card has no X account and is never replaced.
+ * The migration also checks `(source = 'posts') = (x_user_id IS NOT NULL)`.
+ */
+export const xCards = pgTable(
+  'x_cards',
+  {
+    id: text('id').primaryKey(),
+    /** The card's collector number, in the order cards were made (replaced ones keep theirs). */
+    serial: integer('serial').generatedAlwaysAsIdentity().notNull().unique(),
+    /** The Oren account that made it, when the visitor was signed in. Never ownership of the handle. */
+    createdBy: text('created_by'),
+    /** X's stable user id; null only on interests cards. */
+    xUserId: text('x_user_id'),
+    xUsername: text('x_username').notNull(),
+    xName: text('x_name').notNull(),
+    avatarUrl: text('avatar_url'),
+    label: text('label'),
+    picks: jsonb('picks').$type<XCardPickRow[]>().notNull(),
+    /** How the picks split into a basket, chosen once when the card is made. Null on older cards. */
+    basket: jsonb('basket').$type<XCardBasketPlan>(),
+    postsRead: integer('posts_read').notNull(),
+    /** "posts" when read from X, "interests" when the person picked three interests instead. */
+    source: text('source')
+      .$type<'posts' | 'interests'>()
+      .notNull()
+      .default('posts'),
+    /** The card whose link this person came from, for referral counts. */
+    referredBy: text('referred_by'),
+    postClicks: integer('post_clicks').notNull().default(0),
+    shareClicks: integer('share_clicks').notNull().default(0),
+    downloads: integer('downloads').notNull().default(0),
+    linkCopies: integer('link_copies').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  },
+  (table) => [
+    index('x_cards_referred_by_idx')
+      .on(table.referredBy)
+      .where(sql`${table.referredBy} IS NOT NULL`),
+    uniqueIndex('x_cards_active_x_user_idx')
+      .on(table.xUserId)
+      .where(sql`${table.deletedAt} IS NULL AND ${table.source} = 'posts'`),
+    uniqueIndex('x_cards_active_username_idx')
+      .on(sql`lower(${table.xUsername})`)
+      .where(sql`${table.deletedAt} IS NULL AND ${table.source} = 'posts'`),
+    index('x_cards_x_user_idx').on(table.xUserId, table.createdAt),
+    index('x_cards_created_idx').on(table.createdAt),
+    index('x_cards_wall_idx')
+      .on(table.serial)
+      .where(sql`${table.deletedAt} IS NULL AND ${table.source} = 'posts'`),
+  ],
+);
+
+/**
+ * X handles whose owners opted out of cards (migration 0054 also checks the value is
+ * a lowercased X username). An opted-out handle is never read from X and gets no card.
+ */
+export const xCardOptouts = pgTable(
+  'x_card_optouts',
+  {
+    usernameLower: text('username_lower').primaryKey(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index('x_card_optouts_created_idx').on(table.createdAt)],
+);
+
+/**
+ * X accounts whose posts card an opt-out deleted. The opt-out follows the account to
+ * any new handle: no card is stored for it and its old card links show nothing.
+ */
+export const xCardOptoutAccounts = pgTable('x_card_optout_accounts', {
+  xUserId: text('x_user_id').primaryKey(),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+/**
+ * One paid X read attempt and its estimated spend, for the daily spend cap. The row
+ * is written before X is called; it is removed only when X refused the read without
+ * billing it.
+ */
+export const xApiReads = pgTable(
+  'x_api_reads',
+  {
+    id: integer('id').generatedAlwaysAsIdentity().primaryKey(),
+    /** The signed-in Oren account that asked, if any. */
+    privyUserId: text('privy_user_id'),
+    /** The lowercased username asked for: X's id isn't known until X answers. */
+    xUsername: text('x_username').notNull(),
+    profiles: integer('profiles').notNull(),
+    posts: integer('posts').notNull(),
+    usd: numeric('usd', { precision: 10, scale: 4 }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index('x_api_reads_created_idx').on(table.createdAt)],
+);
+
+/**
+ * X accounts that have ever made a card, written with their first card. Its primary
+ * key is why a referral counts at most once per X account, however often it remakes.
+ */
+export const xCardAccounts = pgTable('x_card_accounts', {
+  xUserId: text('x_user_id').primaryKey(),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+/** Operator alerts already sent, so each one goes out once. */
+export const xCardAlerts = pgTable('x_card_alerts', {
+  key: text('key').primaryKey(),
+  sentAt: timestamp('sent_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+/**
+ * Baskets built from an X card, for campaign attribution. The basket id matches the
+ * proposal returned to the person; trades prepared from it carry feature source
+ * 'x_card'. Aggregated in the admin report without account ids.
+ */
+export const xCardBaskets = pgTable(
+  'x_card_baskets',
+  {
+    id: integer('id').generatedAlwaysAsIdentity().primaryKey(),
+    basketId: uuid('basket_id').notNull().unique(),
+    cardId: text('card_id').notNull(),
+    /** Who built the basket (signed-in session), not necessarily the card's owner. */
+    privyUserId: text('privy_user_id').notNull(),
+    /** True when the builder made the card while signed in (`x_cards.created_by`). */
+    ownCard: boolean('own_card').notNull(),
+    amountUsd: numeric('amount_usd', { precision: 20, scale: 2 }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index('x_card_baskets_created_idx').on(table.createdAt),
+    index('x_card_baskets_card_idx').on(table.cardId, table.createdAt),
+  ],
+);
+
+/**
+ * Daily holder counts for Solana stock tokens from CoinGecko's onchain data
+ * (beta). A cache of public market data: one row per mint per UTC day.
+ */
+export const tokenHolderStats = pgTable(
+  'token_holder_stats',
+  {
+    mint: text('mint').notNull(),
+    day: date('day', { mode: 'string' }).notNull(),
+    source: text('source').$type<'token_info' | 'holders_chart'>().notNull(),
+    holderCount: integer('holder_count').notNull(),
+    top10Pct: numeric('top10_pct', { precision: 7, scale: 4 }),
+    rank11to20Pct: numeric('rank11_20_pct', { precision: 7, scale: 4 }),
+    rank21to40Pct: numeric('rank21_40_pct', { precision: 7, scale: 4 }),
+    restPct: numeric('rest_pct', { precision: 7, scale: 4 }),
+    sourceUpdatedAt: timestamp('source_updated_at', { withTimezone: true }),
+    fetchedAt: timestamp('fetched_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.mint, table.day] }),
+    index('token_holder_stats_fetched_idx').on(table.fetchedAt),
   ],
 );

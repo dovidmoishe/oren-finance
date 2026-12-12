@@ -1,5 +1,9 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
-import { backgroundWorkersEnabled } from '../../config/deployment';
+import {
+  backgroundWorkersEnabled,
+  deploymentCapabilities,
+} from '../../config/deployment';
+import { processDeploymentSource } from '../../config/env/source';
 
 /**
  * The house pattern for in-process background work: one registry that owns every
@@ -15,6 +19,11 @@ export interface JobDefinition {
   firstRunAfterMs?: number;
   /** Extra switch on top of `backgroundWorkersEnabled()`, such as a missing API key. */
   enabled?: () => boolean;
+  /**
+   * Also run in PR previews, where background workers are otherwise off. Only
+   * for paper work that never signs or moves money, such as a preview cohort.
+   */
+  runInPreview?: boolean;
   run: () => Promise<void>;
 }
 
@@ -31,6 +40,12 @@ export interface JobStatus {
   lastError: string | null;
   lastDurationMs: number | null;
   consecutiveFailures: number;
+}
+
+function inPreview(): boolean {
+  return (
+    deploymentCapabilities(processDeploymentSource()).environment === 'preview'
+  );
 }
 
 export type JobRunOutcome = 'ok' | 'failed' | 'disabled' | 'busy';
@@ -57,7 +72,11 @@ export class ScheduledJob {
   }
 
   enabled(): boolean {
-    return backgroundWorkersEnabled() && this.definition.enabled?.() !== false;
+    return (
+      (backgroundWorkersEnabled() ||
+        (this.definition.runInPreview === true && inPreview())) &&
+      this.definition.enabled?.() !== false
+    );
   }
 
   /** Starts the timer when the job is enabled. Returns whether it started. */

@@ -54,6 +54,8 @@ function McpConnection({ uid }: { uid: string }) {
   const connector = mcpConnectorForKind(details?.clientKind) ?? mcpConnector(details?.callbackUrl);
   const appName = connector?.name ?? t('mcpConnect.yourApp');
   const scopes = details?.scope.split(/\s+/) ?? [];
+  // Only the Oren Terminal is granted the agent; other apps asking for it connect without it.
+  const grantsAgent = scopes.includes('oren.agent') && details?.clientKind === 'terminal';
   const unavailable = !uid || !apiOrigin;
   const requiresEmbeddedWallet = authenticated && auth.walletKind === 'external';
   const embeddedWallet = authenticated && auth.walletKind === 'embedded' ? auth.address : undefined;
@@ -138,7 +140,7 @@ function McpConnection({ uid }: { uid: string }) {
               <WalletIcon size={20} />
               <div><h3>{t('mcpConnect.scopePrepare')}</h3></div>
             </div>}
-            {scopes.includes('oren.agent') && <div className="mcp-connect-permission">
+            {grantsAgent && <div className="mcp-connect-permission">
               <SquareTerminalIcon size={20} />
               <div><h3>{t('mcpConnect.scopeAgent')}</h3></div>
             </div>}

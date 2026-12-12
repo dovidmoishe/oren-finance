@@ -908,7 +908,9 @@ describe('SwapRouter platform fee isolation', () => {
       titanQuote('400000000', { jupiterFallback: jupiterQuote('500000000') }),
     );
     f.titan.prepareSwap.mockRejectedValue(new Error('failed'));
-    await expect(f.router.prepare(q, WALLET)).rejects.toBeDefined();
+    await expect(f.router.prepare(q, WALLET)).rejects.toBeInstanceOf(
+      PriceMovedError,
+    );
     expect(f.jupiter.prepareSwap).not.toHaveBeenCalled();
   });
 });

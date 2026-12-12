@@ -1,4 +1,5 @@
 import type { Request } from 'express';
+import { TRADE_CONNECTION_TTL_MS } from './grant-duration';
 import { requireMcpAccess, type McpResourceDeps } from './mcp-resource';
 import { mcpRepositoriesFor } from '../mcp/repositories/mcp-repositories.testing';
 
@@ -73,10 +74,10 @@ describe('MCP resource access', () => {
     expect(verifyMcpWallet).not.toHaveBeenCalled();
   });
 
-  it('rejects a connection after seven days even with a valid token', async () => {
+  it('rejects a connection once TRADE_CONNECTION_TTL_MS has passed', async () => {
     const expired = {
       ...connection,
-      createdAt: new Date(Date.now() - 8 * 24 * 60 * 60_000),
+      createdAt: new Date(Date.now() - TRADE_CONNECTION_TTL_MS),
     };
     const { deps, req, verifyMcpWallet } = fixture({}, [expired]);
     await expect(requireMcpAccess(req, deps)).resolves.toBeUndefined();

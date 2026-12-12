@@ -13,6 +13,10 @@ import { connectedWallet, optionalString } from '../tool-input';
 @Injectable()
 export class GetTradingCalendarTool implements AgentTool {
   readonly name = 'getTradingCalendar';
+  readonly activity = {
+    running: 'Opening your trading calendar',
+    done: 'Opened your trading calendar',
+  };
   readonly definition = tool(
     this.name,
     "Get observed daily portfolio P&L, event markers, and calendar summaries for the connected wallet. This is the user's own P&L journal, not US market hours, holidays, or economic releases.",

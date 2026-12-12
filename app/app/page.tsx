@@ -11,13 +11,20 @@ import { TradePath } from "@/components/landing/trade-path";
 import { LandingFaqCta } from "@/components/landing/landing-faq-cta";
 import { LANDING_FAQ } from "@/components/landing/landing-faq-data";
 import { LandingFooter } from "@/components/landing/landing-footer";
+import { PopularStocks } from "@/components/seo/popular-stocks";
 import { EdgeBlur } from "@/components/landing/edge-blur";
 import { JsonLd } from "@/components/seo/json-ld";
 import { DEFAULT_DESCRIPTION, HOME_TITLE, faqJsonLd, pageMetadata, siteJsonLd } from "@/lib/seo";
 import { getCommunityCount } from "@/lib/community";
 import { SiteNav } from "@/components/landing/site-nav";
 
-export const metadata = pageMetadata({ title: { absolute: HOME_TITLE }, description: DEFAULT_DESCRIPTION, path: "/" });
+export const metadata = pageMetadata({
+  title: { absolute: HOME_TITLE },
+  description: DEFAULT_DESCRIPTION,
+  path: "/",
+  socialTitle: HOME_TITLE,
+  socialDescription: DEFAULT_DESCRIPTION,
+});
 
 /** Abstract avatars in the painting's colors. Real people's faces are never shown here. */
 const COMMUNITY_TONES = ["from-valley-sky to-valley-bloom", "from-valley-lavender to-brand-soft", "from-valley-sun to-valley-sky", "from-valley-meadow/70 to-valley-sun"];
@@ -70,6 +77,7 @@ export default async function Home() {
         <ProductFoundations />
         <TradePath />
         <LandingFaqCta />
+        <PopularStocks />
       </main>
       <LandingFooter />
       <EdgeBlur />

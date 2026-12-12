@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const agent = vi.hoisted(() => ({ getAgentThreadMessages: vi.fn(), streamAgentMessage: vi.fn() }));
@@ -116,5 +117,17 @@ describe("agent thread restore", () => {
     seedRecent("wallet-1", "thread-gone");
     await store.getState().initialize("wallet-1");
     expect(savedIds("wallet-1")).toEqual([]);
+  });
+
+  it("sends the picked chat model with each message, and none before a pick", async () => {
+    const store = await loadStore();
+    store.getState().newChat("wallet");
+    await store.getState().sendMessage("Hi", "wallet");
+    expect(agent.streamAgentMessage.mock.calls[0][0]).not.toHaveProperty("model");
+    const picked = await loadStore();
+    picked.getState().newChat("wallet");
+    picked.getState().setModel("claude-opus");
+    await picked.getState().sendMessage("Again", "wallet");
+    expect(agent.streamAgentMessage.mock.calls[1][0].model).toBe("claude-opus");
   });
 });

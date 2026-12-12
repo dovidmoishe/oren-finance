@@ -41,8 +41,10 @@ Reviewed transactions validate V1 ExactIn and all four V2 route variants against
 the pinned fee bps and destination, resolving lookup tables independently. V2
 fees are u16 and the recipient is the first remaining account: index 10 for
 route_v2/exact_out_route_v2, index 12 for their shared-accounts variants. V2 emits
-no fee events; simulation checks recipient balance changes. Unsupported formats
-require a fresh compatible quote. Simulation checks input/output balances and
+no fee events; simulation checks recipient balance changes. A V2 route step
+through an exchange newer than the pinned IDL is accepted, because V2's fee
+precedes the route plan; the fee and recipient checks still apply. Other
+unsupported formats require a fresh compatible quote. Simulation checks input/output balances and
 receipt of the fee at the configured destination. Cached quotes cannot adopt
 a new rate or destination when configuration changes. Approval JSON stores the
 public fee details; executions store nullable bps, raw USDC amount and mint.

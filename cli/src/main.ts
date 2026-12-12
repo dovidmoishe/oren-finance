@@ -9,6 +9,7 @@ import { copyImage, postUrl, saveCard } from './stack/card.ts';
 import { readStack } from './stack/stack.ts';
 import { clearCredentials } from './store.ts';
 import { printable } from './format.ts';
+import { VERSION } from './version.ts';
 
 const HELP = `oren — your stocks in the terminal
 
@@ -19,12 +20,24 @@ const HELP = `oren — your stocks in the terminal
   oren NVDA       a stock's chart and signals
   oren login      connect your Oren account
   oren logout     forget this terminal's sign-in
+  oren --version, -v  print the package version
 
 Trades open a review you sign in your own Oren wallet.`;
 
 async function main(argv: string[]): Promise<number> {
   const [command] = argv;
-  if (command === '--help' || command === '-h' || command === 'help') {
+  const separator = argv.indexOf('--');
+  const beforeSeparator = separator === -1 ? argv : argv.slice(0, separator);
+  const firstOperand = beforeSeparator.findIndex((arg) => !arg.startsWith('-'));
+  const subcommands = ['ask', 'chat', 'login', 'logout', 'stack', 'help'];
+  const flagArgs = subcommands.includes(beforeSeparator[firstOperand])
+    ? beforeSeparator.slice(0, firstOperand)
+    : beforeSeparator;
+  if (flagArgs.includes('--version') || flagArgs.includes('-v')) {
+    console.log(VERSION);
+    return 0;
+  }
+  if (flagArgs.includes('--help') || flagArgs.includes('-h') || command === 'help') {
     console.log(HELP);
     return 0;
   }

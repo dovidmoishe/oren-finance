@@ -109,6 +109,7 @@ import {
   toneClasses,
 } from "./ui";
 import { monotonePath } from "./chart-path";
+import { PagesSection } from "./pages-report";
 
 export type ReportView =
   "overview" | "traffic" | "funnel" | "retention" | "campaigns" | "coverage";
@@ -419,6 +420,7 @@ function TrafficPage() {
       </div>
       <PageviewsPanel query={query} />
       <AudiencePanels query={breakdowns} rows={10} />
+      <PagesSection />
       <Panel title="Daily observations" icon={Table2}>
         <div className={tableScroll}>
           <table>

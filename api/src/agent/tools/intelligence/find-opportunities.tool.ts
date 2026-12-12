@@ -13,6 +13,10 @@ import { optionalNumber } from '../tool-input';
 @Injectable()
 export class FindOpportunitiesTool implements AgentTool {
   readonly name = 'findOpportunities';
+  readonly activity = {
+    running: 'Scanning for setups',
+    done: 'Scanned for setups',
+  };
   readonly paid = true;
   readonly definition = tool(
     this.name,

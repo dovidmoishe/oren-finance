@@ -11,6 +11,10 @@ import { connectedWallet } from '../tool-input';
 @Injectable()
 export class GetPortfolioTool implements AgentTool {
   readonly name = 'getPortfolio';
+  readonly activity = {
+    running: 'Reading your portfolio',
+    done: 'Read your portfolio',
+  };
   readonly definition = tool(
     this.name,
     'Get the latest portfolio for the connected wallet. Use the attached snapshot for conversational advice; call this before trade sizing or quotes when balances may have changed.',

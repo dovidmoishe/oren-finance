@@ -340,10 +340,12 @@ export function createLiveSecClient(
   userAgent: string,
   admit?: () => Promise<boolean> | boolean,
   fetchImpl?: SecEdgarClient['fetchImpl'],
+  sleep?: (ms: number) => Promise<void>,
 ): SecEdgarClient {
   return new SecEdgarClient({
     userAgent,
     admit,
+    sleep,
     fetch:
       fetchImpl ??
       (async (url, init) => {

@@ -6,8 +6,8 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
-    // Satori renders this file's image elements to pixels for the Wrapped routes.
-    files: ["lib/wrapped-art.tsx"],
+    // Satori renders these image elements to pixels. next/image cannot draw them.
+    files: ["lib/wrapped-art.tsx", "lib/stock-og.tsx"],
     rules: { "@next/next/no-img-element": "off" },
     linterOptions: { reportUnusedDisableDirectives: "error" },
   },
@@ -27,6 +27,26 @@ const eslintConfig = defineConfig([
           "Oren", "Solana", "USD", "USDC", "SOL",
         ],
       }],
+    },
+  },
+  {
+    // Tests must assert behaviour. See "Tests" in AGENTS.md for what not to write.
+    files: ["tests/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": ["error",
+        {
+          selector: "CallExpression[callee.object.name=/^(it|test|describe)$/][callee.property.name='only']",
+          message: "Focused tests skip the rest of the suite in CI.",
+        },
+        {
+          selector: "CallExpression[callee.name=/^(it|test)$/] > Literal.arguments:first-child[value=/^(should )?(be defined|be created|exists?|is defined|renders?( without crashing)?)$/i]",
+          message: "A test that only checks something renders or exists protects nothing. Assert what the user sees or does.",
+        },
+        {
+          selector: "CallExpression[callee.property.name=/^toMatch(Inline|File)?Snapshot$/]",
+          message: "Snapshots mirror the source. Assert the behaviour that matters instead.",
+        },
+      ],
     },
   },
   // Override default ignores of eslint-config-next.

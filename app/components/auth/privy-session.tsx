@@ -22,7 +22,7 @@ import { WalletModalContext } from "./wallet-modal-context";
 /** Publishes the Privy session as Oren's auth, wallet and wallet-modal contexts. */
 export function PrivySession({ children, onSignedIn }: { children: React.ReactNode; onSignedIn?: (openDeposit: boolean) => void }) {
   const t = useT();
-  const { ready, authenticated, user, logout, getAccessToken, connectWallet } = usePrivy();
+  const { ready, authenticated, user, logout, getAccessToken, connectWallet, isModalOpen } = usePrivy();
   useSessionTokenBridge(authenticated, getAccessToken);
   const pathname = usePathname();
   const { selection, rememberSelection } = useWalletSelection();
@@ -85,6 +85,7 @@ export function PrivySession({ children, onSignedIn }: { children: React.ReactNo
           !error &&
           !setup.error &&
           !signingOut,
+        signInOpen: flow.visible || Boolean(isModalOpen),
         depositOpen: flow.depositOpen && !flow.onboardingUserId,
         openDeposit: () => setDepositOpen(true),
         closeDeposit: () => setDepositOpen(false),

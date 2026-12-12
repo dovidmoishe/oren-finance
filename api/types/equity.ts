@@ -19,7 +19,23 @@ export interface Equity {
   volume24h?: number;
   liquidity?: number;
   sector?: string;
+  /** Canonical sector from the catalog, when one is known. */
+  sectorId?: SectorId;
+  /** Token symbols from the catalog and its variants. The plain ticker is included. */
+  symbols?: string[];
+  /** Alternate names from the catalog. Not generated. */
+  aliases?: string[];
+  /** Catalog description of the company or fund, when the provider has one. */
+  description?: string;
+  /** Effective platform fee in basis points. 0 when the fee is off. */
+  platformFeeBps?: number;
   marketData?: { source: string; retrievedAt: string };
+  /**
+   * Tokens.xyz `canonicalMarket.source`. `clickhouse_stock` marks a stock or
+   * ETF mapped to a one-share-per-token stock-market feed; absent when no
+   * off-chain reference applies.
+   */
+  canonicalMarketSource?: string;
   variants: TokenizedEquity[];
 }
 
@@ -66,4 +82,6 @@ export interface EquitySummary {
   volume24h?: number;
   liquidity?: number;
   opportunityScore?: number;
+  /** Null when a row was classified and the sector is unknown. */
+  sectorId?: SectorId | null;
 }
