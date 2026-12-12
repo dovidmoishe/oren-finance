@@ -18,7 +18,7 @@ export async function PersonalizedIntl({ children }: { children: ReactNode }) {
   return (
     <NextIntlClientProvider locale={locale} messages={messages} timeZone={timeZone}>
       <IntlErrorProvider>
-        <script dangerouslySetInnerHTML={{ __html: `document.documentElement.lang=${JSON.stringify(locale)}` }} />
+        <script nonce={headerStore.get("x-nonce") ?? undefined} dangerouslySetInnerHTML={{ __html: `document.documentElement.lang=${JSON.stringify(locale)}` }} />
         <LocaleSync force />
         <CookieConsent placement="app" />
         {children}

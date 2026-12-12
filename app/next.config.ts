@@ -1,3 +1,4 @@
+import { contentSecurityPolicy } from "./lib/content-security-policy";
 import { existsSync, realpathSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import type { NextConfig } from "next";
@@ -5,62 +6,6 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const isDev = process.env.NODE_ENV !== "production";
 const devApiProxyUrl = isDev ? process.env.OREN_DEV_API_PROXY_URL?.replace(/\/+$/, "") : undefined;
-
-/** Origin of NEXT_PUBLIC_OREN_API_URL; previews use a relative path, already covered by 'self'. */
-function apiOrigin(): string | undefined {
-  const configured = process.env.NEXT_PUBLIC_OREN_API_URL ?? (isDev ? "http://localhost:3000/api" : undefined);
-  if (!configured || configured.startsWith("/")) return undefined;
-  try {
-    return new URL(configured).origin;
-  } catch {
-    return undefined;
-  }
-}
-
-// Privy hosts follow https://docs.privy.io/security/implementation-guide/content-security-policy.
-// WalletConnect relay/verify and Coinbase Wallet hosts are left out because privy-auth.tsx disables
-// WalletConnect; injected Solana wallets remain supported. Privy still reads the wallet list.
-// Retest after every Privy SDK upgrade.
-const privy = ["https://auth.privy.io"];
-const privyConnect = [...privy, "https://explorer-api.walletconnect.com"];
-const turnstile = "https://challenges.cloudflare.com";
-const rpc = [
-  "https://*.rpc.privy.systems",
-  "https://api.mainnet-beta.solana.com",
-  "https://api.devnet.solana.com",
-  "wss://api.mainnet-beta.solana.com",
-  "wss://api.devnet.solana.com",
-  "https://solana-mainnet.g.alchemy.com",
-  "https://solana-devnet.g.alchemy.com",
-  "wss://solana-mainnet.g.alchemy.com",
-  "wss://solana-devnet.g.alchemy.com",
-  "https://api.jup.ag",
-];
-
-// Private balance: the Rings SDK downloads the prover enclave's signed policy
-// from this Helius host and checks it against pinned keys. Its Poseidon hasher
-// is WebAssembly, which needs 'wasm-unsafe-eval' (compiling WASM only, not eval).
-const privateBalance = ["https://d3gbdb0egjwcw9.cloudfront.net"];
-
-const contentSecurityPolicy = [
-  ["default-src", "'self'"],
-  ["script-src", "'self'", "'unsafe-inline'", "'wasm-unsafe-eval'", turnstile, ...(isDev ? ["'unsafe-eval'"] : [])],
-  ["style-src", "'self'", "'unsafe-inline'"],
-  ["img-src", "'self'", "data:", "blob:", "https:"],
-  ["font-src", "'self'", "data:"],
-  ["media-src", "'self'", "blob:"],
-  ["connect-src", "'self'", ...[apiOrigin()].filter((origin): origin is string => Boolean(origin)), ...privyConnect, ...rpc, ...privateBalance, ...(isDev ? ["ws:"] : [])],
-  ["frame-src", ...privy, turnstile],
-  ["child-src", ...privy],
-  ["worker-src", "'self'", "blob:"],
-  ["manifest-src", "'self'"],
-  ["object-src", "'none'"],
-  ["base-uri", "'self'"],
-  ["form-action", "'self'"],
-  ["frame-ancestors", "'none'"],
-]
-  .map((directive) => directive.join(" "))
-  .join("; ");
 
 // Already passed into the image build. A stale tab then hard-reloads on client
 // navigation instead of mixing deployments. This does not keep the previous
@@ -122,7 +67,7 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
-      { source: "/:path*", headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy }] },
+      { source: "/:path*", headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy() }] },
       {
         source: "/videos/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],

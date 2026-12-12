@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { themeBootScript } from "@/components/theme/theme-script";
 import { CookieConsentGate } from "@/components/consent/cookie-consent";
 import { consentBootScript } from "@/lib/consent";
@@ -38,7 +39,8 @@ export const viewport: Viewport = { themeColor: THEME_COLOR };
 
 // English, with no cookies() or headers(), so marketing pages can stay static.
 // /app, /connect and /settings replace this provider with the cookie locale.
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html
       lang="en"
@@ -46,7 +48,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className="h-full antialiased"
       suppressHydrationWarning
     >
-      <head><script dangerouslySetInnerHTML={{ __html: themeBootScript + consentBootScript }} /></head>
+      <head><script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeBootScript + consentBootScript }} /></head>
       <body className="min-h-full bg-background text-foreground font-sans selection:bg-primary selection:text-primary-foreground">
         <NextIntlClientProvider locale={DEFAULT_LOCALE} messages={rootMessages} timeZone="UTC">
           <IntlErrorProvider>
