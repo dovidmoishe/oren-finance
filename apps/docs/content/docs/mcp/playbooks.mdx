@@ -1,0 +1,31 @@
+---
+title: Playbooks and agents
+description: Draft trading rules with your AI client, test them on past prices and run them as agents on paper.
+---
+
+A **playbook** is a set of trading rules Oren writes as code: what to buy, when to sell, and the params you can tune within set bounds. An **agent** runs one playbook on paper, with 10,000 virtual USD at live quotes. It places its own paper orders by the rules and records why it made each order, or skipped one.
+
+Playbook and agent tools are in a limited rollout. If your client doesn't list them, they aren't turned on for your account yet. Everything here is paper: no wallet, no real money.
+
+## The flow
+
+1. **Draft.** Describe an idea, and the client calls `create_playbook`. Oren writes the rules and tests them against its gates in the background. Follow the draft with `get_playbook_draft` until it has a `versionId`.
+2. **Read the rules.** `get_playbook` returns the rules card, the params and their bounds, the test report and the default limits.
+3. **Try it on history.** `test_playbook` replays the rules over a past period next to buying and holding the same stocks. `get_playbook_test` shows each buy and sell with its explanation. A past replay doesn't predict the future.
+4. **Start an agent.** Once you agree to the rules, stocks and limits, the client calls `create_agent`. The agent starts on paper straight away.
+5. **Check on it.** `list_agents` shows every agent at a glance, and `get_agent` shows its recent orders and skips with their explanations, plus any findings that need you.
+6. **Adjust.** `update_agent` changes params, limits or the name. `pause_agent` pauses and resumes, and `end_agent` stops an agent for good. To change the rules themselves, `revise_playbook` drafts a new version; running agents keep the version they started with.
+
+```text title="Try asking your agent"
+Draft a playbook that holds QQQ while it's above its 200-day average and moves to cash when it closes below. Test it on the last year, then show me the rules before starting anything.
+```
+
+## Limits
+
+Every agent has limits the server enforces, separate from the playbook's code: the largest position, the largest single order, how far it may fall from its high, a daily loss stop, a yearly cost cap and the widest round-trip spread it will trade through. When a limit is hit, the agent holds and records why. New limits through `update_agent` lift that hold.
+
+## Permissions
+
+Reading playbooks, agents and tests needs `oren.read`. Drafting, testing, starting, changing, pausing and ending need `oren.trade.prepare`. See [Authentication & permissions](/docs/authentication) and the [tool reference](/docs/mcp/tools).
+
+Oren describes rules and their trade-offs. It doesn't promise returns, and neither should an answer built on these tools.
