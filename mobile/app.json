@@ -35,6 +35,13 @@
       ],
       "expo-router",
       [
+        "expo-audio",
+        {
+          "microphonePermission": "Record speech to transcribe it into an editable Oren message.",
+          "enableBackgroundPlayback": false
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "android": {

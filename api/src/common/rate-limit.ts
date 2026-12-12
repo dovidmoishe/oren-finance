@@ -95,7 +95,11 @@ export function defaultRateRules(): RateRule[] {
     },
     {
       name: 'agent',
-      matches: post(['/api/agent/message', '/api/agent/message/stream']),
+      matches: post([
+        '/api/agent/message',
+        '/api/agent/message/stream',
+        '/api/agent/transcribe',
+      ]),
       limiter: new SlidingWindowLimiter(20, MINUTE),
     },
     {
