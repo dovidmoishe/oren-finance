@@ -98,6 +98,7 @@ export class PaperOrdersService {
 
     let mint: string;
     let amount: bigint;
+    let sizedFromRaw: bigint | undefined;
     if (request.side === 'buy') {
       // Add to the mint already held, so one stock stays one holding.
       const variant = paperVariant(equity, held?.mint);
@@ -113,7 +114,8 @@ export class PaperOrdersService {
     } else {
       if (!held) throw new NoPaperHoldingError(equity.ticker);
       mint = held.mint;
-      amount = sellQuantity(BigInt(held.quantityRaw), request.percent);
+      sizedFromRaw = BigInt(held.quantityRaw);
+      amount = sellQuantity(sizedFromRaw, request.percent);
     }
 
     const terms = await this.quote(mint, request.side, amount);
@@ -126,6 +128,7 @@ export class PaperOrdersService {
       mint,
       idempotencyKey: request.idempotencyKey,
       requestKey,
+      sizedFromRaw,
       terms,
       explain: (fill) =>
         explainFill(request.side, equity.ticker, fill, variant),
@@ -135,10 +138,7 @@ export class PaperOrdersService {
 
   /** The account with each holding valued at a live sell quote; unknown stays null. */
   async account(owner: string) {
-    const [account, holdings] = await Promise.all([
-      this.repo.account(owner),
-      this.repo.holdings(owner),
-    ]);
+    const { account, holdings } = await this.repo.snapshot(owner);
     const cash = BigInt(account?.cashUsdcRaw ?? PAPER_MODEL.startingUsdcRaw);
     const starting = BigInt(
       account?.startingUsdcRaw ?? PAPER_MODEL.startingUsdcRaw,

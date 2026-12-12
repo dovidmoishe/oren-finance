@@ -39,6 +39,8 @@ export interface PaperFillRequest {
   idempotencyKey?: string;
   /** What was asked, from `paperRequestKey`; a replayed key must match it. */
   requestKey: string;
+  /** For a sell: the holding quantity it was sized from, checked under lock. */
+  sizedFromRaw?: bigint;
   terms: PaperQuoteTerms;
   /** The order's explanation, from the fill the account could afford. */
   explain(fill: PaperOrderFill): string;
@@ -59,6 +61,31 @@ export class PaperOrdersRepository {
       .from(paperAccounts)
       .where(eq(paperAccounts.ownerId, owner));
     return row;
+  }
+
+  /**
+   * The account and its holdings from one snapshot, so an order committing
+   * between the two reads can't count a buy twice or a sale not at all.
+   */
+  snapshot(owner: string): Promise<{
+    account: PaperAccountRow | undefined;
+    holdings: PaperHoldingRow[];
+  }> {
+    return this.db.transaction(
+      async (tx) => {
+        const [account] = await tx
+          .select()
+          .from(paperAccounts)
+          .where(eq(paperAccounts.ownerId, owner));
+        const holdings = await tx
+          .select()
+          .from(paperHoldings)
+          .where(eq(paperHoldings.ownerId, owner))
+          .orderBy(paperHoldings.ticker);
+        return { account, holdings };
+      },
+      { isolationLevel: 'repeatable read', accessMode: 'read only' },
+    );
   }
 
   holdings(owner: string): Promise<PaperHoldingRow[]> {
@@ -266,8 +293,10 @@ async function applySell(
   if (!holding) throw new NoPaperHoldingError(request.ticker);
   const quantity = BigInt(holding.quantityRaw);
   const sold = BigInt(request.terms.input);
-  // The quote was taken outside this lock; refuse if the holding shrank.
-  if (sold > quantity) throw new PaperHoldingChangedError();
+  // The order was sized and quoted outside this lock. If the holding changed
+  // since (such as another sell of a percent of it), the size is stale.
+  if (request.sizedFromRaw !== quantity || sold > quantity)
+    throw new PaperHoldingChangedError();
   const fill = sellFill(request.terms, sold === quantity);
   if (sold === quantity) await tx.delete(paperHoldings).where(where);
   else
