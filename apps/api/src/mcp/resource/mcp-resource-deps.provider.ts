@@ -14,6 +14,8 @@ import { DELEGATED_TRADE_GATE, type GrantGate } from '../mcp-trading.providers';
 import { McpConnectionRepository } from '../repositories/mcp-connection.repository';
 import { McpGrantRepository } from '../repositories/mcp-grant.repository';
 import { McpIntentRepository } from '../repositories/mcp-intent.repository';
+import type { McpPlaybooks } from '../../mcp-auth/tools/playbooks/playbook-access';
+import { MCP_PLAYBOOKS } from './mcp-playbooks.provider';
 
 /** What MCP tools run with, or null when MCP OAuth is off. */
 export const MCP_RESOURCE_DEPS = Symbol('MCP_RESOURCE_DEPS');
@@ -36,6 +38,7 @@ export const mcpResourceDepsProvider: FactoryProvider<McpResourceDepsOrNull> = {
     ExecutionService,
     ApprovalRpc,
     GrowthRecorder,
+    MCP_PLAYBOOKS,
   ],
   useFactory: (
     oauth: McpOAuth,
@@ -52,6 +55,7 @@ export const mcpResourceDepsProvider: FactoryProvider<McpResourceDepsOrNull> = {
     execution: ExecutionService,
     tradeRpc: ApprovalRpc,
     growth: GrowthRecorder,
+    playbooks: McpPlaybooks,
   ): McpResourceDepsOrNull =>
     oauth && {
       oauth,
@@ -72,5 +76,6 @@ export const mcpResourceDepsProvider: FactoryProvider<McpResourceDepsOrNull> = {
         sell: settings.sellsEnabled,
       },
       growth,
+      playbooks,
     },
 };

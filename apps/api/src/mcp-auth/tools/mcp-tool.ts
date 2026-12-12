@@ -15,6 +15,7 @@ import type { McpGrantRepository } from '../../mcp/repositories/mcp-grant.reposi
 import type { McpIntentRepository } from '../../mcp/repositories/mcp-intent.repository';
 import type { PortfolioService } from '../../portfolio/portfolio.service';
 import type { McpOAuthRuntime } from '../oauth-runtime';
+import type { McpPlaybooks } from './playbooks/playbook-access';
 import type { SignerGateClient } from '../signer-gate.client';
 
 /** Everything the MCP resource and its tools use, provided by Nest DI. */
@@ -40,6 +41,8 @@ export interface McpResourceDeps {
     MarketCalendarService,
     'isMarketOpen' | 'getMarketCalendar'
   >;
+  /** Playbooks and paper agents; absent when the strategies module is not wired. */
+  playbooks?: McpPlaybooks;
   oauth: McpOAuthRuntime;
   /** Set only when delegated trades are enabled and the gate is configured. */
   gate?: SignerGateClient;
@@ -82,12 +85,24 @@ export interface McpToolContext {
   requestId: string;
 }
 
+/**
+ * Every tool says what it does to the world, as the Claude and ChatGPT
+ * directories require: reads are read-only, and each write says whether it
+ * can destroy something. `openWorldHint` is true only for a tool that acts
+ * outside Oren, such as broadcasting on Solana.
+ */
+export type McpToolAnnotations = ToolAnnotations &
+  (
+    | { readOnlyHint: true; openWorldHint: boolean }
+    | { readOnlyHint: false; destructiveHint: boolean; openWorldHint: boolean }
+  );
+
 export interface McpToolDefinition<Input extends z.ZodObject> {
   name: string;
   title: string;
   description: string;
   inputSchema: Input;
-  annotations?: ToolAnnotations;
+  annotations: McpToolAnnotations;
   /** Whether this connection's scopes (and the deployment) offer the tool. */
   available(context: McpToolContext, deps: McpResourceDeps): boolean;
   handler(
@@ -122,7 +137,7 @@ export function defineMcpTool<Input extends z.ZodObject>(
           title: tool.title,
           description: tool.description,
           inputSchema,
-          ...(tool.annotations ? { annotations: tool.annotations } : {}),
+          annotations: tool.annotations,
         },
         // The SDK parses the arguments with `inputSchema` before calling us,
         // so `input` is that schema's output; the generic is erased here only.

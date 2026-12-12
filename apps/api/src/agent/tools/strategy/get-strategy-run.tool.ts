@@ -1,11 +1,9 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { priceModeOf, runPriceSources } from '../../../strategies/price-modes';
-import { describeLimits } from '../../../strategies/limits';
+import { agentRecord } from '../../../strategies/playbook-views';
 import { StrategyRunStore } from '../../../strategies/strategy-runs.store';
 import { StrategyVersionStore } from '../../../strategies/strategy-versions.store';
 import { StrategyTestStore } from '../../../strategies/strategy-tests.store';
 import { StrategyWatchStore } from '../../../strategies/strategy-watch.store';
-import { agentTestRecords } from '../../../strategies/test-records';
 import type { DripCaller } from '../../../drip/drip-access';
 import {
   stringSchema,
@@ -63,45 +61,7 @@ export class GetStrategyRunTool implements AgentTool {
       this.watch.open(runId),
       this.tests.list(ownerId, run.versionId, RECENT_TESTS),
     ]);
-    const inputs = run.book?.lastDecisionInputs;
-    const output = {
-      runId: run.id,
-      name: run.name ?? card.name,
-      strategyName: card.name,
-      versionId: run.versionId,
-      mode: run.mode,
-      status: run.status,
-      holdReasons: run.holdReasons,
-      assets: run.assets,
-      priceMode: priceModeOf(run.refs),
-      priceSources: run.refs ? runPriceSources(run.assets, run.refs) : [],
-      lastDecisionInputs:
-        inputs && inputs.at === run.lastDecisionAt?.toISOString()
-          ? inputs
-          : null,
-      params: run.params,
-      limits: describeLimits(run.limits),
-      lastDecisionAt: run.lastDecisionAt,
-      nextAt: run.nextAt,
-      events: events.map((e) => ({
-        at: e.at,
-        type: e.type,
-        explanation: e.explanation,
-        ...(e.type === 'decision' && e.payload?.inputs
-          ? { inputs: e.payload.inputs }
-          : {}),
-      })),
-      findings: findings.map((f) => ({
-        kind: f.kind,
-        note: f.note,
-        facts: f.facts,
-        proposedChange: f.proposal
-          ? { params: f.proposal.params, limits: f.proposal.limits }
-          : null,
-        openedAt: f.openedAt,
-      })),
-      historyTests: agentTestRecords(tests, run),
-    };
+    const output = agentRecord({ run, card, events, findings, tests });
     return { output };
   }
 }

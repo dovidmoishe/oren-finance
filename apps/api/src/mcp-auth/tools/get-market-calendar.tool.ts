@@ -18,7 +18,7 @@ export const getMarketCalendarTool = defineMcpTool({
       .regex(/^\d{4}-\d{2}-\d{2}$/)
       .optional(),
   }),
-  annotations: { readOnlyHint: true },
+  annotations: { readOnlyHint: true, openWorldHint: false },
   available: ({ connection }, deps) =>
     connection.tokenScopes.has('oren.read') && Boolean(deps.marketCalendar),
   handler: async (deps, { window, from, to }) => {

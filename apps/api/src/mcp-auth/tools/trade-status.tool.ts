@@ -93,7 +93,7 @@ export const tradeStatusTool = defineMcpTool({
   description:
     'Check an Oren trade by intent ID. Use this tool to verify whether a delegated trade settled on Solana. A broadcast or pending response is not a fill.',
   inputSchema: z.object({ intentId: z.uuid() }),
-  annotations: { readOnlyHint: true },
+  annotations: { readOnlyHint: true, openWorldHint: false },
   available: hasScope('oren.trade.prepare'),
   handler: async (deps, { intentId }, { connection }) => {
     const intent = await deps.intents.findStatusForConnection(

@@ -12,6 +12,7 @@ import { ExecutionModule } from '../execution/execution.module';
 import { MarketModule } from '../market/market.module';
 import { PortfolioModule } from '../portfolio/portfolio.module';
 import { ResearchModule } from '../research/research.module';
+import { StrategiesModule } from '../strategies/strategies.module';
 import { TokensModule } from '../tokens/tokens.module';
 import { McpDelegationController } from './delegation/mcp-delegation.controller';
 import { McpDelegationService } from './delegation/mcp-delegation.service';
@@ -41,6 +42,7 @@ import {
 import { McpConnectionRepository } from './repositories/mcp-connection.repository';
 import { McpGrantRepository } from './repositories/mcp-grant.repository';
 import { McpIntentRepository } from './repositories/mcp-intent.repository';
+import { mcpPlaybooksProvider } from './resource/mcp-playbooks.provider';
 import { mcpResourceDepsProvider } from './resource/mcp-resource-deps.provider';
 import { McpResourceController } from './resource/mcp-resource.controller';
 import { McpResourceService } from './resource/mcp-resource.service';
@@ -67,6 +69,7 @@ function withSubpaths(path: string) {
     MarketModule,
     PortfolioModule,
     ResearchModule,
+    StrategiesModule,
     TokensModule,
   ],
   controllers: [
@@ -78,6 +81,7 @@ function withSubpaths(path: string) {
   ],
   providers: [
     mcpOAuthRuntimeProvider,
+    mcpPlaybooksProvider,
     McpSettings,
     McpOAuthEnabledGuard,
     McpConnectionRepository,

@@ -1,8 +1,5 @@
-import { compareSources } from './test-records';
-import { StrategyTestStore } from './strategy-tests.store';
 import { StrategyRunJobStore } from './run-jobs.store';
 import {
-  BadRequestException,
   Body,
   Controller,
   Get,
@@ -26,8 +23,8 @@ import {
   MAX_COST_BUDGET_PCT,
 } from './limits';
 import { priceModeOf, runPriceSources } from './price-modes';
-import { PriceSourceError, StrategyPriceSources } from './price-sources';
 import { strategiesEnabledFor } from './enabled';
+import { PaperRunStarter } from './paper-run-starter';
 import {
   RenameStrategyRunDto,
   SetStrategyLimitsDto,
@@ -50,8 +47,7 @@ export class StrategiesController {
     private readonly steps: StrategyStepStore,
     private readonly jobs: StrategyRunJobStore,
     private readonly versions: StrategyVersionStore,
-    private readonly prices: StrategyPriceSources,
-    private readonly tests: StrategyTestStore,
+    private readonly starter: PaperRunStarter,
     @Inject(APP_ENV) private readonly env: AppEnv,
   ) {}
 
@@ -109,39 +105,7 @@ export class StrategiesController {
     @CurrentUserId() owner: string,
   ) {
     this.enabled(owner);
-    const assets = [...new Set(body.assets.map((a) => a.toUpperCase()))];
-    // Refuse foreign versions and full slots before spending provider calls.
-    await this.store.assertCanStart(owner, body.versionId, 'paper');
-    const refs = await this.prices
-      .forRun(assets, body.priceMode ?? 'stock', new Date())
-      .catch((e: unknown) => {
-        if (e instanceof PriceSourceError)
-          throw new BadRequestException(e.message);
-        throw e;
-      });
-    if (body.sourceTestId) {
-      const test = await this.tests.get(body.sourceTestId, owner);
-      if (
-        test.versionId !== body.versionId ||
-        test.status !== 'done' ||
-        !test.result ||
-        !compareSources(test.result.sources, assets, refs)
-      ) {
-        throw new BadRequestException(
-          'The prices no longer match this test. Try the playbook on history again before starting.',
-        );
-      }
-    }
-    const run = await this.store.startRun({
-      ownerId: owner,
-      versionId: body.versionId,
-      mode: 'paper',
-      assets,
-      params: body.params,
-      limits: body.limits,
-      refs,
-      name: body.name,
-    });
+    const run = await this.starter.start(owner, body);
     return { id: run.id };
   }
 

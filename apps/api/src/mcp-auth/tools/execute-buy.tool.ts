@@ -9,6 +9,11 @@ export const executeBuyTool = defineMcpTool({
   description:
     'Get the Oren browser review link for a prepared buy or sell intent. The user signs there.',
   inputSchema: z.object({ intentId: z.uuid() }),
+  annotations: {
+    readOnlyHint: false,
+    destructiveHint: false,
+    openWorldHint: false,
+  },
   available: ({ connection }: McpToolContext) =>
     connection.tokenScopes.has('oren.trade.prepare') &&
     !connection.tokenScopes.has('oren.trade.execute'),

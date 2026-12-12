@@ -6,7 +6,7 @@ export const getStockTool = defineMcpTool({
   title: 'Get stock',
   description: 'Get canonical stock detail by asset id.',
   inputSchema: z.object({ assetId: z.string().trim().min(1).max(80) }),
-  annotations: { readOnlyHint: true },
+  annotations: { readOnlyHint: true, openWorldHint: false },
   available: hasScope('oren.read'),
   handler: async (deps, { assetId }, { connection, requestId }) => {
     const result = await deps.market.getStock(assetId);
