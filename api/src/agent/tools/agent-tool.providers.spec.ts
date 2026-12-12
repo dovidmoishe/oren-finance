@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 import { PaidProviderToolBudget } from '../../common/rate-limit';
 import { DripService } from '../../drip/drip.service';
 import { ExecutionService } from '../../execution/execution.service';
+import { HoldersService } from '../../holders/holders.service';
 import { IntelligenceService } from '../../intelligence/intelligence.service';
 import { MarketCalendarService } from '../../market/calendar/market-calendar.service';
 import { MarketDayRecapService } from '../../market/calendar/market-day-recap.service';
@@ -26,8 +27,12 @@ import { agentToolRegistryForTest } from './agent-tool.registry.testing';
 describe('agent tool providers', () => {
   it('wires every tool under the token in the order the test registry uses', async () => {
     const drip = { enabledFor: () => true };
-    const env = { STRATEGY_PAPER_ENABLED: true };
+    const env = {
+      STRATEGY_PAPER_ENABLED: true,
+      STRATEGY_USERS: ['did:privy:user'],
+    };
     const drafts = { assetUniverse: () => [] };
+    const holders = { configured: true };
     const services = [
       ExecutionService,
       IntelligenceService,
@@ -52,6 +57,7 @@ describe('agent tool providers', () => {
         { provide: DripService, useValue: drip },
         { provide: APP_ENV, useValue: env },
         { provide: StrategyDraftService, useValue: drafts },
+        { provide: HoldersService, useValue: holders },
         PaidProviderToolBudget,
         ...agentToolProviders,
         AgentToolRegistry,
@@ -66,7 +72,7 @@ describe('agent tool providers', () => {
       companyBrief: {},
       marketCalendar: {},
       marketDayRecap: {},
-      strategies: { env, drafts },
+      strategies: { env, drafts, holders },
     }).getSchemas(caller);
     expect(fromNest).toEqual(fromTest);
   });
