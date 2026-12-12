@@ -13,6 +13,7 @@ import type {
   AgentRecentThread,
   AgentRequest,
   AgentStreamEvent,
+  AgentTag,
 } from "@/types";
 
 const RECENTS_KEY = "oren-agent-recents-v1";
@@ -33,15 +34,25 @@ interface AgentState {
   isSending: boolean;
   error?: string;
   lastRequest?: AgentRequest;
+  /** The agent the last request tagged, so a retry shows it again. */
+  lastAgent?: AgentTag;
+  /** The agent tagged in the composer: it answers the next messages until removed. */
+  agentTag?: AgentTag;
+  setAgentTag: (tag: AgentTag | undefined) => void;
+  /** The chat model catalog id the user picked; unset lets the server use the saved choice. */
+  model?: string;
+  setModel: (model: string | undefined) => void;
   initialize: (walletAddress?: string) => Promise<void>;
   setPanelOpen: (open: boolean) => void;
   setExpanded: (expanded: boolean) => void;
   newChat: (walletAddress?: string) => void;
   loadThread: (threadId: string) => Promise<void>;
+  /** Sends as the tagged agent's question when `agent` is given (by default the composer's tag). */
   sendMessage: (
     message: string,
     walletAddress: string,
     context?: AgentPageContext,
+    agent?: AgentTag | null,
   ) => Promise<void>;
   stop: () => void;
   retry: () => Promise<void>;
@@ -69,6 +80,8 @@ export const useAgentStore = create<AgentState>((set, get) => ({
 
     if (!walletAddress) {
       update({
+        model: undefined,
+        agentTag: undefined,
         walletAddress: undefined,
         threadId: undefined,
         messages: [],
@@ -87,6 +100,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     const recentThreads = readRecents()[walletAddress] ?? [];
     update({
       walletAddress,
+      agentTag: undefined,
       threadId: undefined,
       messages: [],
       recentThreads,
@@ -110,6 +124,14 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     set({ expanded });
   },
 
+  setModel(model) {
+    set({ model });
+  },
+
+  setAgentTag(agentTag) {
+    set({ agentTag });
+  },
+
   newChat(walletAddress) {
     if (get().isSending) return;
     historyRequestId += 1;
@@ -123,6 +145,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       messages: [],
       error: undefined,
       lastRequest: undefined,
+      agentTag: undefined,
       isLoadingHistory: false,
     });
   },
@@ -162,17 +185,21 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     }
   },
 
-  async sendMessage(message, walletAddress, context) {
+  async sendMessage(message, walletAddress, context, agentArg) {
     const update = sessionSetter(set);
     const isCurrent = walletSessionIsCurrent();
     const content = message.trim();
     if (!content || get().isSending) return;
     historyRequestId += 1;
+    // null sends to Oren even while the composer has a tag; undefined uses the tag.
+    const agent = agentArg === null ? undefined : (agentArg ?? get().agentTag);
     const request: AgentRequest = {
       walletAddress,
       threadId: get().threadId,
       message: content,
       context,
+      ...(get().model ? { model: get().model } : {}),
+      ...(agent ? { agentId: agent.id } : {}),
     };
     const optimisticUserId = `user-${crypto.randomUUID()}`;
     const streamingAssistantId = `assistant-${crypto.randomUUID()}`;
@@ -183,7 +210,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     update((state) => ({
       messages: [
         ...state.messages.map((item) => ({ ...item, interrupted: false })),
-        { id: optimisticUserId, role: "user", content, createdAt: now },
+        { id: optimisticUserId, role: "user", content, createdAt: now, ...(agent ? { agent } : {}) },
         {
           id: streamingAssistantId,
           role: "assistant",
@@ -192,12 +219,14 @@ export const useAgentStore = create<AgentState>((set, get) => ({
           streaming: true,
           activities: [],
           artifacts: [],
+          ...(agent ? { agent } : {}),
         },
       ],
       isSending: true,
       isLoadingHistory: false,
       error: undefined,
       lastRequest: request,
+      lastAgent: agent,
     }));
 
     try {
@@ -270,6 +299,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       request.message,
       request.walletAddress,
       request.context,
+      get().lastAgent ?? null,
     );
   },
 }));

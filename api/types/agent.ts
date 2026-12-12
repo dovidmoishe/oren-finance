@@ -15,7 +15,6 @@ import type { MarketNewsItem } from './news';
 import type { Portfolio } from './portfolio';
 import type { Quote } from './quote';
 import type { StockSignals } from './signals';
-import type { BitgetMarketContext } from './bitget';
 import type {
   CopyPortfolioProposal,
   LeaderboardResponse,
@@ -39,7 +38,18 @@ export interface AgentMessage {
   content: string;
   toolName?: string;
   toolPayload?: unknown;
+  /** Catalog id of the model that wrote an assistant message. */
+  model?: string;
+  /** The agent a user message tagged, or that answered an assistant message. */
+  agent?: AgentTag;
   createdAt: Date;
+}
+
+/** One of the user's agents (a paper run), as chat shows it. */
+export interface AgentTag {
+  /** The run id. */
+  id: string;
+  name: string;
 }
 
 export interface AgentChatRequest {
@@ -47,6 +57,10 @@ export interface AgentChatRequest {
   threadId?: string;
   message: string;
   context?: AgentPageContext;
+  /** Chat model catalog id (`GET /agent/models`). Unset uses the saved choice, then the default. */
+  model?: string;
+  /** Run id of the agent the user tagged: it answers from its own records. */
+  agentId?: string;
 }
 
 export interface AgentChatResponse {
@@ -97,7 +111,6 @@ export type AgentArtifact =
   | { type: 'research'; data: import('./research').StockResearch }
   | { type: 'portfolio'; data: Portfolio }
   | { type: 'stock'; data: Equity }
-  | { type: 'bitget_market'; data: BitgetMarketContext }
   | { type: 'basket'; data: Basket }
   | { type: 'quote'; data: Quote }
   | { type: 'limit_order'; data: import('./limit-order').LimitOrderProposal }
@@ -111,13 +124,23 @@ export type AgentArtifact =
   | { type: 'trading_calendar'; data: TradingCalendarResponse }
   | { type: 'trading_calendar_day'; data: TradingCalendarDayResponse }
   | { type: 'opportunities'; data: StockOpportunity[] }
-  | { type: 'vaults'; data: VaultSummary };
+  | { type: 'vaults'; data: VaultSummary }
+  | {
+      type: 'strategy_draft';
+      data: import('./strategy-drafts').StrategyDraftArtifact;
+    }
+  | {
+      type: 'strategy_run_proposal';
+      data: import('./strategy-drafts').StrategyRunProposal;
+    };
 
 export type AgentToolStatus = 'running' | 'completed' | 'failed';
 
 export interface AgentToolActivity {
   callId: string;
   toolName: string;
+  /** Plain words for this step in its current status, e.g. "Listing your strategies". */
+  label?: string;
   status: AgentToolStatus;
   error?: string;
 }
@@ -130,6 +153,10 @@ export interface AgentDisplayMessage {
   activities?: AgentToolActivity[];
   artifacts?: AgentArtifact[];
   interrupted?: boolean;
+  /** Catalog id of the model that wrote an assistant reply; absent on older replies. */
+  model?: string;
+  /** The tagged agent on a user message, or the agent that answered a reply. */
+  agent?: AgentTag;
 }
 
 export interface AgentThreadMessagesResponse {
@@ -160,17 +187,20 @@ export type AgentStreamEvent =
       type: 'tool_started';
       callId: string;
       toolName: string;
+      label?: string;
     })
   | (AgentStreamEventBase & {
       type: 'tool_completed';
       callId: string;
       toolName: string;
+      label?: string;
       artifact?: AgentArtifact;
     })
   | (AgentStreamEventBase & {
       type: 'tool_failed';
       callId: string;
       toolName: string;
+      label?: string;
       error: string;
     })
   | (AgentStreamEventBase & {
@@ -225,11 +255,6 @@ export interface AgentTools {
   }): Promise<TradingCalendarDayResponse>;
 
   getStock(assetIdOrTicker: string): Promise<Equity>;
-
-  getBitgetMarketContext(
-    assetIdOrTicker: string,
-    range?: string,
-  ): Promise<BitgetMarketContext>;
 
   getStockChart(assetIdOrTicker: string, range?: string): Promise<ChartSeries>;
 

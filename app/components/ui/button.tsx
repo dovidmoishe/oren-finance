@@ -2,9 +2,9 @@ import Link from "next/link";
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "./utils";
 
-export type ButtonVariant = "white" | "black" | "primary" | "secondary" | "ghost" | "danger";
-export type ButtonSize = "sm" | "md" | "lg" | "xl" | "icon";
-export type ButtonShape = "rounded" | "pill";
+import type { ButtonShape, ButtonSize, ButtonVariant } from "./button-surface";
+
+export type { ButtonShape, ButtonSize, ButtonVariant };
 
 type SharedButtonProps = {
   children: ReactNode;
@@ -30,6 +30,8 @@ export type ButtonProps = ButtonLinkProps | ButtonActionProps;
 /**
  * Quiet, tactile buttons: a hairline ring and a small drop instead of a border, a soft
  * top-to-bottom shade with a pale top edge on filled buttons, and a small press.
+ * The same surfaces are described in `button-surface.ts`, which the mobile Button renders;
+ * keep the two in step.
  */
 const baseClasses =
   "group relative inline-flex items-center justify-center gap-2 font-medium tracking-[-.01em] whitespace-nowrap transition-[background-color,color,box-shadow,transform,filter] duration-150 ease-[cubic-bezier(.23,1,.32,1)] active:scale-[.97] motion-reduce:active:scale-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none disabled:opacity-60";

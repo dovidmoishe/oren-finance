@@ -39,3 +39,7 @@ Verified admission waiters are tracked until acquisition succeeds or fails. Conc
 CI services run under the dedicated users' systemd managers. Stop/start them with `systemctl --user` under the corresponding account and XDG runtime directory. The rootless Docker socket is `/run/user/<build-uid>/docker.sock`; never substitute `/var/run/docker.sock`. Inspect `journalctl _UID=<uid>` and runner `_diag` logs. To undo routing, use a reviewed workflow change; do not leave required jobs targeting missing labels. Existing GitHub account billing restrictions may still affect hosted-only features; verify actual self-hosted runs.
 
 Official references: [rootless resource limits](https://docs.docker.com/engine/security/rootless/tips/), [GitHub runner routing](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/use-in-a-workflow), [runner security](https://docs.github.com/en/actions/reference/security/secure-use).
+
+## Test time budget
+
+`test-time-budget.mjs` reads the JSON results from the API Jest run and the app Vitest run and fails CI when one test file takes longer than its limit in `test-time-budget.json` (10s by default). A file that needs more gets its own entry with a reason. Prefer shrinking fixtures or faking timers over raising a limit.

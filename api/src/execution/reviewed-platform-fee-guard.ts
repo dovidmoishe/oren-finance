@@ -55,6 +55,9 @@ definitions.set('RoutePlanStepV2', {
   ],
 });
 
+/** A route step through an exchange the pinned Jupiter IDL predates. */
+class UnknownSwapVariant extends Error {}
+
 /** Walk the canonical route plan so trailing bytes cannot disguise another rate. */
 function routeFeeBps(
   data: Buffer,
@@ -95,6 +98,8 @@ function routeFeeBps(
         for (const field of def.fields ?? []) read(field.type);
       } else {
         const variant = def.variants?.[byte()];
+        if (!variant && type.defined.name === 'Swap')
+          throw new UnknownSwapVariant('Unknown route variant');
         if (!variant) throw new Error('Unknown route variant');
         for (const field of variant.fields ?? [])
           read(
@@ -119,7 +124,14 @@ function routeFeeBps(
     take(18);
     const fee = data.readUInt16LE(take(2));
     take(2);
-    read({ vec: { defined: { name: 'RoutePlanStepV2' } } });
+    try {
+      read({ vec: { defined: { name: 'RoutePlanStepV2' } } });
+    } catch (err) {
+      // Jupiter lists new exchanges faster than the pinned IDL. V2's fee sits
+      // before the route plan, so a step we cannot size cannot change it.
+      if (err instanceof UnknownSwapVariant) return fee;
+      throw err;
+    }
     if (offset !== data.length) throw new Error('Invalid V2 route arguments');
     return fee;
   }

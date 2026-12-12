@@ -175,6 +175,7 @@ export function rowToStockSummary(row: CachedStockRow): EquitySummary {
     name: row.name,
     category: asEquityCategory(row.category),
     logo: row.logo ?? undefined,
+    ...(isSectorId(row.sectorId) ? { sectorId: row.sectorId } : {}),
     price: toNumber(row.price),
     priceChange24h: toNumber(row.priceChange24h),
     volume24h: toNumber(row.volume24h),

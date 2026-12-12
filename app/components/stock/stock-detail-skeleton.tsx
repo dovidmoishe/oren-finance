@@ -3,7 +3,7 @@ import { Skeleton, cn } from "@/components/ui";
 import { dashboardCard } from "@/components/ui/dashboard-card";
 
 /** The stock page's layout while it loads: shown right after a click and until the stock's data arrives. */
-export function StockDetailSkeleton({ title, about }: { title?: string; about?: ReactNode }) {
+export function StockDetailSkeleton({ title, about, related }: { title?: string; about?: ReactNode; related?: ReactNode }) {
   return (
     <div className="mx-auto max-w-[1360px] space-y-4 pb-12">
       <div className="flex items-center gap-4">
@@ -19,6 +19,7 @@ export function StockDetailSkeleton({ title, about }: { title?: string; about?: 
       </div>
       {/* The server render lands here, so the token details stay readable before the stock loads. */}
       {about ? <section className={cn(dashboardCard, "space-y-3 p-5 @lg:p-6")}>{about}</section> : null}
+      {related ? <section className={cn(dashboardCard, "p-5 @lg:p-6")}>{related}</section> : null}
     </div>
   );
 }

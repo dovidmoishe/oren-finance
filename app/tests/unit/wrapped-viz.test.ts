@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { crowd, feeDots, galaxy, gridColumns, monthBars } from "@/lib/wrapped-viz";
 

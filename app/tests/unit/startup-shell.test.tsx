@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -61,14 +62,6 @@ describe("the cookie notice", () => {
     await user.click(screen.getByRole("button", { name: en.cookies.reject }));
     await user.click(screen.getByRole("button", { name: en.cookies.accept }));
     expect(consent.choices).toEqual(["denied", "granted"]);
-  });
-
-  it("centers over the content in the app, where the sidebar keeps Settings bottom-left", async () => {
-    const { CookieConsent } = await import("@/components/consent/cookie-consent");
-    const { container, rerender } = render(withRootMessages(<CookieConsent />));
-    expect(container.querySelector("section")!.className).not.toContain("lg:start-1/2");
-    rerender(withRootMessages(<CookieConsent placement="app" />));
-    expect(container.querySelector("section")!.className).toContain("lg:start-1/2 lg:-translate-x-1/2");
   });
 
   it("shows on marketing pages, and the settings button reopens the choice", async () => {

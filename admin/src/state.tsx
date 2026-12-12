@@ -118,6 +118,22 @@ export function ReportProvider({ children }: { children: ReactNode }) {
   );
 }
 export const useReport = () => useContext(ReportContext);
+/** A report whose response is checked by `parse` before the page sees it. */
+export function useParsedReportQuery<T>(
+  endpoint: string,
+  extra: string,
+  parse: (value: unknown) => T,
+) {
+  const { params, valid } = useReport();
+  return useQuery<T>({
+    queryKey: ["report", endpoint, params.toString(), extra],
+    queryFn: async () =>
+      parse(await api<unknown>(`reports/${endpoint}?${params}${extra}`)),
+    enabled: valid,
+    placeholderData: keepPreviousData,
+  });
+}
+
 export function useReportQuery<T>(endpoint: string, extra = "") {
   const { params, valid } = useReport();
   return useQuery<T>({

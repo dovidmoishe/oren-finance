@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { McpConnect } from "@/app/connect/mcp/mcp-connect";
@@ -22,11 +23,11 @@ function json(body: unknown, status = 200) {
 let fetchMock: ReturnType<typeof vi.fn>;
 
 /** Serves the interaction and the wallet's trading permission; any POST is an unexpected submission. */
-function serve(scope: string, delegation?: Record<string, unknown>) {
+function serve(scope: string, delegation?: Record<string, unknown>, clientKind = "cursor") {
   fetchMock.mockImplementation(async (url: URL, init: RequestInit = {}) => {
     if (init.method === "POST") throw new Error("Unexpected submission");
     if (String(url).endsWith("/oauth/interaction/interaction"))
-      return json({ scope, clientId: "client", resource: "oren", callbackUrl: "https://example.com/callback", callbackDestination: "example.com", requiresNativeConsent: false });
+      return json({ scope, clientId: "client", clientKind, resource: "oren", callbackUrl: "https://example.com/callback", callbackDestination: "example.com", requiresNativeConsent: false });
     if (String(url).endsWith("/mcp/delegation")) return json(delegation ?? {});
     return json({}, 404);
   });
@@ -116,5 +117,19 @@ describe("MCP connection consent", () => {
     renderWithProviders(<McpConnect uid="interaction" />);
     expect(await screen.findByText(/Unable to verify your chat trading permission/)).toBeInTheDocument();
     expect(await connectButton()).toBeDisabled();
+  });
+
+  it("does not list the terminal agent for another app that asks for every permission", async () => {
+    serve(`${READ_PREPARE} oren.agent`);
+    renderWithProviders(<McpConnect uid="interaction" />);
+    await connectButton();
+    expect(screen.getByText(/View your portfolio and market data/)).toBeInTheDocument();
+    expect(screen.queryByText(/Chat with Oren's agent/)).not.toBeInTheDocument();
+  });
+
+  it("lists the agent for the Oren Terminal", async () => {
+    serve(`${READ_PREPARE} oren.agent`, undefined, "terminal");
+    renderWithProviders(<McpConnect uid="interaction" />);
+    expect(await screen.findByText(/Chat with Oren's agent/)).toBeInTheDocument();
   });
 });

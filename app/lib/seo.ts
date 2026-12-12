@@ -1,16 +1,47 @@
 import type { Metadata, MetadataRoute } from "next";
+import { usdcOrSolFaq } from "./seo-stock-facts";
+import { isNonEquityListing, isRawCode, publicStockSlug } from "./seo-slug";
+import { isPreListing, stockDescription, stockDisplayName, stockLabel, stockTitle } from "./seo-stock";
 
 // Search and social metadata shared by the marketing pages and the public market pages.
-// This module has no runtime imports so tests can load it on its own.
+// No server-only imports, so tests can load it on its own.
 
 export const SITE_URL = "https://oren.finance";
 export const SITE_NAME = "Oren";
 export const X_HANDLE = "@orenfinance_";
+/**
+ * Public profiles linked from the site. The source repository is private and
+ * is not linked anywhere on the site, so it is not listed here.
+ */
 export const SOCIAL_PROFILES = ["https://x.com/orenfinance_", "https://t.me/orendotfinance"];
 
-export const HOME_TITLE = "Oren — Trade tokenized stocks on Solana with an AI agent";
+/** Root layout title template. Absolute titles opt out. */
+export const TITLE_TEMPLATE = `%s | ${SITE_NAME}`;
+
+/** The title a child page shows in the document and, when passed as socialTitle, on social cards. */
+export function withSiteName(title: string) {
+  return TITLE_TEMPLATE.replace("%s", title);
+}
+
+export const HOME_TITLE = "Oren Finance: AI research for tokenized stocks on Solana";
 export const DEFAULT_DESCRIPTION =
-  "Trade tokenized stocks like Tesla, NVIDIA and Apple with an AI agent. Review orders in your Solana wallet or let your connected agent trade within limits you set.";
+  "Oren is an AI terminal for tokenized stocks on Solana. Research stocks with AI, and connect an agent that trades inside limits you set.";
+
+export const AGENTS_TITLE = "Connect Claude or Cursor to tokenized stock research";
+export const AGENTS_DESCRIPTION =
+  "Connect Claude, Cursor, Codex or Grok Bot to research tokenized stocks on Solana. Agent trading inside limits you set is rolling out with a waitlist.";
+
+export const AUTONOMOUS_TITLE = "AI trading agent for tokenized stocks on Solana";
+export const AUTONOMOUS_DESCRIPTION =
+  "Research tokenized stocks on Solana, then let an AI trading agent trade inside limits you set. Agent trading on rules is rolling out. Join the waitlist.";
+
+export const TOKEN_TITLE = "$OREN token: holder access and utility";
+export const TOKEN_DESCRIPTION =
+  "$OREN is Oren's token on Solana. Holdings will set membership access and usage allowances, which are not available yet. The address is on this page.";
+
+export const ROADMAP_TITLE = "Oren roadmap: what shipped and what is next";
+export const ROADMAP_DESCRIPTION =
+  "What Oren has shipped and what comes next, including autonomous trading on a waitlist, subscription tiers, and the Oren app on Seeker and the App Store.";
 
 export type SocialImage = { url: string; alt: string; width?: number; height?: number };
 
@@ -22,7 +53,7 @@ export const DEFAULT_OG_IMAGE: SocialImage = {
   url: "/opengraph-image.png",
   width: 1672,
   height: 941,
-  alt: "Oren — a sunlit river valley with terraced hills and distant mountains.",
+  alt: "Oren: a sunlit river valley with terraced hills and distant mountains.",
 };
 
 /** Organization logo and manifest icon, rendered from app/icon.svg. */
@@ -51,7 +82,7 @@ export function absoluteUrl(path: string) {
 }
 
 type PageSeo = {
-  /** Gets the " — Oren" suffix from the root layout; use { absolute } to opt out. */
+  /** Gets the " | Oren" suffix from the root layout; use { absolute } to opt out. */
   title: string | { absolute: string };
   description: string;
   /** Canonical path. Leave it out when the real URL is unknown. */
@@ -66,8 +97,9 @@ type PageSeo = {
 };
 
 /**
- * Metadata for a page that should appear in search results. Social titles and
- * descriptions fall back to the page title and description when Next renders them.
+ * Metadata for a page that should appear in search results. When social copy is
+ * set, Open Graph and Twitter use it. Otherwise Next fills those cards from the
+ * page title (including the layout suffix) and description.
  */
 export function pageMetadata({
   title,
@@ -95,7 +127,12 @@ export function pageMetadata({
     description,
     ...(path ? { alternates: { canonical: path } } : {}),
     openGraph,
-    twitter: { card: "summary_large_image", site: X_HANDLE },
+    twitter: {
+      card: "summary_large_image",
+      site: X_HANDLE,
+      ...(socialTitle ? { title: socialTitle } : {}),
+      ...(socialDescription ? { description: socialDescription } : {}),
+    },
     robots: isIndexable() ? robots : PREVIEW_ROBOTS,
   };
 }
@@ -104,15 +141,9 @@ export type SeoStock = { id: string; ticker: string; name: string; category?: st
 
 /** Title, description and canonical path for a stock page. */
 export function stockSeo(stock: SeoStock) {
-  const name = stock.name.trim();
-  const ticker = stock.ticker.trim();
-  const label = name.toUpperCase() === ticker.toUpperCase() ? ticker : `${name} (${ticker})`;
-  const kind = stock.category === "etf" || /\bETF\b/i.test(name) ? "ETF" : stock.category === "index" ? "index" : "stock";
-  // Some issuers already put "Tokenized" in the name.
-  const named = /tokeni[sz]ed/i.test(name);
   return {
-    title: named ? `${label} price` : `${label} tokenized ${kind} price`,
-    description: `Live ${label} price, chart, liquidity and AI research. Trade ${named ? "it" : `the tokenized ${kind}`} on Solana with Oren.`,
+    title: stockTitle(stock),
+    description: stockDescription(stock),
     path: `/app/stocks/${encodeURIComponent(stock.id)}`,
   };
 }
@@ -120,6 +151,10 @@ export function stockSeo(stock: SeoStock) {
 export const NVIDIA_GUIDE_PATH = "/blog/trade-tokenized-stocks-on-solana";
 
 const BLOG_POST_PATHS = [
+  "/blog/claude-stock-research-oren",
+  "/blog/how-to-buy-tokenized-stocks",
+  "/blog/what-is-an-ai-trading-agent",
+  "/blog/what-are-tokenized-stocks",
   "/blog/buy-sp500-on-weekend",
   "/blog/tokenized-stock-split",
   "/blog/sell-if-nvidia-crashes",
@@ -132,13 +167,25 @@ const BLOG_POST_PATHS = [
 export const WRAPPED_PATHS = ["/wrapped", "/wrapped/crypto", "/wrapped/stocks"];
 
 /** Catalog stock with the market numbers that decide whether it belongs in search. */
-export type CatalogStock = SeoStock & { liquidityUsd?: number };
+export type CatalogStock = SeoStock & {
+  liquidityUsd?: number;
+  priceUsd?: number;
+  volumeUsd?: number;
+  sectorId?: string;
+  logo?: string;
+};
 
 /**
- * Below this, a stock page has no market to show, so it stays out of the sitemap and
- * carries noindex. Thin pages for untraded tokens kept Google from indexing the rest.
+ * A pool this deep is a market on its own. Thinner pools used to be noindex too,
+ * which also hid quoted pages Google was already showing. A positive price is
+ * enough: the page can show the quote. No price and no deep pool stays out.
  */
 export const MIN_INDEXED_LIQUIDITY_USD = 10_000;
+
+/** Quoted, or deep enough to stand as a market. pre-* listings are filtered separately. */
+export function stockHasMarket(stock: CatalogStock) {
+  return (stock.liquidityUsd ?? 0) >= MIN_INDEXED_LIQUIDITY_USD || (stock.priceUsd ?? 0) > 0;
+}
 
 /** Ids the catalog generates for newer listings, like stock-f4ucqqnk. */
 const isGeneratedId = (id: string) => /^stock-[a-z0-9]+$/i.test(id);
@@ -161,47 +208,87 @@ function primaryByTicker(catalog: CatalogStock[]) {
   return primary;
 }
 
-/** One stock per ticker with a real market, deepest first. These go in the sitemap. */
+/** One stock per ticker with a real market, deepest first. These are sitemap candidates. */
 export function indexedStocks(catalog: CatalogStock[]): CatalogStock[] {
   return [...primaryByTicker(catalog).values()]
-    .filter((stock) => (stock.liquidityUsd ?? 0) >= MIN_INDEXED_LIQUIDITY_USD)
+    .filter((stock) => !isNonEquityListing(stock))
+    .filter((stock) => stockHasMarket(stock))
     .sort((a, b) => (b.liquidityUsd ?? 0) - (a.liquidityUsd ?? 0));
+}
+
+function indexableIdentity(stock: CatalogStock, catalog: CatalogStock[]) {
+  const slug = publicStockSlug(stock, catalog);
+  const named = !isRawCode(slug) && !isRawCode(stockDisplayName(stock.name));
+  return { slug, named };
 }
 
 /**
  * Canonical id and robots for one stock page. Another listing of the same ticker points
  * at the primary one; a primary without a real market is kept out of results.
- * An empty catalog (API unreachable) leaves the page indexable under its own id.
+ * An empty catalog (API unreachable) leaves a named page indexable under its own slug.
+ * A raw code with no company name stays out of the index.
  */
 export function stockIndexing(page: CatalogStock, catalog: CatalogStock[]): { canonicalId: string; robots: Metadata["robots"] } {
   // The detail endpoint can name a different ticker than the catalog list (CORZON vs CORZ),
   // so the catalog's own entry decides when it has one.
   const stock = catalog.find((entry) => entry.id === page.id) ?? page;
+  if (isNonEquityListing(stock) || isNonEquityListing(page)) return { canonicalId: stock.id, robots: PRIVATE_ROBOTS };
+  const identity = indexableIdentity(stock, catalog);
   const primary = primaryByTicker(catalog).get(tickerKey(stock));
-  if (!primary) return { canonicalId: stock.id, robots: INDEX };
-  if (primary.id !== stock.id) return { canonicalId: primary.id, robots: INDEX };
-  return { canonicalId: stock.id, robots: (stock.liquidityUsd ?? 0) >= MIN_INDEXED_LIQUIDITY_USD ? INDEX : PRIVATE_ROBOTS };
+  if (!primary) return { canonicalId: identity.slug, robots: identity.named ? INDEX : PRIVATE_ROBOTS };
+  if (primary.id !== stock.id) {
+    const target = indexableIdentity(primary, catalog);
+    // A duplicate keeps the canonical of the deeper listing. A raw target is not a page to index.
+    return { canonicalId: target.slug, robots: target.named ? INDEX : PRIVATE_ROBOTS };
+  }
+  return { canonicalId: identity.slug, robots: identity.named && stockHasMarket(stock) ? INDEX : PRIVATE_ROBOTS };
 }
+
+function blocksIndex(robots: Metadata["robots"]) {
+  return Boolean(robots && typeof robots === "object" && !Array.isArray(robots) && robots.index === false);
+}
+
+export type ListedStock = { slug: string; stock: CatalogStock };
 
 /**
- * Indexed stocks to link from a stock page: its neighbours by liquidity, so links spread
- * across the directory instead of every page pointing at the same few.
+ * Stocks whose pages name themselves as the canonical URL.
+ * `resolve` is the identity the stock page reads from the detail endpoint.
+ * When that id differs from the catalog row (a mint address that resolves to
+ * cloudflare), the catalog id is dropped and the page's canonical slug is kept
+ * if that page also names itself. Raw codes that never gain a company name are left out.
  */
-export function relatedStocks(stockId: string, indexed: CatalogStock[], count = 6): CatalogStock[] {
-  const others = indexed.filter((stock) => stock.id !== stockId);
-  const at = indexed.findIndex((stock) => stock.id === stockId);
-  const start = at < 0 ? 0 : Math.max(0, Math.min(at - Math.floor(count / 2), others.length - count));
-  return others.slice(start, start + count);
+export function listedStocks(catalog: CatalogStock[], resolve: (stock: CatalogStock) => CatalogStock | undefined): ListedStock[] {
+  const seen = new Set<string>();
+  const listed: ListedStock[] = [];
+  for (const stock of indexedStocks(catalog)) {
+    const page = resolve(stock) ?? stock;
+    const identity = catalog.find((entry) => entry.id === page.id) ?? page;
+    const decision = stockIndexing(page, catalog);
+    const slug = decision.canonicalId;
+    const owns = slug === identity.id || slug === publicStockSlug(identity, catalog);
+    if (!owns || seen.has(slug) || isRawCode(slug) || blocksIndex(decision.robots)) continue;
+    seen.add(slug);
+    listed.push({ slug, stock: page });
+  }
+  return listed;
 }
 
+export function canonicalStockIds(catalog: CatalogStock[], resolve: (stock: CatalogStock) => CatalogStock | undefined): string[] {
+  return listedStocks(catalog, resolve).map((entry) => entry.slug);
+}
+
+export { relatedStocks } from "./seo-related";
+
 export type StockFacts = {
+  id?: string;
   name: string;
   ticker: string;
   category?: string;
   priceUsd?: number;
   change24hPct?: number;
-  source?: string;
   retrievedAt?: string;
+  /** Server platform fee in basis points. Omitted or 0 when the fee is off. */
+  platformFeeBps?: number;
   /** Issuer names of the tokenized versions, deduplicated by the caller. */
   issuers: string[];
 };
@@ -231,28 +318,46 @@ function listOf(items: string[]) {
  * renders on the page and in its FAQPage structured data.
  */
 export function stockFaq(stock: StockFacts): { question: string; answer: string }[] {
-  const label = `${stock.name} (${stock.ticker})`;
+  const name = stockDisplayName(stock.name);
+  const label = stockLabel(stock.name, stock.ticker);
+  const pre = Boolean(stock.id && isPreListing(stock.id));
   const shares = stock.category === "etf" || /\bETF\b/i.test(stock.name) ? "ETF shares" : stock.category === "index" ? "index" : "shares";
   const issuers = stock.issuers.length ? ` Oren lists ${stock.issuers.length === 1 ? "a version" : "versions"} from ${listOf(stock.issuers)}.` : "";
-  const faq = [
-    {
-      question: `What is tokenized ${stock.name}?`,
-      answer: `Tokenized ${stock.name} is a token on Solana designed to track the price of ${label} ${shares}.${issuers} Each issuer sets its own terms for backing and redemption, so check them before you buy.`,
-    },
-    {
-      question: `How do I buy ${stock.ticker} on Solana?`,
-      answer: `Sign in to Oren with a Solana wallet, open ${stock.name} and choose an amount in USDC. Review the route and fees, then sign the swap in your wallet. You can also ask Oren's agent to prepare the order for you to review.`,
-    },
-  ];
+  const faq = pre
+    ? [
+        {
+          question: `What is ${name} on Solana?`,
+          answer: `${label} is listed on Oren as a Solana token. Review the token details and the trade in your wallet before you sign.`,
+        },
+        {
+          question: `How do I buy ${stock.ticker} on Solana?`,
+          answer: `Sign in to Oren with a Solana wallet, open ${name} and choose an amount in USDC. Review the route and fees, then sign the swap in your wallet.`,
+        },
+        usdcOrSolFaq(name, stock.platformFeeBps),
+      ]
+    : [
+        {
+          question: `What is tokenized ${name}?`,
+          answer: `Tokenized ${name} is a token on Solana designed to track the price of ${label} ${shares}.${issuers} Each issuer sets its own terms for backing and redemption, so check them before you buy.`,
+        },
+        {
+          question: `How do I buy ${stock.ticker} on Solana?`,
+          answer: `Sign in to Oren with a Solana wallet, open ${name} and choose an amount in USDC. Review the route and fees, then sign the swap in your wallet. You can also ask Oren's agent to prepare the order for you to review.`,
+        },
+        usdcOrSolFaq(name, stock.platformFeeBps),
+      ];
   const at = stock.retrievedAt ? new Date(stock.retrievedAt) : undefined;
   if (typeof stock.priceUsd === "number" && stock.priceUsd > 0 && at && Number.isFinite(at.getTime())) {
     const day = at.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
     const change = typeof stock.change24hPct === "number" && Number.isFinite(stock.change24hPct)
       ? `, ${stock.change24hPct >= 0 ? "up" : "down"} ${Math.abs(stock.change24hPct).toFixed(2)}% over 24 hours`
       : "";
+    const priced = pre
+      ? `On ${day}, ${label} was priced at ${usd(stock.priceUsd)}${change}.`
+      : `On ${day}, tokenized ${name} traded at ${usd(stock.priceUsd)}${change}.`;
     faq.push({
       question: `What is the ${stock.ticker} price on Solana?`,
-      answer: `On ${day}, tokenized ${stock.name} traded at ${usd(stock.priceUsd)}${change}${stock.source ? `, according to ${stock.source}` : ""}. The price on this page updates live.`,
+      answer: `${priced} Prices on this page refresh regularly and can differ from the price you get at signing.`,
     });
   }
   return faq;
@@ -276,7 +381,7 @@ export function stockJsonLd({ path, name, faq }: { path: string; name: string; f
   };
 }
 
-const STATIC_ROUTES =["/", "/agents", "/autonomous", "/token", "/roadmap", "/brand", "/changelog", "/blog", NVIDIA_GUIDE_PATH, ...BLOG_POST_PATHS, "/app/markets", ...WRAPPED_PATHS];
+const STATIC_ROUTES =["/", "/agents", "/autonomous", "/token", "/roadmap", "/brand", "/changelog", "/blog", NVIDIA_GUIDE_PATH, ...BLOG_POST_PATHS, "/app/markets", "/app/calendar", ...WRAPPED_PATHS];
 
 export function sitemapEntries({
   changelog,
@@ -304,7 +409,8 @@ export function robotsRules(deploymentEnv?: string): MetadataRoute.Robots {
   };
 }
 
-const ORGANIZATION_ID = `${SITE_URL}/#organization`;
+export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
+export const WEBSITE_ID = `${SITE_URL}/#website`;
 
 const ALTERNATE_SITE_NAME = "Oren Finance";
 
@@ -362,7 +468,7 @@ export function siteJsonLd() {
       { ...publisher, sameAs: SOCIAL_PROFILES },
       {
         "@type": "WebSite",
-        "@id": `${SITE_URL}/#website`,
+        "@id": WEBSITE_ID,
         url: absoluteUrl("/"),
         name: SITE_NAME,
         alternateName: ALTERNATE_SITE_NAME,
@@ -371,6 +477,20 @@ export function siteJsonLd() {
         publisher: { "@id": ORGANIZATION_ID },
       },
     ],
+  };
+}
+
+/** Visible trail, in order: Home, section, page. */
+export function breadcrumbJsonLd(crumbs: { name: string; path: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: crumbs.map((crumb, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: crumb.name,
+      item: absoluteUrl(crumb.path),
+    })),
   };
 }
 

@@ -89,7 +89,12 @@ function fakeOren(statuses: string[] = ['browser_approval_required']) {
   return { oren, prepared, asked, loaded };
 }
 
-async function setup(statuses?: string[], signedIn = true, start?: Parameters<typeof createOrenApp>[1]) {
+async function setup(
+  statuses?: string[],
+  signedIn = true,
+  start?: Parameters<typeof createOrenApp>[1],
+  loginCompletion?: Promise<void>,
+) {
   const { oren, prepared, asked, loaded } = fakeOren(statuses);
   const opened: string[] = [];
   const saved: string[] = [];
@@ -99,7 +104,7 @@ async function setup(statuses?: string[], signedIn = true, start?: Parameters<ty
     signedIn,
     login: async (onUrl) => {
       onUrl('https://api.oren.finance/oauth/auth?client_id=test');
-      await new Promise((resolve) => setTimeout(resolve, 5));
+      await (loginCompletion ?? new Promise((resolve) => setTimeout(resolve, 5)));
     },
     openUrl: async (url) => (opened.push(url), true),
     stack: {
@@ -217,14 +222,15 @@ test('stock screen shows the chart and signal score', async () => {
 });
 
 test('first run: welcome, connect in the browser, land in the portfolio', async () => {
-  const { screen, flush, text, app, opened } = await setup(undefined, false, { kind: 'welcome', then: { kind: 'home' } });
+  const login = Promise.withResolvers<void>();
+  const { screen, flush, text, app, opened } = await setup(undefined, false, { kind: 'welcome', then: { kind: 'home' } }, login.promise);
   assert.match(text(), /Connect your Oren account/);
   assert.match(text(), /It can never sign/);
   screen.press('enter');
   await flush();
   assert.match(text(), /Finish connecting in your browser/);
   assert.deepEqual(opened, ['https://api.oren.finance/oauth/auth?client_id=test']);
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  login.resolve();
   await flush();
   assert.match(text(), /Connected/);
   await new Promise((resolve) => setTimeout(resolve, 950));

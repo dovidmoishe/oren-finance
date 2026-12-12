@@ -17,6 +17,10 @@ import { optionalNumber, optionalString, required } from '../tool-input';
 @Injectable()
 export class ProposeLimitOrderTool implements AgentTool {
   readonly name = 'proposeLimitOrder';
+  readonly activity = {
+    running: 'Drafting the limit order',
+    done: 'Drafted the limit order',
+  };
   readonly paid = true;
   readonly definition = tool(
     this.name,

@@ -199,7 +199,7 @@ export function AgentChatDemo() {
   const activeStep = Math.min(chapter, firstOpen);
   const walletOpen = shown === "sheet" || shown === "signing" || shown === "submitted" || shown === "confirmed";
   const mood = view.thinking ? "thinking" : shown === "confirmed" || shown === "done" ? "success" : "idle";
-  const source = stock && !stock.sample ? `${stock.source} · ${formatRelativeTime(stock.retrievedAt, "en")}` : "Sample data";
+  const retrieved = stock && !stock.sample ? formatRelativeTime(stock.retrievedAt, "en") : "Sample data";
   const down = (stock?.change24h ?? 0) < 0;
   const limit = stock?.offer.kind === "limit" ? stock.offer : null;
 
@@ -269,11 +269,11 @@ export function AgentChatDemo() {
               {view.asked && stock && view.receipts[0].shown ? (
                 view.receiptsFolded && !receiptsOpen ? (
                   <button className="chat-receipts-fold" onClick={() => setReceiptsOpen(true)} type="button">
-                    <Check aria-hidden className="size-[12px]" strokeWidth={2.6} />2 checks · {source}<ChevronDown aria-hidden className="size-[13px]" strokeWidth={2} />
+                    <Check aria-hidden className="size-[12px]" strokeWidth={2.6} />2 checks · {retrieved}<ChevronDown aria-hidden className="size-[13px]" strokeWidth={2} />
                   </button>
                 ) : (
                   <ul className="chat-receipts">
-                    <Receipt done={view.receipts[0].done} label={`Read ${stock.closes.length} daily closes · ${stock.sample ? "Sample" : stock.source}`} />
+                    <Receipt done={view.receipts[0].done} label={`Read ${stock.closes.length} daily closes${stock.sample ? " · Sample" : ""}`} />
                     {view.receipts[1].shown ? <Receipt done={view.receipts[1].done} label="Checked trend, momentum and volatility" /> : null}
                   </ul>
                 )
@@ -293,7 +293,7 @@ export function AgentChatDemo() {
                       <svg aria-label={`${stock.name} daily closes`} className="mt-[8px] h-[50px] w-full" preserveAspectRatio="none" role="img" viewBox="0 0 240 64">
                         <path className="chat-spark" d={sparkline(stock.closes)} />
                       </svg>
-                      <p className="mt-[4px] text-[10.5px] text-paper-400">Daily closes · {source}</p>
+                      <p className="mt-[4px] text-[10.5px] text-paper-400">Daily closes · {retrieved}</p>
                     </div>
                   ) : null}
                   {view.chips ? (

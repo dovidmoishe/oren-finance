@@ -1,7 +1,11 @@
-import Link from "next/link";
 import { JsonLd } from "@/components/seo/json-ld";
+import { StockRelatedNav } from "@/components/seo/stock-related-nav";
 import { formatCompactCurrency, formatCurrency, formatPercent } from "@/components/ui/utils";
-import { indexedStocks, relatedStocks, stockFaq, stockJsonLd, stockSeo, variantIssuer, type CatalogStock, type SeoStock } from "@/lib/seo";
+import { indexedStocks, stockFaq, stockJsonLd, stockSeo, variantIssuer, type CatalogStock, type SeoStock } from "@/lib/seo";
+import { relatedStocks } from "@/lib/seo-related";
+import { stockAboutParagraphs } from "@/lib/seo-stock-facts";
+import { publicStockSlug } from "@/lib/seo-slug";
+import { isPreListing, stockDisplayName, stockLabel } from "@/lib/seo-stock";
 import type { StockDetail } from "@/types";
 
 // The crawlable "About" copy is English, like the page metadata and FAQ it sits
@@ -14,18 +18,33 @@ function issuersOf(detail: StockDetail) {
 }
 
 /** Rendered on the server so search engines can read it; the stock page shows it under "About". */
-export function StockAbout({ stock, catalog }: { stock: SeoStock & { detail: StockDetail }; catalog: CatalogStock[] }) {
+export function StockAbout({ stock }: { stock: SeoStock & { detail: StockDetail } }) {
   const { detail } = stock;
-  const related = relatedStocks(stock.id, indexedStocks(catalog));
   const issuers = issuersOf(detail);
+  const name = stockDisplayName(detail.name);
+  const label = stockLabel(detail.name, detail.ticker);
+  const pre = isPreListing(stock.id);
+  const about = pre
+    ? [`${label} is listed on Oren. Oren shows its price, chart, liquidity and research, and you review any trade in your Solana wallet.`]
+    : stockAboutParagraphs({
+        name: detail.name,
+        ticker: detail.ticker,
+        symbols: detail.symbols,
+        aliases: detail.aliases,
+        description: detail.description,
+        logoUrl: detail.logoUrl,
+        variantCount: detail.variants.length,
+        issuers,
+      });
   const faq = stockFaq({
+    id: stock.id,
     name: detail.name,
     ticker: detail.ticker,
     category: detail.category,
     priceUsd: detail.priceUsd,
     change24hPct: detail.change24hPct,
-    source: detail.marketData?.source,
     retrievedAt: detail.marketData?.retrievedAt,
+    platformFeeBps: detail.platformFeeBps,
     issuers,
   });
   const stats = [
@@ -36,12 +55,9 @@ export function StockAbout({ stock, catalog }: { stock: SeoStock & { detail: Sto
   ].filter((stat): stat is { label: string; value: string } => Boolean(stat.value));
 
   return <>
-    {faq.length > 0 && <JsonLd data={stockJsonLd({ path: stockSeo(stock).path, name: detail.name, faq })} />}
-    <h2 className="font-display text-lg font-medium">About tokenized {detail.name}</h2>
-    <p className="text-sm leading-6 text-muted">
-      {detail.name} ({detail.ticker}) trades on Solana as {detail.variants.length === 1 ? "a tokenized version" : `${detail.variants.length} tokenized versions`}
-      {issuers.length > 0 ? ` from ${issuers.join(", ")}` : ""}. Oren shows its live price, chart, liquidity and research, and compares swap routes from Jupiter and Titan for you to review and sign in your wallet.
-    </p>
+    {faq.length > 0 && <JsonLd data={stockJsonLd({ path: stockSeo(stock).path, name, faq })} />}
+    <h2 className="font-display text-lg font-medium">{pre ? `About ${name}` : `About tokenized ${name}`}</h2>
+    {about.map((paragraph) => <p key={paragraph} className="text-sm leading-6 text-muted">{paragraph}</p>)}
     {stats.length > 0 && <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {stats.map(stat => <div key={stat.label} className="border-t border-border pt-2">
         <dt className="text-xs text-muted">{stat.label}</dt>
@@ -49,9 +65,9 @@ export function StockAbout({ stock, catalog }: { stock: SeoStock & { detail: Sto
       </div>)}
     </dl>}
     {detail.marketData?.retrievedAt && Number.isFinite(Date.parse(detail.marketData.retrievedAt)) &&
-      <p className="text-xs text-muted">Market data: {detail.marketData.source} · <time dateTime={detail.marketData.retrievedAt}>{new Date(detail.marketData.retrievedAt).toUTCString()}</time></p>}
+      <p className="text-xs text-muted">Market data retrieved <time dateTime={detail.marketData.retrievedAt}>{new Date(detail.marketData.retrievedAt).toUTCString()}</time></p>}
 
-    {detail.variants.length > 0 && <h3 className="pt-2 font-display text-base font-medium">{detail.name} tokens on Solana</h3>}
+    {detail.variants.length > 0 && <h3 className="pt-2 font-display text-base font-medium">{name} tokens on Solana</h3>}
     {detail.variants.map(variant => <div key={variant.mint} className="border-t border-border pt-3">
       <p className="font-medium">{variant.name} ({variant.symbol})</p>
       {variantIssuer(variant) && <p className="text-sm text-muted">Issuer: {variantIssuer(variant)}</p>}
@@ -66,15 +82,22 @@ export function StockAbout({ stock, catalog }: { stock: SeoStock & { detail: Sto
         <p className="mt-1 text-sm leading-6 text-muted">{item.answer}</p>
       </div>)}
     </>}
-
-    {related.length > 0 && <nav aria-label="More tokenized stocks" className="pt-2">
-      <h3 className="font-display text-base font-medium">More tokenized stocks</h3>
-      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        {related.map(other => <li key={other.id}>
-          <Link className="text-brand-text underline underline-offset-4" prefetch={false} href={stockSeo(other).path}>{other.name} ({other.ticker})</Link>
-        </li>)}
-        <li><Link className="underline underline-offset-4" prefetch={false} href="/app/markets#stock-directory">All tokenized stocks</Link></li>
-      </ul>
-    </nav>}
   </>;
+}
+
+/** Server-rendered links to related stock pages and the markets list. */
+export function StockRelated({ stock, catalog }: { stock: SeoStock & { detail: StockDetail }; catalog: CatalogStock[] }) {
+  const { detail } = stock;
+  const pre = isPreListing(stock.id);
+  const related = relatedStocks(
+    { id: stock.id, category: detail.category, sectorId: detail.sectorId ?? undefined, issuers: issuersOf(detail) },
+    indexedStocks(catalog),
+  );
+  if (related.length === 0) return null;
+  return (
+    <StockRelatedNav
+      pre={pre}
+      links={related.map((other) => ({ id: other.id, href: stockSeo({ ...other, id: publicStockSlug(other, catalog) }).path, label: stockLabel(other.name, other.ticker) }))}
+    />
+  );
 }

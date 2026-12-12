@@ -21,16 +21,14 @@ import {
   isPlainUsdcTransfer,
   priceMoves,
   walletDeltas,
-  type BriefLot,
   type Valuation,
 } from './brief-math';
 import { NotificationJobs, type Job } from './jobs';
-import { providerQuote } from './quotes';
+import { valueBriefWallet, SnapshotBudgetExhausted } from './brief-valuation';
 import type { BriefMarketEvent } from './brief-email';
 import { BRIEF_GRACE_MS } from './schedule';
 import { NotificationConfig } from './settings';
 
-class SnapshotBudgetExhausted extends Error {}
 const ACCOUNT_HISTORY_LIMIT = 80;
 const MAX_TRANSACTIONS = 150;
 const BRIEF_EVENT_HOURS = 48;
@@ -84,6 +82,7 @@ export class MorningBrief {
     }
 
     let holdings: Valuation | undefined;
+    let usedHourlyClose = false;
     let pnl: number | null = null;
     let moves: ReturnType<typeof priceMoves> = [];
     if (wallet) {
@@ -97,7 +96,13 @@ export class MorningBrief {
       if (!existing) {
         const observedAt = new Date();
         try {
-          const valuation = await this.valuation(wallet);
+          const valuation = await valueBriefWallet(
+            wallet,
+            observedAt,
+            this.alchemy,
+            this.tokens,
+            (scope) => this.jobs.budget(scope, config.tokensPerMinute),
+          );
           await this.jobs.db
             .execute(sql`insert into brief_valuations (user_id, local_date, wallet, observed_at, value)
             values (${job.user_id}, ${date}, ${wallet}, ${observedAt.toISOString()}, ${JSON.stringify(valuation)}::jsonb)
@@ -111,6 +116,7 @@ export class MorningBrief {
       const current =
         existing ?? (await this.boundary(job.user_id, wallet, date));
       holdings = current?.value;
+      usedHourlyClose = !!holdings?.usedHourlyClose;
       const previousDate = Temporal.PlainDate.from(date)
         .subtract({ days: 1 })
         .toString();
@@ -132,7 +138,10 @@ export class MorningBrief {
               flows.changes,
               flows.netUsdc,
             );
-            if (pnl !== null) moves = priceMoves(previous.value, current.value);
+            if (pnl !== null) {
+              usedHourlyClose ||= !!previous.value.usedHourlyClose;
+              moves = priceMoves(previous.value, current.value);
+            }
           }
         } catch (error) {
           // Unavailable history must never be interpreted as zero flows.
@@ -233,6 +242,7 @@ export class MorningBrief {
       (): BriefMarketEvent[] => [],
     );
     const facts = {
+      usedHourlyClose,
       value: holdings?.value,
       valueVerified: holdings?.reliable ?? false,
       pnl,
@@ -353,108 +363,6 @@ export class MorningBrief {
       select observed_at, value from brief_valuations
       where user_id = ${userId} and wallet = ${wallet} and local_date = ${date}`);
     return row;
-  }
-
-  private async valuation(wallet: string): Promise<Valuation> {
-    const accounts = await this.alchemy.getTokenAccounts(wallet, {
-      strict: true,
-      includeEmpty: true,
-    });
-    const byMint = new Map<string, { units: bigint; amount: number }>();
-    for (const account of accounts) {
-      if (
-        !account.address ||
-        account.owner !== wallet ||
-        !Number.isSafeInteger(account.amount) ||
-        account.amount < 0 ||
-        !Number.isFinite(account.uiAmount) ||
-        account.uiAmount < 0
-      )
-        throw new Error('Incomplete wallet inventory');
-      if (!account.amount) continue;
-      const balance = byMint.get(account.mint) ?? { units: 0n, amount: 0 };
-      balance.units += BigInt(account.amount);
-      balance.amount += account.uiAmount;
-      byMint.set(account.mint, balance);
-    }
-
-    const lots = Object.create(null) as Record<string, BriefLot>;
-    const cash = byMint.get(USDC_MINT);
-    if (cash)
-      lots[USDC_MINT] = {
-        assetId: 'usdc',
-        ticker: 'USDC',
-        units: cash.units.toString(),
-        amount: cash.amount,
-        price: 1,
-      };
-    const mints = [...byMint.keys()].filter((mint) => mint !== USDC_MINT);
-    // Bound wallet work. Incomplete inventory will not show a portfolio value.
-    if (mints.length > 100) return { reliable: false, accounts: [], lots: {} };
-    const valuationDeadline = Date.now() + 60_000;
-    for (const mint of mints) {
-      if (Date.now() > valuationDeadline)
-        throw new Error('Wallet valuation timed out');
-      const equity = await this.tokens.resolveMint(mint);
-      if (!equity) continue;
-      const balance = byMint.get(mint)!;
-      lots[mint] = {
-        assetId: equity.id,
-        ticker: equity.ticker,
-        units: balance.units.toString(),
-        amount: balance.amount,
-      };
-    }
-    const equities = Object.keys(lots).filter((mint) => mint !== USDC_MINT);
-    let reliable = true;
-    if (equities.length) {
-      if (
-        !(await this.jobs.budget(
-          'tokens-snapshots',
-          this.config.settings().tokensPerMinute,
-        ))
-      )
-        throw new SnapshotBudgetExhausted();
-      const snapshots = await this.tokens.getMarketSnapshots(equities);
-      const byQuote = new Map(snapshots.map((quote) => [quote.mint, quote]));
-      for (const mint of equities) {
-        const quote = byQuote.get(mint);
-        if (
-          !quote ||
-          typeof quote.price !== 'number' ||
-          !Number.isFinite(quote.price) ||
-          quote.price <= 0
-        )
-          continue;
-        if (!providerQuote(quote, new Date(), 30 * 60_000)) {
-          // Timestamp-less data can describe an indicative holding value,
-          // never a verified boundary for calculating performance.
-          reliable = false;
-          if (
-            quote.priceUpdatedAt !== undefined ||
-            quote.providerFetchedAt !== undefined ||
-            quote.lastTradeAt !== undefined
-          )
-            continue;
-        }
-        lots[mint].price = quote.price;
-      }
-    }
-    const complete = Object.values(lots).every(
-      (lot) => lot.price !== undefined,
-    );
-    const value = complete
-      ? Object.values(lots).reduce(
-          (sum, lot) => sum + lot.amount * lot.price!,
-          0,
-        )
-      : undefined;
-    return {
-      value,
-      reliable: reliable && complete,
-      lots,
-      accounts: accounts.map(({ address }) => address),
-    };
   }
 
   private async cashFlows(

@@ -3,6 +3,7 @@ jest.mock('../auth/privy-wallet-auth', () => ({ PrivyWalletAuth: class {} }));
 import {
   BadRequestException,
   ForbiddenException,
+  HttpException,
   Logger,
   NotFoundException,
   ServiceUnavailableException,
@@ -25,6 +26,16 @@ import type {
 import type { WrappedPrices } from './wrapped.prices';
 import type { ScanOptions, WrappedScanner } from './wrapped.scanner';
 import type { StockTrade } from './wrapped.stats';
+import {
+  ADDRESS_LOOKUP_LIMIT_MESSAGE,
+  hashLookupIp,
+  LOOKUP_FAIL_COOLDOWN_MS,
+  LOOKUP_IP_PEPPER,
+  lookupLimitKey,
+  WRAPPED_LOOKUP_OWNER,
+} from './wrapped.address-limit';
+import { yearStart } from './wrapped.stats';
+import { WrappedLookupService } from './wrapped-lookup.service';
 import {
   BUILD_DEADLINE_MS,
   BUILD_STALE_MS,
@@ -98,7 +109,9 @@ function trade(overrides: Partial<StockTrade> = {}): StockTrade {
   };
 }
 
-function setup(options: { existing?: WrappedRow; x?: boolean } = {}) {
+function setup(
+  options: { existing?: WrappedRow; x?: boolean; env?: never } = {},
+) {
   const identity =
     options.x === false
       ? { userId: 'did:privy:1' }
@@ -144,6 +157,8 @@ function setup(options: { existing?: WrappedRow; x?: boolean } = {}) {
         Promise.resolve(row({ ...options.existing, ...changes })),
     ),
     deleteOwned: jest.fn().mockResolvedValue(true),
+    beginAddressLookup: jest.fn().mockResolvedValue('ok'),
+    pruneAddressLookups: jest.fn().mockResolvedValue(undefined),
     featured: jest.fn().mockResolvedValue([]),
     rankCounts: jest
       .fn()
@@ -186,8 +201,23 @@ function setup(options: { existing?: WrappedRow; x?: boolean } = {}) {
     portfolio as unknown as PortfolioService,
     prices as unknown as WrappedPrices,
     personaWriter as unknown as WrappedPersonaWriter,
+    options.env,
   );
-  return { service, auth, cards, scanner, portfolio, prices, personaWriter };
+  const lookups = new WrappedLookupService(
+    cards as unknown as WrappedRepository,
+    service,
+    options.env,
+  );
+  return {
+    service,
+    lookups,
+    auth,
+    cards,
+    scanner,
+    portfolio,
+    prices,
+    personaWriter,
+  };
 }
 
 beforeAll(() => {
@@ -1063,6 +1093,24 @@ describe('ranks', () => {
     });
   });
 
+  it('adds a lookup to the population instead of reporting over 100%', () => {
+    // 20 owner cards, all with more trades: the old formula was 105.
+    expect(
+      toRanks({ above: 20, total: 20, topAbove: 10, topFans: 10 }, true, true),
+    ).toEqual({
+      tradesTopPct: 100,
+      topAssetTopPct: 100,
+      topAssetFans: 10,
+    });
+    expect(
+      toRanks({ above: 19, total: 20, topAbove: 9, topFans: 10 }, true),
+    ).toEqual({
+      tradesTopPct: 100,
+      topAssetTopPct: 100,
+      topAssetFans: 10,
+    });
+  });
+
   it('puts ranks on the owner’s status and caches them for a minute', async () => {
     const { service, cards } = setup({ existing: row() });
     cards.rankCounts.mockResolvedValue({
@@ -1219,5 +1267,353 @@ describe('WrappedService balances and deadline', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+});
+
+describe('WrappedLookupService.lookup', () => {
+  const ip = '203.0.113.8';
+
+  it('rejects a malformed address without echoing it or counting it', async () => {
+    const { lookups, cards, auth } = setup();
+    const error = await lookups
+      .lookup(ip, { wallet: 'not-a-wallet' })
+      .catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(BadRequestException);
+    expect((error as Error).message).toBe('Enter a Solana address.');
+    expect((error as Error).message).not.toContain('not-a-wallet');
+    expect(cards.beginAddressLookup).not.toHaveBeenCalled();
+    expect(auth.requireWallet).not.toHaveBeenCalled();
+    expect(auth.requireWalletWithX).not.toHaveBeenCalled();
+  });
+
+  it('accepts a real base58 public key and hashes the address bucket', async () => {
+    const { lookups, cards, auth } = setup({ existing: undefined });
+    const status = await lookups.lookup(ip, { wallet: `  ${WALLET}  ` });
+    expect(status).toEqual({
+      status: 'building',
+      token: 'abcdefghijkl',
+      scanned: 0,
+      total: null,
+    });
+    expect(cards.beginAddressLookup).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ipHash: hashLookupIp(lookupLimitKey(ip), LOOKUP_IP_PEPPER),
+        wallet: WALLET,
+        scan: true,
+      }),
+    );
+    expect(cards.insertBuilding).toHaveBeenCalledWith(
+      expect.objectContaining({
+        privyUserId: WRAPPED_LOOKUP_OWNER,
+        wallet: WALLET,
+        name: null,
+        username: null,
+        avatarUrl: null,
+      }),
+    );
+    expect(auth.requireWallet).not.toHaveBeenCalled();
+    expect(auth.requireSession).not.toHaveBeenCalled();
+  });
+
+  it('does not serve an owner card or reveal that one exists', async () => {
+    const existing = row({
+      createdAt: new Date('2026-12-01T00:00:00Z'),
+      private: {
+        volumeUsd: 50.25,
+        biggestTradeUsd: 50.25,
+        feesUsd: 1.5,
+      },
+      shareAmounts: true,
+    });
+    const { lookups, cards, auth } = setup({ existing });
+    const status = await lookups.lookup(ip, { wallet: WALLET });
+    expect(cards.restart).not.toHaveBeenCalled();
+    expect(cards.insertBuilding).toHaveBeenCalledWith(
+      expect.objectContaining({ privyUserId: WRAPPED_LOOKUP_OWNER }),
+    );
+    expect(auth.requireWalletWithX).not.toHaveBeenCalled();
+    expect(status).toMatchObject({ status: 'building', token: 'abcdefghijkl' });
+    const body = JSON.stringify(status);
+    expect(body).not.toContain('volumeUsd');
+    expect(body).not.toContain('Dave');
+    expect(body).not.toContain('2026-12-01');
+    expect(body).not.toContain(WALLET);
+    expect(status).not.toMatchObject({ status: 'ready' });
+  });
+
+  it('does not reuse a lookup card when the owner builds Wrapped', async () => {
+    const lookupCard = row({
+      id: 'lookupcard01',
+      privyUserId: WRAPPED_LOOKUP_OWNER,
+      name: null,
+      username: null,
+      avatarUrl: null,
+      shareAmounts: false,
+    });
+    const { service, cards } = setup({ existing: lookupCard });
+    await service.create('Bearer t', { wallet: WALLET });
+    expect(cards.restart).not.toHaveBeenCalled();
+    expect(cards.insertBuilding).toHaveBeenCalledWith(
+      expect.objectContaining({ privyUserId: 'did:privy:1' }),
+    );
+    const shared = await service.get(lookupCard.id);
+    expect(shared).not.toHaveProperty('name');
+    expect(shared).not.toHaveProperty('username');
+    expect(shared.id).toBe(lookupCard.id);
+  });
+
+  it('shares a lookup card that has no identity and no amounts', async () => {
+    const existing = row({
+      privyUserId: WRAPPED_LOOKUP_OWNER,
+      shareAmounts: false,
+      name: null,
+      username: null,
+      avatarUrl: null,
+      updatedAt: new Date(),
+    });
+    const { lookups, cards } = setup({ existing });
+    const status = await lookups.lookup(ip, { wallet: WALLET });
+    expect(cards.restart).not.toHaveBeenCalled();
+    expect(cards.beginAddressLookup).toHaveBeenCalledWith(
+      expect.objectContaining({ scan: false }),
+    );
+    if (status.status !== 'ready') throw new Error('expected ready');
+    expect(status.token).toBe(existing.id);
+    expect(status.wrapped.shareId).toBe(existing.id);
+    expect(status.wrapped.number).toBe(existing.serial);
+    expect(JSON.stringify(status)).not.toContain('volumeUsd');
+  });
+
+  it('shares a lookup card’s other kind and refuses that for an owner card', async () => {
+    const crypto = {
+      ...row().stats!,
+      kind: 'crypto' as const,
+      trades: 4,
+      stocks: 2,
+    };
+    const lookup = row({
+      privyUserId: WRAPPED_LOOKUP_OWNER,
+      name: null,
+      username: null,
+      avatarUrl: null,
+      shareAmounts: false,
+      cryptoStats: crypto,
+      cryptoPrivate: { volumeUsd: 9.5, biggestTradeUsd: 9.5 },
+    });
+    const shared = setup({ existing: lookup });
+    shared.cards.rankCounts.mockResolvedValue({
+      above: 20,
+      total: 20,
+      topAbove: 10,
+      topFans: 10,
+    });
+    const card = await shared.service.get(lookup.id, 'crypto');
+    expect(card.stats).toMatchObject({ kind: 'crypto', trades: 4 });
+    expect(card.ranks).toEqual({
+      tradesTopPct: 100,
+      topAssetTopPct: 100,
+      topAssetFans: 10,
+    });
+    expect(card).not.toHaveProperty('name');
+    expect(card).not.toHaveProperty('username');
+    expect(card).not.toHaveProperty('avatarUrl');
+    expect(card).not.toHaveProperty('amounts');
+    expect(JSON.stringify(card)).not.toContain('volumeUsd');
+    expect(JSON.stringify(card)).not.toContain(WALLET);
+
+    const owner = row({
+      cryptoStats: crypto,
+      cryptoPrivate: { volumeUsd: 9.5, biggestTradeUsd: 9.5 },
+    });
+    const owned = setup({ existing: owner });
+    await expect(owned.service.get(owner.id, 'crypto')).rejects.toThrow(
+      NotFoundException,
+    );
+    const saved = await owned.service.get(owner.id);
+    expect(saved.stats.kind).toBe('stocks');
+    expect(saved.name).toBe('Dave');
+    expect(saved).not.toHaveProperty('amounts');
+  });
+
+  it('refuses another address without scanning and without naming the cap', async () => {
+    const { lookups, cards, scanner } = setup();
+    cards.beginAddressLookup.mockResolvedValueOnce('limited');
+    const error = await lookups
+      .lookup(ip, { wallet: WALLET })
+      .catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(HttpException);
+    expect((error as HttpException).getStatus()).toBe(429);
+    expect((error as HttpException).getResponse()).toMatchObject({
+      message: ADDRESS_LOOKUP_LIMIT_MESSAGE,
+      error: 'ADDRESS_LOOKUP_LIMIT',
+    });
+    expect(ADDRESS_LOOKUP_LIMIT_MESSAGE).not.toMatch(/\b3\b/);
+    expect(cards.insertBuilding).not.toHaveBeenCalled();
+    expect(cards.restart).not.toHaveBeenCalled();
+    expect(scanner.scan).not.toHaveBeenCalled();
+  });
+
+  it('does not claim a slot when the anonymous scan cap is full', async () => {
+    const { lookups, service, cards, scanner } = setup({ existing: undefined });
+    let release = () => {};
+    scanner.scan.mockReturnValue(
+      new Promise((resolve) => {
+        release = () =>
+          resolve({
+            trades: [],
+            cryptoTrades: [],
+            partial: false,
+            scanned: 0,
+            fees: [],
+          });
+      }),
+    );
+    await lookups.lookup(ip, { wallet: WALLET });
+    cards.beginAddressLookup.mockClear();
+    const error = await lookups
+      .lookup(ip, { wallet: FRIEND })
+      .catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ServiceUnavailableException);
+    expect(cards.beginAddressLookup).not.toHaveBeenCalled();
+    release();
+    await service.drain();
+  });
+
+  it('frees the scan slot after a build finishes and on a refused claim', async () => {
+    const slots = (value: WrappedService) =>
+      value as unknown as {
+        lookupReserved: number;
+        lookupInFlight: Map<string, Promise<void>>;
+      };
+    const { lookups, service, cards } = setup({ existing: undefined });
+    expect((await lookups.lookup(ip, { wallet: WALLET })).status).toBe(
+      'building',
+    );
+    await service.drain();
+    expect(slots(service).lookupReserved).toBe(0);
+    expect(slots(service).lookupInFlight.size).toBe(0);
+    expect((await lookups.lookup(ip, { wallet: FRIEND })).status).toBe(
+      'building',
+    );
+    await service.drain();
+    expect(slots(service).lookupReserved).toBe(0);
+
+    cards.beginAddressLookup.mockResolvedValueOnce('limited');
+    await expect(lookups.lookup(ip, { wallet: POOL })).rejects.toBeInstanceOf(
+      HttpException,
+    );
+    expect(slots(service).lookupReserved).toBe(0);
+    cards.beginAddressLookup.mockResolvedValueOnce('busy');
+    await expect(
+      lookups.lookup(ip, { wallet: JUPITER_AUTHORITY }),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect(slots(service).lookupReserved).toBe(0);
+    expect(slots(service).lookupInFlight.size).toBe(0);
+  });
+
+  it('does not restart a failed lookup until the cooldown has passed', async () => {
+    const recent = row({
+      privyUserId: WRAPPED_LOOKUP_OWNER,
+      status: 'failed',
+      name: null,
+      username: null,
+      avatarUrl: null,
+      updatedAt: new Date(),
+    });
+    const { lookups, cards } = setup({ existing: recent });
+    const status = await lookups.lookup(ip, { wallet: WALLET });
+    expect(status).toMatchObject({ status: 'failed', token: recent.id });
+    expect(cards.restart).not.toHaveBeenCalled();
+    expect(cards.beginAddressLookup).toHaveBeenCalledWith(
+      expect.objectContaining({ scan: false }),
+    );
+
+    cards.findActiveByWallet.mockResolvedValue(
+      row({
+        ...recent,
+        updatedAt: new Date(Date.now() - LOOKUP_FAIL_COOLDOWN_MS - 1),
+      }),
+    );
+    await lookups.lookup(ip, { wallet: WALLET });
+    expect(cards.restart).toHaveBeenCalled();
+  });
+
+  it('reads a lookup card without claiming or scanning', async () => {
+    const crypto = {
+      ...row().stats!,
+      kind: 'crypto' as const,
+      trades: 4,
+    };
+    const existing = row({
+      privyUserId: WRAPPED_LOOKUP_OWNER,
+      name: null,
+      username: null,
+      avatarUrl: null,
+      cryptoStats: crypto,
+      cryptoPrivate: { volumeUsd: 9, biggestTradeUsd: 9 },
+    });
+    const { lookups, cards } = setup({ existing });
+    const status = await lookups.readLookup(existing.id, 'crypto');
+    expect(cards.beginAddressLookup).not.toHaveBeenCalled();
+    expect(cards.restart).not.toHaveBeenCalled();
+    expect(cards.updateChoices).not.toHaveBeenCalled();
+    if (status.status !== 'ready') throw new Error('expected ready');
+    expect(status.wrapped.stats.kind).toBe('crypto');
+    expect(status.wrapped.stats.trades).toBe(4);
+    expect(JSON.stringify(status)).not.toContain('volumeUsd');
+    await expect(lookups.readLookup('not-an-id')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+
+  it('hides an owner card from the read-only lookup route', async () => {
+    const { lookups } = setup({ existing: row() });
+    await expect(lookups.readLookup(row().id)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+
+  it('refuses lookups in production when the hash key is unset', async () => {
+    const { lookups, cards } = setup({
+      env: { DEPLOYMENT_ENV: 'production' } as never,
+    });
+    await expect(lookups.lookup(ip, { wallet: WALLET })).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
+    expect(cards.beginAddressLookup).not.toHaveBeenCalled();
+  });
+
+  it('asks chain balances only and ignores the caller time zone', async () => {
+    const { lookups, service, cards, portfolio, scanner } = setup({
+      existing: undefined,
+    });
+    cards.insertBuilding.mockImplementation(
+      (input: Partial<ReturnType<typeof row>>) =>
+        Promise.resolve(
+          row({
+            ...input,
+            id: 'abcdefghijkl',
+            status: 'building',
+            scanned: 0,
+            stats: null,
+            private: null,
+            buildId: 'build-1',
+          }),
+        ),
+    );
+    await lookups.lookup(ip, {
+      wallet: WALLET,
+      timeZone: 'Pacific/Kiritimati',
+    });
+    await service.drain();
+    expect(portfolio.getPortfolio).toHaveBeenCalledWith(WALLET, {
+      chainBalancesOnly: true,
+    });
+    expect(scanner.scan).toHaveBeenCalledWith(
+      WALLET,
+      expect.objectContaining({
+        since: new Date(yearStart(YEAR, 'UTC')),
+      }),
+    );
   });
 });

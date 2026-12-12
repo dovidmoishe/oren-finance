@@ -8,11 +8,15 @@ import {
   RefreshCw as RefreshCwIcon,
   Wallet as WalletIcon,
 } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { MarketChart, type MarketChartMode, type MarketChartRange } from "@/components/charts";
 import { ValueChart } from "@/components/charts/value-chart";
 import { StockLogo } from "@/components/stock/stock-logo";
+import { joinList, listedTokenSymbols } from "@/lib/seo-stock-facts";
+import { stockDisplayName } from "@/lib/seo-stock";
 import { StockPriceAlerts } from "@/components/stock/price-alerts";
+import { StockHolders } from "@/components/stock/stock-holders";
 import { StockMarketOutlook } from "@/components/stock/stock-market-outlook";
 import { StockDetailSkeleton } from "@/components/stock/stock-detail-skeleton";
 import { StockResearchPanel } from "@/components/stock/stock-research";
@@ -28,6 +32,7 @@ import {
 } from "@/components/ui";
 import { StatTile, dashboardCard, rise } from "@/components/ui/dashboard-card";
 import { PillSwitch } from "@/components/ui/pill-switch";
+import { queryKeys } from "@/lib/query/keys";
 import { useRollingNumber } from "@/hooks/use-rolling-number";
 import { usePortfolioQuery } from "@/hooks/queries/portfolio";
 import { useRefreshStock, useStockAnalysis, useStockChart, useStockDetail, useStockNews } from "@/hooks/queries/stock";
@@ -61,14 +66,21 @@ function LivePrice({ value }: { value: number }) {
  * and the outlook, research, alerts and token details behind one section switch.
  * `about` is server-rendered token detail, kept in the page so search engines can read it.
  */
-export function StockDetail({ assetId, initialStock, initialTitle, about }: { assetId: string; initialStock?: StockDetailData; initialTitle?: string; about?: ReactNode }) {
+export function StockDetail({ assetId, viewId = assetId, initialStock, initialTitle, about, related }: { assetId: string; viewId?: string; initialStock?: StockDetailData; initialTitle?: string; about?: ReactNode; related?: ReactNode }) {
   const [range, setRange] = useState<MarketChartRange>("7D");
   const [interval, setInterval] = useState<ChartInterval>("1H");
   const [mode, setMode] = useState<MarketChartMode>("candles");
   const [view, setView] = useState<ChartView>("simple");
   const [section, setSection] = useState<Section>("outlook");
   const { locale, t } = useI18n();
+  const client = useQueryClient();
   const detail = useStockDetail(assetId, initialStock);
+  // The address bar can be a public slug while quotes use the catalog id. The agent
+  // panel reads the stock from the path, so the same record is stored under both.
+  useEffect(() => {
+    if (viewId === assetId || !detail.data) return;
+    client.setQueryData(queryKeys.stock.detail(viewId), detail.data);
+  }, [assetId, client, detail.data, viewId]);
   const chartQuery = useStockChart(assetId, rangeMap[range], interval);
   const analysisQuery = useStockAnalysis(assetId);
   const newsQuery = useStockNews(assetId);
@@ -92,7 +104,7 @@ export function StockDetail({ assetId, initialStock, initialTitle, about }: { as
     [lineData],
   );
 
-  if (!stock && detail.isPending) return <StockDetailSkeleton about={about} title={initialTitle} />;
+  if (!stock && detail.isPending) return <StockDetailSkeleton about={about} related={related} title={initialTitle} />;
 
   if (!stock) {
     return (
@@ -103,11 +115,16 @@ export function StockDetail({ assetId, initialStock, initialTitle, about }: { as
           title={t("stock.unavailableTitle")}
         />
         {about ? <section className={cn(dashboardCard, "mt-6 space-y-3 p-5 @lg:p-6")}>{about}</section> : null}
+        {related ? <section className={cn(dashboardCard, "mt-6 p-5 @lg:p-6")}>{related}</section> : null}
       </div>
     );
   }
 
   const handleTradeConfirmed = refreshStock;
+  const symbolList = listedTokenSymbols(stock);
+  const symbols = symbolList.some((symbol) => symbol.toUpperCase() !== stock.ticker.trim().toUpperCase())
+    ? t("stock.tokenSymbols", { symbols: joinList(symbolList) })
+    : undefined;
   const price = stock.priceUsd ?? chart.at(-1)?.close;
   const change = stock.change24hPct;
   const changeTone = change === undefined || change === 0 ? "text-muted" : change > 0 ? "text-positive" : "text-negative";
@@ -127,11 +144,12 @@ export function StockDetail({ assetId, initialStock, initialTitle, about }: { as
         <div className="flex min-w-0 items-center gap-4">
           <StockLogo className="size-14 rounded-full" logoUrl={stock.logoUrl} name={stock.name} size={56} ticker={stock.ticker} />
           <div className="min-w-0">
-            <h1 className="truncate font-display text-[1.75rem] leading-tight font-medium tracking-[-0.03em]">{stock.name}</h1>
+            <h1 className="truncate font-display text-[1.75rem] leading-tight font-medium tracking-[-0.03em]">{stockDisplayName(stock.name)}</h1>
             <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-muted">
               <span className="font-mono">{stock.ticker}</span>
               {stock.sector ? <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand-text ring-1 ring-brand-line">{stock.sector}</span> : null}
             </p>
+            {symbols ? <p className="mt-1 text-sm text-muted">{symbols}</p> : null}
           </div>
         </div>
         <div className="flex items-end gap-3">
@@ -240,19 +258,20 @@ export function StockDetail({ assetId, initialStock, initialTitle, about }: { as
             {/* Every panel stays mounted so loaded research and alert drafts survive switching, and the server-rendered details stay in the page. */}
             <div hidden={section !== "outlook"}>
               <StockMarketOutlook analysis={analysis} analysisLoading={analysisQuery.isPending} news={news} newsLoading={newsQuery.isPending} stock={stock} />
+              <StockHolders assetId={stock.assetId} />
             </div>
             <div hidden={section !== "research"}><StockResearchPanel assetId={stock.assetId} /></div>
             <div hidden={section !== "alerts"}><StockPriceAlerts stock={stock} /></div>
             {about ? (
               <div className={cn(dashboardCard, "space-y-3 p-5 @lg:p-6")} hidden={section !== "about"}>
                 {about}
-                {stock.marketData ? <p className="border-t border-border pt-3 text-xs leading-5 text-muted">{t("stock.sourceRetrieved", { source: stock.marketData.source, time: formatRelativeTime(stock.marketData.retrievedAt, locale, { justNow: t("common.justNow"), unknown: t("common.unknown") }) })}</p> : null}
               </div>
             ) : null}
-            {!about && stock.marketData ? <p className="text-xs leading-5 text-muted">{t("stock.sourceRetrieved", { source: stock.marketData.source, time: formatRelativeTime(stock.marketData.retrievedAt, locale, { justNow: t("common.justNow"), unknown: t("common.unknown") }) })}</p> : null}
+            {!about && stock.marketData ? <p className="text-xs leading-5 text-muted">{t("stock.sourceRetrieved", { time: formatRelativeTime(stock.marketData.retrievedAt, locale, { justNow: t("common.justNow"), unknown: t("common.unknown") }) })}</p> : null}
           </section>
         </div>
       </div>
+      {related ? <section className={cn(dashboardCard, "p-5 @lg:p-6")}>{related}</section> : null}
     </div>
   );
 }

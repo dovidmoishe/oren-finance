@@ -1,0 +1,7 @@
+{
+  "name": "oren-glass",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Liquid glass for Oren on Android: RenderNode backdrop capture refracted through an AGSL shader.",
+  "main": "src/index.ts"
+}

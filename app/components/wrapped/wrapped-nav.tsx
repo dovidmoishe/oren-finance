@@ -13,8 +13,8 @@ function subscribe(onChange: () => void) {
 }
 
 /**
- * The Wrapped pages' navbar. Links into /app are plain anchors: /wrapped runs its own
- * sign-in, and a client-side move into /app would start a second one that never finishes.
+ * The Wrapped pages' navbar. Links into /app are plain anchors so a client-side move
+ * into /app doesn't start a second sign-in that never finishes.
  */
 export function WrappedNav() {
   const signedIn = useSyncExternalStore(subscribe, browserHasPrivySession, () => false);

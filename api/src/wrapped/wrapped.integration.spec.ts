@@ -5,6 +5,7 @@ import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import postgres from 'postgres';
 import type { WrappedStats } from '../../types/wrapped';
 import type { Database } from '../database/database.provider';
+import { WRAPPED_LOOKUP_OWNER } from './wrapped.address-limit';
 import { WrappedRepository, type NewWrappedRow } from './wrapped.repository';
 
 const url = process.env.MCP_TEST_POSTGRES_URL;
@@ -470,5 +471,164 @@ databaseSuite('Wrapped cards in Postgres', () => {
       cryptoPrivate: null,
     });
     expect(await cards.findActive(card.id)).toMatchObject({ kind: 'stocks' });
+  });
+
+  it('stores an owner card and a lookup card for one wallet without sharing an id', async () => {
+    const wallet = `W${randomBytes(21).toString('hex')}`.slice(0, 44);
+    const owner = await cards.insertBuilding(
+      newCard({ wallet, name: 'Dave', username: 'dave' }),
+    );
+    const lookup = await cards.insertBuilding(
+      newCard({
+        wallet,
+        privyUserId: WRAPPED_LOOKUP_OWNER,
+        name: null,
+        username: null,
+        avatarUrl: null,
+      }),
+    );
+    expect(owner!.id).not.toBe(lookup!.id);
+    expect((await cards.findActiveByWallet(wallet, 2026, 'owner'))?.id).toBe(
+      owner!.id,
+    );
+    expect(
+      (await cards.findActiveByWallet(wallet, 2026, 'lookup'))?.privyUserId,
+    ).toBe(WRAPPED_LOOKUP_OWNER);
+    expect((await cards.findActive(lookup!.id))?.name).toBeNull();
+  });
+
+  it('claims addresses, repeats, expiry, and rolls back a refused claim', async () => {
+    const hash = randomBytes(32).toString('hex');
+    const wallets = ['A', 'B', 'C', 'D', 'E'].map((letter) =>
+      letter.repeat(44),
+    );
+    const now = Date.UTC(2026, 5, 1);
+    const claim = (wallet: string, at = now) =>
+      cards.beginAddressLookup({
+        ipHash: hash,
+        wallet,
+        scan: false,
+        budget: 10,
+        now: at,
+      });
+    expect(await claim(wallets[0])).toBe('ok');
+    expect(await claim(wallets[1])).toBe('ok');
+    expect(await claim(wallets[2])).toBe('ok');
+    expect(await claim(wallets[0], now + 1000)).toBe('ok');
+    expect(await claim(wallets[3], now + 1000)).toBe('limited');
+    const kept = await client<{ wallet: string }[]>`
+      select wallet from wrapped_address_lookups where ip_hash = ${hash}`;
+    expect(kept.map((row) => row.wallet).sort()).toEqual(
+      [wallets[0], wallets[1], wallets[2]].sort(),
+    );
+
+    const expiredAt = new Date(now - 25 * 60 * 60_000).toISOString();
+    await client`
+      update wrapped_address_lookups
+      set seen_at = ${expiredAt}
+      where ip_hash = ${hash} and wallet = ${wallets[0]}`;
+    expect(await claim(wallets[4], now + 2000)).toBe('ok');
+    await client`
+      insert into wrapped_address_lookups (ip_hash, wallet, seen_at)
+      values (${hash}, ${wallets[0]}, ${expiredAt})`;
+    expect(await claim(wallets[3], now + 3000)).toBe('limited');
+    const expired = await client<{ wallet: string }[]>`
+      select wallet from wrapped_address_lookups
+      where ip_hash = ${hash} and wallet = ${wallets[0]}`;
+    expect(expired).toHaveLength(1);
+  });
+
+  it('does not write a scan or an address when the hourly budget is full', async () => {
+    const hash = randomBytes(32).toString('hex');
+    const wallet = 'B'.repeat(44);
+    expect(
+      await cards.beginAddressLookup({
+        ipHash: hash,
+        wallet,
+        scan: true,
+        budget: 0,
+        now: Date.now(),
+      }),
+    ).toBe('busy');
+    const rows = await client<{ wallet: string }[]>`
+      select wallet from wrapped_address_lookups where ip_hash = ${hash}`;
+    expect(rows).toHaveLength(0);
+  });
+
+  it('lets concurrent claims finish, and only one of two last slots wins', async () => {
+    const hash = randomBytes(32).toString('hex');
+    const now = Date.UTC(2026, 5, 2);
+    const wallets = ['F', 'G', 'H', 'I'].map((letter) => letter.repeat(44));
+    expect(
+      await cards.beginAddressLookup({
+        ipHash: hash,
+        wallet: wallets[0],
+        scan: false,
+        budget: 100,
+        now,
+      }),
+    ).toBe('ok');
+    expect(
+      await cards.beginAddressLookup({
+        ipHash: hash,
+        wallet: wallets[1],
+        scan: false,
+        budget: 100,
+        now,
+      }),
+    ).toBe('ok');
+    const raced = await Promise.all(
+      [wallets[2], wallets[3]].map((wallet) =>
+        cards.beginAddressLookup({
+          ipHash: hash,
+          wallet,
+          scan: false,
+          budget: 100,
+          now,
+        }),
+      ),
+    );
+    expect(raced.filter((result) => result === 'ok')).toHaveLength(1);
+    expect(raced.filter((result) => result === 'limited')).toHaveLength(1);
+    const counted = await client<{ n: number }[]>`
+      select count(*)::int as n from wrapped_address_lookups where ip_hash = ${hash}`;
+    expect(Number(counted[0]?.n)).toBe(3);
+
+    const hashes = Array.from({ length: 8 }, () =>
+      randomBytes(32).toString('hex'),
+    );
+    const results = await Promise.all(
+      hashes.map((ipHash) =>
+        cards.beginAddressLookup({
+          ipHash,
+          wallet: 'C'.repeat(44),
+          scan: false,
+          budget: 100,
+        }),
+      ),
+    );
+    expect(results.every((result) => result === 'ok')).toBe(true);
+  });
+
+  it('admits only three wallets when many claims race on the database clock', async () => {
+    for (let round = 0; round < 20; round += 1) {
+      const hash = randomBytes(32).toString('hex');
+      const wallets = Array.from({ length: 40 }, (_, index) =>
+        `${round.toString(16)}${index.toString(16)}`.padEnd(44, 'a'),
+      );
+      await Promise.all(
+        wallets.map((wallet) =>
+          cards.beginAddressLookup({
+            ipHash: hash,
+            wallet,
+            scan: false,
+            budget: 100,
+          }),
+        ),
+      );
+      const counted = await client<{ n: number }[]>`
+        select count(*)::int as n from wrapped_address_lookups where ip_hash = ${hash}`;
+      expect(Number(counted[0]?.n)).toBe(3);
+    }
   });
 });

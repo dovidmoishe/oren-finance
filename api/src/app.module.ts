@@ -4,10 +4,11 @@ import { RateLimitGuard } from './common/rate-limit';
 import { AuthModule } from './auth/auth.module';
 import { SessionGuard } from './auth/session.guard';
 import { Module } from '@nestjs/common';
+import { PaperModule } from './paper/paper.module';
+import { StrategiesModule } from './strategies/strategies.module';
 import { AlchemyModule } from './alchemy/alchemy.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { AgentModule } from './agent/agent.module';
-import { BitgetModule } from './bitget/bitget.module';
 import { CommonModule } from './common/common.module';
 import { JobsModule } from './common/jobs/jobs.module';
 import { ConfigModule } from './config/config.module';
@@ -34,6 +35,8 @@ import { VaultModule } from './vault/vault.module';
 import { WaitlistModule } from './waitlist/waitlist.module';
 import { CommunityModule } from './community/community.module';
 import { WrappedModule } from './wrapped/wrapped.module';
+import { XCardModule } from './x-card/x-card.module';
+import { ClientLimitModule } from './abuse/client-limit.module';
 
 @Module({
   providers: [
@@ -49,12 +52,13 @@ import { WrappedModule } from './wrapped/wrapped.module';
     CommonModule,
     JobsModule,
     AuthModule,
-    BitgetModule,
     TokensModule,
     AlchemyModule,
     AnalyticsModule,
     HealthModule,
     PortfolioModule,
+    PaperModule,
+    StrategiesModule,
     ResearchModule,
     PreferencesModule,
     NotificationsModule,
@@ -74,6 +78,9 @@ import { WrappedModule } from './wrapped/wrapped.module';
     CommunityModule,
     WrappedModule,
     McpModule,
+    XCardModule,
+    // Here too, so its hourly prune runs whichever features adopt it.
+    ClientLimitModule,
   ],
 })
 export class AppModule {}

@@ -119,7 +119,10 @@ app.post('/oauth/interaction/:uid', async (req, res) => {
       accountId: 'disposable-test-user',
       clientId: details.params.client_id,
     })
-    const scopes = mcpConsentScopes(details.params.scope, false)
+    const scopes = mcpConsentScopes(details.params.scope, {
+      executeEnabled: false,
+      agentAllowed: false,
+    })
     if (!scopes) return res.sendStatus(403)
     grant.addResourceScope(runtime.resource, scopes.resourceScopes)
     grant.addOIDCScope(scopes.oidcScopes)
@@ -471,6 +474,139 @@ await completeConnection(cursor, 'http://localhost:49153/callback', true)
 await completeConnection(cursor, 'cursor://anysphere.cursor-mcp/oauth/callback', true)
 await completeConnection(codex, 'http://127.0.0.1:49152/callback/Abcdef12_-', true)
 await completeConnection(codex, 'http://127.0.0.1:49152/callback/Abcdef12_-', true, true)
+
+// The real consent service, not the simplified route above. Clients such as
+// Cursor request every advertised scope, including the Terminal-only agent
+// scope: consent declines that one scope and still connects the client, while
+// the Oren Terminal keeps it.
+const { OAuthInteractionService } = require('../dist/src/mcp/oauth/oauth-interaction.service.js')
+const { McpSettings } = require('../dist/src/mcp/mcp-settings.js')
+const { writeReply } = require('../dist/src/mcp/http/reply.js')
+const savedConnections = []
+const consentService = new OAuthInteractionService(
+  runtime,
+  // Privy is the network edge: one signed-in owner with an embedded wallet.
+  {
+    requireMcpIdentity: async () => ({
+      userId: 'disposable-test-user',
+      walletId: 'disposable-wallet-id',
+      wallet: 'disposable-wallet',
+    }),
+  },
+  { create: async (connection) => { savedConnections.push(connection) } },
+  // Execution is off below, so no trading delegation is ever looked up.
+  {
+    findActiveDelegation: async () => assert.fail('execute is disabled'),
+    hasActiveApiGrant: async () => assert.fail('execute is disabled'),
+  },
+  new McpSettings({
+    MCP_DELEGATED_TRADES_ENABLED: false,
+    MCP_DELEGATED_BUYS_ENABLED: false,
+    MCP_DELEGATED_SELLS_ENABLED: false,
+    MCP_DELEGATED_TRADES_PUBLIC: false,
+    MCP_DELEGATED_TRADES_ALLOWED_USERS: [],
+  }),
+  { recordOauth: async () => {} },
+)
+const consentApp = express()
+consentApp.post('/oauth/interaction/:uid', async (req, res) =>
+  writeReply(res, await consentService.decide(req, res, req.params.uid)),
+)
+consentApp.post('/oauth/reg', mcpRegistrationBody)
+consentApp.get('/oauth/auth', requireMcpOfflineConsent)
+consentApp.use('/oauth', runtime.provider.callback())
+
+const EVERY_SCOPE = 'oren.read oren.trade.prepare oren.agent offline_access'
+async function connectWithEveryScope(metadata, redirectUri, scope = EVERY_SCOPE) {
+  const client = await request(consentApp).post('/oauth/reg').set(proxyHeaders).send({
+    token_endpoint_auth_method: 'none',
+    response_types: ['code'],
+    grant_types: ['authorization_code', 'refresh_token'],
+    ...metadata,
+  })
+  assert.equal(client.status, 201, JSON.stringify(client.body))
+  const verifier = randomBytes(48).toString('base64url')
+  const start = await request(consentApp).get('/oauth/auth').query({
+    client_id: client.body.client_id,
+    redirect_uri: redirectUri,
+    response_type: 'code',
+    scope,
+    resource: runtime.resource,
+    state: 'every-scope',
+    code_challenge: createHash('sha256').update(verifier).digest('base64url'),
+    code_challenge_method: 'S256',
+  }).set(proxyHeaders)
+  assert.equal(start.status, 303)
+  const interactionPath = new URL(start.headers.location).pathname
+  const headers = {
+    ...proxyHeaders,
+    Cookie: start.headers['set-cookie'].map((value) => value.split(';')[0]).join('; '),
+  }
+  const native = !redirectUri.startsWith('https:')
+  const consent = await request(consentApp).post(interactionPath).set({
+    ...headers,
+    Origin: runtime.appOrigin,
+    Authorization: 'Bearer privy-token',
+    ...(native ? { 'X-Oren-Native-Client-Consent': 'true' } : {}),
+  })
+  if (consent.status !== 200) return { consent: consent.status }
+  const resumed = await request(consentApp).get(new URL(consent.body.redirect).pathname).set(headers)
+  assert.equal(resumed.status, 303)
+  const callback = new URL(resumed.headers.location)
+  assert.equal(
+    `${callback.origin}${callback.pathname}`,
+    redirectUri.startsWith('cursor:') ? redirectUri : new URL(redirectUri).href,
+    'a declined scope must finish the authorization, not ask for consent again',
+  )
+  const token = await request(consentApp).post('/oauth/token').set(proxyHeaders).type('form').send({
+    grant_type: 'authorization_code',
+    client_id: client.body.client_id,
+    code: callback.searchParams.get('code'),
+    code_verifier: verifier,
+    redirect_uri: redirectUri,
+  })
+  assert.equal(token.status, 200, JSON.stringify(token.body))
+  const access = await runtime.provider.AccessToken.find(token.body.access_token)
+  const refreshed = await request(consentApp).post('/oauth/token').set(proxyHeaders).type('form').send({
+    grant_type: 'refresh_token',
+    client_id: client.body.client_id,
+    refresh_token: token.body.refresh_token,
+    resource: runtime.resource,
+  })
+  assert.equal(refreshed.status, 200, JSON.stringify(refreshed.body))
+  return {
+    consent: consent.status,
+    accessScopes: [...access.scopes].sort(),
+    saved: savedConnections.at(-1).scopes,
+  }
+}
+
+const cursorWeb = 'https://www.cursor.com/agents/mcp/oauth/callback'
+assert.deepEqual(
+  await connectWithEveryScope({ redirect_uris: [cursorWeb] }, cursorWeb),
+  {
+    consent: 200,
+    accessScopes: ['oren.read', 'oren.trade.prepare'],
+    saved: 'oren.read oren.trade.prepare',
+  },
+  'Cursor connects without the Terminal-only agent scope',
+)
+const terminal = 'http://127.0.0.1:53124/oren-terminal/callback/terminal-callback-1'
+assert.deepEqual(
+  await connectWithEveryScope({ application_type: 'native', redirect_uris: [terminal] }, terminal),
+  {
+    consent: 200,
+    accessScopes: ['oren.agent', 'oren.read', 'oren.trade.prepare'],
+    saved: 'oren.read oren.trade.prepare oren.agent',
+  },
+  'the Oren Terminal keeps the agent scope',
+)
+assert.deepEqual(
+  await connectWithEveryScope({ redirect_uris: [cursorWeb] }, cursorWeb, 'oren.agent offline_access'),
+  { consent: 403 },
+  'a client other than the Terminal cannot connect for the agent alone',
+)
+
 console.log(
   'MCP OAuth discovery, registration, selected callback/native consent, PKCE interception rejection, and token exchange pass',
 )

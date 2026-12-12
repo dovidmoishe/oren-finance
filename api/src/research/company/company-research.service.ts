@@ -26,6 +26,8 @@ import {
 
 export const SEC_LOCK_OPEN = Symbol('SEC_LOCK_OPEN');
 export const SEC_HTTP = Symbol('SEC_HTTP');
+/** Waits between SEC requests. Tests provide a stub; production uses a timer. */
+export const SEC_SLEEP = Symbol('SEC_SLEEP');
 
 @Injectable()
 export class CompanyResearchService implements OnModuleDestroy {
@@ -45,6 +47,9 @@ export class CompanyResearchService implements OnModuleDestroy {
       url: string,
       init: { signal: AbortSignal; headers: Record<string, string> },
     ) => Promise<SecHttpResponse>,
+    @Optional()
+    @Inject(SEC_SLEEP)
+    private readonly sleep?: (ms: number) => Promise<void>,
   ) {}
 
   load(
@@ -86,6 +91,7 @@ export class CompanyResearchService implements OnModuleDestroy {
         access.userAgent,
         () => session.admit(),
         this.http,
+        this.sleep,
       );
       session.onLost(() => {
         this.lost = true;

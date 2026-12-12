@@ -132,6 +132,8 @@ describe('PortfolioCalendarService helpers', () => {
           content: '{}',
           toolName: 'getPortfolio',
           toolPayload: { wallet: 'wallet' },
+          model: null,
+          agentRunId: null,
           createdAt: new Date('2026-09-15T13:00:00.000Z'),
         },
       ],

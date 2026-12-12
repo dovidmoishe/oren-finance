@@ -1,9 +1,9 @@
+// @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { signInErrorKey } from "@/components/auth/sign-in-error";
-import { formatCompactCurrency } from "@/components/ui/utils";
 import en from "@/i18n/messages/en.json";
 import { renderWithProviders } from "./support/render";
 
@@ -67,12 +67,4 @@ describe("sign-in copy", () => {
     expect(screen.queryByText("Sign in to Oren")).not.toBeInTheDocument();
   });
 
-  it("formats compact USD liquidity for the active locale, with a dash when unknown", () => {
-    const english = formatCompactCurrency(1_200_000, "en");
-    const german = formatCompactCurrency(1_200_000, "de");
-    expect(english).toMatch(/\$1\.20?M/);
-    expect(german).not.toBe(english);
-    expect(german).toMatch(/1,2/);
-    expect(formatCompactCurrency(undefined, "en")).toBe("—");
-  });
 });

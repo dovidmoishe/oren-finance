@@ -13,6 +13,10 @@ import { connectedWallet, required } from '../tool-input';
 @Injectable()
 export class PrepareSwapTool implements AgentTool {
   readonly name = 'prepareSwap';
+  readonly activity = {
+    running: 'Preparing the trade',
+    done: 'Prepared the trade',
+  };
 
   constructor(private readonly execution: ExecutionService) {}
 

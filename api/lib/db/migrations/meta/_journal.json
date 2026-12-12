@@ -260,6 +260,181 @@
       "when": 1796515200000,
       "tag": "0036_money_state_machines",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796772081000,
+      "tag": "0037_growth_page_grains",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796772081001,
+      "tag": "0038_paper_trading",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796772081002,
+      "tag": "0039_paper_market_benchmark",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796772081003,
+      "tag": "0040_paper_ai_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796772081004,
+      "tag": "0041_paper_hourly_reviews",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796772081005,
+      "tag": "0042_paper_switch_readings",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796772081006,
+      "tag": "0043_strategy_templates",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796772081007,
+      "tag": "0044_agent_runs",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796772081008,
+      "tag": "0045_strategy_drafts",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796772081009,
+      "tag": "0046_strategy_tests",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796772081010,
+      "tag": "0047_agent_model_preference",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796772081011,
+      "tag": "0048_agent_message_model",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796772081012,
+      "tag": "0049_wrapped_address_lookups",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796772081013,
+      "tag": "0050_wrapped_lookup_cards",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796772081014,
+      "tag": "0051_agent_message_model_ensure",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796772081015,
+      "tag": "0052_x_cards",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796772081016,
+      "tag": "0053_client_limit_hits",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796772081017,
+      "tag": "0054_x_card_optouts",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796772081018,
+      "tag": "0055_strategy_watch",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796772081019,
+      "tag": "0056_strategy_retest",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1796858481019,
+      "tag": "0057_agent_names",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1796858541019,
+      "tag": "0058_agent_message_tags",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1796987787138,
+      "tag": "0059_token_holder_stats",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797033600000,
+      "tag": "0060_holder_collection",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797033600001,
+      "tag": "0061_holder_on_demand",
+      "breakpoints": true
     }
   ]
 }
