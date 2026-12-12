@@ -16,6 +16,8 @@ import { McpGrantRepository } from '../repositories/mcp-grant.repository';
 import { McpIntentRepository } from '../repositories/mcp-intent.repository';
 import type { McpPlaybooks } from '../../mcp-auth/tools/playbooks/playbook-access';
 import { MCP_PLAYBOOKS } from './mcp-playbooks.provider';
+import type { McpPaperOrders } from '../../mcp-auth/tools/paper/paper-access';
+import { MCP_PAPER_ORDERS } from './mcp-paper-orders.provider';
 
 /** What MCP tools run with, or null when MCP OAuth is off. */
 export const MCP_RESOURCE_DEPS = Symbol('MCP_RESOURCE_DEPS');
@@ -39,6 +41,7 @@ export const mcpResourceDepsProvider: FactoryProvider<McpResourceDepsOrNull> = {
     ApprovalRpc,
     GrowthRecorder,
     MCP_PLAYBOOKS,
+    MCP_PAPER_ORDERS,
   ],
   useFactory: (
     oauth: McpOAuth,
@@ -56,6 +59,7 @@ export const mcpResourceDepsProvider: FactoryProvider<McpResourceDepsOrNull> = {
     tradeRpc: ApprovalRpc,
     growth: GrowthRecorder,
     playbooks: McpPlaybooks,
+    paperOrders: McpPaperOrders,
   ): McpResourceDepsOrNull =>
     oauth && {
       oauth,
@@ -77,5 +81,6 @@ export const mcpResourceDepsProvider: FactoryProvider<McpResourceDepsOrNull> = {
       },
       growth,
       playbooks,
+      paperOrders,
     },
 };

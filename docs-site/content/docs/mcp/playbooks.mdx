@@ -20,12 +20,16 @@ Playbook and agent tools are in a limited rollout. If your client doesn't list t
 Draft a playbook that holds QQQ while it's above its 200-day average and moves to cash when it closes below. Test it on the last year, then show me the rules before starting anything.
 ```
 
+## Your own paper trades
+
+You can also trade on paper yourself. `place_paper_order` buys a dollar amount or sells a percent of a holding in your paper account at a live quote, `get_paper_account` shows cash, holdings and value, and `list_paper_orders` lists what filled with each explanation. Your paper account is separate from your agents' books.
+
 ## Limits
 
 Every agent has limits the server enforces, separate from the playbook's code: the largest position, the largest single order, how far it may fall from its high, a daily loss stop, a yearly cost cap and the widest round-trip spread it will trade through. When a limit is hit, the agent holds and records why. New limits through `update_agent` lift that hold.
 
 ## Permissions
 
-Reading playbooks, agents and tests needs `oren.read`. Drafting, testing, starting, changing, pausing and ending need `oren.trade.prepare`. See [Authentication & permissions](/docs/authentication) and the [tool reference](/docs/mcp/tools).
+Reading your paper account, playbooks, agents and tests needs `oren.read`. Placing paper orders, drafting, testing, starting, changing, pausing and ending need `oren.trade.prepare`. See [Authentication & permissions](/docs/authentication) and the [tool reference](/docs/mcp/tools).
 
 Oren describes rules and their trade-offs. It doesn't promise returns, and neither should an answer built on these tools.

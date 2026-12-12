@@ -12,11 +12,12 @@ A client discovers only the tools allowed by its approved scopes and the server'
 - **Compatibility:** `prepare_buy`, `execute_buy`.
 - **Restricted execution:** `execute_trade`.
 - **Playbooks:** `list_playbooks`, `get_playbook`, `get_playbook_draft`, `get_playbook_test`, `create_playbook`, `revise_playbook`, `test_playbook`.
+- **Paper orders:** `get_paper_account`, `place_paper_order`, `list_paper_orders`.
 - **Agents:** `list_agents`, `get_agent`, `create_agent`, `update_agent`, `pause_agent`, `end_agent`.
 
 For trading tools, read-only connections see the six read tools. Read plus prepare, without execute scope, adds the five preparation and compatibility tools. With read, prepare and execute scopes, `prepare_buy` and `execute_buy` are omitted; `execute_trade` appears only when the signing gate is configured.
 
-Playbook and agent tools appear only on accounts where playbooks are turned on, which is a limited rollout today. Their read tools need `oren.read`, and the ones that change something need `oren.trade.prepare`. A missing tool is not necessarily a connection error.
+Paper order, playbook and agent tools appear only on accounts where playbooks are turned on, which is a limited rollout today. Their read tools need `oren.read`, and the ones that change something need `oren.trade.prepare`. A missing tool is not necessarily a connection error.
 
 Each tool also declares MCP annotations: whether it only reads, whether a change can't be undone, and whether it reaches outside Oren. Only `end_agent` and `execute_trade` are marked destructive.
 
@@ -162,6 +163,36 @@ Keep the same key when retrying the same execution. The server binds the intent 
 If browser approval is required, follow that path. See [Trade approvals](/docs/mcp/trades).
 
 **Returns:** `intentId`, execution `status` and an optional chain `signature`, or a browser approval result. Eligible pre-execution rejections such as an inactive grant, budget limit or unsupported route can fall back to browser review. An uncertain failure can return `pending_or_unavailable` with `isError: true`; check status before creating a replacement intent.
+
+## Paper order tools
+
+Your paper account is a virtual account that starts with 10,000 USD. Orders fill straight away at a live quote for the stock, less a 1 basis point cost allowance and a $0.01 fee per order. It has no wallet and no real money, and it is separate from the books your agents keep.
+
+### `get_paper_account`
+
+Reads your paper account. Takes `{}`. The account opens with your first order.
+
+**Returns:** cash, each holding with its shares, what it cost and its value at a live sell quote, and the total next to the 10,000 USD it started with. A holding worth less than the fee is valued at 0. A holding Oren can't price right now has a `null` value, and the total and change are then `null` too, never a guessed figure.
+
+### `place_paper_order`
+
+Buys or sells a stock in your paper account. Requires `oren.trade.prepare`.
+
+- `assetId`: the asset ID from `search_stocks`.
+- `side`: `buy` or `sell`.
+- `amountUsd`: buys only, from `1` to `100000`. A buy can't spend more cash than the account has.
+- `percent`: sells only, a whole number from `1` to `100` of the holding.
+- `idempotencyKey`: optional, 8–64 letters, numbers, underscores or hyphens. Reuse it when retrying, and the order fills only once. A key reused for a different order is refused.
+
+```json
+{ "assetId": "nvidia", "side": "buy", "amountUsd": 1000, "idempotencyKey": "nvda-buy-0001" }
+```
+
+**Returns:** the filled order: side, stock, amounts, fee, the cash left after it and an explanation such as "Paper bought 9.9990 NVDA for $1000.00 at a live market quote, less a 1 bp cost allowance and a $0.01 fee." An account can place up to 200 paper orders a day. If no quote is available, the order is refused and nothing changes. A partial sell must be worth more than the $0.01 fee; selling 100% of a smaller holding clears it.
+
+### `list_paper_orders`
+
+Lists your 50 most recent paper orders, newest first, each with its amounts, fee, cash after it and the recorded explanation. Takes `{}`. Agents' orders are read with `get_agent`.
 
 ## Playbook tools
 
