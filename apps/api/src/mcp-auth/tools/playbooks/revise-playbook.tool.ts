@@ -16,7 +16,7 @@ export const revisePlaybookTool = defineMcpTool({
   description: `Draft a changed version of one of the user's playbooks, or of a built-in, from its versionId and the change the user asked for, such as "check weekly instead of monthly". Oren rewrites and re-tests it in the background as a new version; the existing version and the agents running it are untouched. Returns a draftId to follow with get_playbook_draft. ${NO_CLAIMS}`,
   inputSchema: z.object({
     versionId: uuid('versionId'),
-    change: z.string().trim().min(5).max(2000),
+    change: z.string().trim().min(5).max(600),
   }),
   annotations: {
     readOnlyHint: false,

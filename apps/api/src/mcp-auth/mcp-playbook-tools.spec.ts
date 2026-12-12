@@ -170,7 +170,7 @@ describe('MCP playbook and agent tools', () => {
     expect([...limits.allowedAssets].sort()).toEqual(['QQQ', 'SPY']);
   });
 
-  it("changes only what is passed and keeps the agent's other params and limits", async () => {
+  it('merges a change onto the locked agent, not an earlier read of it', async () => {
     const run = {
       id: AGENT_ID,
       name: null,
@@ -191,10 +191,34 @@ describe('MCP playbook and agent tools', () => {
       status: 'running',
       holdReasons: [],
     };
+    // The Watcher raised maxOrderUsd to 2000 after an earlier read: the merge
+    // must start from the locked row, not from that stale read.
+    const stale = { ...run, limits: { ...run.limits, maxOrderUsd: 500 } };
+    const written: { params?: unknown; limits?: unknown } = {};
+    const write = {
+      params: jest.fn((r: typeof run, given: Record<string, unknown>) => {
+        written.params = given;
+        return Promise.resolve({ ...r, params: { ...r.params, ...given } });
+      }),
+      limits: jest.fn((r: typeof run, given: unknown) => {
+        written.limits = given;
+        return Promise.resolve(r);
+      }),
+    };
     const runs = {
-      getRun: jest.fn().mockResolvedValue(run),
-      setParams: jest.fn().mockResolvedValue(run),
-      setLimits: jest.fn().mockResolvedValue(run),
+      getRun: jest.fn().mockResolvedValue(stale),
+      changeLocked: jest.fn(
+        (
+          _id: string,
+          _owner: string,
+          fn: (tx: unknown, r: typeof run, w: typeof write) => Promise<unknown>,
+        ) =>
+          fn(
+            {},
+            { ...run, limits: { ...run.limits, maxOrderUsd: 2000 } },
+            write,
+          ),
+      ),
       rename: jest.fn(),
     };
     const tools = toolsFor(
@@ -206,15 +230,16 @@ describe('MCP playbook and agent tools', () => {
       params: { lookback: 150 },
       limits: { maxDrawdownPct: 20 },
     });
-    expect(runs.setParams).toHaveBeenCalledWith(AGENT_ID, OWNER, {
-      lookback: 150,
-      check: 'monthly',
-    });
-    expect(runs.setLimits).toHaveBeenCalledWith(
+    expect(runs.changeLocked).toHaveBeenCalledTimes(1);
+    expect(runs.changeLocked.mock.calls[0].slice(0, 2)).toEqual([
       AGENT_ID,
       OWNER,
-      expect.objectContaining({ maxDrawdownPct: 20, maxOrderUsd: 1000 }),
-    );
+    ]);
+    expect(written.params).toEqual({ lookback: 150 });
+    expect(parseLimits(written.limits, ['QQQ'])).toMatchObject({
+      maxDrawdownPct: 20,
+      maxOrderUsd: 2000,
+    });
     expect(runs.rename).not.toHaveBeenCalled();
   });
 });

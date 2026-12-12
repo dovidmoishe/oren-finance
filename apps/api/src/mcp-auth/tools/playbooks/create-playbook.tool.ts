@@ -15,9 +15,9 @@ export const DRAFT_NEXT = `Oren is writing and testing this playbook in the back
 export const createPlaybookTool = defineMcpTool({
   name: 'create_playbook',
   title: 'Create playbook',
-  description: `Draft a new rule-based trading playbook from the user's idea. Oren writes it as code with explicit entry and exit rules, then tests it against its gates (replay, parameter sweep, backtests next to buy-and-hold). Pass the idea in the user's own words as thesis. Pass up to 8 stock tickers as assets when the user names them, or leave assets out and Oren picks liquid stocks that fit. Returns a draftId at once. ${PAPER_ONLY} ${NO_CLAIMS}`,
+  description: `Draft a new rule-based trading playbook from the user's idea. Oren writes it as code with explicit entry and exit rules, then tests it against its gates (replay, parameter sweep, backtests next to buy-and-hold). Pass the idea in the user's own words as thesis. Pass up to 8 stock tickers as assets when the user names them; without them the playbook is drafted for QQQ. Returns a draftId at once. ${PAPER_ONLY} ${NO_CLAIMS}`,
   inputSchema: z.object({
-    thesis: z.string().trim().min(10).max(2000),
+    thesis: z.string().trim().min(10).max(1500),
     assets: z.array(ticker).min(1).max(8).optional(),
     cadence: z
       .string()

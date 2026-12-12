@@ -185,8 +185,8 @@ Reads one playbook version.
 
 Drafts a new playbook from an idea. Requires `oren.trade.prepare`.
 
-- `thesis`: the idea in the user's words, 10–2000 characters.
-- `assets`: optional, 1–8 stock tickers. Leave it out and Oren picks liquid stocks that fit.
+- `thesis`: the idea in the user's words, 10–1500 characters.
+- `assets`: optional, 1–8 stock tickers. Without them the playbook is drafted for QQQ.
 - `cadence`: optional, how often it should check, such as `daily` or `monthly`, up to 80 characters.
 
 ```json
@@ -200,7 +200,7 @@ Drafts a new playbook from an idea. Requires `oren.trade.prepare`.
 Drafts a changed version of one of your playbooks or a built-in. Requires `oren.trade.prepare`.
 
 - `versionId`: the version to change.
-- `change`: what to change, 5–2000 characters, such as "check weekly instead of monthly".
+- `change`: what to change, 5–600 characters, such as "check weekly instead of monthly".
 
 The existing version and the agents running it are not changed. **Returns:** a `draftId` to follow with `get_playbook_draft`.
 

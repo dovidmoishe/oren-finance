@@ -32,11 +32,17 @@ export const updateAgentTool = defineMcpTool({
     playbookCall('update_agent', deps, context, async (p, owner) => {
       if (!params && !limits && name === undefined)
         return textError('Pass params, limits or a name to change.');
-      const run = await p.runs.getRun(agentId, owner);
-      if (params)
-        await p.runs.setParams(agentId, owner, { ...run.params, ...params });
-      if (limits)
-        await p.runs.setLimits(agentId, owner, { ...run.limits, ...limits });
+      // Params and limits merge onto the locked row and commit together, so a
+      // refused limit leaves the params as they were and a concurrent change
+      // (such as an applied Watcher finding) is never overwritten.
+      if (params || limits)
+        await p.runs.changeLocked(agentId, owner, async (_tx, run, write) => {
+          let next = run;
+          if (params) next = await write.params(next, params);
+          if (limits)
+            next = await write.limits(next, { ...next.limits, ...limits });
+          return next;
+        });
       if (name !== undefined) await p.runs.rename(agentId, owner, name);
       const after = await p.runs.getRun(agentId, owner);
       return jsonResult({

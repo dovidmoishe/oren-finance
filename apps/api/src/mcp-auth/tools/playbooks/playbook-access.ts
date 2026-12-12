@@ -21,22 +21,29 @@ const logger = new Logger('McpPlaybooks');
 export interface McpPlaybooks {
   /** Whether strategies are on for this user (STRATEGY_USERS or everyone). */
   enabledFor(userId: string): boolean;
-  versions: Pick<
-    StrategyVersionStore,
-    'listStrategies' | 'versionView' | 'card'
-  >;
+  versions: Pick<StrategyVersionStore, 'listStrategies' | 'versionView'> & {
+    /** The store skips the ownership check when no owner is passed; here it is required. */
+    card(
+      versionId: string,
+      ownerId: string,
+    ): ReturnType<StrategyVersionStore['card']>;
+  };
   runs: Pick<
     StrategyRunStore,
     | 'listRuns'
-    | 'getRun'
     | 'events'
-    | 'setParams'
-    | 'setLimits'
+    | 'changeLocked'
     | 'rename'
     | 'hold'
     | 'lift'
     | 'endRun'
-  >;
+  > & {
+    /** The store skips the ownership check when no owner is passed; here it is required. */
+    getRun(
+      runId: string,
+      ownerId: string,
+    ): ReturnType<StrategyRunStore['getRun']>;
+  };
   starter: Pick<PaperRunStarter, 'start'>;
   drafts: Pick<StrategyDraftService, 'create' | 'revise' | 'get' | 'list'>;
   tests: Pick<StrategyTestService, 'start' | 'get'>;
