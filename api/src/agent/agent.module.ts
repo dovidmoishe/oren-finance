@@ -9,6 +9,8 @@ import { AgentService } from './agent.service';
 import { AgentModelsController } from './models/agent-models.controller';
 import { AgentModelsModule } from './models/agent-models.module';
 import { AgentToolsModule } from './tools/agent-tools.module';
+import { openAiClientProvider } from './openai.provider';
+import { VoiceController, VoiceService } from './voice.controller';
 
 @Module({
   imports: [
@@ -19,8 +21,13 @@ import { AgentToolsModule } from './tools/agent-tools.module';
     AgentLoopModule,
     AgentModelsModule,
   ],
-  controllers: [AgentController, AgentModelsController],
-  providers: [AgentRepository, AgentService],
+  controllers: [VoiceController, AgentController, AgentModelsController],
+  providers: [
+    VoiceService,
+    openAiClientProvider,
+    AgentRepository,
+    AgentService,
+  ],
   exports: [AgentService, AgentModelsModule, AgentToolsModule],
 })
 export class AgentModule {}

@@ -32,11 +32,11 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     signal,
     headers: {
       Accept: 'application/json',
-      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      ...(body === undefined || body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
       ...(authenticated ? await sessionAuthorization() : {}),
       ...(headers as Record<string, string> | undefined),
     },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
   })
 
   const payload = await response.json().catch(() => undefined)
