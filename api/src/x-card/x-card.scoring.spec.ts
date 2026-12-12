@@ -43,13 +43,23 @@ describe('rankPicks', () => {
     expect(picks[2].theme).toBe('phone and laptop talk');
   });
 
-  it('never makes a card from related companies alone', () => {
+  // An influencer who posts about the crypto scene names no product in any one post;
+  // their card used to come out empty (no_match) although the model related them.
+  it('makes a card from related companies when no post names one', () => {
     const picks = rankPicks(
-      { label: 'Builder', tags: [], themes: [], related: ['AAPL', 'TSLA'] },
+      {
+        label: 'Builder',
+        tags: [],
+        themes: [{ ticker: 'TSLA', theme: 'road trip clips' }],
+        related: ['TSLA', 'AAPL'],
+      },
       catalog,
       2,
     );
-    expect(picks).toEqual([]);
+    expect(picks.map((pick) => [pick.ticker, pick.posts, pick.theme])).toEqual([
+      ['TSLA', 0, 'road trip clips'],
+      ['AAPL', 0, undefined],
+    ]);
   });
 
   it('counts each post once and keeps the top three by count', () => {
