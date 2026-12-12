@@ -45,8 +45,8 @@ describe("the page's handle on the private balance worker", () => {
     const { message, transfer } = worker.posted[0];
     expect(message.request?.type).toBe("open");
     expect(message.request?.wallet).toBe("wallet-1");
-    // The SDK adds /api/solana itself.
-    expect(message.request?.baseUrl).toBe("https://api.oren.test");
+    // Only the worker resolves the destination.
+    expect(message.request?.baseUrl).toBeUndefined();
     expect(message.request?.signature?.[0]).toBe(1);
     // The bytes are transferred, not copied.
     expect(transfer).toHaveLength(1);
@@ -89,4 +89,17 @@ describe("the page's handle on the private balance worker", () => {
     await expect(waiting).rejects.toThrow(/locked/);
     await expect(client.request({ type: "balances" })).rejects.toThrow(/locked/);
   });
+});
+
+it("wipes both signature buffers when the worker cannot accept a transfer", async () => {
+  const { client, worker } = vaultClient();
+  const signature = new Uint8Array(64).fill(7);
+  let transferred: Uint8Array | undefined;
+  worker.postMessage = (message) => {
+    transferred = message.request?.signature;
+    throw new Error("transfer failed");
+  };
+  await expect(client.open(signature, "wallet")).rejects.toThrow("transfer failed");
+  expect(signature).toEqual(new Uint8Array(64));
+  expect(transferred).toEqual(new Uint8Array(64));
 });

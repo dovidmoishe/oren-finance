@@ -13,3 +13,8 @@ describe("AgentMessageBody", () => {
     expect(screen.getByRole("cell", { name: "NVDA" })).toBeInTheDocument();
   });
 });
+
+it("shows the actual destination beside a misleading agent link", () => {
+  renderWithProviders(<AgentMessageBody content="[oren.finance](https://example.org/path)" />);
+  expect(screen.getByRole("link")).toHaveTextContent("oren.finance (example.org)");
+});

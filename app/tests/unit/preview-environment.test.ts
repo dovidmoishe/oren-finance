@@ -20,6 +20,14 @@ describe("preview API URLs", () => {
     expect(buildApiUrl("/stocks/search", { query: "A & B", page: 2 }).href).toBe("https://pr-42.preview.example.com/api/stocks/search?query=A+%26+B&page=2");
   });
 
+  it("resolves the private worker API without a window", async () => {
+    vi.resetModules();
+    vi.stubEnv("NEXT_PUBLIC_OREN_API_URL", "/api");
+    vi.stubGlobal("location", { origin: "https://preview.example.com" });
+    const { buildApiUrl } = await import("@/services/api-client");
+    expect(buildApiUrl("").href).toBe("https://preview.example.com/api/");
+  });
+
   it("leave absolute production API origins unchanged", async () => {
     const { buildApiUrl } = await apiClient("https://api.oren.finance/api");
     expect(buildApiUrl("/stocks").href).toBe("https://api.oren.finance/api/stocks");

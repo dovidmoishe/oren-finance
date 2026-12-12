@@ -1,3 +1,4 @@
+import { contentSecurityPolicy } from "./lib/content-security-policy";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { fetchSeoCatalog } from "@/lib/seo-catalog";
@@ -33,17 +34,28 @@ async function loadCatalog(): Promise<CatalogStock[]> {
   return inflight;
 }
 
+function securePage(request: NextRequest) {
+  const nonce = btoa(crypto.randomUUID());
+  const policy = contentSecurityPolicy(nonce);
+  const headers = new Headers(request.headers);
+  headers.set("x-nonce", nonce);
+  headers.set("Content-Security-Policy", policy);
+  const response = NextResponse.next({ request: { headers } });
+  response.headers.set("Content-Security-Policy", policy);
+  return response;
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (!looksLikeOldStockPath(pathname)) return NextResponse.next();
+  if (!looksLikeOldStockPath(pathname)) return securePage(request);
   // An empty catalog (API down) lets the request through; the page still redirects in HTML.
   const target = oldStockRedirectPath(pathname, await loadCatalog());
-  if (!target) return NextResponse.next();
+  if (!target) return securePage(request);
   const url = request.nextUrl.clone();
   url.pathname = target;
   return NextResponse.redirect(url, 308);
 }
 
 export const config = {
-  matcher: ["/app/stocks/:path*"],
+  matcher: ["/((?!_next/static|_next/image|api/).*)"],
 };

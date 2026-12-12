@@ -1,3 +1,5 @@
+import { buildApiUrl } from "../services/api-client";
+import { requestId, workerMessage } from "./private-balance-message";
 /**
  * Holds the private account. The key is derived here from the wallet's
  * signature and never leaves: the page gets an address, balances and results,
@@ -18,7 +20,7 @@ import {
   PRIVATE_ACCOUNT_INDEX,
   privateAccountLinkMessage,
   type FromWorker,
-  type ToWorker,
+
   type VaultFailure,
   type VaultRequest,
   type VaultResults,
@@ -28,7 +30,7 @@ import { snapshotKey, snapshotStore } from "../services/private-balance/snapshot
 
 const scope = self as unknown as {
   postMessage(message: FromWorker): void;
-  onmessage: ((event: MessageEvent<ToWorker>) => void) | null;
+  onmessage: ((event: MessageEvent<unknown>) => void) | null;
 };
 
 let account: GloamSolanaAccount | undefined;
@@ -47,7 +49,14 @@ async function sessionToken(): Promise<string> {
   if (cachedToken && Date.now() - cachedToken.at < TOKEN_TTL_MS) return cachedToken.value;
   const id = nextTokenRequest++;
   const token = await new Promise<string | null>((resolve) => {
-    tokenWaiters.set(id, resolve);
+    const timeout = setTimeout(() => {
+      tokenWaiters.delete(id);
+      resolve(null);
+    }, TOKEN_TTL_MS);
+    tokenWaiters.set(id, (value) => {
+      clearTimeout(timeout);
+      resolve(value);
+    });
     scope.postMessage({ needToken: id });
   });
   if (!token) throw new Error("Sign in again to use your private balance.");
@@ -64,7 +73,7 @@ const apiFetch: typeof fetch = async (input, init) => {
   if (!apiOrigin || new URL(href).origin !== apiOrigin) return fetch(input, init);
   const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
   headers.set("authorization", `Bearer ${await sessionToken()}`);
-  return fetch(input, { ...init, headers });
+  return fetch(input, { ...init, headers, redirect: "error" });
 };
 
 // ------------------------------------------------------------------ actions
@@ -81,18 +90,26 @@ function base64(bytes: Uint8Array): string {
 }
 
 async function open(request: Extract<VaultRequest, { type: "open" }>): Promise<VaultResults["open"]> {
-  if (account) throw new Error("Your private balance is already open.");
+
   const signature = request.signature;
   let used = false;
   try {
-    apiOrigin = new URL(request.baseUrl).origin;
-    baseUrl = request.baseUrl;
+    if (account) throw new Error("Your private balance is already open.");
+    const api = buildApiUrl("");
+    if (api.protocol !== "https:" && !(process.env.NODE_ENV !== "production" &&
+        api.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(api.hostname))) {
+      throw new Error("Private balance requires a secure API.");
+    }
+    const path = api.pathname.replace(/\/+$/, "");
+    if (!path.endsWith("/api")) throw new Error("Private balance needs the API under /api.");
+    apiOrigin = api.origin;
+    baseUrl = api.origin + path.slice(0, -4);
     account = await openSolanaAccount({
       index: PRIVATE_ACCOUNT_INDEX,
-      baseUrl: request.baseUrl,
+      baseUrl,
       fetch: apiFetch,
       // The sealed balance snapshot from the last unlock on this device, so the sync only reads what is new.
-      store: snapshotStore(await snapshotKey(request.baseUrl, request.wallet, PRIVATE_ACCOUNT_INDEX)),
+      store: snapshotStore(await snapshotKey(baseUrl, request.wallet, PRIVATE_ACCOUNT_INDEX)),
       wallet: {
         address: request.wallet,
         // The SDK checks this is a plain Ed25519 signature by `wallet`, then wipes it.
@@ -165,6 +182,7 @@ async function run(request: VaultRequest): Promise<VaultResults[keyof VaultResul
       if (account) closeSolanaAccount(account);
       account = undefined;
       mainWallet = undefined;
+      apiOrigin = undefined;
       baseUrl = undefined;
       cachedToken = undefined;
       return { closed: true };
@@ -212,7 +230,15 @@ function failure(request: VaultRequest, error: unknown): VaultFailure {
 let queue: Promise<void> = Promise.resolve();
 
 scope.onmessage = (event) => {
-  const message = event.data;
+  const parsed = workerMessage.safeParse(event.data);
+  if (!parsed.success) {
+    const envelope = requestId.safeParse(event.data);
+    const signature = envelope.data?.request?.signature;
+    if (signature instanceof Uint8Array) signature.fill(0);
+    if (envelope.success) scope.postMessage({ id: envelope.data.id, ok: false, error: { message: "Invalid private balance request." } });
+    return;
+  }
+  const message = parsed.data;
   if ("tokenFor" in message) {
     tokenWaiters.get(message.tokenFor)?.(message.token);
     tokenWaiters.delete(message.tokenFor);
@@ -224,6 +250,13 @@ scope.onmessage = (event) => {
       scope.postMessage({ id, ok: true, result: await run(request) });
     } catch (error) {
       scope.postMessage({ id, ok: false, error: failure(request, error) });
+    }
+  }).catch(() => {
+    // Even an unreportable SDK error must leave the next operation runnable.
+    try {
+      scope.postMessage({ id, ok: false, error: { message: "Private balance request failed.", maybeSent: request.type === "cashOut" } });
+    } catch {
+      // A disconnected page can no longer receive the failure.
     }
   });
 };

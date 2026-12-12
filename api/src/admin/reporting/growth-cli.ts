@@ -52,7 +52,10 @@ async function main() {
   if (!process.argv.includes('--manual')) {
     throw new Error('Pass --manual. Deploy does not run this command.');
   }
-  const env = validateGrowthCliEnv(process.env);
+  const env = validateGrowthCliEnv({
+    ...process.env,
+    ...(allowProduction ? { DEPLOYMENT_ENV: 'production' } : {}),
+  });
   const url = env.POSTGRES_URL ?? '';
   manualDatabaseAllowed({
     postgresUrl: url,
@@ -142,7 +145,7 @@ async function inspectCaddy(url: string, apply: boolean, env: GrowthCliEnv) {
   const lines = readFileSync(argument('--file'), 'utf8')
     .split('\n')
     .filter(Boolean);
-  const pepper = env.GROWTH_HASH_KEY || 'oren-growth-unset-pepper';
+  const pepper = env.GROWTH_HASH_KEY;
   const countryOf = await importCountries(env.GROWTH_GEOIP_DB_PATH);
   const accepted: PageviewDraft[] = [];
   for (const line of lines) {

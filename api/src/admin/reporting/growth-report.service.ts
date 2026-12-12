@@ -407,7 +407,7 @@ export class GrowthReportService {
   }
 
   private get pepper(): string {
-    return this.env.GROWTH_HASH_KEY || 'oren-growth-unset-pepper';
+    return this.env.GROWTH_HASH_KEY;
   }
 }
 

@@ -249,6 +249,7 @@ describe('validateEnv — CORS_ORIGIN', () => {
   const production = {
     ...required,
     DEPLOYMENT_ENV: 'production',
+    GROWTH_HASH_KEY: '0123456789abcdef'.repeat(4),
     CLIENT_LIMIT_SECRET: 'c'.repeat(32),
   };
 
@@ -302,6 +303,7 @@ describe('validateEnv — client limiter secret', () => {
   const production = {
     ...required,
     DEPLOYMENT_ENV: 'production',
+    GROWTH_HASH_KEY: '0123456789abcdef'.repeat(4),
     CORS_ORIGIN: 'https://oren.finance',
   };
   const secret = 'c'.repeat(32);

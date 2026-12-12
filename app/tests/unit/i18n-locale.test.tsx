@@ -12,7 +12,7 @@ import en from "@/i18n/messages/en.json";
 const request = vi.hoisted(() => ({ cookies: new Map<string, string>(), acceptLanguage: null as string | null, reads: 0 }));
 vi.mock("next/headers", () => ({
   cookies: async () => { request.reads++; return { get: (name: string) => (request.cookies.has(name) ? { value: request.cookies.get(name) } : undefined) }; },
-  headers: async () => { request.reads++; return { get: (name: string) => (name === "accept-language" ? request.acceptLanguage : null) }; },
+  headers: async () => { request.reads++; return { get: (name: string) => (name === "accept-language" ? request.acceptLanguage : name === "x-nonce" ? "request-nonce" : null) }; },
 }));
 vi.mock("@/components/consent/cookie-consent", () => ({ CookieConsent: () => null }));
 vi.mock("@/i18n/locale-sync", () => ({ LocaleSync: () => null }));
@@ -66,6 +66,7 @@ describe("personalized pages", () => {
     request.acceptLanguage = "en";
     const { PersonalizedIntl } = await import("@/i18n/personalized-intl");
     const { container } = render(await PersonalizedIntl({ children: <Probe code="language.title" /> }));
+    expect(container.querySelector("script")?.nonce).toBe("request-nonce");
     expect(container.querySelector("p")).toHaveTextContent("Sprache");
   });
 

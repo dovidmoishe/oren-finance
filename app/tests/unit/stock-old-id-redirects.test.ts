@@ -97,3 +97,17 @@ it("proxy reads the catalog once for several requests and passes through when th
   expect(response.status).toBe(200);
   expect(response.headers.get("location")).toBeNull();
 });
+
+it("overrides client nonces and grants inline script permission only for this response", async () => {
+  const { proxy } = await import("@/proxy");
+  const request = new NextRequest("https://oren.finance/app", { headers: { "x-nonce": "forged" } });
+  const { headers } = await proxy(request);
+  const nonce = headers.get("x-middleware-request-x-nonce");
+  expect(nonce).toBeTruthy();
+  expect(nonce).not.toBe("forged");
+  const policy = headers.get("content-security-policy");
+  expect(policy).toBe(headers.get("x-middleware-request-content-security-policy"));
+  expect(policy).toContain(`'nonce-${nonce}'`);
+  expect(policy).not.toMatch(/script-src[^;]*unsafe-inline/);
+  expect((await proxy(request)).headers.get("content-security-policy")).not.toBe(policy);
+});

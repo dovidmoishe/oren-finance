@@ -41,7 +41,7 @@ export type VaultRequest =
   /** Loads the SDK's proof engine ahead of an unlock. Holds no key and touches no account. */
   | { type: "warm" }
   /** `signature` is the wallet's signature over PRIVATE_ACCOUNT_MESSAGE, transferred to the worker. */
-  | { type: "open"; signature: Uint8Array; wallet: string; baseUrl: string }
+  | { type: "open"; signature: Uint8Array; wallet: string }
   | { type: "register" }
   | { type: "linkProof"; appId: string; userId: string }
   | { type: "balances" }
