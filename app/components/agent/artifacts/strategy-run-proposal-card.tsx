@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useOrenAuth } from '@/components/auth/auth-context';
 import { Button, ButtonLink } from '@/components/ui';
 import { useChangeStrategyRun } from '@/hooks/queries/strategies';
+import { agentHref } from '@/lib/agent-routes';
 import { useI18n } from '@/i18n/i18n';
 import type { StrategyRunProposal } from '@/types';
 import { ArtifactShell } from './artifact-shell';
@@ -76,7 +77,7 @@ function StrategyRunProposalCard({ data }: { data: StrategyRunProposal }) {
               {change.isPending ? t('artifacts.runProposal.applying') : t('artifacts.runProposal.apply')}
             </Button>
           ) : null}
-          <ButtonLink href={`/app/strategies/runs/${encodeURIComponent(data.runId)}`} size="sm">
+          <ButtonLink href={agentHref(data.runId)} size="sm">
             {t('artifacts.runProposal.openRun')}
           </ButtonLink>
         </div>

@@ -40,7 +40,16 @@ export interface AgentMessage {
   toolPayload?: unknown;
   /** Catalog id of the model that wrote an assistant message. */
   model?: string;
+  /** The agent a user message tagged, or that answered an assistant message. */
+  agent?: AgentTag;
   createdAt: Date;
+}
+
+/** One of the user's agents (a paper run), as chat shows it. */
+export interface AgentTag {
+  /** The run id. */
+  id: string;
+  name: string;
 }
 
 export interface AgentChatRequest {
@@ -50,6 +59,8 @@ export interface AgentChatRequest {
   context?: AgentPageContext;
   /** Chat model catalog id (`GET /agent/models`). Unset uses the saved choice, then the default. */
   model?: string;
+  /** Run id of the agent the user tagged: it answers from its own records. */
+  agentId?: string;
 }
 
 export interface AgentChatResponse {
@@ -144,6 +155,8 @@ export interface AgentDisplayMessage {
   interrupted?: boolean;
   /** Catalog id of the model that wrote an assistant reply; absent on older replies. */
   model?: string;
+  /** The tagged agent on a user message, or the agent that answered a reply. */
+  agent?: AgentTag;
 }
 
 export interface AgentThreadMessagesResponse {

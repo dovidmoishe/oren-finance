@@ -18,6 +18,7 @@ const findingSchema = z.object({
   id: z.string(),
   kind: z.string(),
   status: z.enum(["open", "dismissed", "applied", "resolved"]),
+  facts: z.record(z.string(), z.union([z.number(), z.string(), z.null()])),
   note: z.string(),
   noteModel: z.string(),
   proposal: proposalSchema.nullable(),
@@ -45,6 +46,10 @@ export function proposalLines(p: FindingProposal): string[] {
   });
   return [...params, ...limits];
 }
+
+/** The saved strategy test a monthly retest ran, when the finding came from one. */
+export const retestId = (f: RunFinding): string | null =>
+  f.kind === "drift" && typeof f.facts.testId === "string" ? f.facts.testId : null;
 
 /** True when the agent wrote the note rather than the template. */
 export const writtenByAgent = (f: RunFinding) => f.noteModel !== "template";

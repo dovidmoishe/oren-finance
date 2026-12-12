@@ -3,10 +3,12 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import * as Clipboard from 'expo-clipboard'
 import { haptic } from '@/services/haptics'
 import Animated, { Easing, FadeIn, FadeInDown } from 'react-native-reanimated'
+import { AgentAvatar } from '@/components/agents/agent-avatar'
 import { ArtifactList } from '@/components/cards/artifact-list'
 import { Mascot } from '@/components/ui/mascot'
 import { Text } from '@/components/ui/text'
 import { followUpsFor, type ChatTurn } from '@/lib/chat-turns'
+import { AgentChip } from './agent-picker'
 import { BubbleContent, useReplyBubbles } from './rich-text'
 import { TypingBubble } from './thinking-dots'
 import { ToolActivity } from './tool-activity'
@@ -45,7 +47,8 @@ export const TurnView = memo(function TurnView({
         <Text className="mb-2.5 text-center text-[11px] font-medium text-muted">{timeLabel(stamp)}</Text>
       ) : null}
       {turn.question ? (
-        <Animated.View entering={SEND} className="items-end pl-14">
+        <Animated.View entering={SEND} className="items-end gap-1 pl-14">
+          {turn.question.agent ? <AgentChip agent={turn.question.agent} /> : null}
           <CopyablePress text={turn.question.content}>
             <View style={tails.mine} className="bg-ink px-3.5 py-[7px]">
               <Text className="text-[16px] leading-[22px] text-ink-foreground">{turn.question.content}</Text>
@@ -83,16 +86,26 @@ const SEND = FadeInDown.duration(240).easing(Easing.out(Easing.cubic))
 /**
  * `continued`: a later message in the same answer, which sits as close as its bubbles do.
  * Only the `last` message carries the avatar and the tail, so the answer reads as one run.
+ * A reply from a tagged agent carries its monogram and name instead of Oren's.
  */
 function Reply({ message, continued, last }: { message: AgentDisplayMessage; continued?: boolean; last?: boolean }) {
   const typing = message.streaming && !message.content
   const hasCards = Boolean(message.artifacts?.length)
   const bubbles = useReplyBubbles(message.content)
+  const agent = message.agent
   return (
     <View className={continued ? 'mt-0.5' : 'mt-2'}>
+      {agent && !continued ? (
+        <View className="mb-1 ml-8 flex-row items-center gap-1.5">
+          <Text numberOfLines={1} className="shrink text-[12px] font-semibold text-foreground">
+            {agent.name}
+          </Text>
+          <Text className="text-[11px] text-muted">agent</Text>
+        </View>
+      ) : null}
       <View className="flex-row items-end gap-2 pr-10">
         <View className={last ? undefined : 'opacity-0'}>
-          <Mascot size={AVATAR} />
+          {agent ? <AgentAvatar name={agent.name} seed={agent.id} size={AVATAR} /> : <Mascot size={AVATAR} />}
         </View>
         {typing ? (
           <TypingBubble />

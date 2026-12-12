@@ -16,6 +16,7 @@ import { StockLogo } from "@/components/stock/stock-logo";
 import { joinList, listedTokenSymbols } from "@/lib/seo-stock-facts";
 import { stockDisplayName } from "@/lib/seo-stock";
 import { StockPriceAlerts } from "@/components/stock/price-alerts";
+import { StockHolders } from "@/components/stock/stock-holders";
 import { StockMarketOutlook } from "@/components/stock/stock-market-outlook";
 import { StockDetailSkeleton } from "@/components/stock/stock-detail-skeleton";
 import { StockResearchPanel } from "@/components/stock/stock-research";
@@ -257,6 +258,7 @@ export function StockDetail({ assetId, viewId = assetId, initialStock, initialTi
             {/* Every panel stays mounted so loaded research and alert drafts survive switching, and the server-rendered details stay in the page. */}
             <div hidden={section !== "outlook"}>
               <StockMarketOutlook analysis={analysis} analysisLoading={analysisQuery.isPending} news={news} newsLoading={newsQuery.isPending} stock={stock} />
+              <StockHolders assetId={stock.assetId} />
             </div>
             <div hidden={section !== "research"}><StockResearchPanel assetId={stock.assetId} /></div>
             <div hidden={section !== "alerts"}><StockPriceAlerts stock={stock} /></div>

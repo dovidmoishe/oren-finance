@@ -1,3 +1,4 @@
+import { parseAgentTag } from '@/lib/agents'
 import { mapStockDetail, mapStockSummary } from './market-service'
 import { mapPortfolio } from './portfolio-service'
 import type { AgentArtifact, AgentDisplayMessage, AgentStreamEvent, VaultPosition } from '@/types'
@@ -21,7 +22,13 @@ export function normalizeEvent(event: AgentStreamEvent): AgentStreamEvent {
 }
 
 export function normalizeMessage(message: AgentDisplayMessage): AgentDisplayMessage {
-  return { ...message, createdAt: String(message.createdAt), artifacts: message.artifacts?.map(normalizeArtifact) }
+  return {
+    ...message,
+    createdAt: String(message.createdAt),
+    artifacts: message.artifacts?.map(normalizeArtifact),
+    // Older messages carry no agent, and one that does not parse is dropped rather than shown.
+    agent: parseAgentTag(message.agent),
+  }
 }
 
 export function normalizeArtifact(artifact: AgentArtifact): AgentArtifact {

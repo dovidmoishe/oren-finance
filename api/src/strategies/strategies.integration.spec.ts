@@ -67,6 +67,14 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
           'utf8',
         ).replaceAll('--> statement-breakpoint', ''),
       );
+      // The run list counts open findings (0055) and shows agent names (0057).
+      for (const file of ['0055_strategy_watch', '0057_agent_names'])
+        await client.unsafe(
+          readFileSync(
+            resolve(__dirname, `../../lib/db/migrations/${file}.sql`),
+            'utf8',
+          ).replaceAll('--> statement-breakpoint', ''),
+        );
       sandbox = await StrategySandbox.create();
       const db = drizzle(client, { schema });
       versions = new StrategyVersionStore(db, sandbox);

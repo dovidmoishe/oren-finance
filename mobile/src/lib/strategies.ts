@@ -19,7 +19,7 @@ export const RUN_STATUS_LABEL: Record<RunStatus, string> = { running: 'Running',
 
 export const AUTHOR_LABEL: Record<StrategyAuthorKind, string> = {
   oren: 'Built by Oren',
-  agent: 'Written by the agent',
+  agent: 'Written by Oren',
   user: 'Yours',
 }
 
@@ -43,6 +43,7 @@ export const EVENT_LABEL: Record<RunEventType, string> = {
   fill: 'Trade',
   skip: 'Skipped',
   summary: 'Day',
+  watch: 'Finding',
   ended: 'Ended',
 }
 

@@ -3,6 +3,7 @@
 import { ArrowRight as ArrowRightIcon, CircleCheck as CheckIcon } from 'lucide-react';
 import { Button, ButtonLink } from '@/components/ui';
 import { useI18n } from '@/i18n/i18n';
+import { playbookHref } from '@/lib/agent-routes';
 import { modelLabel, type StrategyDraftView } from '@/lib/strategy-drafts';
 
 type GatedView = StrategyDraftView & { result: NonNullable<StrategyDraftView['result']>; versionId: string };
@@ -42,7 +43,7 @@ export function StrategyDraftResult({ view, canChange, discarding, discardError,
         {extra > 0 ? <li className="px-1 py-0.5 text-xs text-muted">{t('artifacts.strategyDraft.moreAssets', { count: extra })}</li> : null}
       </ul>
       <div className="flex flex-wrap items-center gap-2 pt-1">
-        <ButtonLink href={`/app/strategies/${encodeURIComponent(view.versionId)}`} size="sm" variant="primary">
+        <ButtonLink href={playbookHref(view.versionId)} size="sm" variant="primary">
           {t('artifacts.strategyDraft.open')}
           <ArrowRightIcon aria-hidden className="size-4" />
         </ButtonLink>

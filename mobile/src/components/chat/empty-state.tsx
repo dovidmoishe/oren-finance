@@ -1,10 +1,9 @@
 import type { ComponentType } from 'react'
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native'
-import Animated, { FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated'
+import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated'
 import { useKeyboardState } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChartLine, PieChart, ShoppingBag, Zap } from 'lucide-react-native'
-import { MarketTiles } from '@/components/home/market-tiles'
 import { Scene, SCENES } from '@/components/onboarding/scene'
 import { DemoBadge } from '@/components/ui/demo-badge'
 import { Mascot } from '@/components/ui/mascot'
@@ -21,13 +20,12 @@ const STARTERS: { id: string; icon: Icon; label: string; prompt: string }[] = [
   { id: 'buy', icon: ShoppingBag, label: 'Buy $25 of Apple', prompt: 'Buy $25 of AAPL' },
 ]
 
-/** The valley at the top, a greeting in its mist, today's market in tiles, and a few ways to start. */
+/** The valley at the top, a greeting in its mist, and a few ways to start. */
 export function ChatEmptyState({ bottomInset, onPick }: { bottomInset: number; onPick: (prompt: string) => void }) {
   const { height } = useWindowDimensions()
   const insets = useSafeAreaInsets()
   const colors = useColors()
-  // While typing, the market tiles step aside so the greeting and starters sit just above the
-  // composer instead of under it.
+  // While typing, the greeting and starters sit just above the composer instead of under it.
   const typing = useKeyboardState((state) => state.isVisible)
   const keyboard = useKeyboardState((state) => state.height)
   const lift = typing ? Math.max(0, keyboard - insets.bottom) : 0
@@ -51,12 +49,6 @@ export function ChatEmptyState({ bottomInset, onPick }: { bottomInset: number; o
             What are we{'\n'}looking at?
           </Text>
         </Animated.View>
-
-        {typing ? null : (
-          <Animated.View exiting={FadeOut.duration(150)} entering={FadeInDown.duration(260)}>
-            <MarketTiles />
-          </Animated.View>
-        )}
 
         <Animated.View layout={LinearTransition.duration(260)} className="flex-row flex-wrap gap-2 px-4">
           {STARTERS.map((s, i) => (

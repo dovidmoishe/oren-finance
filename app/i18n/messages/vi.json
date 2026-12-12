@@ -687,6 +687,23 @@
     "legNote": "Mỗi phần được ký riêng. Khớp một phần và lỗi vẫn được hiển thị."
   },
   "stock": {
+    "whoHolds": "Ai đang nắm giữ {symbol}?",
+    "holderWeek": "7 ngày",
+    "holderMonth": "30 ngày",
+    "noHolders": "Chưa có dữ liệu người nắm giữ.",
+    "topTen": "10 ví đầu",
+    "rest": "Còn lại",
+    "maxHistory": "Tối đa",
+    "holderRange": "Số ví từ {low} đến {high}",
+    "issuerWallet": "Nhà phát hành",
+    "poolWallet": "Sàn giao dịch",
+    "exchangeWallet": "Pool thanh khoản",
+    "matchedFlow": "Mức thay đổi số dư của các ví được theo dõi trong bảy ngày tương đương {flow} nguồn cung.",
+    "rankedHolders": "Các ví có số dư lớn nhất",
+    "holderSource": "Dữ liệu từ CoinGecko (beta)",
+    "staleHolders": "Dữ liệu cũ.",
+    "partialHolders": "Dữ liệu chưa đầy đủ.",
+    "holderNote": "Ví giữ token Solana này bao gồm ví có số dư rất nhỏ và ví lưu ký. Dữ liệu không phản ánh quyền sở hữu cổ phần.",
     "loadFailed": "Không thể tải cổ phiếu được yêu cầu.",
     "unavailableTitle": "Cổ phiếu không khả dụng",
     "back": "Cổ phiếu",
@@ -1498,9 +1515,9 @@
     "chipCopy": "Sao chép {name}",
     "vaultPositions": "Vị thế trong kho khóa",
     "strategyDraft": {
-      "label": "Bản nháp chiến lược · giả lập",
-      "chip": "Bản nháp chiến lược",
-      "drafting": "Đang viết chiến lược của bạn",
+      "label": "Bản nháp playbook · giả lập",
+      "chip": "Bản nháp playbook",
+      "drafting": "Đang viết playbook của bạn",
       "step": {
         "queued": "Đang chờ bắt đầu"
       },
@@ -1512,15 +1529,15 @@
       "writtenBy": "Do {model} viết",
       "change": "Thay đổi điều gì đó",
       "discard": "Bỏ",
-      "discarded": "Đã bỏ. Chiến lược vẫn nằm trong danh sách của bạn, chưa chạy.",
-      "declined": "Oren không thể viết chiến lược này",
+      "discarded": "Đã bỏ. Playbook vẫn nằm trong danh sách của bạn, chưa khởi động.",
+      "declined": "Oren không thể viết playbook này",
       "failed": "Đã dừng soạn",
-      "declinedInstead": "Chiến lược chỉ đọc giá đóng cửa hằng ngày của tài sản và QQQ. Hãy thử ý tưởng dựa trên giá, như xu hướng, đường trung bình hoặc tài sản mạnh nhất.",
+      "declinedInstead": "Playbook chỉ đọc giá đóng cửa hằng ngày của tài sản và QQQ. Hãy thử ý tưởng dựa trên giá, như xu hướng, đường trung bình động hoặc tài sản mạnh nhất.",
       "failedInstead": "Hãy thử lại hoặc đơn giản hóa ý tưởng: ít tài sản hơn hoặc chỉ một điều kiện.",
       "tryAnother": "Thử cách khác",
-      "changePrompt": "Tôi muốn thay đổi điều gì đó trong chiến lược “{name}” (phiên bản {versionId}).",
+      "changePrompt": "Tôi muốn thay đổi một điều trong playbook “{name}” (phiên bản {versionId}).",
       "reshapePrompt": "Giúp tôi biến điều này thành ý tưởng Oren có thể kiểm tra: {thesis}",
-      "signIn": "Đăng nhập để xem bản nháp chiến lược này.",
+      "signIn": "Đăng nhập để xem bản nháp playbook này.",
       "loadFailed": "Không thể tải bản nháp này.",
       "discardFailed": "Không thể bỏ bản nháp.",
       "elapsed": "Đã chạy {time}",
@@ -1540,10 +1557,10 @@
       },
       "ready": "Sẵn sàng · đã qua mọi bước kiểm tra",
       "moreAssets": "+{count} nữa",
-      "open": "Mở chiến lược"
+      "open": "Mở playbook"
     },
     "runProposal": {
-      "label": "Đề xuất thay đổi lần chạy",
+      "label": "Đề xuất thay đổi tác nhân",
       "chip": "Thay đổi cho {name}",
       "settings": "Thiết lập",
       "limits": "Giới hạn",
@@ -1551,9 +1568,9 @@
       "pending": "Không có gì thay đổi cho đến khi bạn áp dụng.",
       "apply": "Áp dụng thay đổi",
       "applying": "Đang áp dụng…",
-      "applied": "Đã áp dụng cho lần chạy.",
+      "applied": "Đã áp dụng cho tác nhân.",
       "applyFailed": "Không thể áp dụng thay đổi.",
-      "openRun": "Mở lần chạy"
+      "openRun": "Mở tác nhân"
     },
     "bitget": "Bitget Reality",
     "bitgetLive": "Sàn cổ phiếu token hóa trực tiếp · {range}",
@@ -1759,12 +1776,12 @@
     }
   },
   "strategies": {
-    "title": "Chiến lược",
-    "intro": "Chiến lược là một bộ quy tắc mà tác nhân tuân theo. Mỗi chiến lược đã vượt qua các bài kiểm tra của Oren trên dữ liệu từ năm 2000. Hãy chạy nó bằng tiền giả lập với giới hạn của riêng bạn, và mỗi giao dịch đều đi kèm quy tắc đứng sau.",
-    "signInTitle": "Đăng nhập để dùng chiến lược",
-    "signInDescription": "Chiến lược chạy bằng tiền giả lập trước, trong giới hạn bạn đặt.",
-    "unavailableTitle": "Chiến lược chưa được mở",
-    "unavailableDescription": "Chiến lược đang được thử với một vài tài khoản trước.",
+    "title": "Tác nhân",
+    "intro": "Tác nhân giao dịch bằng tiền giả lập theo quy tắc bạn phê duyệt. Mô tả một tác nhân cho Oren, hoặc bắt đầu từ một playbook.",
+    "signInTitle": "Đăng nhập để dùng tác nhân",
+    "signInDescription": "Tác nhân giao dịch bằng tiền giả lập trước, trong các giới hạn bạn đặt.",
+    "unavailableTitle": "Tác nhân chưa được mở",
+    "unavailableDescription": "Chúng đang được thử với một vài tài khoản trước.",
     "loadFailed": "Không tải được",
     "status": {
       "running": "Đang chạy",
@@ -1792,7 +1809,7 @@
       "conditions": "Mọi quyết định đều báo cáo các điều kiện này"
     },
     "params": {
-      "none": "Chiến lược này không có cài đặt nào để thay đổi.",
+      "none": "Playbook này không có cài đặt nào để thay đổi.",
       "range": "{min} đến {max}",
       "rangeWithStep": "{min} đến {max}, bước {step}",
       "between": "{label} phải từ {min} đến {max}",
@@ -1814,34 +1831,18 @@
       "orderName": "Lệnh mua lớn nhất",
       "spreadName": "Chênh lệch rộng nhất (điểm cơ bản)"
     },
-    "home": {
-      "yourRuns": "Các lần chạy giả lập của bạn",
-      "noRuns": "Chưa có lần chạy nào. Chọn một chiến lược bên dưới để chạy giả lập.",
-      "lastDecision": "Quyết định gần nhất {time}",
-      "waiting": "Chờ phiên giao dịch tiếp theo",
-      "changeOnPaper": "{change} trên giả lập",
-      "available": "Chiến lược bạn có thể chạy",
-      "notCheckedYet": "Chưa kiểm tra",
-      "mine": "Chiến lược của tôi",
-      "mineEmpty": "Các chiến lược agent viết cho bạn sẽ hiện ở đây, cùng các lần thử và lượt chạy.",
-      "latestTest": "Lần thử gần nhất {date}: {end}, nắm giữ {hold}",
-      "testRunning": "Đang thử…",
-      "testFailed": "Lần thử gần nhất chưa hoàn tất",
-      "noTests": "Chưa thử",
-      "runs": "{count, plural, other {# lượt chạy giấy}}"
-    },
     "detail": {
       "settings": "Cài đặt",
-      "settingsAside": "Chỉ trong phạm vi chiến lược cho phép",
+      "settingsAside": "Chỉ trong các khoảng playbook cho phép",
       "yourLimits": "Giới hạn của bạn",
-      "limitsAside": "Oren thực thi các giới hạn này, không phải chiến lược",
-      "sellsNeverBlocked": "Lệnh bán không bao giờ bị giới hạn chặn. Vượt giới hạn giảm sẽ bán toàn bộ và dừng lần chạy cho đến khi bạn đặt giới hạn mới.",
+      "limitsAside": "Oren thực thi các giới hạn này, không phải playbook",
+      "sellsNeverBlocked": "Lệnh bán không bao giờ bị giới hạn chặn. Vượt giới hạn sụt giảm sẽ bán toàn bộ và dừng tác nhân cho đến khi bạn đặt giới hạn mới.",
       "code": "Mã nguồn",
       "versionNote": "Phiên bản {version}. Chính mã này đã được kiểm tra và đang chạy. Nó không bao giờ thay đổi; chỉnh sửa sẽ thành phiên bản mới.",
-      "startFailed": "Không bắt đầu được lần chạy",
-      "notRunnable": "Phiên bản này chưa qua các bài kiểm tra nên không thể chạy.",
+      "startFailed": "Không thể khởi động tác nhân",
+      "notRunnable": "Phiên bản này chưa vượt qua các kiểm tra, nên chưa tác nhân nào có thể theo nó.",
       "starting": "Đang bắt đầu…",
-      "start": "Bắt đầu với {amount} tiền giả lập",
+      "start": "Khởi động tác nhân với {amount} tiền giả lập",
       "testFunds": "Tiền giấy ban đầu",
       "testFundsError": "Tiền giấy ban đầu phải từ {min} đến {max}",
       "testPeriod": "Khoảng thời gian thử",
@@ -1854,46 +1855,38 @@
       "testFrom": "Từ",
       "testTo": "Đến",
       "testDatesError": "Chọn ngày bắt đầu và ngày kết thúc sau đó",
-      "testStart": "Thử trên giá trong quá khứ",
+      "testStart": "Thử trên dữ liệu lịch sử",
       "testStarting": "Đang bắt đầu…",
       "testFailed": "Không thể bắt đầu lần thử",
-      "recentTests": "Các lần thử gần đây",
+      "recentTests": "Lần thử gần đây",
       "rulesCard": "Thẻ quy tắc"
     },
     "run": {
       "refresh": "Làm mới",
-      "paper": "Giả lập",
-      "started": "{assets} · bắt đầu {time}",
-      "changeFrom": "{change} so với {start}",
       "cash": "Tiền mặt",
       "peak": "Đỉnh",
       "costs": "Chi phí giao dịch, 12 tháng",
       "costsOfBudget": "{spent} trên {budget}",
-      "nextStep": "Bước tiếp theo",
       "holding": "Đang giữ {assets}.",
       "resume": "Tiếp tục",
       "pause": "Tạm dừng",
-      "changeSettings": "Đổi cài đặt",
       "setNewLimits": "Đặt giới hạn mới",
-      "changeLimits": "Đổi giới hạn",
-      "end": "Kết thúc lần chạy",
-      "endConfirm": "Kết thúc lần chạy này? Nó dừng vĩnh viễn; lịch sử vẫn được giữ.",
+      "end": "Kết thúc tác nhân",
+      "endConfirm": "Kết thúc tác nhân này? Nó dừng hẳn; lịch sử vẫn được giữ.",
       "actionFailed": "Không thực hiện được",
       "saveSettings": "Lưu cài đặt",
       "settingsNext": "Cài đặt mới áp dụng từ quyết định tiếp theo.",
       "approveLimits": "Duyệt các giới hạn này",
-      "liftsStop": "Duyệt giới hạn mới sẽ gỡ lệnh dừng. Nếu vẫn bị vượt, lần chạy sẽ dừng lại ở bước tiếp theo.",
-      "latestDecision": "Quyết định gần nhất",
+      "liftsStop": "Phê duyệt giới hạn mới sẽ gỡ lệnh dừng. Nếu vẫn vượt giới hạn, tác nhân sẽ dừng lại ở lần kiểm tra tiếp theo.",
       "targets": "Mục tiêu {targets}.",
       "targetsCash": "Mục tiêu: toàn bộ tiền mặt.",
       "met": "Đạt",
       "notMet": "Chưa đạt",
-      "decidesDaily": "Nó quyết định mỗi ngày giao dịch một lần, trong giờ thị trường.",
-      "whatHappened": "Điều đã xảy ra",
+      "decidesDaily": "Nó kiểm tra mỗi ngày giao dịch một lần, trong giờ thị trường.",
+      "whatHappened": "Hoạt động",
       "nothingYet": "Chưa có gì.",
-      "limits": "Giới hạn",
       "reading": "{value} so với {threshold}",
-      "howItWorks": "Cách các quy tắc hoạt động"
+      "howItWorks": "Cách hoạt động"
     },
     "event": {
       "created": "Bắt đầu",
@@ -1907,7 +1900,7 @@
       "skip": "Bỏ qua",
       "summary": "Ngày",
       "ended": "Kết thúc",
-      "watch": "Theo dõi"
+      "watch": "Phát hiện"
     },
     "versionStatus": {
       "draft": "Bản nháp",
@@ -1918,26 +1911,26 @@
       "retired": "Đã ngừng"
     },
     "test": {
-      "title": "Thử trên dữ liệu quá khứ",
-      "running": "Đang thử trên giá trong quá khứ…",
+      "title": "Kết quả nếu đã chạy",
+      "running": "Đang thử trên giá quá khứ…",
       "runningNote": "Đang lấy giá và chạy lại từng ngày giao dịch. Thường chỉ mất vài giây.",
       "failed": "Lần thử chưa hoàn tất",
       "summary": "Tóm tắt",
       "summaryBy": "Do {model} viết chỉ từ các lượt và con số đã ghi",
       "summaryTemplate": "Tạo từ các lượt và con số đã ghi",
-      "notPrediction": "Thử trên hai tuần dữ liệu quá khứ. Đây không phải là dự đoán.",
+      "notPrediction": "Một lần thử trên giá quá khứ. Đây không phải dự đoán.",
       "window": "{from} đến {to} · {sessions} ngày giao dịch · {funds} tiền giấy",
       "chart": "Giá trị bên cạnh mua và giữ",
       "rulesLine": "Quy tắc: {value}",
       "holdLine": "Giữ {assets}: {value}",
       "trades": "{fills, plural, =0 {Không có giao dịch} other {# giao dịch}} · {skips, plural, =0 {không bỏ qua} other {# bỏ qua}} · {cost} phí giao dịch",
-      "costModel": "Khớp lệnh ở giá đóng cửa mỗi ngày với chi phí khứ hồi {pct}% và {fee} mỗi lệnh, trong giới hạn ban đầu của một lượt chạy giấy.",
+      "costModel": "Khớp lệnh theo giá đóng cửa mỗi ngày với chi phí khứ hồi {pct}% và {fee} mỗi lần khớp, trong các giới hạn ban đầu của một tác nhân mới.",
       "timeline": "Từng ngày",
       "prices": "Giá: {sources}",
       "sourceCoingecko": "CoinGecko",
       "sourceTokens": "{asset} từ nguồn cổ phiếu Tokens (không có trên CoinGecko)",
       "notes": "Ghi chú",
-      "startOnPaper": "Bắt đầu trên giấy với các thiết lập này",
+      "startOnPaper": "Khởi động tác nhân với các cài đặt này",
       "testAgain": "Thử lại",
       "status": {
         "running": "Đang chạy",
@@ -1959,10 +1952,10 @@
       "cash": "Tiền mặt",
       "holdsAsOf": "Theo giá đóng cửa {date}. Thay đổi theo giá.",
       "assets": "Tài sản",
-      "actionsNote": "Chỉ dùng tiền ảo: ví của bạn không bị động đến. Chạy giấy quyết định mỗi ngày giao dịch một lần; bài test chạy lại 2 tuần gần nhất.",
+      "actionsNote": "Chỉ tiền giả lập: không động đến ví của bạn. Tác nhân kiểm tra mỗi ngày giao dịch một lần; lần thử phát lại giá quá khứ.",
       "history": "Kết quả từ năm 2000",
       "holdsNow": "Hôm nay sẽ nắm giữ gì",
-      "details": "Chi tiết",
+      "details": "Thêm về playbook này",
       "changesSummary": "{count, plural, other {# thay đổi}}",
       "settingsChanged": "{count, plural, other {Đã đổi # cài đặt}}",
       "settingsDefault": "Dùng mặc định đã kiểm tra",
@@ -1970,14 +1963,14 @@
       "conditions": "Kiểm tra gì mỗi ngày",
       "conditionsSummary": "{count, plural, other {# điều kiện}}",
       "codeSummary": "Phiên bản {version}",
-      "testsSummary": "Các bài test 2 tuần của phiên bản này",
-      "noTests": "Chưa có bài test.",
+      "testsSummary": "Các lần thử phiên bản này trên dữ liệu lịch sử",
+      "noTests": "Chưa có lần thử nào.",
       "testedSetup": "Lịch sử và danh mục bên dưới dùng cài đặt mặc định đã kiểm tra trên {assets}.",
-      "notYourSetup": "Bạn đã đổi cài đặt hoặc tài sản, nên kết quả bên dưới không phản ánh chúng. Hãy test 2 tuần gần nhất để xem cài đặt của bạn."
+      "notYourSetup": "Bạn đã đổi cài đặt hoặc tài sản, nên kết quả bên dưới không phản ánh chúng. Hãy thử trên dữ liệu lịch sử để xem cài đặt của bạn."
     },
     "watch": {
-      "title": "Theo dõi",
-      "aside": "Kiểm tra lượt chạy này sau mỗi phiên đóng cửa, bằng mô hình bạn đã chọn trong chat",
+      "title": "Cần bạn",
+      "aside": "Được kiểm tra sau mỗi phiên đóng cửa, bằng mô hình bạn chọn trong chat",
       "loading": "Đang kiểm tra…",
       "empty": "Không có gì cần bạn chú ý.",
       "byAgent": "Từ agent của bạn",
@@ -1985,7 +1978,8 @@
       "proposed": "Thay đổi đề xuất",
       "apply": "Áp dụng thay đổi",
       "applying": "Đang áp dụng…",
-      "dismiss": "Bỏ qua"
+      "dismiss": "Bỏ qua",
+      "seeRetest": "Xem lần kiểm tra lại"
     }
   },
   "wrapped": {
@@ -2227,6 +2221,76 @@
       "doneBody": "Thẻ đã bị xóa, tài khoản đã rời tường và Oren sẽ không đọc nó nữa.",
       "failedBody": "Chưa gỡ được tài khoản. Hãy thử lại.",
       "backToWall": "Quay lại tường"
+    }
+  },
+  "agents": {
+    "paperMoney": "Tiền giả lập",
+    "askName": "Hỏi {name}",
+    "state": {
+      "running": "Đang chạy",
+      "paused": "Tạm dừng",
+      "ended": "Đã kết thúc"
+    },
+    "card": {
+      "waiting": "Đang chờ lần kiểm tra đầu tiên",
+      "needsYou": "Cần bạn · {count}",
+      "sinceStart": "{change} từ lúc bắt đầu",
+      "ask": "Hỏi"
+    },
+    "describe": {
+      "title": "Mô tả một tác nhân mới",
+      "placeholder": "Ví dụ: giữ QQQ khi giá đóng cửa trên đường trung bình 200 ngày, nếu không thì giữ tiền mặt.",
+      "note": "Oren viết quy tắc và kiểm tra chúng trên dữ liệu lịch sử. Không có gì chạy cho đến khi bạn khởi động.",
+      "submit": "Nhờ Oren tạo",
+      "prompt": "Tạo cho tôi một tác nhân: {idea}"
+    },
+    "home": {
+      "yours": "Tác nhân của bạn",
+      "ended": "Đã kết thúc",
+      "endedSummary": "{count, plural, other {# tác nhân}}",
+      "firstAgent": "Tác nhân đầu tiên của bạn bắt đầu với {amount} tiền giả lập."
+    },
+    "playbooks": {
+      "title": "Bắt đầu từ một playbook",
+      "mine": "Playbook của bạn"
+    },
+    "rename": {
+      "start": "Đổi tên",
+      "label": "Tên tác nhân",
+      "save": "Lưu tên",
+      "cancel": "Hủy",
+      "hint": "Tối đa 40 ký tự. Để trống để dùng tên của playbook.",
+      "tooLong": "Tên dài tối đa {max} ký tự",
+      "failed": "Không thể đổi tên tác nhân"
+    },
+    "now": {
+      "title": "Hiện tại",
+      "nextCheck": "Lần kiểm tra tiếp theo {time}.",
+      "ended": "Tác nhân này đã kết thúc.",
+      "why": "Vì sao",
+      "whySummary": "{count, plural, other {# điều kiện}} đằng sau quyết định này"
+    },
+    "rules": {
+      "title": "Quy tắc",
+      "playbook": "Theo playbook {name}"
+    },
+    "start": {
+      "name": "Đặt tên cho tác nhân"
+    },
+    "playbook": {
+      "historySummary": "So với chỉ nắm giữ, theo từng giai đoạn"
+    },
+    "mention": {
+      "label": "Tác nhân của bạn",
+      "remove": "Bỏ @{name}",
+      "button": "Gắn thẻ một tác nhân",
+      "askName": "Hỏi {name}…"
+    },
+    "chat": {
+      "toAgent": "Gửi",
+      "thinking": "{name} đang xem lại hồ sơ của mình",
+      "replyFrom": "Trả lời từ {name}",
+      "agentLabel": "tác nhân"
     }
   }
 }

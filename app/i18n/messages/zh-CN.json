@@ -687,6 +687,23 @@
     "legNote": "每一笔都单独签名。部分成交和失败会保持可见。"
   },
   "stock": {
+    "whoHolds": "谁持有 {symbol}？",
+    "holderWeek": "7天",
+    "holderMonth": "30天",
+    "noHolders": "暂无持有者数据。",
+    "topTen": "前10名",
+    "rest": "其他",
+    "maxHistory": "全部",
+    "holderRange": "钱包数量介于 {low} 和 {high} 之间",
+    "issuerWallet": "发行方",
+    "poolWallet": "交易所",
+    "exchangeWallet": "流动性池",
+    "matchedFlow": "过去七天，跟踪钱包的余额变化相当于供应量的 {flow}。",
+    "rankedHolders": "按代币余额排名的钱包",
+    "holderSource": "数据由 CoinGecko 提供（测试版）",
+    "staleHolders": "数据已过期。",
+    "partialHolders": "数据不完整。",
+    "holderNote": "持有此 Solana 代币的钱包包括小额余额钱包和托管钱包。这些数据不代表公司的股权结构。",
     "loadFailed": "无法加载所请求的股票。",
     "unavailableTitle": "股票不可用",
     "back": "股票",
@@ -1498,9 +1515,9 @@
     "chipCopy": "复制 {name}",
     "vaultPositions": "保险库仓位",
     "strategyDraft": {
-      "label": "策略草稿 · 模拟",
-      "chip": "策略草稿",
-      "drafting": "正在编写你的策略",
+      "label": "剧本草稿 · 模拟",
+      "chip": "剧本草稿",
+      "drafting": "正在编写你的剧本",
       "step": {
         "queued": "等待开始"
       },
@@ -1512,15 +1529,15 @@
       "writtenBy": "由 {model} 编写",
       "change": "修改一下",
       "discard": "舍弃",
-      "discarded": "已舍弃。策略仍在你的列表中，未启动。",
-      "declined": "Oren 无法编写这个策略",
+      "discarded": "已舍弃。剧本仍在你的列表中，未启动。",
+      "declined": "Oren 无法编写这个剧本",
       "failed": "编写已停止",
-      "declinedInstead": "策略只能读取其资产和 QQQ 的每日收盘价。试试基于价格的想法，例如趋势、均线或最强资产。",
+      "declinedInstead": "剧本只能读取其资产和 QQQ 的每日收盘价。试试基于价格的想法，例如趋势、均线或最强资产。",
       "failedInstead": "请重试，或简化想法：减少资产，或只保留一个条件。",
       "tryAnother": "换个方式试试",
-      "changePrompt": "我想修改策略“{name}”（版本 {versionId}）中的某些内容。",
+      "changePrompt": "我想修改剧本“{name}”（版本 {versionId}）中的一些内容。",
       "reshapePrompt": "帮我把这个变成 Oren 能测试的想法：{thesis}",
-      "signIn": "登录后查看此策略草稿。",
+      "signIn": "登录以查看此剧本草稿。",
       "loadFailed": "无法加载此草稿。",
       "discardFailed": "无法舍弃草稿。",
       "elapsed": "已用 {time}",
@@ -1540,20 +1557,20 @@
       },
       "ready": "已就绪 · 通过所有检查",
       "moreAssets": "另外 {count} 个",
-      "open": "打开策略"
+      "open": "打开剧本"
     },
     "runProposal": {
-      "label": "建议的运行修改",
-      "chip": "{name} 的修改",
+      "label": "建议的智能体更改",
+      "chip": "{name} 的更改",
       "settings": "设置",
       "limits": "限制",
       "change": "{from} → {to}",
       "pending": "在你应用之前不会有任何变化。",
       "apply": "应用修改",
       "applying": "正在应用…",
-      "applied": "已应用到运行。",
+      "applied": "已应用到智能体。",
       "applyFailed": "无法应用修改。",
-      "openRun": "打开运行"
+      "openRun": "打开智能体"
     },
     "bitget": "Bitget Reality",
     "bitgetLive": "代币化股票实时交易场所 · {range}",
@@ -1759,12 +1776,12 @@
     }
   },
   "strategies": {
-    "title": "策略",
-    "intro": "策略是代理遵循的一套规则。每个策略都通过了 Oren 基于 2000 年以来历史数据的检查。用模拟资金和你自己的限额启动它，每笔交易都附带其背后的规则。",
-    "signInTitle": "登录以使用策略",
-    "signInDescription": "策略先用模拟资金运行，并遵守你设定的限额。",
-    "unavailableTitle": "策略尚未开放",
-    "unavailableDescription": "目前先在少数账户上试用。",
+    "title": "智能体",
+    "intro": "智能体按照你批准的规则用模拟资金交易。向 Oren 描述一个，或从剧本开始。",
+    "signInTitle": "登录以使用智能体",
+    "signInDescription": "智能体先用模拟资金交易，并遵守你设定的限额。",
+    "unavailableTitle": "智能体尚未开放",
+    "unavailableDescription": "目前正在少数账户中试用。",
     "loadFailed": "无法加载",
     "status": {
       "running": "运行中",
@@ -1792,7 +1809,7 @@
       "conditions": "每个决策都会报告这些条件"
     },
     "params": {
-      "none": "此策略没有可更改的设置。",
+      "none": "此剧本没有可更改的设置。",
       "range": "{min} 至 {max}",
       "rangeWithStep": "{min} 至 {max}，步长 {step}",
       "between": "{label}必须在 {min} 到 {max} 之间",
@@ -1814,34 +1831,18 @@
       "orderName": "最大买入",
       "spreadName": "最大价差（基点）"
     },
-    "home": {
-      "yourRuns": "你的模拟运行",
-      "noRuns": "还没有运行。请在下方选择一个策略开始模拟运行。",
-      "lastDecision": "最近决策 {time}",
-      "waiting": "等待下一个交易时段",
-      "changeOnPaper": "模拟 {change}",
-      "available": "可运行的策略",
-      "notCheckedYet": "尚未检查",
-      "mine": "我的策略",
-      "mineEmpty": "智能体为你编写的策略会显示在这里，并附上测试和运行记录。",
-      "latestTest": "最近测试 {date}：{end}，持有为 {hold}",
-      "testRunning": "测试进行中…",
-      "testFailed": "最近一次测试未完成",
-      "noTests": "尚未测试",
-      "runs": "{count, plural, other {# 次模拟运行}}"
-    },
     "detail": {
       "settings": "设置",
-      "settingsAside": "仅限策略允许的范围",
+      "settingsAside": "仅限剧本允许的范围内",
       "yourLimits": "你的限额",
-      "limitsAside": "由 Oren 执行，而非策略",
-      "sellsNeverBlocked": "卖出永远不会被限额阻止。触发跌幅限额会卖出全部持仓并停止运行，直到你设置新的限额。",
+      "limitsAside": "由 Oren 执行，而非剧本",
+      "sellsNeverBlocked": "卖出永远不会被限额阻止。触发跌幅限额会卖出全部持仓并停止智能体，直到你设置新的限额。",
       "code": "代码",
       "versionNote": "版本 {version}。经过检查并运行的正是这段代码。它永不改变；修改会成为新版本。",
-      "startFailed": "无法开始运行",
-      "notRunnable": "此版本未通过检查，因此无法运行。",
+      "startFailed": "无法启动智能体",
+      "notRunnable": "此版本未通过检查，因此暂时没有智能体可以遵循它。",
       "starting": "正在开始…",
-      "start": "用 {amount} 模拟资金开始",
+      "start": "用 {amount} 模拟资金启动智能体",
       "testFunds": "初始模拟资金",
       "testFundsError": "初始模拟资金必须在 {min} 到 {max} 之间",
       "testPeriod": "测试区间",
@@ -1854,46 +1855,38 @@
       "testFrom": "开始",
       "testTo": "结束",
       "testDatesError": "请选择开始日期和在其之后的结束日期",
-      "testStart": "用过去的价格测试",
+      "testStart": "用历史试一试",
       "testStarting": "正在开始…",
-      "testFailed": "无法开始测试",
-      "recentTests": "最近的测试",
+      "testFailed": "无法开始试运行",
+      "recentTests": "最近的试运行",
       "rulesCard": "规则卡"
     },
     "run": {
       "refresh": "刷新",
-      "paper": "模拟",
-      "started": "{assets} · 开始于 {time}",
-      "changeFrom": "相对 {start} {change}",
       "cash": "现金",
       "peak": "峰值",
       "costs": "交易成本（12 个月）",
       "costsOfBudget": "{spent} / {budget}",
-      "nextStep": "下一步",
       "holding": "持有 {assets}。",
       "resume": "继续",
       "pause": "暂停",
-      "changeSettings": "更改设置",
       "setNewLimits": "设置新限额",
-      "changeLimits": "更改限额",
-      "end": "结束运行",
-      "endConfirm": "结束此运行？它将永久停止；历史记录会保留。",
+      "end": "结束智能体",
+      "endConfirm": "结束这个智能体？它将永久停止；历史记录会保留。",
       "actionFailed": "操作未成功",
       "saveSettings": "保存设置",
       "settingsNext": "新设置从下一次决策开始生效。",
       "approveLimits": "批准这些限额",
-      "liftsStop": "批准新限额会解除停止。如果仍然触发，运行会在下一步再次停止。",
-      "latestDecision": "最新决策",
+      "liftsStop": "批准新的限额会解除停止。如果仍然触发限额，智能体会在下次检查时再次停止。",
       "targets": "目标：{targets}。",
       "targetsCash": "目标：全部现金。",
       "met": "满足",
       "notMet": "未满足",
-      "decidesDaily": "它在每个交易日的交易时段内决策一次。",
-      "whatHappened": "发生了什么",
+      "decidesDaily": "它在每个交易日的交易时段内检查一次。",
+      "whatHappened": "动态",
       "nothingYet": "暂无。",
-      "limits": "限额",
       "reading": "{value} 对比 {threshold}",
-      "howItWorks": "规则如何运作"
+      "howItWorks": "运作方式"
     },
     "event": {
       "created": "已开始",
@@ -1907,7 +1900,7 @@
       "skip": "已跳过",
       "summary": "当日",
       "ended": "已结束",
-      "watch": "监控"
+      "watch": "发现"
     },
     "versionStatus": {
       "draft": "草稿",
@@ -1918,27 +1911,27 @@
       "retired": "已停用"
     },
     "test": {
-      "title": "历史数据测试",
-      "running": "正在用过去的价格测试…",
+      "title": "历史表现会如何",
+      "running": "正在用历史价格试运行…",
       "runningNote": "正在获取价格并重放每个交易日，通常只需几秒。",
-      "failed": "测试未完成",
+      "failed": "试运行未完成",
       "summary": "总结",
       "summaryBy": "由 {model} 仅根据记录的操作和数字撰写",
       "summaryTemplate": "根据记录的操作和数字生成",
-      "notPrediction": "这是基于两周历史数据的测试，不是预测。",
+      "notPrediction": "基于历史价格的试运行，不是预测。",
       "window": "{from} 至 {to} · {sessions} 个交易日 · 模拟资金 {funds}",
       "chart": "价值与买入持有对比",
       "rulesLine": "规则：{value}",
       "holdLine": "持有 {assets}：{value}",
       "trades": "{fills, plural, =0 {没有交易} other {# 笔交易}} · {skips, plural, =0 {无跳过} other {跳过 # 笔}} · 交易成本 {cost}",
-      "costModel": "按每日收盘价成交，往返成本 {pct}%，每笔 {fee}，并遵守模拟运行的初始限额。",
+      "costModel": "按每日收盘价成交，往返成本 {pct}%，每笔 {fee}，并遵守新智能体的初始限额。",
       "timeline": "逐日记录",
       "prices": "价格：{sources}",
       "sourceCoingecko": "CoinGecko",
       "sourceTokens": "{asset} 来自 Tokens 股票数据（CoinGecko 未收录）",
       "notes": "说明",
-      "startOnPaper": "用这些设置开始模拟运行",
-      "testAgain": "再测一次",
+      "startOnPaper": "用这些设置启动智能体",
+      "testAgain": "再试一次",
       "status": {
         "running": "进行中",
         "done": "完成",
@@ -1959,10 +1952,10 @@
       "cash": "现金",
       "holdsAsOf": "基于 {date} 收盘价，随价格变化。",
       "assets": "资产",
-      "actionsNote": "仅用模拟资金：不会动用你的钱包。模拟运行每个交易日决策一次；测试会回放最近 2 周。",
+      "actionsNote": "仅用模拟资金：不会动用你的钱包。智能体每个交易日检查一次；试运行会回放历史价格。",
       "history": "2000 年以来的表现",
       "holdsNow": "今天会持有什么",
-      "details": "详情",
+      "details": "关于此剧本的更多信息",
       "changesSummary": "{count, plural, other {# 处改动}}",
       "settingsChanged": "{count, plural, other {已改 # 项设置}}",
       "settingsDefault": "使用已测试的默认值",
@@ -1970,14 +1963,14 @@
       "conditions": "每天检查的条件",
       "conditionsSummary": "{count, plural, other {# 个条件}}",
       "codeSummary": "版本 {version}",
-      "testsSummary": "此版本的 2 周测试",
-      "noTests": "还没有测试。",
+      "testsSummary": "此版本的历史试运行",
+      "noTests": "还没有试运行。",
       "testedSetup": "下方的历史和持仓使用已测试的默认设置，资产为 {assets}。",
-      "notYourSetup": "你改了设置或资产，所以下方结果并未反映它们。在最近 2 周上测试即可查看你的设置。"
+      "notYourSetup": "你更改了设置或资产，因此下面的结果不包含这些更改。用历史试一试即可看到你的设置的表现。"
     },
     "watch": {
-      "title": "监控",
-      "aside": "每次收盘后用你在聊天中选择的模型检查此运行",
+      "title": "需要你处理",
+      "aside": "每次收盘后用你在聊天中选择的模型检查",
       "loading": "正在检查…",
       "empty": "暂无需要你处理的事项。",
       "byAgent": "来自你的智能体",
@@ -1985,7 +1978,8 @@
       "proposed": "建议的更改",
       "apply": "应用更改",
       "applying": "正在应用…",
-      "dismiss": "忽略"
+      "dismiss": "忽略",
+      "seeRetest": "查看复测"
     }
   },
   "wrapped": {
@@ -2227,6 +2221,76 @@
       "doneBody": "它的卡片已删除，已从卡片墙撤下，Oren 不会再读取它。",
       "failedBody": "账号没有退出。请再试一次。",
       "backToWall": "返回卡片墙"
+    }
+  },
+  "agents": {
+    "paperMoney": "模拟资金",
+    "askName": "询问 {name}",
+    "state": {
+      "running": "运行中",
+      "paused": "已暂停",
+      "ended": "已结束"
+    },
+    "card": {
+      "waiting": "等待首次检查",
+      "needsYou": "需要你处理 · {count}",
+      "sinceStart": "自启动以来 {change}",
+      "ask": "询问"
+    },
+    "describe": {
+      "title": "描述一个新智能体",
+      "placeholder": "例如：QQQ 收盘价高于 200 日均线时持有，否则持有现金。",
+      "note": "Oren 会编写规则并用历史数据检查。在你启动之前不会运行。",
+      "submit": "让 Oren 来创建",
+      "prompt": "帮我创建一个智能体：{idea}"
+    },
+    "home": {
+      "yours": "你的智能体",
+      "ended": "已结束",
+      "endedSummary": "{count, plural, other {# 个智能体}}",
+      "firstAgent": "你的第一个智能体以 {amount} 模拟资金起步。"
+    },
+    "playbooks": {
+      "title": "从剧本开始",
+      "mine": "你的剧本"
+    },
+    "rename": {
+      "start": "重命名",
+      "label": "智能体名称",
+      "save": "保存名称",
+      "cancel": "取消",
+      "hint": "最多 40 个字符。留空则使用剧本的名称。",
+      "tooLong": "名称最多 {max} 个字符",
+      "failed": "无法重命名智能体"
+    },
+    "now": {
+      "title": "当前",
+      "nextCheck": "下次检查：{time}。",
+      "ended": "这个智能体已结束。",
+      "why": "原因",
+      "whySummary": "此决策背后的 {count, plural, other {# 项检查}}"
+    },
+    "rules": {
+      "title": "规则",
+      "playbook": "遵循剧本 {name}"
+    },
+    "start": {
+      "name": "为你的智能体命名"
+    },
+    "playbook": {
+      "historySummary": "按时期与单纯持有对比"
+    },
+    "mention": {
+      "label": "你的智能体",
+      "remove": "移除 @{name}",
+      "button": "标记智能体",
+      "askName": "询问 {name}…"
+    },
+    "chat": {
+      "toAgent": "发给",
+      "thinking": "{name} 正在查看自己的记录",
+      "replyFrom": "来自 {name} 的回复",
+      "agentLabel": "智能体"
     }
   }
 }

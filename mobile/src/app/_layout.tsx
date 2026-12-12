@@ -65,9 +65,9 @@ function RootStack() {
       <Stack.Protected guard={ready}>
         <Stack.Screen name="(drawer)" options={{ headerShown: false }} />
         <Stack.Screen name="stock/[assetId]" options={{ headerShown: false }} />
-        <Stack.Screen name="strategy/[versionId]" options={{ title: 'Strategy', headerBackTitle: 'Back' }} />
-        <Stack.Screen name="strategy/test/[testId]" options={{ title: 'Test', headerBackTitle: 'Back' }} />
-        <Stack.Screen name="strategy/run/[runId]" options={{ title: 'Paper run', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="playbook/[versionId]" options={{ title: 'Playbook', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="playbook/try/[testId]" options={{ title: 'Try on history', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="agent/[runId]" options={{ title: 'Agent', headerBackTitle: 'Back' }} />
         <Stack.Screen
           name="share/[assetId]"
           options={{

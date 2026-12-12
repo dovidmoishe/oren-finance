@@ -28,6 +28,7 @@ import { useWalletStore } from "@/store/wallet-store";
 import { AccountMenu } from "./account-menu";
 import { AppSearch } from "./app-search";
 import { WrappedButton } from "@/components/wrapped/wrapped-button";
+import { AGENTS_HOME } from "@/lib/agent-routes";
 import { NavigationLink } from "./navigation-link";
 import type { NavigationIconName } from "./AnimatedIcons";
 import { CopilotResizeHandle, MAX_COPILOT_WIDTH, MIN_COPILOT_WIDTH } from "./copilot-resize-handle";
@@ -68,8 +69,8 @@ const navigationGroups: { label: MessageKey; items: NavigationItem[] }[] = [
     ],
   },
 ];
-/** Shown in the Invest group only to accounts the API lets use strategies; the waitlist link takes its place for everyone else. */
-const strategiesItem: NavigationItem = { href: "/app/strategies", label: "strategies.title", icon: "autonomous" };
+/** Agents: shown in the Invest group only to accounts the API lets use strategies; the waitlist link takes its place for everyone else. */
+const strategiesItem: NavigationItem = { href: AGENTS_HOME, label: "strategies.title", icon: "autonomous" };
 
 function withStrategies(groups: typeof navigationGroups) {
   return groups.map((group, index) => (index === 0 ? { ...group, items: [...group.items, strategiesItem] } : group));

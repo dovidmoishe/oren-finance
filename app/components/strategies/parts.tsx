@@ -43,9 +43,9 @@ export function Section({ title, aside, children, className }: { title: string; 
 }
 
 /** A closed-by-default row that opens to show more: its title, a one-line summary and the content. */
-export function Disclosure({ title, summary, children }: { title: string; summary?: React.ReactNode; children: React.ReactNode }) {
+export function Disclosure({ title, summary, defaultOpen, children }: { title: string; summary?: React.ReactNode; defaultOpen?: boolean; children: React.ReactNode }) {
   return (
-    <details className="group border-t border-border first:border-t-0">
+    <details className="group border-t border-border first:border-t-0" open={defaultOpen}>
       <summary className="flex cursor-pointer list-none items-center gap-3 py-3.5 focus-visible:outline-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium">{title}</span>

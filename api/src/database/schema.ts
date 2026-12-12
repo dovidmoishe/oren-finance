@@ -22,6 +22,7 @@ import type {
   WrappedStats,
 } from '../../types/wrapped';
 import type { XCardBasketPlan } from '../../types/x-card';
+import { strategyRuns } from './strategies.schema';
 
 /** Retired manual ATA subsidy audit history. Preserve existing rows; no runtime writes. */
 export const ataRentSponsorships = pgTable(
@@ -823,6 +824,10 @@ export const agentMessages = pgTable(
     toolPayload: jsonb('tool_payload'),
     /** Catalog id (src/agent/models/catalog.ts) of the model that wrote an assistant message. */
     model: text('model'),
+    /** The agent (paper run) a user message tagged, or that answered as an assistant message. */
+    agentRunId: uuid('agent_run_id').references(() => strategyRuns.id, {
+      onDelete: 'set null',
+    }),
     createdAt: timestamp('created_at', { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -1730,5 +1735,31 @@ export const xCardBaskets = pgTable(
   (table) => [
     index('x_card_baskets_created_idx').on(table.createdAt),
     index('x_card_baskets_card_idx').on(table.cardId, table.createdAt),
+  ],
+);
+
+/**
+ * Daily holder counts for Solana stock tokens from CoinGecko's onchain data
+ * (beta). A cache of public market data: one row per mint per UTC day.
+ */
+export const tokenHolderStats = pgTable(
+  'token_holder_stats',
+  {
+    mint: text('mint').notNull(),
+    day: date('day', { mode: 'string' }).notNull(),
+    source: text('source').$type<'token_info' | 'holders_chart'>().notNull(),
+    holderCount: integer('holder_count').notNull(),
+    top10Pct: numeric('top10_pct', { precision: 7, scale: 4 }),
+    rank11to20Pct: numeric('rank11_20_pct', { precision: 7, scale: 4 }),
+    rank21to40Pct: numeric('rank21_40_pct', { precision: 7, scale: 4 }),
+    restPct: numeric('rest_pct', { precision: 7, scale: 4 }),
+    sourceUpdatedAt: timestamp('source_updated_at', { withTimezone: true }),
+    fetchedAt: timestamp('fetched_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.mint, table.day] }),
+    index('token_holder_stats_fetched_idx').on(table.fetchedAt),
   ],
 );

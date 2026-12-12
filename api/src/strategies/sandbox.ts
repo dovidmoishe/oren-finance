@@ -76,6 +76,11 @@ const RUNNER = `
 Object.defineProperty(globalThis, "__run", {
   value: (input) => {
     const i = JSON.parse(input);
+    if (!i.ctx.holders) {
+      Object.defineProperty(i.ctx, "holders", {get() {
+        throw new Error("Holder rules require at least 90 days of verified observations and research approval. Holder data is context only.");
+      }});
+    }
     return JSON.stringify(evaluate(i.ctx, i.params, i.state));
   },
   writable: false,

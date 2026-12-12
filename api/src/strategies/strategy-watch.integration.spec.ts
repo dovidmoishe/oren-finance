@@ -97,6 +97,7 @@ function fakeModel(answer: Record<string, unknown>, id = 'fake/watch') {
     for (const file of [
       '0043_strategy_templates.sql',
       '0055_strategy_watch.sql',
+      '0057_agent_names.sql',
     ])
       await client.unsafe(
         readFileSync(
