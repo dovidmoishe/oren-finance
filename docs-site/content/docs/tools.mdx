@@ -20,7 +20,26 @@ Oren's MCP server supports the following tools. Availability depends on your con
 11. [`trade_status`](/docs/mcp/tools#trade_status) — inspect an intent's approval or execution state.
 12. [`execute_trade`](/docs/mcp/tools#execute_trade) — request restricted delegated execution under an active bounded grant.
 
-Read-only connections normally expose six tools. A connection with read and prepare scopes, without execute scope, exposes eleven. With read, prepare and execute scopes, the compatibility tools disappear; `execute_trade` additionally requires the signing gate. Do not assume all twelve names appear in a single connection.
+
+### Playbooks and agents
+
+These appear on accounts where playbooks are turned on, a limited rollout today. They work on paper only and never touch a wallet.
+
+13. [`list_playbooks`](/docs/mcp/tools#list_playbooks) — list your playbooks, Oren's built-ins, their agents and recent drafts.
+14. [`get_playbook`](/docs/mcp/tools#get_playbook) — read a playbook version's rules, params, tests and default limits.
+15. [`create_playbook`](/docs/mcp/tools#create_playbook) — draft a new playbook from an idea.
+16. [`revise_playbook`](/docs/mcp/tools#revise_playbook) — draft a changed version of a playbook.
+17. [`get_playbook_draft`](/docs/mcp/tools#get_playbook_draft) — follow a draft until it's ready.
+18. [`test_playbook`](/docs/mcp/tools#test_playbook) — replay a playbook over past prices with paper money.
+19. [`get_playbook_test`](/docs/mcp/tools#get_playbook_test) — read a history test and each trade's explanation.
+20. [`list_agents`](/docs/mcp/tools#list_agents) — list your agents with their status and latest action.
+21. [`get_agent`](/docs/mcp/tools#get_agent) — check on an agent: recent orders and skips with explanations, findings and tests.
+22. [`create_agent`](/docs/mcp/tools#create_agent) — start an agent on paper.
+23. [`update_agent`](/docs/mcp/tools#update_agent) — change an agent's params, limits or name.
+24. [`pause_agent`](/docs/mcp/tools#pause_agent) — pause or resume an agent.
+25. [`end_agent`](/docs/mcp/tools#end_agent) — end an agent for good.
+
+Which tools a connection sees depends on its scopes: read-only connections see the read tools, and preparing trades or changing playbooks and agents needs `oren.trade.prepare`. `execute_trade` additionally requires the signing gate. Don't assume every name appears in one connection.
 
 
 ## Reference
