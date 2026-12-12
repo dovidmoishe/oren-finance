@@ -2,17 +2,17 @@ import { memo, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import * as Clipboard from 'expo-clipboard'
 import { haptic } from '@/services/haptics'
+import { cn } from 'heroui-native/utils'
 import Animated, { Easing, FadeIn, FadeInDown } from 'react-native-reanimated'
 import { AgentAvatar } from '@/components/agents/agent-avatar'
 import { ArtifactList } from '@/components/cards/artifact-list'
 import { Mascot } from '@/components/ui/mascot'
+import { ShimmerText } from '@/components/ui/shimmer-text'
 import { Text } from '@/components/ui/text'
-import { followUpsFor, type ChatTurn } from '@/lib/chat-turns'
+import { followUpsFor, replyStatus, type ChatTurn } from '@/lib/chat-turns'
 import { AgentChip } from './agent-picker'
 import { spansWidth } from './reply-bubbles'
 import { BubbleContent, useReplyBubbles } from './rich-text'
-import { TypingBubble } from './thinking-dots'
-import { ToolActivity } from './tool-activity'
 import type { AgentDisplayMessage } from '@/types'
 
 const AVATAR = 24
@@ -91,6 +91,7 @@ const SEND = FadeInDown.duration(240).easing(Easing.out(Easing.cubic))
  */
 function Reply({ message, continued, last }: { message: AgentDisplayMessage; continued?: boolean; last?: boolean }) {
   const typing = message.streaming && !message.content
+  const status = replyStatus(message)
   const hasCards = Boolean(message.artifacts?.length)
   const bubbles = useReplyBubbles(message.content)
   const agent = message.agent
@@ -104,12 +105,13 @@ function Reply({ message, continued, last }: { message: AgentDisplayMessage; con
           <Text className="text-[11px] text-muted">agent</Text>
         </View>
       ) : null}
-      <View className="flex-row items-end gap-2 pr-10">
+      <View className={cn('flex-row gap-2 pr-10', typing ? 'items-center' : 'items-end')}>
         <View className={last ? undefined : 'opacity-0'}>
           {agent ? <AgentAvatar name={agent.name} seed={agent.id} size={AVATAR} /> : <Mascot size={AVATAR} />}
         </View>
         {typing ? (
-          <TypingBubble />
+          // Before any words: the step, or "Thinking", shimmering beside the avatar with no bubble.
+          <View className="shrink px-1">{status ? <ShimmerText key={status} text={status} /> : null}</View>
         ) : (
           // Like Messages, a long answer arrives as a few bubbles; only the last has the tail.
           <View className="flex-1 gap-0.5">
@@ -133,7 +135,11 @@ function Reply({ message, continued, last }: { message: AgentDisplayMessage; con
         )}
       </View>
       <View className={BUBBLE_INSET}>
-        <ToolActivity activities={message.activities ?? []} done={!message.streaming} />
+        {status && !typing ? (
+          <View className="mt-1.5 px-1">
+            <ShimmerText key={status} text={status} />
+          </View>
+        ) : null}
         {message.interrupted ? <Text className="mt-1.5 px-1 text-[12px] text-muted">Stopped</Text> : null}
         {hasCards ? <ArtifactList artifacts={message.artifacts ?? []} /> : null}
       </View>
