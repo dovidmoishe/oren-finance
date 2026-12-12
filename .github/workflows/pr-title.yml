@@ -22,6 +22,7 @@ jobs:
       - name: Check the title
         env:
           TITLE: ${{ github.event.pull_request.title }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           # type(scope): message, lowercase type and scope, message starts
           # lowercase, no trailing period, at most 72 characters.
@@ -30,7 +31,8 @@ jobs:
             echo "::error::PR title must look like 'fix(savings): show the api rate on the plan sheet'. Types: feat fix refactor perf style chore docs test build ci; scope and message start lowercase; no trailing period."
             exit 1
           fi
-          if (( ${#TITLE} > 72 )); then
+          # Dependabot writes long titles we can't configure; its format still applies.
+          if [[ "$AUTHOR" != "dependabot[bot]" ]] && (( ${#TITLE} > 72 )); then
             echo "::error::PR title is ${#TITLE} characters; keep it to 72 or fewer and put detail in the description."
             exit 1
           fi
