@@ -42,6 +42,7 @@ export type BriefEmailFacts = {
   zone?: string;
   value?: number;
   valueVerified?: boolean;
+  usedHourlyClose?: boolean;
   pnl?: number | null;
   narrative?: string | null;
   hasHoldings?: boolean;
@@ -209,6 +210,9 @@ export function renderBriefEmail(
   ];
   const snapshotDetail = [
     value == null ? '' : 'Includes tracked stocks and USDC.',
+    facts.usedHourlyClose && value != null
+      ? 'Where live prices were unavailable, we used the last completed hourly close for the same token.'
+      : '',
     pnl == null && (facts.hasHoldings || value != null)
       ? 'Daily P&L is unavailable.'
       : '',
