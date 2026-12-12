@@ -69,10 +69,17 @@ export function TestLauncher({
       : `Try on ${preset ? periodPhrase(preset) : 'recent days'}`
 
   return (
-    <View className="gap-2.5">
-      <Text className="text-[13px] font-semibold text-muted">Try on history</Text>
+    <View className="gap-3">
+      <View className="gap-1">
+        <Text className="font-display text-[20px] font-bold tracking-tight text-foreground">
+          Try it on history first
+        </Text>
+        <Text className="text-[14px] leading-[20px] text-muted">
+          Replay these rules on past prices with paper money, day by day.
+        </Text>
+      </View>
       {periods ? <TestWindowPicker periods={periods.periods} value={window} onChange={setPicked} /> : null}
-      <Button variant="secondary" size="sm" disabled={disabled || !range} loading={start.isPending} onPress={run}>
+      <Button variant="secondary" disabled={disabled || !range} loading={start.isPending} onPress={run}>
         {label}
       </Button>
       {start.error ? <Text className="text-[13px] text-negative">{start.error.message}</Text> : null}
@@ -90,7 +97,7 @@ function TestRow({ test, onPress }: { test: StrategyTestView; onPress: () => voi
       accessibilityRole="button"
       onPressIn={haptic.tap}
       onPress={onPress}
-      className="flex-row items-center gap-3 rounded-[18px] border border-border bg-panel px-4 py-3.5 active:opacity-70"
+      className="flex-row items-center gap-3 rounded-[16px] bg-background px-3.5 py-3 active:opacity-70"
     >
       <View className="flex-1 gap-0.5">
         <Text className="text-[13px] text-muted">{rangeLabel(test.windowStart, test.windowEnd) ?? 'Latest try'}</Text>

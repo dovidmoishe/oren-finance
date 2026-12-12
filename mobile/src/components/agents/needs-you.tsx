@@ -24,11 +24,9 @@ export function NeedsYou({ runId, ended }: { runId: string; ended: boolean }) {
 
   return (
     <View className="gap-3">
-      <View className="flex-row items-center gap-2">
+      <View className="flex-row items-baseline gap-2">
         <Text className="font-display text-[20px] font-bold tracking-tight text-foreground">Needs you</Text>
-        <View className="rounded-full bg-warning-soft px-2 py-0.5">
-          <Text className="font-money text-[12px] font-semibold text-warning">{open.length}</Text>
-        </View>
+        <Text className="font-money text-[15px] tabular-nums text-muted">{open.length}</Text>
       </View>
       {open.map((finding) => (
         <FindingCard
@@ -70,8 +68,8 @@ function FindingCard({
   const byModel = writtenByModel(finding)
 
   return (
-    <View className="gap-3 rounded-[22px] border border-border bg-panel p-4">
-      <Text className="text-[15px] leading-[21px] text-foreground">{finding.note}</Text>
+    <View className="gap-3 rounded-[24px] bg-brand-soft p-4">
+      <Text className="text-[16px] leading-[22px] text-foreground">{finding.note}</Text>
       <View className="flex-row items-center gap-1">
         {byModel ? <Sparkles size={12} color={colors.muted} /> : null}
         <Text className="text-[12px] text-muted">
@@ -90,7 +88,7 @@ function FindingCard({
         </Pressable>
       ) : null}
       {lines.length ? (
-        <View className="gap-1 rounded-[14px] bg-panel-subtle p-3">
+        <View className="gap-1 rounded-[14px] bg-background p-3">
           <Text className="text-[13px] font-semibold text-muted">Proposed change</Text>
           {lines.map((line) => (
             <Text key={line} className="font-money text-[14px] tabular-nums text-foreground">
@@ -103,7 +101,7 @@ function FindingCard({
         </View>
       ) : null}
       {ended ? null : (
-        <View className="flex-row gap-2">
+        <View className="flex-row gap-2 pt-1">
           {lines.length ? (
             <Button size="sm" className="flex-1" loading={busy} disabled={disabled} onPress={() => onAct('apply')}>
               Apply change
