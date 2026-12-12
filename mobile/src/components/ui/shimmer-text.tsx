@@ -15,7 +15,8 @@ import { useColors } from './use-colors'
 
 /** Letters either side of the band's centre that catch the light. */
 const RADIUS = 5
-const TEXT_CLASS = 'font-sans text-[13px]'
+/** The size of a reply's body, so "Thinking" reads as the start of the answer. */
+const TEXT_CLASS = 'font-sans text-[16px] leading-[22px]'
 
 /**
  * Text with a soft band of light sweeping across it, for "Oren is on this step" lines.

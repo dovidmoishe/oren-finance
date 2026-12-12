@@ -6,7 +6,7 @@ import { ArrowUp, AtSign, AudioLines, Square } from 'lucide-react-native'
 import { cn } from 'heroui-native/utils'
 import { Glass } from 'oren-glass'
 import { useGlassTint } from '@/components/ui/glass-theme'
-import { TextInput, type TextInputHandle } from '@/components/ui/text'
+import { Text, TextInput, type TextInputHandle } from '@/components/ui/text'
 import { useColors } from '@/components/ui/use-colors'
 import { useComposerDraft } from '@/store/composer-draft-store'
 import { AgentChip, AgentPicker } from './agent-picker'
@@ -43,6 +43,7 @@ export function Composer({
   const hasText = text.trim().length > 0
   const input = useRef<TextInputHandle>(null)
   const mention = useAgentMention(text, setText)
+  const placeholder = mention.tagged ? `Ask ${mention.tagged.name}` : 'Message Oren'
 
   // Another screen handed over a starting line ("Buy "): take it once and open the keyboard.
   // A subscription, so a composer that is already mounted (the drawer keeps screens alive) sees it too.
@@ -91,17 +92,30 @@ export function Composer({
             <AtSign size={17} color={colors.foreground} />
           </ControlButton>
         ) : null}
-        <TextInput
-          ref={input}
-          value={text}
-          onChangeText={setText}
-          placeholder={mention.tagged ? `Ask ${mention.tagged.name}` : 'Message Oren'}
-          placeholderTextColor={colors.muted}
-          multiline
-          maxLength={MAX_LENGTH}
-          className="max-h-36 min-h-10 flex-1 py-2 text-[16px] text-foreground"
-          accessibilityLabel="Message Oren"
-        />
+        <View className="flex-1 justify-center">
+          {/* Drawn here rather than as the input's placeholder: Android keeps a multiline
+              placeholder's old width after the row's layout changes, so it showed as one
+              clipped letter ("A", "M"). */}
+          {text ? null : (
+            <Text
+              pointerEvents="none"
+              numberOfLines={1}
+              className="absolute inset-x-0 text-[16px] text-muted"
+              importantForAccessibility="no"
+            >
+              {placeholder}
+            </Text>
+          )}
+          <TextInput
+            ref={input}
+            value={text}
+            onChangeText={setText}
+            multiline
+            maxLength={MAX_LENGTH}
+            className="max-h-36 min-h-10 py-2 text-[16px] text-foreground"
+            accessibilityLabel={placeholder}
+          />
+        </View>
         {picker ? <ModelPicker picker={picker} /> : null}
         {busy ? (
           <ControlButton label="Stop" onPress={onStop} filled>

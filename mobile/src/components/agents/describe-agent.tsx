@@ -17,7 +17,7 @@ const IDEAS = [
  * Describe a new agent in plain words, sent like a chat message; Oren drafts its playbook. A few
  * starting points fill the box, so a first agent is a tap away.
  */
-export function DescribeAgent({ onSubmit, autoFocus }: { onSubmit: (text: string) => void; autoFocus?: boolean }) {
+export function DescribeAgent({ onSubmit }: { onSubmit: (text: string) => void }) {
   const colors = useColors()
   const [text, setText] = useState('')
   const ready = text.trim().length > 0
@@ -32,7 +32,6 @@ export function DescribeAgent({ onSubmit, autoFocus }: { onSubmit: (text: string
         <TextInput
           value={text}
           onChangeText={setText}
-          autoFocus={autoFocus}
           placeholder="What should it hold, and when?"
           placeholderTextColor={colors.muted}
           multiline

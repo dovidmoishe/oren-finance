@@ -2,7 +2,7 @@ import { Pressable, View } from 'react-native'
 import { useNavigation } from 'expo-router'
 import { DrawerActions } from 'expo-router/react-navigation'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Menu, SquarePen } from 'lucide-react-native'
+import { ArrowLeft, Menu, SquarePen } from 'lucide-react-native'
 import { Glass } from 'oren-glass'
 import { useGlassTint } from '@/components/ui/glass-theme'
 import { Mascot } from '@/components/ui/mascot'
@@ -11,8 +11,19 @@ import { haptic } from '@/services/haptics'
 
 export const CHAT_HEADER_HEIGHT = 56
 
-/** Floating glass controls over the thread; messages scroll underneath. */
-export function ChatHeader({ target, onNewChat }: { target?: number; onNewChat: () => void }) {
+/**
+ * Floating glass controls over the thread; messages scroll underneath. With `onBack` (a chat
+ * pushed over another screen) the leading button goes back instead of opening the menu.
+ */
+export function ChatHeader({
+  target,
+  onNewChat,
+  onBack,
+}: {
+  target?: number
+  onNewChat: () => void
+  onBack?: () => void
+}) {
   const insets = useSafeAreaInsets()
   const navigation = useNavigation()
   const glass = useGlassTint()
@@ -23,9 +34,15 @@ export function ChatHeader({ target, onNewChat }: { target?: number; onNewChat: 
       className="absolute inset-x-0 top-0 flex-row items-center justify-between px-3"
       style={{ paddingTop: insets.top + 6 }}
     >
-      <GlassButton target={target} label="Open menu" onPress={() => navigation.dispatch(DrawerActions.openDrawer())}>
-        <Menu size={18} color={glass.icon} />
-      </GlassButton>
+      {onBack ? (
+        <GlassButton target={target} label="Back" onPress={onBack}>
+          <ArrowLeft size={18} color={glass.icon} />
+        </GlassButton>
+      ) : (
+        <GlassButton target={target} label="Open menu" onPress={() => navigation.dispatch(DrawerActions.openDrawer())}>
+          <Menu size={18} color={glass.icon} />
+        </GlassButton>
+      )}
       {/* Like a Messages thread: the contact's avatar over their name. */}
       <View pointerEvents="none" className="items-center gap-0.5 pt-1">
         <Mascot size={28} />
