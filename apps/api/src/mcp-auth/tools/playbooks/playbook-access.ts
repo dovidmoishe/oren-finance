@@ -102,13 +102,16 @@ export async function refusalsAsErrors(
   tool: string,
   context: McpToolContext,
   run: () => Promise<CallToolResult>,
+  /** A server-side failure whose message is fixed and safe to show, such as "no quote right now". */
+  safeToShow: (error: HttpException) => boolean = () => false,
 ): Promise<CallToolResult> {
   try {
     return await run();
   } catch (error) {
     if (
       error instanceof HttpException &&
-      error.getStatus() !== Number(HttpStatus.INTERNAL_SERVER_ERROR)
+      (error.getStatus() < Number(HttpStatus.INTERNAL_SERVER_ERROR) ||
+        safeToShow(error))
     )
       return textError(error.message);
     logger.warn({

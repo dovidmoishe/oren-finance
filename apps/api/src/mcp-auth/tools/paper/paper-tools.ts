@@ -4,10 +4,15 @@ import {
   MIN_PAPER_BUY_USD,
 } from '../../../paper/orders/paper-orders.service';
 import { defineMcpTool, jsonResult, textError } from '../mcp-tool';
+import { PaperQuoteUnavailableError } from '../../../paper/orders/paper-order.errors';
 import { refusalsAsErrors } from '../playbooks/playbook-access';
 import { offersPaper, PAPER_NOTE } from './paper-access';
 
 const NOT_ON = 'Paper trading is not available for this account.';
+
+/** "No quote right now" is a 503 with a fixed message the user can act on. */
+const quoteGap = (error: unknown) =>
+  error instanceof PaperQuoteUnavailableError;
 
 export const getPaperAccountTool = defineMcpTool({
   name: 'get_paper_account',
@@ -17,12 +22,19 @@ export const getPaperAccountTool = defineMcpTool({
   annotations: { readOnlyHint: true, openWorldHint: false },
   available: offersPaper('oren.read'),
   handler: (deps, _input, context) =>
-    refusalsAsErrors('get_paper_account', context, async () => {
-      const paper = deps.paperOrders;
-      if (!paper?.enabledFor(context.connection.userId))
-        return textError(NOT_ON);
-      return jsonResult(await paper.orders.account(context.connection.userId));
-    }),
+    refusalsAsErrors(
+      'get_paper_account',
+      context,
+      async () => {
+        const paper = deps.paperOrders;
+        if (!paper?.enabledFor(context.connection.userId))
+          return textError(NOT_ON);
+        return jsonResult(
+          await paper.orders.account(context.connection.userId),
+        );
+      },
+      quoteGap,
+    ),
 });
 
 export const listPaperOrdersTool = defineMcpTool({
@@ -33,14 +45,19 @@ export const listPaperOrdersTool = defineMcpTool({
   annotations: { readOnlyHint: true, openWorldHint: false },
   available: offersPaper('oren.read'),
   handler: (deps, _input, context) =>
-    refusalsAsErrors('list_paper_orders', context, async () => {
-      const paper = deps.paperOrders;
-      if (!paper?.enabledFor(context.connection.userId))
-        return textError(NOT_ON);
-      return jsonResult({
-        orders: await paper.orders.orders(context.connection.userId),
-      });
-    }),
+    refusalsAsErrors(
+      'list_paper_orders',
+      context,
+      async () => {
+        const paper = deps.paperOrders;
+        if (!paper?.enabledFor(context.connection.userId))
+          return textError(NOT_ON);
+        return jsonResult({
+          orders: await paper.orders.orders(context.connection.userId),
+        });
+      },
+      quoteGap,
+    ),
 });
 
 export const placePaperOrderTool = defineMcpTool({
@@ -75,32 +92,37 @@ export const placePaperOrderTool = defineMcpTool({
   },
   available: offersPaper('oren.trade.prepare'),
   handler: (deps, input, context) =>
-    refusalsAsErrors('place_paper_order', context, async () => {
-      const paper = deps.paperOrders;
-      const owner = context.connection.userId;
-      if (!paper?.enabledFor(owner)) return textError(NOT_ON);
-      const { assetId, idempotencyKey } = input;
-      if (input.side === 'buy') {
-        if (input.amountUsd === undefined || input.percent !== undefined)
-          return textError('A paper buy takes amountUsd only.');
+    refusalsAsErrors(
+      'place_paper_order',
+      context,
+      async () => {
+        const paper = deps.paperOrders;
+        const owner = context.connection.userId;
+        if (!paper?.enabledFor(owner)) return textError(NOT_ON);
+        const { assetId, idempotencyKey } = input;
+        if (input.side === 'buy') {
+          if (input.amountUsd === undefined || input.percent !== undefined)
+            return textError('A paper buy takes amountUsd only.');
+          return jsonResult(
+            await paper.orders.place(owner, {
+              side: 'buy',
+              assetId,
+              amountUsd: input.amountUsd,
+              idempotencyKey,
+            }),
+          );
+        }
+        if (input.percent === undefined || input.amountUsd !== undefined)
+          return textError('A paper sell takes percent of the holding only.');
         return jsonResult(
           await paper.orders.place(owner, {
-            side: 'buy',
+            side: 'sell',
             assetId,
-            amountUsd: input.amountUsd,
+            percent: input.percent,
             idempotencyKey,
           }),
         );
-      }
-      if (input.percent === undefined || input.amountUsd !== undefined)
-        return textError('A paper sell takes percent of the holding only.');
-      return jsonResult(
-        await paper.orders.place(owner, {
-          side: 'sell',
-          assetId,
-          percent: input.percent,
-          idempotencyKey,
-        }),
-      );
-    }),
+      },
+      quoteGap,
+    ),
 });

@@ -172,7 +172,7 @@ Your paper account is a virtual account that starts with 10,000 USD. Orders fill
 
 Reads your paper account. Takes `{}`. The account opens with your first order.
 
-**Returns:** cash, each holding with its shares, what it cost and its value at a live sell quote, and the total next to the 10,000 USD it started with. A holding Oren can't price right now has a `null` value, and the total and change are then `null` too, never a guessed figure.
+**Returns:** cash, each holding with its shares, what it cost and its value at a live sell quote, and the total next to the 10,000 USD it started with. A holding worth less than the fee is valued at 0. A holding Oren can't price right now has a `null` value, and the total and change are then `null` too, never a guessed figure.
 
 ### `place_paper_order`
 
@@ -182,13 +182,13 @@ Buys or sells a stock in your paper account. Requires `oren.trade.prepare`.
 - `side`: `buy` or `sell`.
 - `amountUsd`: buys only, from `1` to `100000`. A buy can't spend more cash than the account has.
 - `percent`: sells only, a whole number from `1` to `100` of the holding.
-- `idempotencyKey`: optional, 8–64 letters, numbers, underscores or hyphens. Reuse it when retrying, and the order fills only once.
+- `idempotencyKey`: optional, 8–64 letters, numbers, underscores or hyphens. Reuse it when retrying, and the order fills only once. A key reused for a different order is refused.
 
 ```json
 { "assetId": "nvidia", "side": "buy", "amountUsd": 1000, "idempotencyKey": "nvda-buy-0001" }
 ```
 
-**Returns:** the filled order: side, stock, amounts, fee, the cash left after it and an explanation such as "Paper bought 9.9990 NVDA for $1000.00 at a live Jupiter quote, less a 1 bp cost allowance and a $0.01 fee." An account can place up to 200 paper orders a day. If no quote is available, the order is refused and nothing changes.
+**Returns:** the filled order: side, stock, amounts, fee, the cash left after it and an explanation such as "Paper bought 9.9990 NVDA for $1000.00 at a live market quote, less a 1 bp cost allowance and a $0.01 fee." An account can place up to 200 paper orders a day. If no quote is available, the order is refused and nothing changes. A partial sell must be worth more than the $0.01 fee; selling 100% of a smaller holding clears it.
 
 ### `list_paper_orders`
 

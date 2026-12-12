@@ -5,14 +5,16 @@ import { positiveUiNumberToRaw, rawToUiNumber } from '../../common/amount';
 import { USDC_DECIMALS } from '../../config/constants';
 import { TokensService } from '../../tokens/tokens.service';
 import { PaperService, paperVariant } from '../paper.service';
-import { sellFill, sellQuantity, type PaperOrderFill } from './paper-fill';
+import { holdingValue, sellQuantity, type PaperOrderFill } from './paper-fill';
 import {
   InsufficientPaperCashError,
   NoPaperHoldingError,
+  PaperOrderLimitError,
   PaperQuoteUnavailableError,
   PaperStockUnsupportedError,
 } from './paper-order.errors';
 import {
+  PAPER_ORDERS_PER_DAY,
   PaperOrdersRepository,
   type PaperHoldingRow,
   type PaperOrderRow,
@@ -37,6 +39,15 @@ export type PaperOrderRequest =
       idempotencyKey?: string;
     };
 
+/** What an order asks for, stored with its key so a reused key must ask the same. */
+export function paperRequestKey(request: PaperOrderRequest): string {
+  return request.side === 'buy'
+    ? `buy:${request.assetId}:${positiveUiNumberToRaw(request.amountUsd, USDC_DECIMALS, 'floor')}`
+    : `sell:${request.assetId}:${request.percent}`;
+}
+
+type Variant = Pick<TokenizedEquity, 'decimals' | 'uiMultiplier'>;
+
 const usd = (raw: bigint | string) =>
   `$${rawToUiNumber(raw, USDC_DECIMALS).toFixed(2)}`;
 const usdNumber = (raw: bigint | string) => rawToUiNumber(raw, USDC_DECIMALS);
@@ -44,15 +55,15 @@ const usdNumber = (raw: bigint | string) => rawToUiNumber(raw, USDC_DECIMALS);
 /** Shares as the user sees them: raw / 10^decimals, times any scaled-UI multiplier. */
 function shares(
   raw: bigint | string,
-  variant: Pick<TokenizedEquity, 'decimals' | 'uiMultiplier'> | undefined,
+  variant: Variant | undefined,
 ): number | null {
   if (variant?.decimals === undefined) return null;
   return rawToUiNumber(raw, variant.decimals) * (variant.uiMultiplier ?? 1);
 }
 
 /**
- * Paper orders for one user: market buys and sells filled at live Jupiter
- * quotes under the paper cost model, in a virtual account that starts with
+ * Paper orders for one user: market buys and sells filled at live
+ * market quotes under the paper cost model, in a virtual account that starts with
  * 10,000 USD. Nothing here holds a wallet, signs or moves real money.
  */
 @Injectable()
@@ -66,21 +77,33 @@ export class PaperOrdersService {
   ) {}
 
   async place(owner: string, request: PaperOrderRequest) {
+    const requestKey = paperRequestKey(request);
     if (request.idempotencyKey) {
-      const earlier = await this.repo.findByKey(owner, request.idempotencyKey);
-      if (earlier) return { ...orderView(earlier), replayed: true };
+      const earlier = await this.repo.findByKey(
+        owner,
+        request.idempotencyKey,
+        requestKey,
+      );
+      if (earlier) {
+        const [view] = await this.views([earlier]);
+        return { ...view, replayed: true };
+      }
     }
+    // Cheap refusals before spending a quote; the fill checks both again under lock.
+    if ((await this.repo.ordersToday(owner)) >= PAPER_ORDERS_PER_DAY)
+      throw new PaperOrderLimitError(PAPER_ORDERS_PER_DAY);
     const equity = await this.tokens.getStock(request.assetId);
     if (equity.id !== request.assetId) throw new PaperStockUnsupportedError();
+    const held = await this.repo.holdingForAsset(owner, equity.id);
 
     let mint: string;
     let amount: bigint;
     if (request.side === 'buy') {
-      const variant = paperVariant(equity);
+      // Add to the mint already held, so one stock stays one holding.
+      const variant = paperVariant(equity, held?.mint);
       if (!variant) throw new PaperStockUnsupportedError();
       mint = variant.mint;
       amount = positiveUiNumberToRaw(request.amountUsd, USDC_DECIMALS, 'floor');
-      // A cheap refusal before quoting; the fill checks again under lock.
       const account = await this.repo.account(owner);
       const cash = BigInt(account?.cashUsdcRaw ?? PAPER_MODEL.startingUsdcRaw);
       if (amount + BigInt(PAPER_MODEL.fixedCostUsdcRaw) > cash)
@@ -88,10 +111,9 @@ export class PaperOrdersService {
           `Not enough paper cash: ${usd(cash)} available.`,
         );
     } else {
-      const holding = await this.repo.holdingForAsset(owner, equity.id);
-      if (!holding) throw new NoPaperHoldingError(equity.ticker);
-      mint = holding.mint;
-      amount = sellQuantity(BigInt(holding.quantityRaw), request.percent);
+      if (!held) throw new NoPaperHoldingError(equity.ticker);
+      mint = held.mint;
+      amount = sellQuantity(BigInt(held.quantityRaw), request.percent);
     }
 
     const terms = await this.quote(mint, request.side, amount);
@@ -103,6 +125,7 @@ export class PaperOrdersService {
       ticker: equity.ticker,
       mint,
       idempotencyKey: request.idempotencyKey,
+      requestKey,
       terms,
       explain: (fill) =>
         explainFill(request.side, equity.ticker, fill, variant),
@@ -144,7 +167,26 @@ export class PaperOrdersService {
   }
 
   async orders(owner: string) {
-    return (await this.repo.orders(owner)).map((o) => orderView(o));
+    return this.views(await this.repo.orders(owner));
+  }
+
+  /** Orders with share counts from each stock's token decimals; unknown stays null. */
+  private async views(orders: PaperOrderRow[]) {
+    const variants = new Map<string, Variant | undefined>();
+    for (const assetId of new Set(orders.map((o) => o.assetId))) {
+      try {
+        const equity = await this.tokens.getStock(assetId);
+        for (const v of equity.variants) variants.set(v.mint, v);
+      } catch (error) {
+        // Documented fallback: shares show as null when the stock can't be read.
+        this.log.warn({
+          msg: 'Paper order stock could not be read',
+          assetId,
+          error: error instanceof Error ? error.name : 'Error',
+        });
+      }
+    }
+    return orders.map((o) => orderView(o, variants.get(o.mint)));
   }
 
   private async value(holding: PaperHoldingRow) {
@@ -153,13 +195,14 @@ export class PaperOrdersService {
     try {
       const equity = await this.tokens.getStock(holding.assetId);
       variant = equity.variants.find((v) => v.mint === holding.mint);
+      // A read: valuations take the background lane, never orders' priority one.
       const terms = await this.paper.route(
         holding.mint,
         'sell',
         BigInt(holding.quantityRaw),
-        'priority',
+        'background',
       );
-      valueUsdcRaw = sellFill(terms).cashDeltaRaw;
+      valueUsdcRaw = holdingValue(terms);
     } catch (error) {
       // Documented fallback: an unpriced holding shows as unknown, never 0.
       this.log.warn({
@@ -196,20 +239,17 @@ export function explainFill(
   side: 'buy' | 'sell',
   ticker: string,
   fill: PaperOrderFill,
-  variant?: Pick<TokenizedEquity, 'decimals' | 'uiMultiplier'>,
+  variant?: Variant,
 ): string {
   const qty = shares(side === 'buy' ? fill.outputRaw : fill.inputRaw, variant);
   const what = qty === null ? ticker : `${qty.toFixed(4)} ${ticker}`;
-  const terms = `at a live Jupiter quote, less a ${PAPER_MODEL.costAllowanceBps} bp cost allowance and a ${usd(fill.feeUsdcRaw)} fee`;
+  const terms = `at a live market quote, less a ${PAPER_MODEL.costAllowanceBps} bp cost allowance and a ${usd(fill.feeUsdcRaw)} fee`;
   return side === 'buy'
     ? `Paper bought ${what} for ${usd(fill.inputRaw)} ${terms}.`
     : `Paper sold ${what} for ${usd(fill.outputRaw)} ${terms}; ${usd(fill.cashDeltaRaw)} went to cash.`;
 }
 
-function orderView(
-  order: PaperOrderRow,
-  variant?: Pick<TokenizedEquity, 'decimals' | 'uiMultiplier'>,
-) {
+function orderView(order: PaperOrderRow, variant?: Variant) {
   const buy = order.side === 'buy';
   return {
     orderId: order.id,

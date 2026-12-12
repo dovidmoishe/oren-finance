@@ -146,7 +146,11 @@ export const paperHoldings = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (t) => [primaryKey({ columns: [t.ownerId, t.mint] })],
+  (t) => [
+    primaryKey({ columns: [t.ownerId, t.mint] }),
+    // One holding per stock, so a later buy never splits it across two mints.
+    uniqueIndex('paper_holdings_owner_asset').on(t.ownerId, t.assetId),
+  ],
 );
 
 export const paperOrders = pgTable(
@@ -157,6 +161,8 @@ export const paperOrders = pgTable(
       .notNull()
       .references(() => paperAccounts.ownerId, { onDelete: 'cascade' }),
     idempotencyKey: text('idempotency_key'),
+    /** What was asked (side, asset, amount); a reused key must ask the same. */
+    requestKey: text('request_key').notNull(),
     side: text('side', { enum: ['buy', 'sell'] }).notNull(),
     assetId: text('asset_id').notNull(),
     ticker: text('ticker').notNull(),
