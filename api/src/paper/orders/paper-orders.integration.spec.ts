@@ -180,6 +180,7 @@ const net = (raw: bigint) =>
         ticker: 'NVDA',
         mint: MINT,
         requestKey: 'sell:nvda:100',
+        sizedFromRaw: BigInt(holding.quantityRaw),
         terms: {
           inputMint: MINT,
           outputMint: 'USDC',
@@ -293,5 +294,40 @@ const net = (raw: bigint) =>
     expect(await repo.holdings(owner)).toEqual([]);
     expect(await cash(owner)).toBe(before);
     expect(cleared.usd).toBe(cleared.feeUsd);
+  });
+
+  it('refuses a percent sell sized from a holding another sell has since changed', async () => {
+    const owner = 'halves';
+    await service.place(owner, {
+      side: 'buy',
+      assetId: 'nvda',
+      amountUsd: 100,
+    });
+    const [holding] = await repo.holdings(owner);
+    const quantity = BigInt(holding.quantityRaw);
+    // Two "sell 50%" orders, both sized and quoted before either filled.
+    const half = (key: string) =>
+      repo.fill({
+        owner,
+        side: 'sell',
+        assetId: 'nvda',
+        ticker: 'NVDA',
+        mint: MINT,
+        requestKey: `sell:nvda:50:${key}`,
+        sizedFromRaw: quantity,
+        terms: {
+          inputMint: MINT,
+          outputMint: 'USDC',
+          input: (quantity / 2n).toString(),
+          quotedOutput: (quantity / 2n).toString(),
+          minimumOutput: (quantity / 2n).toString(),
+          slot: 1,
+        },
+        explain: () => 'sold half',
+      });
+    await half('a');
+    await expect(half('b')).rejects.toBeInstanceOf(PaperHoldingChangedError);
+    const [left] = await repo.holdings(owner);
+    expect(BigInt(left.quantityRaw)).toBe(quantity - quantity / 2n);
   });
 });
