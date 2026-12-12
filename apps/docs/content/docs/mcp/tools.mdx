@@ -251,8 +251,8 @@ Starts an agent on paper. Requires `oren.trade.prepare`. The client should show 
 - `versionId`: the playbook version to run.
 - `assets`: 1–20 stock tickers.
 - `params`: optional, within the playbook's bounds.
-- `limits`: optional. Any of `maxPositionPct`, `maxOrderUsd`, `maxDrawdownPct`, `maxDailyLossPct`, `maxCostPctPerYear` and `maxRoundTripBps`; the rest keep their defaults.
-- `name`: optional, up to 120 characters.
+- `limits`: optional. Any of `maxPositionPct`, `maxOrderUsd`, `maxDrawdownPct`, `maxDailyLossPct`, `maxCostPctPerYear` and `maxRoundTripBps`; the rest keep their defaults. `maxDailyLossPct: null` means no one-day limit, which is the default.
+- `name`: optional, up to 40 characters.
 
 ```json
 { "versionId": "…", "assets": ["QQQ"], "limits": { "maxDrawdownPct": 15 } }
@@ -265,7 +265,7 @@ Starts an agent on paper. Requires `oren.trade.prepare`. The client should show 
 Changes an agent's params, limits or name. Requires `oren.trade.prepare`. Pass only what changes; the rest is kept. New limits also lift a stop the old limits caused, and the next check stops the agent again if they are still broken. Each change is recorded on the agent.
 
 - `agentId`: the agent to change.
-- `params`, `limits`, `name`: at least one, as in `create_agent`.
+- `params`, `limits`, `name`: at least one, as in `create_agent`. All of them apply together, or none do if one is refused.
 
 ### `pause_agent`
 
