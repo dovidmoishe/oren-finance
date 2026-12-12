@@ -44,6 +44,14 @@ updates:
     ignore:
       - dependency-name: '*'
         update-types: [version-update:semver-major]
+      # Upgraded by hand, each in its own PR. In 0.x a minor bump can break,
+      # and these sit on money or rendering paths: the Solana program clients
+      # move with @solana/kit's major, Privy signs trades, Gloam holds private
+      # balances, and satori renders the share cards.
+      - dependency-name: '@solana-program/*'
+      - dependency-name: '@privy-io/node'
+      - dependency-name: '@gloamtrade/sdk'
+      - dependency-name: satori
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
