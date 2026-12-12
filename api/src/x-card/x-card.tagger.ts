@@ -1,3 +1,4 @@
+import { APIError } from 'openai';
 import { z } from 'zod';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
@@ -56,6 +57,28 @@ Related: list up to 3 more companies from the list, best first, that fit what th
 Themes: for every ticker you tagged or listed as related, write a short phrase (2 to 6 words, at most ${THEME_MAX} characters) describing what the person posts about, for example "late-night coding sessions". Describe the person's posts using only what they actually said, never the company's stock, price, value or future. No buy, sell, hold, short, invest, gains, profit, return, price or target wording. No numbers, $ or % signs, @mentions, #hashtags, links, emoji, profanity or claims about Oren.
 
 Label: a playful title for the person, 2 to 4 words, at most ${LABEL_MAX} characters, for example "AI chip maximalist" or "Coffee-fuelled builder". Same wording rules as themes. No sensitive traits, no investing words, no mockery. Anything that breaks these rules is thrown away, so keep it plain.`;
+
+/**
+ * Why a model call failed, for the log. The OpenAI SDK's errors all have the name
+ * "Error", so the class, HTTP status and OpenAI's error code are kept instead: a
+ * retired model then logs `NotFoundError 404 model_not_found`, not just "Error". Pure.
+ */
+export function modelFailure(error: unknown): {
+  error: string;
+  status?: number;
+  code?: string;
+} {
+  if (error instanceof APIError) {
+    // `instanceof` narrows to APIError<any>: read the status as unknown and check it.
+    const status: unknown = error.status;
+    return {
+      error: error.constructor.name,
+      ...(typeof status === 'number' ? { status } : {}),
+      ...(typeof error.code === 'string' ? { code: error.code } : {}),
+    };
+  }
+  return { error: error instanceof Error ? error.constructor.name : 'unknown' };
+}
 
 /** Asks the model which listed stock each post points to. Returns null when it can't. */
 @Injectable()
@@ -153,7 +176,7 @@ export class XCardTagger {
       // Documented fallback: null makes the service answer "busy" and offer interests.
       this.logger.warn({
         msg: 'X card tagging failed',
-        error: error instanceof Error ? error.name : 'unknown',
+        ...modelFailure(error),
       });
       return null;
     }

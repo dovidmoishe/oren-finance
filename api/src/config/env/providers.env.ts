@@ -93,7 +93,7 @@ export const providerFields = {
   DUNE_API_BASE_URL: baseUrl('https://api.dune.com/api/v1'),
   DUNE_UPLOAD_NAMESPACE: text(),
   OPENAI_API_KEY: text(),
-  OPENAI_MODEL: text().transform((value) => value || 'gpt-5-mini'),
+  OPENAI_MODEL: text().transform((value) => value || 'gpt-5.4-mini'),
   ANTHROPIC_API_KEY: text(),
   CENCORI_API_KEY: text(),
   CENCORI_BASE_URL: baseUrl('https://api.cencori.com/v1'),
