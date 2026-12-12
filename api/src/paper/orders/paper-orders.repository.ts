@@ -17,6 +17,7 @@ import {
 import {
   NoPaperHoldingError,
   PaperHoldingChangedError,
+  PaperIdempotencyConflictError,
   PaperOrderLimitError,
 } from './paper-order.errors';
 
@@ -36,6 +37,8 @@ export interface PaperFillRequest {
   ticker: string;
   mint: string;
   idempotencyKey?: string;
+  /** What was asked, from `paperRequestKey`; a replayed key must match it. */
+  requestKey: string;
   terms: PaperQuoteTerms;
   /** The order's explanation, from the fill the account could afford. */
   explain(fill: PaperOrderFill): string;
@@ -91,20 +94,18 @@ export class PaperOrdersRepository {
       .limit(limit);
   }
 
+  /** The earlier order for this key, refused if it asked for something else. */
   async findByKey(
     owner: string,
     key: string,
+    requestKey: string,
   ): Promise<PaperOrderRow | undefined> {
-    const [row] = await this.db
-      .select()
-      .from(paperOrders)
-      .where(
-        and(
-          eq(paperOrders.ownerId, owner),
-          eq(paperOrders.idempotencyKey, key),
-        ),
-      );
-    return row;
+    return earlierOrder(this.db, owner, key, requestKey);
+  }
+
+  /** Orders placed in the last day, for a cheap refusal before quoting. */
+  ordersToday(owner: string, now = new Date()): Promise<number> {
+    return countToday(this.db, owner, now);
   }
 
   /** Fills one order, or returns the earlier order with the same key. */
@@ -115,25 +116,15 @@ export class PaperOrdersRepository {
     return this.db.transaction(async (tx) => {
       const account = await lockAccount(tx, request.owner);
       if (request.idempotencyKey) {
-        const [earlier] = await tx
-          .select()
-          .from(paperOrders)
-          .where(
-            and(
-              eq(paperOrders.ownerId, request.owner),
-              eq(paperOrders.idempotencyKey, request.idempotencyKey),
-            ),
-          );
+        const earlier = await earlierOrder(
+          tx,
+          request.owner,
+          request.idempotencyKey,
+          request.requestKey,
+        );
         if (earlier) return { order: earlier, replayed: true };
       }
-      const today = await tx.$count(
-        paperOrders,
-        and(
-          eq(paperOrders.ownerId, request.owner),
-          gt(paperOrders.createdAt, new Date(+now - DAY_MS)),
-        ),
-      );
-      if (today >= PAPER_ORDERS_PER_DAY)
+      if ((await countToday(tx, request.owner, now)) >= PAPER_ORDERS_PER_DAY)
         throw new PaperOrderLimitError(PAPER_ORDERS_PER_DAY);
 
       const cash = BigInt(account.cashUsdcRaw);
@@ -151,6 +142,7 @@ export class PaperOrdersRepository {
         .values({
           ownerId: request.owner,
           idempotencyKey: request.idempotencyKey ?? null,
+          requestKey: request.requestKey,
           side: request.side,
           assetId: request.assetId,
           ticker: request.ticker,
@@ -168,6 +160,35 @@ export class PaperOrdersRepository {
       return { order, replayed: false };
     });
   }
+}
+
+type Reader = Pick<Database, 'select' | '$count'>;
+
+async function earlierOrder(
+  db: Reader,
+  owner: string,
+  key: string,
+  requestKey: string,
+): Promise<PaperOrderRow | undefined> {
+  const [row] = await db
+    .select()
+    .from(paperOrders)
+    .where(
+      and(eq(paperOrders.ownerId, owner), eq(paperOrders.idempotencyKey, key)),
+    );
+  if (row && row.requestKey !== requestKey)
+    throw new PaperIdempotencyConflictError();
+  return row;
+}
+
+function countToday(db: Reader, owner: string, now: Date): Promise<number> {
+  return db.$count(
+    paperOrders,
+    and(
+      eq(paperOrders.ownerId, owner),
+      gt(paperOrders.createdAt, new Date(+now - DAY_MS)),
+    ),
+  );
 }
 
 /** Opens the account on first use, then holds its row until the fill commits. */
@@ -194,6 +215,18 @@ async function applyBuy(
   request: PaperFillRequest,
   cash: bigint,
 ): Promise<PaperOrderFill> {
+  const [other] = await tx
+    .select({ mint: paperHoldings.mint })
+    .from(paperHoldings)
+    .where(
+      and(
+        eq(paperHoldings.ownerId, request.owner),
+        eq(paperHoldings.assetId, request.assetId),
+      ),
+    );
+  // The service buys into the held mint; one bought meanwhile can differ.
+  if (other && other.mint !== request.mint)
+    throw new PaperHoldingChangedError();
   const fill = buyFill(request.terms, cash);
   const spent = (fill.inputRaw + fill.feeUsdcRaw).toString();
   await tx
@@ -235,7 +268,7 @@ async function applySell(
   const sold = BigInt(request.terms.input);
   // The quote was taken outside this lock; refuse if the holding shrank.
   if (sold > quantity) throw new PaperHoldingChangedError();
-  const fill = sellFill(request.terms);
+  const fill = sellFill(request.terms, sold === quantity);
   if (sold === quantity) await tx.delete(paperHoldings).where(where);
   else
     await tx

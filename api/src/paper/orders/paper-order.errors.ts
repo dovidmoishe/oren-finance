@@ -30,7 +30,7 @@ export class PaperOrderTooSmallError extends BadRequestException {
 
 export class PaperStockUnsupportedError extends BadRequestException {
   constructor() {
-    super('This stock has no tradable token to paper trade.');
+    super("This stock can't be paper traded right now.");
     this.name = 'PaperStockUnsupportedError';
   }
 }
@@ -40,6 +40,16 @@ export class PaperHoldingChangedError extends ConflictException {
   constructor() {
     super('The holding changed while this order was priced. Try again.');
     this.name = 'PaperHoldingChangedError';
+  }
+}
+
+/** A retry key reused for a different order; the earlier order stands. */
+export class PaperIdempotencyConflictError extends ConflictException {
+  constructor() {
+    super(
+      'This idempotencyKey was already used for a different paper order. Use a new key for a new order.',
+    );
+    this.name = 'PaperIdempotencyConflictError';
   }
 }
 

@@ -10,12 +10,14 @@ import type { PaperService } from '../paper.service';
 import {
   InsufficientPaperCashError,
   PaperHoldingChangedError,
+  PaperIdempotencyConflictError,
 } from './paper-order.errors';
 import { PaperOrdersRepository } from './paper-orders.repository';
 import { PaperOrdersService } from './paper-orders.service';
 
 const url = process.env.PAPER_TEST_DATABASE_URL;
 const MINT = 'NVDAxMint1111111111111111111111111111111111';
+const OTHER_MINT = 'NVDAyMint1111111111111111111111111111111111';
 const FEE = BigInt(PAPER_MODEL.fixedCostUsdcRaw);
 
 /**
@@ -34,13 +36,10 @@ const route = jest.fn((mint: string, side: 'buy' | 'sell', amount: bigint) =>
     receivedAt: Date.now(),
   }),
 );
+const ONE_VARIANT = [{ mint: MINT, tradable: true, decimals: 8, liquidity: 1 }];
+let variants = ONE_VARIANT;
 const tokens = {
-  getStock: (id: string) =>
-    Promise.resolve({
-      id,
-      ticker: 'NVDA',
-      variants: [{ mint: MINT, tradable: true, decimals: 8, liquidity: 1 }],
-    }),
+  getStock: (id: string) => Promise.resolve({ id, ticker: 'NVDA', variants }),
 };
 /** Net output under the cost model's allowance, as the fill computes it. */
 const net = (raw: bigint) =>
@@ -97,7 +96,7 @@ const net = (raw: bigint) =>
     const spent = 1_000_000_000n;
     const shares = net(spent);
     expect(bought.explanation).toBe(
-      `Paper bought ${(Number(shares) / 1e8).toFixed(4)} NVDA for $1000.00 at a live Jupiter quote, less a 1 bp cost allowance and a $0.01 fee.`,
+      `Paper bought ${(Number(shares) / 1e8).toFixed(4)} NVDA for $1000.00 at a live market quote, less a 1 bp cost allowance and a $0.01 fee.`,
     );
     expect(await cash(owner)).toBe(10_000_000_000n - spent - FEE);
 
@@ -123,7 +122,9 @@ const net = (raw: bigint) =>
         (net(shares / 2n) - FEE) +
         (net(shares - shares / 2n) - FEE),
     );
-    expect(await repo.orders(owner)).toHaveLength(3);
+    const listed = await service.orders(owner);
+    expect(listed).toHaveLength(3);
+    expect(listed[2].shares).toBeCloseTo(Number(shares) / 1e8, 8);
   });
 
   it('fills a retried order once, even when both tries arrive together', async () => {
@@ -178,6 +179,7 @@ const net = (raw: bigint) =>
         assetId: 'nvda',
         ticker: 'NVDA',
         mint: MINT,
+        requestKey: 'sell:nvda:100',
         terms: {
           inputMint: MINT,
           outputMint: 'USDC',
@@ -208,10 +210,88 @@ const net = (raw: bigint) =>
       6,
     );
 
+    expect(route).toHaveBeenLastCalledWith(
+      MINT,
+      'sell',
+      expect.any(BigInt),
+      'background',
+    );
+
     route.mockRejectedValueOnce(new Error('jupiter down'));
     const unpriced = await service.account(owner);
     expect(unpriced.holdings[0].valueUsd).toBeNull();
     expect(unpriced.totalValueUsd).toBeNull();
     expect(unpriced.changeSinceStartUsd).toBeNull();
+  });
+
+  it('refuses a reused key for a different order instead of answering with the old one', async () => {
+    const owner = 'reuser';
+    const key = 'reused-key-0001';
+    await service.place(owner, {
+      side: 'buy',
+      assetId: 'nvda',
+      amountUsd: 200,
+      idempotencyKey: key,
+    });
+    const before = await cash(owner);
+    await expect(
+      service.place(owner, {
+        side: 'sell',
+        assetId: 'nvda',
+        percent: 100,
+        idempotencyKey: key,
+      }),
+    ).rejects.toBeInstanceOf(PaperIdempotencyConflictError);
+    expect(await cash(owner)).toBe(before);
+    expect(await repo.holdings(owner)).toHaveLength(1);
+  });
+
+  it('adds to the mint already held when another becomes more liquid', async () => {
+    const owner = 'pinned';
+    await service.place(owner, {
+      side: 'buy',
+      assetId: 'nvda',
+      amountUsd: 100,
+    });
+    variants = [
+      ...ONE_VARIANT,
+      { mint: OTHER_MINT, tradable: true, decimals: 8, liquidity: 99 },
+    ];
+    try {
+      await service.place(owner, {
+        side: 'buy',
+        assetId: 'nvda',
+        amountUsd: 100,
+      });
+      const holdings = await repo.holdings(owner);
+      expect(holdings.map((h) => h.mint)).toEqual([MINT]);
+      await service.place(owner, {
+        side: 'sell',
+        assetId: 'nvda',
+        percent: 100,
+      });
+      expect(await repo.holdings(owner)).toEqual([]);
+    } finally {
+      variants = ONE_VARIANT;
+    }
+  });
+
+  it('values a holding worth less than the fee at zero and lets a full sell clear it', async () => {
+    const owner = 'dust';
+    await service.place(owner, { side: 'buy', assetId: 'nvda', amountUsd: 1 });
+    await service.place(owner, { side: 'sell', assetId: 'nvda', percent: 99 });
+    const account = await service.account(owner);
+    expect(account.holdings[0].valueUsd).toBe(0);
+    expect(account.totalValueUsd).toBe(account.cashUsd);
+
+    const before = await cash(owner);
+    const cleared = await service.place(owner, {
+      side: 'sell',
+      assetId: 'nvda',
+      percent: 100,
+    });
+    expect(await repo.holdings(owner)).toEqual([]);
+    expect(await cash(owner)).toBe(before);
+    expect(cleared.usd).toBe(cleared.feeUsd);
   });
 });

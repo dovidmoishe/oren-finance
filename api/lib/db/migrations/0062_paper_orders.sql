@@ -24,12 +24,16 @@ CREATE TABLE IF NOT EXISTS paper_orders (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  owner_id text NOT NULL REFERENCES paper_accounts(owner_id) ON DELETE CASCADE,
  idempotency_key text,
+ -- What was asked (side, asset, amount), so a reused key with a different
+ -- request is refused instead of answered with the earlier order.
+ request_key text NOT NULL,
  side text NOT NULL CHECK (side IN ('buy','sell')),
  asset_id text NOT NULL,
  ticker text NOT NULL,
  mint text NOT NULL,
  input_raw numeric(40,0) NOT NULL CHECK (input_raw > 0),
- output_raw numeric(40,0) NOT NULL CHECK (output_raw > 0),
+ -- A close-out of a holding worth under the fee can fetch nothing.
+ output_raw numeric(40,0) NOT NULL CHECK (output_raw >= 0),
  fee_usdc_raw numeric(30,0) NOT NULL CHECK (fee_usdc_raw >= 0),
  cash_after_usdc_raw numeric(30,0) NOT NULL CHECK (cash_after_usdc_raw >= 0),
  quote jsonb NOT NULL,
@@ -39,6 +43,8 @@ CREATE TABLE IF NOT EXISTS paper_orders (
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS paper_orders_owner_idempotency ON paper_orders(owner_id, idempotency_key) WHERE idempotency_key IS NOT NULL;
+--> statement-breakpoint
+CREATE UNIQUE INDEX IF NOT EXISTS paper_holdings_owner_asset ON paper_holdings(owner_id, asset_id);
 --> statement-breakpoint
 CREATE INDEX IF NOT EXISTS paper_orders_owner_created ON paper_orders(owner_id, created_at DESC);
 --> statement-breakpoint
