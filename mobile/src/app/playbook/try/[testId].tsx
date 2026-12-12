@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native'
+import { useEffect, useState } from 'react'
+import { Pressable, ScrollView, View } from 'react-native'
+import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { cn } from 'heroui-native/utils'
@@ -9,7 +10,9 @@ import { Money } from '@/components/ui/money'
 import { Text } from '@/components/ui/text'
 import { useColors } from '@/components/ui/use-colors'
 import { Disclosure, DisclosureGroup } from '@/components/strategies/disclosure'
-import { Lines, Loading, Metric, Notice, StrategyGate } from '@/components/strategies/parts'
+import { Lines, Loading, Notice, StrategyGate } from '@/components/strategies/parts'
+import { TestProgress } from '@/components/strategies/test-progress'
+import { Fade } from '@/components/ui/fade'
 import { StockLogo } from '@/components/ui/stock-logo'
 import { haptic } from '@/services/haptics'
 import { useTickerLogos } from '@/store/stock-queries'
@@ -41,25 +44,11 @@ function TestLoader() {
   return <TestView test={test.data} />
 }
 
-/** "Testing Nov 24 – Dec 5, 2026…" once the server has fixed the window. */
-const testingLine = (test: StrategyTestView) => {
-  const range = rangeLabel(test.windowStart, test.windowEnd)
-  return range ? `Testing ${range}…` : 'Testing…'
-}
-
 function TestView({ test }: { test: StrategyTestView }) {
-  const colors = useColors()
-  if (test.status === 'running')
+  const settling = useSettling(test.status)
+  if (test.status === 'running' || settling)
     return (
-      <View className="flex-1 items-center justify-center gap-3 bg-background px-10">
-        <ActivityIndicator color={colors.brand} />
-        <Text className="text-center font-display text-[20px] font-bold tracking-tight text-foreground">
-          {testingLine(test)}
-        </Text>
-        <Text className="text-center text-[15px] text-muted">
-          Fetching prices and replaying each market day. This usually takes a few seconds.
-        </Text>
-      </View>
+      <TestProgress windowStart={test.windowStart} windowEnd={test.windowEnd} finished={test.status !== 'running'} />
     )
   if (test.status === 'failed' || !test.result)
     return (
@@ -70,46 +59,67 @@ function TestView({ test }: { test: StrategyTestView }) {
         </Notice>
       </View>
     )
-  return <TestResult test={test} result={test.result} />
+  return (
+    <Animated.View entering={FadeIn.duration(360)} className="flex-1">
+      <TestResult test={test} result={test.result} />
+    </Animated.View>
+  )
+}
+
+/**
+ * True for a moment after a try watched on this screen finishes, so every step can read done
+ * before the result replaces them. A try that was already finished opens straight away.
+ */
+function useSettling(status: StrategyTestView['status']) {
+  const reduced = useReducedMotion()
+  const [settled, setSettled] = useState(status !== 'running')
+  useEffect(() => {
+    if (status === 'running' || settled) return
+    if (status === 'done') haptic.success()
+    else haptic.error()
+    const id = setTimeout(() => setSettled(true), reduced ? 0 : 900)
+    return () => clearTimeout(id)
+  }, [status, settled, reduced])
+  return !settled
 }
 
 function TestResult({ test, result }: { test: StrategyTestView; result: StrategyTestResult }) {
   const router = useRouter()
+  const colors = useColors()
   const insets = useSafeAreaInsets()
   const change = changePct(result.endUsd, result.startingUsd)
   const holdChange = changePct(result.buyAndHoldEndUsd, result.startingUsd)
+  const range = rangeLabel(result.window.from, result.window.to)
 
   return (
     <View className="flex-1 bg-background">
       <ScrollView
         className="flex-1"
-        contentContainerClassName="gap-5 px-5 pt-4"
-        contentContainerStyle={{ paddingBottom: 120 + insets.bottom }}
+        contentContainerClassName="gap-9 px-5 pt-4"
+        contentContainerStyle={{ paddingBottom: 132 + insets.bottom }}
       >
-        <View className="gap-1">
+        <View className="gap-1.5">
           <Text className="text-[14px] text-muted">
-            {sessionDate(result.window.from)} – {sessionDate(result.window.to)} · {result.window.sessions} days
+            {range ?? 'On history'} · {result.window.sessions} market days
           </Text>
           <Money value={result.endUsd} className="text-[46px] font-semibold leading-[52px]" />
-          <View className="flex-row items-center gap-2">
+          <View className="flex-row flex-wrap items-baseline gap-x-2">
             {change !== null ? <ChangeText value={change} className="text-[16px]" /> : null}
             {holdChange !== null ? (
               <Text className="text-[15px] text-muted">
-                vs hold {holdChange >= 0 ? '+' : '−'}
+                Holding {result.assets.join(', ')} {holdChange >= 0 ? '+' : '−'}
                 {Math.abs(holdChange).toFixed(2)}%
               </Text>
             ) : null}
           </View>
         </View>
 
-        <View className="rounded-[24px] border border-border bg-panel p-4">
-          <TestChart result={result} />
-        </View>
+        <TestChart result={result} />
 
-        <View className="flex-row gap-2">
-          <Metric label="Trades" value={String(result.fills)} />
-          <Metric label="Skipped" value={String(result.skips)} />
-          <Metric label="Costs" value={formatUsd(result.costUsd)} />
+        <View className="flex-row">
+          <Stat label="Trades" value={String(result.fills)} />
+          <Stat label="Skipped" value={String(result.skips)} />
+          <Stat label="Costs" value={formatUsd(result.costUsd)} />
         </View>
 
         {result.stop ? (
@@ -120,13 +130,20 @@ function TestResult({ test, result }: { test: StrategyTestView; result: Strategy
           </Notice>
         ) : null}
 
-        {test.summary ? <Summary text={test.summary} /> : null}
+        {test.summary ? (
+          <View className="gap-2">
+            <Heading>What happened</Heading>
+            <Summary text={test.summary} />
+          </View>
+        ) : null}
 
-        <View className="gap-1">
-          <Text className="mb-1 font-display text-[20px] font-bold tracking-tight text-foreground">Day by day</Text>
-          {result.days.map((day, index) => (
-            <DayRow key={day.session} day={day} first={index === 0} />
-          ))}
+        <View>
+          <Heading>Day by day</Heading>
+          <View className="mt-1">
+            {result.days.map((day, index) => (
+              <DayRow key={day.session} day={day} first={index === 0} />
+            ))}
+          </View>
         </View>
 
         {result.warnings.length ? (
@@ -136,28 +153,44 @@ function TestResult({ test, result }: { test: StrategyTestView; result: Strategy
             </Disclosure>
           </DisclosureGroup>
         ) : null}
-        <Text className="text-[12px] leading-[17px] text-muted">A try on past prices. It is not a prediction.</Text>
+        <Text className="text-[12px] leading-[17px] text-muted">
+          Paper money on past prices. It shows how the rules behaved, not what they will return.
+        </Text>
       </ScrollView>
 
-      <View
-        className="absolute inset-x-0 bottom-0 border-t border-border bg-background px-5 pt-3"
-        style={{ paddingBottom: insets.bottom + 10 }}
-      >
-        <Button
-          onPress={() =>
-            router.replace({
-              pathname: '/playbook/[versionId]',
-              params: {
-                versionId: test.versionId,
-                params: JSON.stringify(test.params),
-                assets: test.assets.join(','),
-              },
-            })
-          }
-        >
-          Start an agent with these settings
-        </Button>
+      <View pointerEvents="box-none" className="absolute inset-x-0 bottom-0">
+        <Fade edge="bottom" height={40} color={colors.background} />
+        <View className="bg-background px-5 pt-1" style={{ paddingBottom: insets.bottom + 10 }}>
+          <Button
+            onPress={() =>
+              router.replace({
+                pathname: '/playbook/[versionId]',
+                params: {
+                  versionId: test.versionId,
+                  params: JSON.stringify(test.params),
+                  assets: test.assets.join(','),
+                },
+              })
+            }
+          >
+            Start an agent with these settings
+          </Button>
+        </View>
       </View>
+    </View>
+  )
+}
+
+function Heading({ children }: { children: string }) {
+  return <Text className="font-display text-[20px] font-bold tracking-tight text-foreground">{children}</Text>
+}
+
+/** One figure in the row under the chart: no box, just the label over the number. */
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <View className="flex-1 gap-0.5">
+      <Text className="text-[13px] text-muted">{label}</Text>
+      <Text className="font-money text-[20px] font-semibold tabular-nums tracking-tight text-foreground">{value}</Text>
     </View>
   )
 }

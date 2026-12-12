@@ -1,6 +1,8 @@
 import { describe, expect, it } from '@jest/globals'
 import {
+  AGENT_PALETTES,
   agentLine,
+  agentPalette,
   agentNameError,
   cleanAgentName,
   holdingPhrase,
@@ -8,6 +10,7 @@ import {
   mentionQuery,
   monogram,
   needsYouLabel,
+  needsYouLine,
   normalizeRunSummary,
   nowSentences,
   parseAgentTag,
@@ -15,6 +18,7 @@ import {
   parseFindings,
   proposalLines,
   retestId,
+  rosterSummary,
   splitAgents,
   stripMention,
   taggableAgents,
@@ -217,5 +221,29 @@ describe('findings', () => {
       status: 'dismissed',
       proposal: null,
     })
+  })
+})
+
+describe('agents home', () => {
+  // Catches a face that changes between renders or with a rename, and a hash that leaves palettes unused.
+  it('gives each agent one stable palette from its id, spread across the set', () => {
+    expect(agentPalette('run-1')).toBe(agentPalette('run-1'))
+    const used = new Set(Array.from({ length: 24 }, (_, i) => agentPalette(`run-${i}`)))
+    expect(used.size).toBe(AGENT_PALETTES.length)
+  })
+
+  // Catches "0 paused" in the summary, or a summary shown with nothing working.
+  it('summarises working agents and leaves out empty counts', () => {
+    expect(rosterSummary([{ status: 'running' }, { status: 'running' }, { status: 'held' }])).toBe(
+      '2 running · 1 paused',
+    )
+    expect(rosterSummary([{ status: 'held' }])).toBe('1 paused')
+    expect(rosterSummary([])).toBeNull()
+  })
+
+  // Catches "1 things" or "2 thing" on the Needs you strip.
+  it('counts what needs you in words', () => {
+    expect(needsYouLine('Pine', 1)).toBe('Pine has 1 thing for you')
+    expect(needsYouLine('Pine', 2)).toBe('Pine has 2 things for you')
   })
 })

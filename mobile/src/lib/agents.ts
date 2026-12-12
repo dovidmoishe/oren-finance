@@ -252,3 +252,40 @@ export const writtenByModel = (f: RunFinding) => f.noteModel !== 'template'
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 }
+
+// ---------------------------------------------------------------------------------------------
+// The agents home: faces, the summary line and the Needs you strip
+
+/**
+ * Avatar grounds from the valley paintings (sky, sun, bloom, lavender, meadow, pine), the same in
+ * light and dark, so each agent keeps one face. `ink` says whether the letter is dark on it.
+ */
+export const AGENT_PALETTES = [
+  { portrait: 'fox', from: '#fdcda2', to: '#f4bfae', ink: true },
+  { portrait: 'bear', from: '#fdd793', to: '#fdcda2', ink: true },
+  { portrait: 'rabbit', from: '#afa7ca', to: '#f4bfae', ink: true },
+  { portrait: 'frog', from: '#c9d3a0', to: '#fdd793', ink: true },
+  { portrait: 'owl', from: '#8e8a3c', to: '#585d35', ink: false },
+  { portrait: 'cat', from: '#afa7ca', to: '#7d72a8', ink: false },
+] as const
+
+export type AgentPalette = (typeof AGENT_PALETTES)[number]
+
+/** The palette for an agent, from its id so a rename keeps its face. */
+export function agentPalette(seed: string): AgentPalette {
+  let hash = 0
+  for (const char of seed) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) >>> 0
+  return AGENT_PALETTES[hash % AGENT_PALETTES.length]
+}
+
+/** "2 running · 1 paused" for the agents still working; null when there are none. */
+export function rosterSummary(active: Pick<StrategyRunSummary, 'status'>[]) {
+  const running = active.filter((r) => r.status === 'running').length
+  const paused = active.filter((r) => r.status === 'held').length
+  const parts = [running ? `${running} running` : '', paused ? `${paused} paused` : ''].filter(Boolean)
+  return parts.length ? parts.join(' · ') : null
+}
+
+/** "Pine has 1 thing for you" for the Needs you strip. */
+export const needsYouLine = (name: string, count: number) =>
+  `${name} has ${count} ${count === 1 ? 'thing' : 'things'} for you`

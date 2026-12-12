@@ -39,7 +39,7 @@ function AgentLoader() {
   return (
     <ScrollView
       className="flex-1 bg-background"
-      contentContainerClassName="gap-8 px-5 pb-14 pt-2"
+      contentContainerClassName="gap-11 px-5 pb-14 pt-3"
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       refreshControl={<RefreshControl {...pull} />}

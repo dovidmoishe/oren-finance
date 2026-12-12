@@ -4,6 +4,7 @@ import { Check as CheckIcon, X } from 'lucide-react-native'
 import { cn } from 'heroui-native/utils'
 import { Text } from '@/components/ui/text'
 import { useColors } from '@/components/ui/use-colors'
+import { haptic } from '@/services/haptics'
 import { Notice } from '@/components/strategies/parts'
 import { Disclosure, DisclosureGroup } from '@/components/strategies/disclosure'
 import { nowSentences } from '@/lib/agents'
@@ -27,7 +28,7 @@ export function AgentNow({ run }: { run: StrategyRunView }) {
   return (
     <View className="gap-3">
       <Heading>Now</Heading>
-      <Text className="text-[16px] leading-[23px] text-foreground">{nowSentences(run, when).join(' ')}</Text>
+      <Text className="text-[17px] leading-[25px] text-foreground">{nowSentences(run, when).join(' ')}</Text>
       {run.holdReasons.length ? (
         <Notice>
           {run.holdReasons.map((reason) => (
@@ -77,13 +78,26 @@ export function AgentActivity({ run }: { run: StrategyRunView }) {
   if (!events.length) return null
   const shown = all ? events : events.slice(0, ACTIVITY_SHOWN)
   return (
-    <View className="gap-1">
+    <View className="gap-4">
       <Heading>Activity</Heading>
-      {shown.map((event) => (
-        <EventRow key={event.id} at={event.at} text={event.explanation} />
-      ))}
+      <View>
+        {shown.map((event, index) => (
+          <EventRow
+            key={event.id}
+            at={event.at}
+            text={event.explanation}
+            latest={index === 0}
+            last={index === shown.length - 1}
+          />
+        ))}
+      </View>
       {events.length > ACTIVITY_SHOWN ? (
-        <Pressable accessibilityRole="button" onPress={() => setAll((v) => !v)} className="py-2 active:opacity-60">
+        <Pressable
+          accessibilityRole="button"
+          onPressIn={haptic.tap}
+          onPress={() => setAll((v) => !v)}
+          className="min-h-11 justify-center self-start active:opacity-60"
+        >
           <Text className="text-[14px] font-semibold text-foreground">
             {all ? 'Show less' : `Show all ${events.length}`}
           </Text>
@@ -93,20 +107,26 @@ export function AgentActivity({ run }: { run: StrategyRunView }) {
   )
 }
 
-/** One thing the agent did. Long explanations open to full length on a tap. */
-function EventRow({ at, text }: { at: string; text: string }) {
+/** One thing the agent did, on a quiet timeline. Long explanations open to full length on a tap. */
+function EventRow({ at, text, latest, last }: { at: string; text: string; latest: boolean; last: boolean }) {
   const [open, setOpen] = useState(false)
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ expanded: open }}
       onPress={() => setOpen((value) => !value)}
-      className="gap-0.5 border-b border-border py-2.5 active:opacity-70"
+      className="flex-row gap-3.5 active:opacity-70"
     >
-      <Text className="text-[12px] text-muted">{when(at)}</Text>
-      <Text numberOfLines={open ? undefined : 3} className="text-[15px] leading-[21px] text-foreground">
-        {text}
-      </Text>
+      <View className="w-2.5 items-center pt-[7px]">
+        <View className={cn('size-2.5 rounded-full', latest ? 'bg-brand' : 'bg-border-strong')} />
+        {last ? null : <View className="mt-1.5 w-px flex-1 bg-border" />}
+      </View>
+      <View className={cn('flex-1 gap-0.5', !last && 'pb-5')}>
+        <Text numberOfLines={open ? undefined : 3} className="text-[15px] leading-[21px] text-foreground">
+          {text}
+        </Text>
+        <Text className="text-[12px] text-muted">{when(at)}</Text>
+      </View>
     </Pressable>
   )
 }

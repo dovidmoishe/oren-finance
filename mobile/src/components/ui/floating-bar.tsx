@@ -24,7 +24,7 @@ export function useFloatingBarSpace() {
  * chat, and the screen's main actions in one pill. These screens open from the sidebar, so
  * without it the only way back is the menu.
  */
-export function FloatingBar({ actions = [] }: { actions?: FloatingAction[] }) {
+export function FloatingBar({ actions = [], docked = false }: { actions?: FloatingAction[]; docked?: boolean }) {
   const router = useRouter()
   const colors = useColors()
   const insets = useSafeAreaInsets()
@@ -32,7 +32,11 @@ export function FloatingBar({ actions = [] }: { actions?: FloatingAction[] }) {
     <Animated.View
       entering={FadeInDown.duration(320)}
       pointerEvents="box-none"
-      className="absolute inset-x-0 bottom-0 flex-row items-center justify-between px-5"
+      className={
+        docked
+          ? 'flex-row items-center justify-between bg-background px-5 pt-2'
+          : 'absolute inset-x-0 bottom-0 flex-row items-center justify-between px-5'
+      }
       style={{ paddingBottom: insets.bottom + 12 }}
     >
       <View style={styles.lift} className="h-14 w-14 rounded-full bg-background dark:bg-panel">

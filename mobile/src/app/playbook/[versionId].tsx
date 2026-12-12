@@ -3,6 +3,7 @@ import { useLocalSearchParams } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { PlaybookDetails, PlaybookHeader } from '@/components/playbook/playbook-details'
 import { StartAgentCard } from '@/components/playbook/start-agent-card'
+import { TestLauncher } from '@/components/playbook/try-on-history'
 import { usePlaybookSetup } from '@/components/playbook/use-playbook-setup'
 import { Loading, Notice, StrategyGate, cardWarnings } from '@/components/strategies/parts'
 import { Text } from '@/components/ui/text'
@@ -68,18 +69,24 @@ function VersionPlan({
   return (
     <ScrollView
       className="flex-1 bg-background"
-      contentContainerClassName="gap-6 px-5 pt-2"
+      contentContainerClassName="gap-10 px-5 pt-3"
       contentContainerStyle={{ paddingBottom: 48 + insets.bottom }}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
     >
       <PlaybookHeader card={version.card} assets={setup.assets} />
-      <StartAgentCard setup={setup} versionId={version.id} defaultName={version.card.name} />
       {cardWarnings(version.card, maxCostBudgetPct).map((warning) => (
         <Notice key={warning}>
           <Text className="text-[14px] leading-[20px] text-foreground">{warning}</Text>
         </Notice>
       ))}
+      <StartAgentCard setup={setup} defaultName={version.card.name} />
+      <TestLauncher
+        versionId={version.id}
+        params={setup.params}
+        assets={setup.assets}
+        disabled={setup.errors.length > 0}
+      />
       <PlaybookDetails version={version} setup={setup} maxCostBudgetPct={maxCostBudgetPct} />
       <Text className="text-[12px] leading-[17px] text-muted">
         Tries on history show how the rules behaved in the past, not what they will return.
