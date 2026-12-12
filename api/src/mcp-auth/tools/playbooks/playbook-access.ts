@@ -1,4 +1,4 @@
-import { HttpException, Logger } from '@nestjs/common';
+import { HttpException, HttpStatus, Logger } from '@nestjs/common';
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { PaperRunStarter } from '../../../strategies/paper-run-starter';
@@ -11,7 +11,7 @@ import type { StrategyWatchStore } from '../../../strategies/strategy-watch.stor
 import type { McpResourceDeps, McpToolContext } from '../mcp-tool';
 import { textError } from '../mcp-tool';
 
-const logger = new Logger('McpPlaybooks');
+const logger = new Logger('McpTools');
 
 /**
  * Playbooks (strategies) and agents (their paper runs) for MCP clients. Every
@@ -77,12 +77,7 @@ export const readsPlaybooks =
 export const PLAYBOOK_READ_SCOPE = 'oren.read';
 export const PLAYBOOK_WRITE_SCOPE = 'oren.trade.prepare';
 
-/**
- * Runs one playbook call. A refusal the services raise (not found, bad
- * params, too many agents) goes back as its own message; anything else is
- * logged with the tool and answered with a generic line, so internals never
- * reach the client.
- */
+/** Runs one playbook call as the connection's user, when playbooks are on for them. */
 export async function playbookCall(
   tool: string,
   deps: McpResourceDeps,
@@ -95,13 +90,32 @@ export async function playbookCall(
     return textError(
       'Playbooks and agents are not available for this account.',
     );
+  return refusalsAsErrors(tool, context, () => run(playbooks, owner));
+}
+
+/**
+ * A refusal the services raise (not found, bad input, over a limit, no quote
+ * right now) goes back as its own message; anything else is logged with the
+ * tool and answered with a generic line, so internals never reach the client.
+ */
+export async function refusalsAsErrors(
+  tool: string,
+  context: McpToolContext,
+  run: () => Promise<CallToolResult>,
+  /** A server-side failure whose message is fixed and safe to show, such as "no quote right now". */
+  safeToShow: (error: HttpException) => boolean = () => false,
+): Promise<CallToolResult> {
   try {
-    return await run(playbooks, owner);
+    return await run();
   } catch (error) {
-    if (error instanceof HttpException && error.getStatus() < 500)
+    if (
+      error instanceof HttpException &&
+      (error.getStatus() < Number(HttpStatus.INTERNAL_SERVER_ERROR) ||
+        safeToShow(error))
+    )
       return textError(error.message);
     logger.warn({
-      msg: 'MCP playbook tool failed',
+      msg: 'MCP tool failed',
       tool,
       grantId: context.connection.grantId,
       error: error instanceof Error ? error.name : 'Error',

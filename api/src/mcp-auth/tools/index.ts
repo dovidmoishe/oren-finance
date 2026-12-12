@@ -21,6 +21,11 @@ import {
 } from './playbooks/set-agent-status.tool';
 import { testPlaybookTool } from './playbooks/test-playbook.tool';
 import { updateAgentTool } from './playbooks/update-agent.tool';
+import {
+  getPaperAccountTool,
+  listPaperOrdersTool,
+  placePaperOrderTool,
+} from './paper/paper-tools';
 import { prepareBuyTool } from './prepare-buy.tool';
 import { prepareTradeTool } from './prepare-trade.tool';
 import { reviewTradeTool } from './review-trade.tool';
@@ -41,6 +46,9 @@ export const MCP_TOOLS: readonly McpTool[] = [
   executeBuyTool,
   executeTradeTool,
   tradeStatusTool,
+  getPaperAccountTool,
+  placePaperOrderTool,
+  listPaperOrdersTool,
   listPlaybooksTool,
   getPlaybookTool,
   createPlaybookTool,
