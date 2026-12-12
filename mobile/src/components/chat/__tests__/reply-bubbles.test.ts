@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals'
 import { parseAgentMessage } from '@/lib/agent-markdown'
-import { groupBubbles } from '../reply-bubbles'
+import { groupBubbles, spansWidth } from '../reply-bubbles'
 
 const shape = (markdown: string) => groupBubbles(parseAgentMessage(markdown)).map((b) => b.map((block) => block.type))
 
@@ -33,5 +33,18 @@ describe('groupBubbles', () => {
       ['paragraph', 'details'],
       ['paragraph'],
     ])
+  })
+})
+
+describe('spansWidth', () => {
+  // Fails if a table or code bubble goes back to hugging its content: on Android its sideways
+  // ScrollView then measured thousands of points tall and the reply climbed over the question.
+  it('stretches only bubbles that scroll sideways', () => {
+    const bubbles = groupBubbles(
+      parseAgentMessage(
+        'Here is the split.\n\n| Ticker | Weight |\n| --- | --- |\n| SPCX | 54% |\n\n```\nnpm test\n```',
+      ),
+    )
+    expect(bubbles.map(spansWidth)).toEqual([false, true, true])
   })
 })

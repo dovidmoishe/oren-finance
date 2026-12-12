@@ -42,3 +42,12 @@ export function isLabel(block: AgentBlock): boolean {
   const text = inlineText(block.lines[0]).trim()
   return text.length > 0 && text.length <= LABEL_MAX && !/[.!?:;,]$/.test(text)
 }
+
+/**
+ * Whether a bubble holds a block that scrolls sideways (a table or code). Such a bubble spans
+ * the reply's width: a sideways ScrollView in a bubble sized to its content is measured far
+ * too tall on Android, and the extra height pushed the reply up over the question.
+ */
+export function spansWidth(bubble: AgentBlock[]): boolean {
+  return bubble.some((block) => block.type === 'table' || block.type === 'code')
+}

@@ -1,5 +1,7 @@
 import type { AgentArtifact, AgentDisplayMessage } from '@/types'
 
+export const THINKING = 'Thinking'
+
 /** One question and everything Oren answered to it. The chat renders turns, not loose messages. */
 export interface ChatTurn {
   id: string
@@ -60,4 +62,17 @@ export function followUpsFor(artifacts: AgentArtifact[]): FollowUp[] {
     default:
       return []
   }
+}
+
+/**
+ * The shimmering line while Oren answers: the step it is running, named by the API ("Reading
+ * your portfolio"), else "Thinking" until the first words arrive. Nothing once words are
+ * streaming between steps, and nothing when the reply is done.
+ */
+export function replyStatus(message: AgentDisplayMessage): string | undefined {
+  if (!message.streaming) return undefined
+  const running = message.activities?.findLast((a) => a.status === 'running')
+  // An older API names no steps; a generic line still says something is happening.
+  if (running) return running.label ?? 'Working on it'
+  return message.content ? undefined : THINKING
 }
