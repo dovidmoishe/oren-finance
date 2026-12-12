@@ -20,7 +20,7 @@ Suggested limits, already the defaults:
 | `GROWTH_GEOIP_ENABLED` | true |
 | `GROWTH_GEOIP_DB_PATH` | unset (download DB-IP Lite) |
 
-`GROWTH_HASH_KEY` should be set before the first collected visit and then left alone. It is a server secret. The examples leave it empty. Postgres aggregates visits by calendar day, source, path, campaign, country and referring site. UTC and Lagos rollups share one snapshot before raw rows expire.
+Before rolling out the API or reporting CLI, provision the same server-only `GROWTH_HASH_KEY` in both environments. Generate it with `openssl rand -hex 32` and keep any existing strong key. Production startup rejects absent, short or low-diversity values. Rotation changes all hashes and breaks matching with historical visits. Development and previews without a key use an ephemeral random key per process. It is a server secret. The examples leave it empty. Postgres aggregates visits by calendar day, source, path, campaign, country and referring site. UTC and Lagos rollups share one snapshot before raw rows expire.
 
 `TRUST_PROXY_HOPS=1` matches Caddy. The forwarded address is used for the collect rate limit and to look up the visit's country. It is not stored.
 

@@ -7,7 +7,11 @@ import {
   resolveClientLimitSecret,
   type AbuseEnv,
 } from './env/abuse.env';
-import { growthFields, type GrowthEnv } from './env/growth.env';
+import {
+  resolveGrowthKey,
+  growthFields,
+  type GrowthEnv,
+} from './env/growth.env';
 import {
   checkDelegatedTrades,
   mcpDelegationFields,
@@ -129,6 +133,10 @@ export const appEnvSchema = appEnvFields.transform((fields): AppEnv => {
     ),
     CLIENT_LIMIT_SECRET: resolveClientLimitSecret(
       fields.CLIENT_LIMIT_SECRET,
+      capabilities.environment,
+    ),
+    GROWTH_HASH_KEY: resolveGrowthKey(
+      fields.GROWTH_HASH_KEY,
       capabilities.environment,
     ),
     PLATFORM_FEE_BPS: platformFee?.bps ?? 0,

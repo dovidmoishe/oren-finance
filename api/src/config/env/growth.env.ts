@@ -1,4 +1,12 @@
-import { choice, flag, integerAtLeast, list, text } from '../env-fields';
+import { randomBytes } from 'node:crypto';
+import {
+  InvalidEnvError,
+  choice,
+  flag,
+  integerAtLeast,
+  list,
+  text,
+} from '../env-fields';
 
 /** First-party growth reporting. */
 export interface GrowthEnv {
@@ -10,7 +18,7 @@ export interface GrowthEnv {
   GROWTH_ATTRIBUTION_MODEL: 'first' | 'last';
   GROWTH_MIN_COMPARISON_SAMPLE: number;
   GROWTH_ROLLUP_INTERVAL_MS: number;
-  GROWTH_HASH_KEY?: string;
+  GROWTH_HASH_KEY: string;
   GROWTH_EXCLUDE_HOSTS: string[];
   /** Record each pageview's country from the request address. The address is not stored. */
   GROWTH_GEOIP_ENABLED: boolean;
@@ -41,3 +49,18 @@ export const growthFields = {
   GROWTH_GEOIP_ENABLED: flag(true),
   GROWTH_GEOIP_DB_PATH: text(),
 };
+
+const ephemeralKey = randomBytes(32).toString('hex');
+
+export function resolveGrowthKey(
+  key: string | undefined,
+  environment: string | undefined,
+): string {
+  if (environment !== 'production') return key ?? ephemeralKey;
+  if (!key || key.length < 32 || new Set(key).size < 8) {
+    throw new InvalidEnvError(
+      'GROWTH_HASH_KEY requires a random secret in production (32+ characters)',
+    );
+  }
+  return key;
+}

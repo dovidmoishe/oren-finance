@@ -66,7 +66,7 @@ export class GrowthCollectController {
     const decision = decideCollect(
       { ...body },
       new Date(),
-      this.env.GROWTH_HASH_KEY || 'oren-growth-unset-pepper',
+      this.env.GROWTH_HASH_KEY,
       this.env.GROWTH_EXCLUDE_HOSTS,
     );
     if (decision.status === 'rejected') {
