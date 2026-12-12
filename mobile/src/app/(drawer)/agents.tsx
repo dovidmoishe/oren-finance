@@ -9,10 +9,9 @@ import { PlaybookRows } from '@/components/agents/playbook-rows'
 import { Loading, StrategyGate } from '@/components/strategies/parts'
 import { FloatingBar } from '@/components/ui/floating-bar'
 import { Mascot } from '@/components/ui/mascot'
-import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { useColors } from '@/components/ui/use-colors'
-import { useAskAgent, useDescribeAgent } from '@/hooks/use-agent-chat'
+import { useAskAgent, useDescribeAgent, useNewAgentChat } from '@/hooks/use-agent-chat'
 import { usePullRefresh } from '@/hooks/use-pull-refresh'
 import { PAPER_FUNDS_LABEL, rosterSummary, splitAgents } from '@/lib/agents'
 import { haptic } from '@/services/haptics'
@@ -29,7 +28,7 @@ export default function AgentsScreen() {
 
 /**
  * The agents home: what needs the user first, then the roster of agents with their paper value and
- * last action, then playbooks. A new agent starts from the floating bar, or inline before the first.
+ * last action, then playbooks. A new agent starts in chat from the floating bar, or inline before the first.
  */
 function AgentsHome() {
   const strategies = useStrategies()
@@ -38,7 +37,7 @@ function AgentsHome() {
   const router = useRouter()
   const ask = useAskAgent()
   const describe = useDescribeAgent()
-  const [composing, setComposing] = useState(false)
+  const newAgentChat = useNewAgentChat()
 
   if (strategies.isPending || runs.isPending) return <Loading />
 
@@ -100,28 +99,7 @@ function AgentsHome() {
         </View>
       </ScrollView>
 
-      <FloatingBar
-        docked
-        actions={none ? [] : [{ label: 'New agent', icon: Plus, onPress: () => setComposing(true) }]}
-      />
-
-      <Sheet open={composing} onClose={() => setComposing(false)}>
-        <View className="gap-4 pb-2">
-          <View className="gap-1">
-            <Heading>New agent</Heading>
-            <Text className="text-[15px] leading-[21px] text-muted">
-              Say what it should hold and when. It starts with {PAPER_FUNDS_LABEL} of paper money.
-            </Text>
-          </View>
-          <DescribeAgent
-            autoFocus
-            onSubmit={(text) => {
-              setComposing(false)
-              describe(text)
-            }}
-          />
-        </View>
-      </Sheet>
+      <FloatingBar docked actions={none ? [] : [{ label: 'New agent', icon: Plus, onPress: newAgentChat }]} />
     </View>
   )
 }

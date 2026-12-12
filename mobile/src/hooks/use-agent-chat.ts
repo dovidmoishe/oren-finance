@@ -28,3 +28,18 @@ export function useDescribeAgent() {
     router.navigate('/')
   }
 }
+
+/**
+ * Opens a new Oren chat with the keyboard up and the request started, so the user describes
+ * the agent in the chat itself rather than in a separate box.
+ */
+export function useNewAgentChat() {
+  const router = useRouter()
+  const newChat = useAgentStore((s) => s.newChat)
+  const startDraft = useComposerDraft((s) => s.start)
+  return () => {
+    newChat()
+    startDraft('Build me an agent that ')
+    router.navigate('/')
+  }
+}
