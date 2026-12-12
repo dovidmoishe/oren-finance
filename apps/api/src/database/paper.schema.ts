@@ -7,6 +7,7 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
   pgTable,
   primaryKey,
   text,
@@ -17,6 +18,7 @@ import {
 import type {
   PaperBook,
   PaperJournalEntry,
+  PaperQuoteTerms,
   PaperStrategy,
 } from '../../types/paper';
 
@@ -109,4 +111,71 @@ export const paperEvents = pgTable(
     evidence: jsonb('evidence').$type<PaperJournalEntry>().notNull(),
   },
   (t) => [primaryKey({ columns: [t.runId, t.barTime] })],
+);
+
+/** Base units as an exact decimal string (USDC raw or token raw). */
+const raw = (name: string, precision = 30) =>
+  numeric(name, { precision, scale: 0 });
+
+/** One virtual account per user for paper orders (`src/paper/orders`). */
+export const paperAccounts = pgTable('paper_accounts', {
+  ownerId: text('owner_id').primaryKey(),
+  cashUsdcRaw: raw('cash_usdc_raw').notNull(),
+  startingUsdcRaw: raw('starting_usdc_raw').notNull(),
+  costModel: text('cost_model').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+export const paperHoldings = pgTable(
+  'paper_holdings',
+  {
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => paperAccounts.ownerId, { onDelete: 'cascade' }),
+    mint: text('mint').notNull(),
+    assetId: text('asset_id').notNull(),
+    ticker: text('ticker').notNull(),
+    quantityRaw: raw('quantity_raw', 40).notNull(),
+    costUsdcRaw: raw('cost_usdc_raw').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.ownerId, t.mint] })],
+);
+
+export const paperOrders = pgTable(
+  'paper_orders',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => paperAccounts.ownerId, { onDelete: 'cascade' }),
+    idempotencyKey: text('idempotency_key'),
+    side: text('side', { enum: ['buy', 'sell'] }).notNull(),
+    assetId: text('asset_id').notNull(),
+    ticker: text('ticker').notNull(),
+    mint: text('mint').notNull(),
+    inputRaw: raw('input_raw', 40).notNull(),
+    outputRaw: raw('output_raw', 40).notNull(),
+    feeUsdcRaw: raw('fee_usdc_raw').notNull(),
+    cashAfterUsdcRaw: raw('cash_after_usdc_raw').notNull(),
+    quote: jsonb('quote').$type<PaperQuoteTerms>().notNull(),
+    costModel: text('cost_model').notNull(),
+    explanation: text('explanation').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [
+    uniqueIndex('paper_orders_owner_idempotency')
+      .on(t.ownerId, t.idempotencyKey)
+      .where(sql`${t.idempotencyKey} is not null`),
+    index('paper_orders_owner_created').on(t.ownerId, t.createdAt.desc()),
+  ],
 );

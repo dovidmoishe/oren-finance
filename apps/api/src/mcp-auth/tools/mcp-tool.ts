@@ -15,6 +15,7 @@ import type { McpGrantRepository } from '../../mcp/repositories/mcp-grant.reposi
 import type { McpIntentRepository } from '../../mcp/repositories/mcp-intent.repository';
 import type { PortfolioService } from '../../portfolio/portfolio.service';
 import type { McpOAuthRuntime } from '../oauth-runtime';
+import type { McpPaperOrders } from './paper/paper-access';
 import type { McpPlaybooks } from './playbooks/playbook-access';
 import type { SignerGateClient } from '../signer-gate.client';
 
@@ -43,6 +44,8 @@ export interface McpResourceDeps {
   >;
   /** Playbooks and paper agents; absent when the strategies module is not wired. */
   playbooks?: McpPlaybooks;
+  /** The user's paper account; absent when the paper module is not wired. */
+  paperOrders?: McpPaperOrders;
   oauth: McpOAuthRuntime;
   /** Set only when delegated trades are enabled and the gate is configured. */
   gate?: SignerGateClient;
