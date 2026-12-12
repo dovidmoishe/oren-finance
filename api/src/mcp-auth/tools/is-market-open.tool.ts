@@ -11,7 +11,7 @@ export const isMarketOpenTool = defineMcpTool({
     at: z.string().trim().max(40).optional(),
     session: z.enum(['regular', 'extended', 'any']).optional(),
   }),
-  annotations: { readOnlyHint: true },
+  annotations: { readOnlyHint: true, openWorldHint: false },
   available: ({ connection }, deps) =>
     connection.tokenScopes.has('oren.read') && Boolean(deps.marketCalendar),
   handler: async (deps, { at, session }) => {

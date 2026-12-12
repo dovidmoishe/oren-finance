@@ -245,7 +245,11 @@ export const prepareTradeTool = defineMcpTool({
     amountShares: z.number().finite().positive().max(1_000_000_000).optional(),
     slippageBps: z.number().int().min(1).max(50).default(50),
   }),
-  annotations: { destructiveHint: false },
+  annotations: {
+    readOnlyHint: false,
+    destructiveHint: false,
+    openWorldHint: false,
+  },
   available: hasScope('oren.trade.prepare'),
   handler: async (deps, input, { connection }) => {
     const { side, amountUsd, amountShares } = input;

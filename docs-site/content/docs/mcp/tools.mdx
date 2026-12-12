@@ -3,7 +3,7 @@ title: Tool reference
 description: Inputs, permissions and behavior for the Oren MCP tools.
 ---
 
-The MCP implementation registers **12 distinct tool names**. A client discovers only those allowed by its approved scopes and the server's enabled features. Successful results are returned as text containing JSON; failures can contain plain text and set MCP's `isError` flag.
+A client discovers only the tools allowed by its approved scopes and the server's enabled features. Successful results are returned as text containing JSON; failures can contain plain text and set MCP's `isError` flag.
 
 ## At a glance
 
@@ -11,8 +11,14 @@ The MCP implementation registers **12 distinct tool names**. A client discovers 
 - **Prepare and review:** `prepare_trade`, `review_trade`, `trade_status`.
 - **Compatibility:** `prepare_buy`, `execute_buy`.
 - **Restricted execution:** `execute_trade`.
+- **Playbooks:** `list_playbooks`, `get_playbook`, `get_playbook_draft`, `get_playbook_test`, `create_playbook`, `revise_playbook`, `test_playbook`.
+- **Agents:** `list_agents`, `get_agent`, `create_agent`, `update_agent`, `pause_agent`, `end_agent`.
 
-A read-only connection exposes six tools. Read plus prepare, without execute scope, exposes eleven. With read, prepare and execute scopes, `prepare_buy` and `execute_buy` are omitted; `execute_trade` appears only when the signing gate is configured. A missing tool is not necessarily a connection error.
+For trading tools, read-only connections see the six read tools. Read plus prepare, without execute scope, adds the five preparation and compatibility tools. With read, prepare and execute scopes, `prepare_buy` and `execute_buy` are omitted; `execute_trade` appears only when the signing gate is configured.
+
+Playbook and agent tools appear only on accounts where playbooks are turned on, which is a limited rollout today. Their read tools need `oren.read`, and the ones that change something need `oren.trade.prepare`. A missing tool is not necessarily a connection error.
+
+Each tool also declares MCP annotations: whether it only reads, whether a change can't be undone, and whether it reaches outside Oren. Only `end_agent` and `execute_trade` are marked destructive.
 
 ## Read tools
 
@@ -156,3 +162,122 @@ Keep the same key when retrying the same execution. The server binds the intent 
 If browser approval is required, follow that path. See [Trade approvals](/docs/mcp/trades).
 
 **Returns:** `intentId`, execution `status` and an optional chain `signature`, or a browser approval result. Eligible pre-execution rejections such as an inactive grant, budget limit or unsupported route can fall back to browser review. An uncertain failure can return `pending_or_unavailable` with `isError: true`; check status before creating a replacement intent.
+
+## Playbook tools
+
+A playbook is a set of trading rules written as code, with explicit entry and exit rules, params with bounds, and a report from the tests it passed. Oren's built-in playbooks are listed next to your own. See [Playbooks and agents](/docs/mcp/playbooks) for the whole flow.
+
+Playbook tools never sign, hold a wallet or move money. Results tell the client to describe rules and trade-offs only, never to promise returns.
+
+### `list_playbooks`
+
+Lists your playbooks and Oren's built-ins with their versions and status, the agents running each one, and your recent drafts. Takes `{}`.
+
+### `get_playbook`
+
+Reads one playbook version.
+
+- `versionId`: a UUID from `list_playbooks` or a finished draft.
+
+**Returns:** the rules card (what it buys and sells, and why), the params it accepts with their bounds, the stocks it was tested on, its gate report, and the default limits an agent would start with, as values and as plain lines.
+
+### `create_playbook`
+
+Drafts a new playbook from an idea. Requires `oren.trade.prepare`.
+
+- `thesis`: the idea in the user's words, 10–1500 characters.
+- `assets`: optional, 1–8 stock tickers. Without them the playbook is drafted for QQQ.
+- `cadence`: optional, how often it should check, such as `daily` or `monthly`, up to 80 characters.
+
+```json
+{ "thesis": "Hold QQQ while it is above its 200-day average, otherwise stay in cash", "cadence": "monthly" }
+```
+
+**Returns:** a `draftId` straight away. Oren writes and tests the playbook in the background, usually for one to three minutes. Follow it with `get_playbook_draft`.
+
+### `revise_playbook`
+
+Drafts a changed version of one of your playbooks or a built-in. Requires `oren.trade.prepare`.
+
+- `versionId`: the version to change.
+- `change`: what to change, 5–600 characters, such as "check weekly instead of monthly".
+
+The existing version and the agents running it are not changed. **Returns:** a `draftId` to follow with `get_playbook_draft`.
+
+### `get_playbook_draft`
+
+Reads a draft's status and progress, why it was declined or failed, and, once it's ready, the `versionId` of the new playbook.
+
+- `draftId`: a UUID from `create_playbook` or `revise_playbook`.
+
+### `test_playbook`
+
+Replays a playbook version over past prices with paper money, next to buying and holding the same stocks. Requires `oren.trade.prepare`. Limited to a few tests a day.
+
+- `versionId`: the version to test.
+- `period`: optional; `2w`, `1m`, `3m`, `6m` or `1y` back from the last close.
+- `assets`: optional, 1–10 tickers.
+- `params`: optional, within the playbook's bounds.
+- `startingUsd`: optional, 100–100,000.
+
+**Returns:** a `testId` straight away. Follow it with `get_playbook_test`. A past replay says nothing certain about the future.
+
+### `get_playbook_test`
+
+Reads a history test: its status, window, ending value next to buy-and-hold, costs, the largest fall from a high, and each buy and sell with the explanation recorded when it happened.
+
+- `testId`: a UUID from `test_playbook`.
+
+## Agent tools
+
+An agent runs one playbook version on paper: 10,000 virtual USD at live quotes, with no wallet. It places its own paper orders by the rules and records an explanation for each one, and for each order it skipped.
+
+### `list_agents`
+
+Lists your agents. Each entry has its playbook, stocks, status (running, held or ended) with the reason for any hold, its paper value next to what it started with, findings waiting for you, and the last thing it did with its recorded explanation. Takes `{}`.
+
+### `get_agent`
+
+Checks on one agent.
+
+- `agentId`: a UUID from `list_agents` or `create_agent`.
+
+**Returns:** status, params and limits; its 20 most recent orders, skips and holds with their recorded explanations; open findings that need your attention, with any change suggested; and the five latest history tests of its playbook.
+
+### `create_agent`
+
+Starts an agent on paper. Requires `oren.trade.prepare`. The client should show you the playbook's rules, the stocks and the limits first, and call this only once you agree.
+
+- `versionId`: the playbook version to run.
+- `assets`: 1–20 stock tickers.
+- `params`: optional, within the playbook's bounds.
+- `limits`: optional. Any of `maxPositionPct`, `maxOrderUsd`, `maxDrawdownPct`, `maxDailyLossPct`, `maxCostPctPerYear` and `maxRoundTripBps`; the rest keep their defaults. `maxDailyLossPct: null` means no one-day limit, which is the default.
+- `name`: optional, up to 40 characters.
+
+```json
+{ "versionId": "…", "assets": ["QQQ"], "limits": { "maxDrawdownPct": 15 } }
+```
+
+**Returns:** the `agentId`, its name, stocks, params and limits as plain lines. Oren refuses a version that hasn't passed its gates, a stock it can't trade, and a 13th agent: up to 12 can run at once, so end one first.
+
+### `update_agent`
+
+Changes an agent's params, limits or name. Requires `oren.trade.prepare`. Pass only what changes; the rest is kept. New limits also lift a stop the old limits caused, and the next check stops the agent again if they are still broken. Each change is recorded on the agent.
+
+- `agentId`: the agent to change.
+- `params`, `limits`, `name`: at least one, as in `create_agent`. All of them apply together, or none do if one is refused.
+
+### `pause_agent`
+
+Pauses an agent, or resumes one you paused. Requires `oren.trade.prepare`. A paused agent keeps its holdings and places no orders.
+
+- `agentId`: the agent.
+- `action`: `pause` or `resume`.
+
+Resume lifts only your own pause. A stop caused by a limit needs new limits through `update_agent`.
+
+### `end_agent`
+
+Ends an agent for good. Requires `oren.trade.prepare`. It stops placing orders and can't be resumed; its history stays readable with `get_agent`. Marked destructive, so clients should confirm with you first.
+
+- `agentId`: the agent.
