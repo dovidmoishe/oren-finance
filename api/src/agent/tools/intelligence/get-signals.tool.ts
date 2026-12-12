@@ -13,6 +13,10 @@ import { required } from '../tool-input';
 @Injectable()
 export class GetSignalsTool implements AgentTool {
   readonly name = 'getSignals';
+  readonly activity = {
+    running: 'Reading the signals',
+    done: 'Read the signals',
+  };
   readonly paid = true;
   readonly definition = tool(
     this.name,

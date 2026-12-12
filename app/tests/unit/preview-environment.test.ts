@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadNextConfig } from "./support/next-config";
@@ -27,15 +26,17 @@ describe("preview API URLs", () => {
   });
 });
 
+const manifestRewrite = { source: "/manifest.json", destination: "/manifest.webmanifest" };
+
 describe("development API proxy", () => {
   it("proxies API requests through the same origin when asked", async () => {
     const config = await loadNextConfig({ NODE_ENV: "development", OREN_DEV_API_PROXY_URL: "https://api.example.test/api/" });
-    expect(await config.rewrites!()).toEqual([{ source: "/api/:path*", destination: "https://api.example.test/api/:path*" }]);
+    expect(await config.rewrites!()).toEqual([manifestRewrite, { source: "/api/:path*", destination: "https://api.example.test/api/:path*" }]);
   });
 
   it("needs an explicit development setting and is off in production", async () => {
     for (const env of [{ NODE_ENV: "development" }, { NODE_ENV: "production", OREN_DEV_API_PROXY_URL: "https://api.example.test/api" }]) {
-      expect(await (await loadNextConfig(env)).rewrites!()).toEqual([]);
+      expect(await (await loadNextConfig(env)).rewrites!()).toEqual([manifestRewrite]);
     }
   });
 });

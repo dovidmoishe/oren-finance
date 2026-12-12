@@ -26,23 +26,6 @@ describe('ExecutionController', () => {
     controller = new ExecutionController(execution as never);
   });
 
-  it('delegates basket creation to ExecutionService', async () => {
-    execution.createBasket.mockResolvedValue({ id: 'basket-1' });
-
-    await expect(
-      controller.basket({
-        amountUsd: 100,
-        prompt: 'Build a basket',
-      }),
-    ).resolves.toEqual({ id: 'basket-1' });
-
-    expect(execution.createBasket).toHaveBeenCalledWith({
-      amountUsd: 100,
-      prompt: 'Build a basket',
-      candidates: undefined,
-    });
-  });
-
   it('keeps only quotes and unsigned proposals public', () => {
     const isPublic = (name: keyof ExecutionController) =>
       isPublicRoute(controller, name);

@@ -12,6 +12,10 @@ import { required } from '../tool-input';
 @Injectable()
 export class GetStockTool implements AgentTool {
   readonly name = 'getStock';
+  readonly activity = {
+    running: 'Looking up the stock',
+    done: 'Looked up the stock',
+  };
   readonly definition = tool(
     this.name,
     'Get canonical stock detail by asset id or ticker.',

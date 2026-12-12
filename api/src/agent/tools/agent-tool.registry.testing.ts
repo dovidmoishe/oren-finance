@@ -6,6 +6,7 @@ import { GetDripPicksTool } from './drip/get-drip-picks.tool';
 import { AnalyzeStockTool } from './intelligence/analyze-stock.tool';
 import { FindOpportunitiesTool } from './intelligence/find-opportunities.tool';
 import { GetSignalsTool } from './intelligence/get-signals.tool';
+import { GetHolderActivityTool } from './intelligence/get-holder-activity.tool';
 import { GetMarketCalendarTool } from './market/get-market-calendar.tool';
 import { GetMarketDayRecapTool } from './market/get-market-day-recap.tool';
 import { IsMarketOpenTool } from './market/is-market-open.tool';
@@ -15,15 +16,22 @@ import { GetTradingCalendarDayTool } from './portfolio/get-trading-calendar-day.
 import { GetTradingCalendarTool } from './portfolio/get-trading-calendar.tool';
 import { GetCompanyBriefTool } from './research/get-company-brief.tool';
 import { GetStockResearchTool } from './research/get-stock-research.tool';
+import { GetTradingSkillTool } from './research/get-trading-skill.tool';
 import { GetLeaderboardTool } from './social/get-leaderboard.tool';
 import { GetTraderProfileTool } from './social/get-trader-profile.tool';
 import { PrepareCopyPortfolioTool } from './social/prepare-copy-portfolio.tool';
-import { GetBitgetMarketContextTool } from './stock/get-bitget-market-context.tool';
 import { GetStockChartTool } from './stock/get-stock-chart.tool';
 import { GetStockNewsTool } from './stock/get-stock-news.tool';
 import { GetStockTool } from './stock/get-stock.tool';
 import { SearchStocksTool } from './stock/search-stocks.tool';
 import { AgentStockResolver } from './stock-resolver';
+import { DraftStrategyTool } from './strategy/draft-strategy.tool';
+import { GetStrategyRunTool } from './strategy/get-strategy-run.tool';
+import { ListMyStrategiesTool } from './strategy/list-my-strategies.tool';
+import { ListStrategyAssetsTool } from './strategy/list-strategy-assets.tool';
+import { ProposeRunChangeTool } from './strategy/propose-run-change.tool';
+import { ReviseStrategyTool } from './strategy/revise-strategy.tool';
+import { StrategyToolAccess } from './strategy/strategy-tool-access';
 import { CreateBasketTool } from './trade/create-basket.tool';
 import { GetLimitOrdersTool } from './trade/get-limit-orders.tool';
 import { GetSwapQuoteTool } from './trade/get-swap-quote.tool';
@@ -36,7 +44,6 @@ import { PrepareUnlockTool } from './vault/prepare-unlock.tool';
 
 /** Service fakes for a test registry; each is a partial jest double. */
 export interface AgentToolFakes {
-  bitget?: unknown;
   portfolio?: unknown;
   market?: unknown;
   news?: unknown;
@@ -52,6 +59,17 @@ export interface AgentToolFakes {
   marketCalendar?: unknown;
   marketDayRecap?: unknown;
   paidTools?: PaidProviderToolBudget;
+  /** Strategy tools: the env that turns them on, and their stores. */
+  strategies?: {
+    env: unknown;
+    drafts?: unknown;
+    versions?: unknown;
+    runs?: unknown;
+    /** With the strategy env, adds the tester-only holder tool. */
+    holders?: unknown;
+    watch?: unknown;
+    tests?: unknown;
+  };
 }
 
 /**
@@ -74,19 +92,25 @@ export function agentToolRegistryForTest(
   };
   const when = (dependency: unknown, build: () => AgentTool[]) =>
     dependency ? build() : [];
+  const holderTool = new GetHolderActivityTool(
+    new StrategyToolAccess(fake(fakes.strategies?.env)),
+    stocks,
+    fake(fakes.strategies?.holders),
+  );
   const tools: AgentTool[] = [
+    new GetTradingSkillTool(),
     new GetPortfolioTool(portfolio),
     new GetPortfolioActivityTool(portfolio),
     new GetTradingCalendarTool(calendar),
     new GetTradingCalendarDayTool(calendar),
     new GetStockTool(stocks),
-    new GetBitgetMarketContextTool(stocks, fake(fakes.bitget)),
     new GetStockChartTool(stocks, fake(fakes.market)),
     new GetStockNewsTool(stocks, fake(fakes.news)),
-    new AnalyzeStockTool(stocks, intelligence),
+    new AnalyzeStockTool(stocks, intelligence, holderTool),
     new SearchStocksTool(fake(fakes.market)),
     new FindOpportunitiesTool(intelligence),
     new GetSignalsTool(stocks, intelligence),
+    ...when(fakes.strategies?.holders, () => [holderTool]),
     new GetSwapQuoteTool(execution),
     new ProposeLimitOrderTool(stocks, intelligence, execution),
     new GetLimitOrdersTool(execution),
@@ -120,6 +144,29 @@ export function agentToolRegistryForTest(
       new GetDripOpinionsTool(fake(fakes.drip)),
       new GetDripPicksTool(fake(fakes.drip)),
     ]),
+    ...when(fakes.strategies, () => {
+      const s = fakes.strategies!; // checked by when()
+      const access = new StrategyToolAccess(fake(s.env));
+      return [
+        new DraftStrategyTool(access, fake(s.drafts)),
+        new ReviseStrategyTool(access, fake(s.drafts)),
+        new ListMyStrategiesTool(
+          access,
+          fake(s.versions),
+          fake(s.runs),
+          fake(s.drafts),
+        ),
+        new ListStrategyAssetsTool(access, fake(s.drafts)),
+        new GetStrategyRunTool(
+          access,
+          fake(s.runs),
+          fake(s.versions),
+          fake(s.watch ?? { open: () => Promise.resolve([]) }),
+          fake(s.tests ?? { list: () => Promise.resolve([]) }),
+        ),
+        new ProposeRunChangeTool(access, fake(s.runs), fake(s.versions)),
+      ];
+    }),
   ];
   return new AgentToolRegistry(
     tools,

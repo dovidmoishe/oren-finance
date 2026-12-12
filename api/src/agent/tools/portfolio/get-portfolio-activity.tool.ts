@@ -11,6 +11,10 @@ import { connectedWallet } from '../tool-input';
 @Injectable()
 export class GetPortfolioActivityTool implements AgentTool {
   readonly name = 'getPortfolioActivity';
+  readonly activity = {
+    running: 'Reading your activity',
+    done: 'Read your activity',
+  };
   readonly definition = tool(
     this.name,
     'Get Oren and wallet activity for a wallet.',

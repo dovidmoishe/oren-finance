@@ -25,6 +25,7 @@ import type {
   ChartSeries,
   MarketMover,
   MarketsOverview,
+  StockCoinGeckoQuote,
 } from './market';
 import type { NewsFeed } from './news';
 import type { Portfolio, PortfolioHistory } from './portfolio';
@@ -102,6 +103,9 @@ export interface GetStockChartQuery {
 }
 
 export type GetStockChartResponse = ChartSeries;
+
+/** GET /stocks/:assetId/coingecko (public; 404 when CoinGecko lists no token for the stock). */
+export type GetStockCoinGeckoResponse = StockCoinGeckoQuote;
 
 /** GET /stocks/charts?ids=tesla,nvidia&range=1D (display data only). */
 export interface GetStockChartsQuery extends GetStockChartQuery {
@@ -250,14 +254,12 @@ export type PostSocialProfileVisibilityChallengeResponse =
   TraderVisibilityChallengeResponse;
 
 /** POST /social/profiles/:wallet/visibility */
-export type PostSocialProfileVisibilityRequest =
-  UpdateTraderVisibilityRequest;
+export type PostSocialProfileVisibilityRequest = UpdateTraderVisibilityRequest;
 
 export type PostSocialProfileVisibilityResponse =
   UpdateTraderVisibilityResponse;
 
 /** POST /social/copy-portfolio/prepare */
-export type PostSocialCopyPortfolioPrepareRequest =
-  CopyPortfolioPrepareRequest;
+export type PostSocialCopyPortfolioPrepareRequest = CopyPortfolioPrepareRequest;
 
 export type PostSocialCopyPortfolioPrepareResponse = CopyPortfolioProposal;

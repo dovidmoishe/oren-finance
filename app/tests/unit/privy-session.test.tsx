@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { act, fireEvent, screen } from "@testing-library/react";

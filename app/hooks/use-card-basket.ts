@@ -1,0 +1,167 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useOrenAuth } from "@/components/auth/auth-context";
+import { useCreateXCardBasket } from "@/hooks/queries/x-card-basket";
+import {
+  basketFailure,
+  basketPlan,
+  basketProblem,
+  basketRequest,
+  clearBasketIntent,
+  DEFAULT_BASKET_AMOUNT,
+  minimumBasketUsd,
+  previewSplit,
+  readBasketAmount,
+  takeBasketIntent,
+  writeBasketIntent,
+} from "@/lib/x-card-basket";
+import { useT } from "@/i18n/i18n";
+import { financialExecutionEnabled } from "@/services/environment";
+import type { BasketResponse } from "@/types";
+import type { XCard } from "@/types/x-card";
+
+/** What stands between the person and building the basket, in the order they meet it. */
+export type BasketAccount = "previewDisabled" | "signedOut" | "walletPreparing" | "walletFailed" | "ready";
+
+/** How long a closed sign-in window waits for Privy to report the sign-in before the saved picks are dropped. */
+const SIGN_IN_SETTLE_MS = 1500;
+
+/**
+ * The in-app "build a basket from this card" page: the picks and amount, the preview
+ * split, sign-in that keeps them, the build request, and the hand-off to the shared
+ * basket review that prepares and signs each leg.
+ */
+export function useCardBasket(card: XCard) {
+  const auth = useOrenAuth();
+  const t = useT();
+  const plan = useMemo(() => basketPlan(card), [card]);
+  const [amount, setAmountText] = useState(DEFAULT_BASKET_AMOUNT);
+  const [unticked, setUnticked] = useState<string[]>([]);
+  const [reviewing, setReviewing] = useState<BasketResponse>();
+  // Set on blur and on submit: from then on an amount problem shows while typing.
+  const [amountChecked, setAmountChecked] = useState(false);
+  const creation = useCreateXCardBasket(card.id, auth.getAccessToken);
+  const { reset, mutate } = creation;
+
+  const kept = useMemo(() => new Set(plan.rows.map((row) => row.pick.assetId).filter((id) => !unticked.includes(id))), [plan, unticked]);
+  const reading = readBasketAmount(amount);
+  const amountUsd = reading.ok ? reading.usd : undefined;
+  const preview = useMemo(() => previewSplit(plan.rows, kept, amountUsd), [plan, kept, amountUsd]);
+  const problem = basketProblem(amountUsd, kept.size);
+  /** Why the typed amount can't be read, when it can't. */
+  const amountIssue = reading.ok ? undefined : reading.reason;
+  // Not on every keystroke: an unreadable amount shows at once, a short or empty one after blur or submit.
+  const problemShown = problem === "noStocks" || (problem !== undefined && (amountChecked || (amountIssue !== undefined && amountIssue !== "empty")));
+
+  // Back from a sign-in that reloaded the page: restore the picks and amount left on this card.
+  useEffect(() => {
+    if (!auth.authenticated) return;
+    const frame = window.requestAnimationFrame(() => {
+      const intent = takeBasketIntent(card.id);
+      if (!intent) return;
+      setAmountText(intent.amount);
+      setUnticked(intent.unticked);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [auth.authenticated, card.id]);
+
+  // A sign-in window that closes signed out: forget the saved picks. Wallet sign-in swaps
+  // Oren's dialog for Privy's, so a close waits briefly for either.
+  const signInOpen = Boolean(auth.signInOpen);
+  const sawSignIn = useRef(false);
+  useEffect(() => {
+    if (signInOpen) {
+      sawSignIn.current = true;
+      return;
+    }
+    if (!sawSignIn.current) return;
+    if (auth.authenticated) {
+      sawSignIn.current = false;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      sawSignIn.current = false;
+      clearBasketIntent();
+    }, SIGN_IN_SETTLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [signInOpen, auth.authenticated]);
+
+  const checkAmount = useCallback(() => setAmountChecked(true), []);
+
+  const setAmount = useCallback((value: string) => {
+    reset();
+    setAmountText(value);
+  }, [reset]);
+
+  const toggle = useCallback((assetId: string) => {
+    reset();
+    setUnticked((current) => (current.includes(assetId) ? current.filter((id) => id !== assetId) : [...current, assetId]));
+  }, [reset]);
+
+  let account: BasketAccount;
+  if (!financialExecutionEnabled) account = "previewDisabled";
+  else if (!auth.authenticated) account = "signedOut";
+  else if (auth.address) account = "ready";
+  else account = auth.error && !auth.walletPreparing ? "walletFailed" : "walletPreparing";
+
+  const submit = () => {
+    setAmountChecked(true);
+    if (account !== "ready" || problem || amountUsd === undefined || creation.isPending) return;
+    mutate(basketRequest(plan.rows, kept, amountUsd));
+  };
+
+  // Email and social sign-in can reload the page; the picks and amount survive it.
+  const signIn = () => {
+    writeBasketIntent({ cardId: card.id, amount, unticked });
+    auth.open();
+  };
+
+  // The server's basket explains itself in English; say the same from the card, in the visitor's language.
+  const thesis = card.source === "interests" ? t("card.basket.thesis.interests", { username: card.username })
+    : plan.source === "ai" ? t("card.basket.thesis.ai", { username: card.username })
+      : t("card.basket.thesis.equal", { username: card.username });
+  const localized = (basket: BasketResponse): BasketResponse => ({ ...basket, thesis });
+
+  const review = (basket: BasketResponse) => setReviewing(localized(basket));
+
+  const closeReview = () => {
+    setReviewing(undefined);
+    reset();
+  };
+
+  return {
+    plan,
+    /** What the basket is, from the card, in the visitor's language. */
+    thesis,
+    /** Whose posts set the split, for the label. */
+    splitLabel: plan.source === "equal" ? ({ kind: "equal" } as const) : ({ kind: "posts", username: card.username } as const),
+    amount,
+    setAmount,
+    checkAmount,
+    amountIssue,
+    problemShown,
+    kept,
+    toggle,
+    preview,
+    problem,
+    minimumUsd: minimumBasketUsd(Math.max(1, kept.size)),
+    account,
+    retryWallet: () => void auth.createWallet(),
+    signIn,
+    /** Opens the app shell's Add money for the signed-in wallet. */
+    addMoney: auth.openDeposit,
+    submit,
+    building: creation.isPending,
+    basket: creation.data ? localized(creation.data.basket) : undefined,
+    failure: creation.error ? basketFailure(creation.error) : undefined,
+    /** Kept stocks the server left out because they can't be traded right now. */
+    dropped: creation.data?.dropped ?? [],
+    startOver: reset,
+    reviewing,
+    review,
+    closeReview,
+  };
+}
+
+export type CardBasketState = ReturnType<typeof useCardBasket>;

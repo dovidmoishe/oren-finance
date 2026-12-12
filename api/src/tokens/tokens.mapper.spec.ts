@@ -73,6 +73,75 @@ describe('tokens mapper', () => {
     });
   });
 
+  it('collects token symbols, aliases and a catalog description without adding quote variants', () => {
+    const equity = mapEquity({
+      asset: {
+        assetId: 'nvidia',
+        symbol: 'NVDA',
+        name: 'NVIDIA',
+        category: 'equity',
+        description:
+          'NVIDIA designs graphics processors. A second sentence stays out of the page copy.',
+        aliases: ['NVIDIA Corporation', 'NVDA', 'NVIDIA Corporation'],
+        symbols: ['NVDA', 'NVDAx'],
+        primaryVariant: {
+          mint: 'backpack',
+          symbol: 'NVDA',
+          name: 'Nvidia - Backpack Securities',
+          label: 'NVDA',
+        },
+        variantGroups: {
+          tokenizedEquity: [
+            { mint: 'x', symbol: 'NVDAx', name: 'NVIDIA xStock' },
+            { mint: 'ondo', symbol: 'NVDAon', name: 'NVIDIA (Ondo Tokenized)' },
+          ],
+        },
+      },
+      includes: {
+        profile: {
+          ok: true,
+          data: { description: 'Profile text is the fallback.' },
+        },
+      },
+    });
+
+    expect(equity.variants.map((variant) => variant.mint)).toEqual([
+      'backpack',
+    ]);
+    expect(equity.symbols).toEqual(['NVDAx', 'NVDAon', 'NVDA']);
+    expect(equity.aliases).toEqual(['NVIDIA Corporation', 'NVDA']);
+    expect(equity.description).toBe(
+      'NVIDIA designs graphics processors. A second sentence stays out of the page copy.',
+    );
+  });
+
+  it('uses the profile description only when the asset has none, and drops provider or live copy', () => {
+    expect(
+      mapEquity({
+        assetId: 'tesla',
+        symbol: 'TSLA',
+        name: 'Tesla',
+        category: 'equity',
+        includes: {
+          profile: {
+            ok: true,
+            data: { description: 'Tesla builds electric cars.' },
+          },
+        },
+      }).description,
+    ).toBe('Tesla builds electric cars.');
+
+    expect(
+      mapEquity({
+        assetId: 'tesla',
+        symbol: 'TSLA',
+        name: 'Tesla',
+        category: 'equity',
+        description: 'Live Tesla price from Tokens.xyz.',
+      }).description,
+    ).toBeUndefined();
+  });
+
   it('falls back to the primary variant logo', () => {
     const equity = mapEquity({
       assetId: 'tesla',
@@ -84,6 +153,21 @@ describe('tokens mapper', () => {
     });
 
     expect(equity.logo).toBe('ipfs://tesla-logo');
+  });
+
+  it('keeps the canonical market source that names the chart feed', () => {
+    const stock = mapEquity({
+      asset: {
+        assetId: 'tesla',
+        symbol: 'TSLA',
+        category: 'equity',
+        canonicalMarket: { source: 'clickhouse_stock', symbol: 'TSLA' },
+      },
+    });
+    expect(stock.canonicalMarketSource).toBe('clickhouse_stock');
+    expect(
+      mapEquity({ assetId: 'soxs', category: 'equity' }),
+    ).not.toHaveProperty('canonicalMarketSource');
   });
 
   it('keeps explicit equities and rejects unrelated assets leaked by curated lists', () => {

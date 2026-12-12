@@ -50,6 +50,25 @@ describe('preview capabilities', () => {
       ForbiddenException,
     );
   });
+  it('allows saving the chat model, which moves no money', () => {
+    const guard = new PreviewGuard(preview);
+    const context = (method: string, path: string) =>
+      ({
+        switchToHttp: () => ({ getRequest: () => ({ method, path }) }),
+        getHandler: () => () => undefined,
+        getClass: () => class {},
+      }) as unknown as ExecutionContext;
+    expect(guard.canActivate(context('PUT', '/api/me/agent-model'))).toBe(true);
+    expect(guard.canActivate(context('GET', '/api/agent/models'))).toBe(true);
+    for (const [method, path] of [
+      ['POST', '/api/me/agent-model'],
+      ['PUT', '/api/me/agent-model/../../execution/prepare'],
+    ])
+      expect(() => guard.canActivate(context(method, path))).toThrow(
+        ForbiddenException,
+      );
+  });
+
   it('allows research but rejects new write routes and authorization requests', () => {
     const guard = new PreviewGuard(preview);
     const context = (method: string, path: string) =>
@@ -85,6 +104,84 @@ describe('preview capabilities', () => {
       ['DELETE', '/api/wrapped/../portfolio'],
     ])
       expect(() => guard.canActivate(context(method, path))).toThrow(
+        ForbiddenException,
+      );
+    const run = '/api/me/strategy-runs/00000000-0000-4000-8000-000000000000';
+    for (const [method, path] of [
+      ['POST', '/api/me/strategy-runs'],
+      ['POST', `${run}/pause`],
+      ['POST', `${run}/resume`],
+      ['POST', `${run}/end`],
+      ['PUT', `${run}/params`],
+      ['PUT', `${run}/limits`],
+    ])
+      expect(guard.canActivate(context(method, path))).toBe(true);
+    for (const [method, path] of [
+      ['POST', `${run}/live`],
+      ['POST', '/api/me/strategy-runs/x/../../execution/prepare'],
+      ['PUT', `${run}/grant`],
+    ])
+      expect(() => guard.canActivate(context(method, path))).toThrow(
+        ForbiddenException,
+      );
+    const draft =
+      '/api/me/strategy-drafts/00000000-0000-4000-8000-000000000000';
+    expect(guard.canActivate(context('GET', draft))).toBe(true);
+    expect(guard.canActivate(context('POST', `${draft}/discard`))).toBe(true);
+    for (const [method, path] of [
+      ['POST', '/api/me/strategy-drafts'],
+      ['POST', `${draft}/start`],
+      ['POST', '/api/me/strategy-drafts/x/../../execution/discard'],
+    ])
+      expect(() => guard.canActivate(context(method, path))).toThrow(
+        ForbiddenException,
+      );
+    const version =
+      '/api/me/strategies/versions/00000000-0000-4000-8000-000000000000';
+    expect(guard.canActivate(context('POST', `${version}/tests`))).toBe(true);
+    for (const [method, path] of [
+      ['PUT', `${version}/tests`],
+      ['POST', `${version}/tests/live`],
+      ['POST', '/api/me/strategies/versions/x/tests'],
+      [
+        'POST',
+        '/api/me/strategies/versions/x/../../../execution/prepare/tests',
+      ],
+    ])
+      expect(() => guard.canActivate(context(method, path))).toThrow(
+        ForbiddenException,
+      );
+    expect(guard.canActivate(context('POST', '/api/x-card'))).toBe(true);
+    expect(guard.canActivate(context('POST', '/api/x-card/interests'))).toBe(
+      true,
+    );
+    expect(guard.canActivate(context('POST', '/api/x-card/opt-out'))).toBe(
+      true,
+    );
+    expect(guard.canActivate(context('GET', '/api/x-card/wall'))).toBe(true);
+    expect(
+      guard.canActivate(context('POST', '/api/x-card/abcdefghijkl/action')),
+    ).toBe(true);
+    expect(
+      guard.canActivate(context('POST', '/api/x-card/abcdefghijkl/basket')),
+    ).toBe(true);
+    for (const path of [
+      '/api/x-card/abcdefghijkl/basket/prepare',
+      '/api/x-card/../execution/basket/prepare',
+      '/api/x-card/short/basket',
+      '/api/x-card/opt-out/extra',
+      '/api/x-card/opt-out/../../execution/basket/prepare',
+    ])
+      expect(() => guard.canActivate(context('POST', path))).toThrow(
+        ForbiddenException,
+      );
+    // Cards belong to a handle and can't be deleted from the web, so no delete is let through.
+    for (const path of [
+      '/api/x-card/abcdefghijkl',
+      '/api/x-card/../me',
+      '/api/x-card/opt-out',
+    ])
+      expect(() => guard.canActivate(context('DELETE', path))).toThrow(
         ForbiddenException,
       );
     expect(guard.canActivate(context('POST', '/api/growth/collect'))).toBe(

@@ -43,6 +43,14 @@ Do not leave completed work marked `pending` on the board.
   - Adding money is a reviewed approval (`private_add`): the server builds the deposit to the user's linked private account and the user authorizes that exact transaction. The client never supplies a transaction or a destination.
   - Cashing out is user-present only and pays the wallet the account was opened with. The server and the agent cannot spend a private balance.
   - Product copy says what is visible: adding and cashing out are public on Solana.
+- Autonomous trading: **the agent is the trader; the user owns the rules.**
+  - **Rules first.** The agent turns what the user wants into explicit, versioned rules (assets, entry and exit conditions, market switch, position size, spend and loss limits), and the user approves them before anything runs.
+  - **The agent executes.** Under the user's signer grant, it watches the market, prepares and places orders, and manages stops, partial exits and retries without asking for clicks. It skips fills the rules forbid, such as a spread above the cap or a closed market.
+  - **Every action is explained.** Each order and each skipped one comes with what happened, which rule triggered it and what would change it next, for example "Sold QQQ: it closed the month below its 200-day average; it buys back after a monthly close above it." Build explanations from recorded rule state and quotes, not from model recall.
+  - **Rules decide entries and exits.** The model may propose rule changes for the user to approve and may run as a paper-lab challenger (`api/src/paper`). It earns a say in live decisions only by beating the rules out of sample, with outliers capped and its best month removed.
+  - **Strategies are code; limits are data.** A strategy is sandboxed code with a declared params schema: users change params only within its bounds, and it returns target weights plus the checks behind them. Built-ins and agent-written strategies share one contract (`api/src/strategies`), and the same code runs in backtests, on paper and live. Strategies never see wallets, limits or orders; limits stay a declarative document the server enforces. A new version passes the gates in [`docs/strategy-templates.md`](docs/strategy-templates.md) before a user can approve it.
+  - **No promised returns.** Product copy describes the rules and their trade-offs, such as a crash switch that lags in strong rallies, and makes no return or performance claims.
+- The main checkout stays on `master`. Never check out or switch to another branch there; build every branch in its own worktree under `.worktrees/<name>`.
 - Prefer extending existing Nest modules under `api/src/` and types under `api/types/`.
 - Do not commit secrets (`.env`). Use `api/.env.example` as the template.
 - Do not commit `node_modules/`, `dist/`, `target/`, or `.env`.
@@ -101,6 +109,14 @@ Write code a reviewer can trust without working it out again. These rules came o
 - **Test behaviour, not structure.** Web components are tested with Vitest and Testing Library by what the user sees and does. API tests use real modules, and fake only the network edges.
 - **Every bug fix adds a test that fails without it.** Money paths and state transitions also need tests for failure, retry and concurrent calls.
 - **CI covers everything that ships.** The program, the API, the web app and admin are all linted, type-checked, tested and built in CI. Run the same checks locally before opening a PR.
+- **Every test names the bug it catches.** Before adding one, say what breaking change would make it fail. If nothing would, don't write it. These don't count, and review removes them:
+  - A controller or service test that only checks a mock was called with, or returned, what the test set up. Test the parsing, ownership or logic in between, or test the service itself.
+  - `toBeDefined()`, "should be created", or "renders" as the whole test, and hand-wired DI tests that don't import the real module.
+  - Restating a constant, config default, copy string or Tailwind class. Test what the user sees, or a rule the value must follow.
+  - A second test for a branch another test already covers. Extend the existing test instead.
+  - Testing Nest, Jest, Vitest or another library.
+- **Tests are cheap by default.** CI fails any test file over its budget in [`infra/ci/test-time-budget.json`](infra/ci/test-time-budget.json) (10s unless listed with a reason). Use the smallest fixture that exercises the behaviour, fake timers or an injected `sleep` instead of real waits, and boot a Nest app once per file, not once per test. App tests run in Node; add `// @vitest-environment jsdom` only to files that render or touch the DOM.
+- **Lint enforces the basics.** Tests must assert something (`jest/expect-expect` in the API, `requireAssertions` in the app), and `.only`, snapshots and existence-only tests are lint errors. The API also rejects skipped tests.
 
 ### Shipping
 
@@ -116,6 +132,8 @@ See **Active phase** at the top of [`docs/api-build-board.md`](docs/api-build-bo
 ## App-specific notes
 
 - Use Tailwind CSS v4 utilities in JSX for first-party web and docs styling. Reuse Tailwind theme tokens and use responsive, state, and accessibility variants for conditional styles. Do not add CSS Modules, standalone vanilla CSS, or static inline styles. Keep custom CSS in the Tailwind entry points or their imports only when necessary, such as keyframes, browser-specific behavior, and third-party integration overrides. Use inline styles for values computed at runtime when classes cannot represent them.
+
+- Don't put pill-shaped eyebrow labels or badges above headings in page sections, such as a rounded "Timeline in stocks" chip. Let the headline carry the section, and use plain text when a section needs a kicker. Pills are only for things that are real states or controls: a status, a filter, a selected option, a button.
 
 - Use named icons from `lucide-react` for interface icons across the website, including arrows, controls, status indicators, and social links. Use Lucide React instead of Hugeicons for new or updated interface icons. Sidebar icons use the shared `AnimatedIcons` components with `motion/react`, hover and keyboard-focus feedback, and reduced-motion support. Preserve original brand logos, product illustrations and data charts as their own visuals.
 

@@ -42,3 +42,15 @@ describe('Oren agent prompt market hours', () => {
     expect(OREN_AGENT_PROMPT).not.toMatch(/tokens\.xyz|FRED/);
   });
 });
+
+describe('Oren agent prompt strategies', () => {
+  it('drafts rule-based ideas through the tool and makes no return claims', () => {
+    expect(OREN_AGENT_PROMPT).toContain('call draftStrategy');
+    expect(OREN_AGENT_PROMPT).toContain("don't ask the user to list assets");
+    expect(OREN_AGENT_PROMPT).toContain('pick the ones that fit their idea');
+    expect(OREN_AGENT_PROMPT).toContain(
+      'Never claim or imply a strategy will make money',
+    );
+    expect(OREN_AGENT_PROMPT).toContain('You never start, pause or end a run');
+  });
+});

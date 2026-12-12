@@ -10,6 +10,8 @@ import {
 import type { Response } from 'express';
 import { eachDay } from './growth-time';
 import { GrowthReportService } from './growth-report.service';
+import { GrowthPagesService } from './growth-pages.service';
+import { parsePageQuery } from './growth-pages';
 import { ReportingAuthGuard, requiredDay } from './reporting-auth.guard';
 import { Public } from '../../auth/public.decorator';
 
@@ -19,7 +21,10 @@ import { Public } from '../../auth/public.decorator';
 @Controller('admin/reports')
 @UseGuards(ReportingAuthGuard)
 export class ReportingController {
-  constructor(private readonly reports: GrowthReportService) {}
+  constructor(
+    private readonly reports: GrowthReportService,
+    private readonly pageReports: GrowthPagesService,
+  ) {}
 
   @Get('coverage')
   @Header('Cache-Control', 'no-store')
@@ -47,6 +52,23 @@ export class ReportingController {
   ) {
     const [start, end] = range(from, to);
     return this.reports.breakdowns(start, end, timezone);
+  }
+
+  /** Top pages and landing pages, optionally for one kind of referrer or one route. */
+  @Get('pages')
+  @Header('Cache-Control', 'no-store')
+  pages(
+    @Query('from') from: string,
+    @Query('to') to: string,
+    @Query('timezone') timezone?: string,
+    @Query('channel') channel?: string,
+    @Query('group') group?: string,
+    @Query('match') match?: string,
+  ) {
+    const [start, end] = range(from, to);
+    const query = parsePageQuery({ channel, group, match });
+    if ('error' in query) throw new BadRequestException(query.error);
+    return this.pageReports.pages(start, end, timezone, query);
   }
 
   @Get('funnel')

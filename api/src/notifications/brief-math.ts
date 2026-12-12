@@ -14,6 +14,7 @@ export type BriefLot = {
 export type Valuation = {
   value?: number;
   reliable: boolean;
+  usedHourlyClose?: boolean;
   accounts: string[];
   lots: Record<string, BriefLot>;
 };

@@ -37,6 +37,12 @@ export interface TokensAssetRaw {
   ticker?: string;
   symbol?: string;
   name?: string;
+  /** Other names and tickers the catalog lists for this asset. */
+  aliases?: string[];
+  /** Token symbols the catalog lists, including issuer variants such as NVDAx. */
+  symbols?: string[];
+  /** Catalog description. Absent when the provider has no listing text. */
+  description?: string;
   category?: string;
   assetClass?: string;
   assetType?: string;
@@ -60,8 +66,24 @@ export interface TokensAssetRaw {
     priceChange24hPercent?: number | null;
   };
   variants?: TokensVariantRaw[];
+  variantGroups?: {
+    tokenizedEquity?: TokensVariantRaw[];
+    etf?: TokensVariantRaw[];
+  };
   primaryVariant?: TokensVariantRaw;
+  /** Off-chain reference for the asset; `source` is additive (clickhouse_stock, coingecko, prestocks, ...). */
+  canonicalMarket?: {
+    source?: string;
+    symbol?: string;
+    providerLastUpdatedAt?: number | null;
+  };
   asset?: TokensAssetRaw;
+  includes?: {
+    profile?: {
+      ok?: boolean;
+      data?: { description?: string };
+    };
+  };
 }
 
 export interface TokensResolveRaw {

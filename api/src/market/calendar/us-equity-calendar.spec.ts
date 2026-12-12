@@ -446,6 +446,9 @@ describe('US equity calendar: session clock and DST', () => {
 
   it('never skips or duplicates an hour in any 2026-2027 trading day', () => {
     const hour = 3_600_000;
+    const span = (window: { startUtc: string; endUtc: string }) =>
+      Date.parse(window.endUtc) - Date.parse(window.startUtc);
+    const problems: string[] = [];
     let date = '2026-01-01';
     let tradingDays = 0;
     while (date <= '2027-12-31') {
@@ -453,20 +456,34 @@ describe('US equity calendar: session clock and DST', () => {
       if (hours.sessions) {
         tradingDays += 1;
         const { preMarket, regular, afterHours } = hours.sessions;
-        const span = (window: { startUtc: string; endUtc: string }) =>
-          Date.parse(window.endUtc) - Date.parse(window.startUtc);
-        expect(preMarket.endUtc).toBe(regular.startUtc);
-        expect(regular.endUtc).toBe(afterHours.startUtc);
-        expect(span(preMarket)).toBe(5.5 * hour);
-        expect(span(regular)).toBe((hours.earlyClose ? 3.5 : 6.5) * hour);
-        expect(span(afterHours)).toBe((hours.earlyClose ? 7 : 4) * hour);
-        expect(calendar.etDate(new Date(preMarket.startUtc))).toBe(date);
-        expect(
-          calendar.etDate(new Date(Date.parse(afterHours.endUtc) - 1)),
-        ).toBe(date);
+        const checks: [string, boolean][] = [
+          ['pre-market meets regular', preMarket.endUtc === regular.startUtc],
+          ['regular meets after-hours', regular.endUtc === afterHours.startUtc],
+          ['pre-market length', span(preMarket) === 5.5 * hour],
+          [
+            'regular length',
+            span(regular) === (hours.earlyClose ? 3.5 : 6.5) * hour,
+          ],
+          [
+            'after-hours length',
+            span(afterHours) === (hours.earlyClose ? 7 : 4) * hour,
+          ],
+          [
+            'starts on the ET date',
+            calendar.etDate(new Date(preMarket.startUtc)) === date,
+          ],
+          [
+            'ends on the ET date',
+            calendar.etDate(new Date(Date.parse(afterHours.endUtc) - 1)) ===
+              date,
+          ],
+        ];
+        for (const [name, ok] of checks)
+          if (!ok) problems.push(`${date}: ${name}`);
       }
       date = addDays(date, 1);
     }
+    expect(problems).toEqual([]);
     expect(tradingDays).toBe(251 + 251);
   });
 

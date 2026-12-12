@@ -36,6 +36,10 @@ export function NavigationLink({ href, label, icon, active, compact, onNavigate,
       )}
       href={href}
       initial="rest"
+      // App pages read the locale cookie, so they are dynamic and Next skips them by
+      // default; every tab click then waited on the server. The sidebar is a handful of
+      // links, so prefetch each page in full (kept for five minutes) to switch instantly.
+      prefetch
       onClick={onNavigate}
       title={compact ? label : undefined}
       whileFocus={reducedMotion ? undefined : "hover"}

@@ -1,6 +1,7 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { AgentService } from '../../agent/agent.service';
+import { AgentModelService } from '../../agent/models/agent-models.service';
 import {
   AgentUsageLimit,
   clientIp,
@@ -54,6 +55,8 @@ export class McpResourceService {
     private readonly agent: AgentService,
     // One daily allowance per wallet across the app and the terminal.
     private readonly usage: AgentUsageLimit,
+    // The terminal chats on the user's saved model and spends its weight.
+    @Optional() private readonly models?: AgentModelService,
   ) {}
 
   private get deps(): McpResourceDeps {
@@ -89,6 +92,7 @@ export class McpResourceService {
         ),
       agent: this.agent,
       usage: this.usage,
+      ...(this.models ? { models: this.models } : {}),
     };
   }
 

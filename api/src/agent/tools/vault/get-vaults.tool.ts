@@ -11,6 +11,10 @@ import { connectedWallet } from '../tool-input';
 @Injectable()
 export class GetVaultsTool implements AgentTool {
   readonly name = 'getVaults';
+  readonly activity = {
+    running: 'Checking your vaults',
+    done: 'Checked your vaults',
+  };
   readonly definition = tool(
     this.name,
     'List indexed Oren timelock vault positions.',

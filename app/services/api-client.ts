@@ -1,5 +1,6 @@
 import { recordPerformanceMetric } from "../lib/performance-client";
 import { resourceBucket } from "../lib/performance-schema";
+import { clientIdentityHeaders } from "../lib/client-identity";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_OREN_API_URL ?? "http://localhost:3000/api";
 
@@ -20,7 +21,30 @@ type RequestOptions = Omit<RequestInit, "body"> & {
 };
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  return requestUrl<T>(buildApiUrl(path, options.query), options);
+  const identity = needsPreflight(options) ? await clientIdentityHeaders() : {};
+  return requestUrl<T>(buildApiUrl(path, options.query), {
+    ...options,
+    headers: { ...identity, ...headerRecord(options.headers) },
+  });
+}
+
+/**
+ * The device and fingerprint headers (see `lib/client-identity`) feed the API's abuse limits.
+ * They go on every request that is already preflighted cross-origin (a write, or one with its
+ * own headers such as a bearer token). A plain public GET stays a "simple" request: adding
+ * them there would put a CORS preflight in front of every market read. The MCP and OAuth
+ * routes (`requestUrl` alone) answer CORS themselves, so they don't get them either.
+ */
+function needsPreflight(options: RequestOptions) {
+  const method = (options.method ?? "GET").toUpperCase();
+  return (method !== "GET" && method !== "HEAD") || Object.keys(headerRecord(options.headers)).length > 0;
+}
+
+function headerRecord(headers: HeadersInit | undefined): Record<string, string> {
+  if (!headers) return {};
+  if (headers instanceof Headers) return Object.fromEntries(headers.entries());
+  if (Array.isArray(headers)) return Object.fromEntries(headers);
+  return headers;
 }
 
 /**

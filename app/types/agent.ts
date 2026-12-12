@@ -13,7 +13,7 @@ import type {
   TradingCalendarDayResponse,
   TradingCalendarResponse,
 } from "./calendar";
-import type { BitgetMarketContext } from "./bitget";
+import type { AgentTag } from "@/lib/agents";
 
 export type AgentPage =
   | "dashboard"
@@ -71,7 +71,6 @@ export type AgentArtifact =
   | { type: "research"; data: import("./research").StockResearch }
   | { type: "portfolio"; data: PortfolioSummary }
   | { type: "stock"; data: StockDetail }
-  | { type: "bitget_market"; data: BitgetMarketContext }
   | { type: "analysis"; data: StockAnalysis }
   | { type: "opportunities"; data: StockSummary[] }
   | { type: "quote"; data: QuoteResponse }
@@ -85,7 +84,30 @@ export type AgentArtifact =
   | { type: "copy_portfolio_proposal"; data: CopyPortfolioProposal }
   | { type: "trading_calendar"; data: TradingCalendarResponse }
   | { type: "trading_calendar_day"; data: TradingCalendarDayResponse }
-  | { type: "vaults"; data: AgentVaultSummary };
+  | { type: "vaults"; data: AgentVaultSummary }
+  | { type: "strategy_draft"; data: StrategyDraftArtifact }
+  | { type: "strategy_run_proposal"; data: StrategyRunProposal };
+
+/** A strategy draft in chat; the card polls the draft for the rest. Mirrors `api/types/strategy-drafts.ts`. */
+export interface StrategyDraftArtifact {
+  draftId: string;
+  status: "drafting" | "gated" | "declined" | "failed";
+  thesis: string;
+  assets: string[];
+  authorModel: string;
+  revisesVersionId: string | null;
+}
+
+/** A params or limits change for a paper run that only the user can apply. */
+export interface StrategyRunProposal {
+  runId: string;
+  name: string;
+  params: { name: string; label: string; from: number | string | null; to: number | string }[];
+  nextParams: Record<string, number | string> | null;
+  limits: { from: string[]; to: string[] } | null;
+  nextLimits: import("@/lib/strategies").RunLimits | null;
+  reason: string;
+}
 
 export interface AgentDisplayMessage {
   id: string;
@@ -96,7 +118,14 @@ export interface AgentDisplayMessage {
   artifacts?: AgentArtifact[];
   interrupted?: boolean;
   streaming?: boolean;
+  /** Catalog id of the model that wrote an assistant reply; absent on older replies. */
+  model?: string;
+  /** The agent a user message tagged, or the agent that answered a reply; absent on older messages. */
+  agent?: AgentTag;
 }
+
+/** One of the user's agents, as chat shows it; defined by its schema in `lib/agents.ts`. */
+export type { AgentTag };
 
 export interface AgentRecentThread {
   id: string;
@@ -109,7 +138,17 @@ export interface AgentRequest {
   threadId?: string;
   message: string;
   context?: AgentPageContext;
+  /** Chat model catalog id from GET /agent/models. Unset uses the saved choice. */
+  model?: string;
+  /** Run id of the agent the user tagged: it answers from its own records. */
+  agentId?: string;
 }
+
+export type {
+  AgentModelOption,
+  AgentModelProvider,
+  AgentModelsResponse,
+} from "@/components/agent/agent-models-wire";
 
 export interface AgentResponse {
   threadId: string;

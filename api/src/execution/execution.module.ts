@@ -21,8 +21,7 @@ import { SwapExecutionService } from './swap-execution.service';
 import { BasketService } from './basket.service';
 import { LimitOrderService } from './limit-order.service';
 import { LimitCancelService } from './limit-cancel.service';
-import { JupiterClient } from './jupiter/jupiter.client';
-import { JupiterGateway } from './jupiter/jupiter-gateway';
+import { JupiterClientModule } from './jupiter/jupiter-client.module';
 import { JupiterService } from './jupiter/jupiter.service';
 import { JupiterTriggerClient } from './jupiter/jupiter-trigger.client';
 import { LimitOrderCache } from './limit-order-cache';
@@ -42,6 +41,7 @@ import { OnchainTransactions } from './onchain-transaction';
 @Module({
   imports: [
     AuthModule,
+    JupiterClientModule,
     AlchemyModule,
     TokensModule,
     PortfolioModule,
@@ -57,8 +57,6 @@ import { OnchainTransactions } from './onchain-transaction';
     ApprovalRpc,
     BasketCache,
     LimitOrderCache,
-    JupiterGateway,
-    JupiterClient,
     JupiterTriggerClient,
     JupiterService,
     TitanClient,
@@ -88,8 +86,9 @@ import { OnchainTransactions } from './onchain-transaction';
     // The private balance module prepares its own reviewed approvals.
     ApprovalRepository,
     ApprovalRpc,
-    // Wrapped names crypto tokens through Jupiter's token list, on the shared budget.
-    JupiterGateway,
+    // Wrapped names crypto tokens through Jupiter's token list, on the shared budget:
+    // JupiterGateway comes from the shared client module.
+    JupiterClientModule,
   ],
 })
 export class ExecutionModule {}

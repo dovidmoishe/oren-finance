@@ -31,6 +31,7 @@ describe('stock catalog repository mapping', () => {
       name: 'NVIDIA',
       category: 'equity',
       logo: 'https://cdn.tokens.xyz/nvidia.png',
+      sectorId: 'informationTechnology',
       price: 182.14,
       priceChange24h: 2.35,
       volume24h: 12_000_000,

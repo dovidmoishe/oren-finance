@@ -65,6 +65,9 @@ function exclusiveLock() {
   };
 }
 
+// Skip the real request spacing; spacing is covered in sec-client.spec.ts.
+const noWait = () => Promise.resolve();
+
 function http(calls: string[]) {
   return (url: string) => {
     calls.push(url);
@@ -97,11 +100,13 @@ describe('SEC worker lock lifetime', () => {
       production,
       () => gate.open(),
       fetch,
+      noWait,
     );
     const second = new CompanyResearchService(
       production,
       () => gate.open(),
       fetch,
+      noWait,
     );
     const owned = await first.load(apple);
     expect(owned.available).toBe(true);
@@ -136,11 +141,13 @@ describe('SEC worker lock lifetime', () => {
       production,
       () => gate.open(),
       http(calls),
+      noWait,
     );
     const second = new CompanyResearchService(
       production,
       () => gate.open(),
       http(calls),
+      noWait,
     );
     await first.load(apple);
     await first.onModuleDestroy();

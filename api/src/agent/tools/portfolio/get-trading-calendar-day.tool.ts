@@ -14,6 +14,10 @@ import { connectedWallet, optionalString, required } from '../tool-input';
 @Injectable()
 export class GetTradingCalendarDayTool implements AgentTool {
   readonly name = 'getTradingCalendarDay';
+  readonly activity = {
+    running: 'Reading that trading day',
+    done: 'Read that trading day',
+  };
   readonly definition = tool(
     this.name,
     "Get a day drilldown of the connected wallet's own observed P&L, contributors, trades, vault events, agent events, and wallet activity. Not market hours.",

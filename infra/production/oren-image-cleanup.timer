@@ -1,0 +1,11 @@
+# Daily, so PR preview images do not pile up between production deploys.
+[Unit]
+Description=Daily removal of old Oren Docker images
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

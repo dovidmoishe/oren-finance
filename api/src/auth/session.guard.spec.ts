@@ -1,13 +1,18 @@
-import { Controller, Get, Param } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { Controller, Get, Param, type ExecutionContext } from '@nestjs/common';
+import { APP_GUARD, Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import type { Server } from 'node:http';
 import request from 'supertest';
 import type { AuthSession } from './auth-session';
-import { CurrentSession, CurrentUserId } from './current-session.decorator';
+import {
+  CurrentSession,
+  CurrentUserId,
+  OptionalUserId,
+  type SessionRequest,
+} from './current-session.decorator';
 import { PrivyWalletAuth } from './privy-wallet-auth';
-import { Public, SessionOnly } from './public.decorator';
+import { OptionalSession, Public, SessionOnly } from './public.decorator';
 import { SessionGuard } from './session.guard';
 
 const verify = jest.fn();
@@ -39,6 +44,21 @@ class ProbeController {
     @Param('wallet') wallet: string,
   ) {
     return { wallet: session.requireWallet(wallet) };
+  }
+
+  // Public: test route standing in for a page anyone can use that records who asked.
+  @Public()
+  @OptionalSession()
+  @Get('maybe')
+  maybe(@OptionalUserId() userId: string | undefined) {
+    return { userId: userId ?? null };
+  }
+
+  // Public: without @OptionalSession() a public route never reads a token.
+  @Public()
+  @Get('public-id')
+  publicId(@OptionalUserId() userId: string | undefined) {
+    return { userId: userId ?? null };
   }
 
   @SessionOnly()
@@ -140,5 +160,50 @@ describe('SessionGuard', () => {
       .set('Authorization', 'Bearer good')
       .expect(200, { userId: 'did:privy:alice' });
     expect(getUser).not.toHaveBeenCalled();
+  });
+
+  it('reads a valid token on @OptionalSession routes without loading the user', async () => {
+    await http
+      .get('/probe/maybe')
+      .set('Authorization', 'Bearer good')
+      .expect(200, { userId: 'did:privy:alice' });
+    expect(getUser).not.toHaveBeenCalled();
+  });
+
+  it('treats a missing, invalid or expired token as anonymous on @OptionalSession routes', async () => {
+    await http.get('/probe/maybe').expect(200, { userId: null });
+    await http
+      .get('/probe/maybe')
+      .set('Authorization', 'Bearer forged')
+      .expect(200, { userId: null });
+    await http
+      .get('/probe/maybe')
+      .set('Authorization', 'Basic abc')
+      .expect(200, { userId: null });
+  });
+
+  it('stays anonymous, not failing the request, when sign-in is not configured', async () => {
+    const guard = new SessionGuard(new Reflector(), new PrivyWalletAuth());
+    const request: SessionRequest = {
+      headers: { authorization: 'Bearer good' },
+    };
+    const context = {
+      getType: () => 'http',
+      getHandler: () =>
+        Object.getOwnPropertyDescriptor(ProbeController.prototype, 'maybe')
+          ?.value as unknown,
+      getClass: () => ProbeController,
+      switchToHttp: () => ({ getRequest: () => request }),
+    } as unknown as ExecutionContext;
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+    expect(request.session).toBeUndefined();
+  });
+
+  it('never reads the token on a plain @Public route', async () => {
+    await http
+      .get('/probe/public-id')
+      .set('Authorization', 'Bearer good')
+      .expect(200, { userId: null });
+    expect(verify).not.toHaveBeenCalled();
   });
 });

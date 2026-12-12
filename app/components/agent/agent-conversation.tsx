@@ -12,6 +12,7 @@ import { InterfaceIcon } from "@/components/ui/interface-icon";
 
 import type { RefObject } from 'react';
 import type {
+  AgentArtifact,
   AgentArtifactDensity,
   AgentDisplayMessage,
   AgentRecentThread,
@@ -22,13 +23,18 @@ import type {
 } from '@/types';
 import { Button, cn, formatDate } from '@/components/ui';
 import { useOrenAuth } from '@/components/auth/auth-context';
-// Artifacts are paused until their product flow is intentionally designed.
-// import { AgentArtifacts } from './agent-artifacts';
+// Artifacts are paused until their product flow is intentionally designed;
+// strategy drafts and run proposals are the first designed flow and render.
+import { AgentArtifacts } from './agent-artifacts';
 import { AgentMessageBody } from './agent-message-body';
+import { AgentReplyModel } from './agent-reply-model';
 import { toolLabel } from './agent-utils';
 import { AgentComposerView } from './agent-composer-view';
+import { useAgentModelPicker } from '@/hooks/use-agent-model-picker';
+import { useAgentMention } from '@/hooks/use-agent-mention';
 import { useI18n, useT } from "@/i18n/i18n";
 import { OrenLogo } from "@/components/brand/oren-logo";
+import { AgentAvatar } from "@/components/agents/agent-avatar";
 
 function Icon({ icon, size = 18, className }: { icon: LucideIcon; size?: number; className?: string }) {
   return <InterfaceIcon className={className} color="currentColor" icon={icon} size={size} strokeWidth={1.5} />;
@@ -36,11 +42,10 @@ function Icon({ icon, size = 18, className }: { icon: LucideIcon; size?: number;
 
 export function AgentMessage({
   message,
-  // artifactDensity = 'inline',
-  // onReviewQuote,
-  // onReviewBasket,
-  // onReviewLimitOrder,
-  // onNavigate,
+  onReviewQuote,
+  onReviewBasket,
+  onReviewLimitOrder,
+  onNavigate,
 }: {
   message: AgentDisplayMessage;
   artifactDensity?: AgentArtifactDensity;
@@ -50,10 +55,16 @@ export function AgentMessage({
   onNavigate?: () => void;
 }) {
   const t = useT();
+  const strategyArtifacts = (message.artifacts ?? []).filter(isStrategyArtifact);
   if (message.role === 'user') {
     return (
       <div className="flex min-w-0 justify-end">
         <div className="min-w-0 max-w-[90%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-primary px-3.5 py-2.5 text-sm leading-6 text-primary-foreground [overflow-wrap:anywhere]">
+          {message.agent ? (
+            <span className="mb-1 block text-xs font-medium text-primary-foreground/75">
+              <span className="sr-only">{t("agents.chat.toAgent")} </span>{`@${message.agent.name}`}
+            </span>
+          ) : null}
           {message.content}
           {message.interrupted ? <p className="mt-2 text-[10px] text-primary-foreground/75">{t("agent.interrupted")}</p> : null}
         </div>
@@ -61,18 +72,36 @@ export function AgentMessage({
     );
   }
 
+  const speaker = message.agent;
+  const thinking = speaker ? t("agents.chat.thinking", { name: speaker.name }) : t("agent.thinking");
   return (
-    <article className="min-w-0 max-w-full">
+    <article aria-label={speaker ? t("agents.chat.replyFrom", { name: speaker.name }) : undefined} className="min-w-0 max-w-full">
+      {speaker ? (
+        <p className="mb-2 flex min-w-0 items-center gap-2">
+          <AgentAvatar name={speaker.name} size="sm" />
+          <span className="truncate text-sm font-medium">{speaker.name}</span>
+          <span className="shrink-0 text-[11px] text-muted">{t("agents.chat.agentLabel")}</span>
+        </p>
+      ) : null}
       {message.activities?.length ? <ToolTrace activities={message.activities} /> : null}
       {message.content ? (
         <AgentMessageBody content={message.content} />
       ) : message.streaming ? (
         <span className="inline-flex items-center gap-2" role="status">
-          <OrenLogo className="shrink-0" size={22} state="thinking" />
-          <span className="t-shimmer text-sm" data-text={t("agent.thinking")}>
-            {t("agent.thinking")}
+          {speaker ? null : <OrenLogo className="shrink-0" size={22} state="thinking" />}
+          <span className="t-shimmer text-sm" data-text={thinking}>
+            {thinking}
           </span>
         </span>
+      ) : null}
+      {strategyArtifacts.length && !message.streaming ? (
+        <AgentArtifacts
+          artifacts={strategyArtifacts}
+          onNavigate={onNavigate}
+          onReviewBasket={onReviewBasket}
+          onReviewLimitOrder={onReviewLimitOrder}
+          onReviewQuote={onReviewQuote}
+        />
       ) : null}
       {/* Artifacts paused: retain cards and review wiring for later.
       {!message.streaming && !message.interrupted && message.artifacts?.length ? (
@@ -89,8 +118,15 @@ export function AgentMessage({
       {message.interrupted && message.content ? (
         <p className="mt-2 text-xs text-muted">{t("agent.stopped")}</p>
       ) : null}
+      {!message.streaming && message.content ? <AgentReplyModel model={message.model} /> : null}
     </article>
   );
+}
+
+const STRATEGY_ARTIFACTS: ReadonlySet<AgentArtifact['type']> = new Set(['strategy_draft', 'strategy_run_proposal']);
+
+function isStrategyArtifact(artifact: AgentArtifact) {
+  return STRATEGY_ARTIFACTS.has(artifact.type);
 }
 
 function ToolTrace({ activities }: { activities: AgentToolActivity[] }) {
@@ -329,5 +365,7 @@ export function AgentComposer(props: Omit<Parameters<typeof AgentComposerView>[0
   const placeholder = props.connected
     ? t("agent.ask")
     : auth.authenticated ? t("agent.placeholderPreparing") : t("agent.placeholderSignIn");
-  return <AgentComposerView {...props} placeholder={placeholder} />;
+  const modelPicker = useAgentModelPicker();
+  const mention = useAgentMention(props.composer, props.onComposerChange);
+  return <AgentComposerView {...props} mention={mention} modelPicker={modelPicker} placeholder={placeholder} />;
 }

@@ -1,5 +1,5 @@
 import { apiRequest } from "./api-client";
-import type { InterestId, SectorId } from "./preferences-service";
+import { sectorIds, type InterestId, type SectorId } from "./preferences-service";
 import type { ChartInterval, ChartRange, MarketCandle, NewsItem, StockAnalysis, StockCharts, StockDetail, StockSummary, StocksPage } from "@/types";
 
 interface ApiStockSummary {
@@ -28,6 +28,11 @@ interface ApiStocksPage {
 
 interface ApiStockDetail extends ApiStockSummary {
   sector?: string;
+  sectorId?: string;
+  symbols?: string[];
+  aliases?: string[];
+  description?: string;
+  platformFeeBps?: number;
   marketData?: StockDetail['marketData'];
   variants: StockDetail["variants"];
 }
@@ -169,11 +174,27 @@ export function mapStockSummary(stock: ApiStockSummary): StockSummary {
   };
 }
 
+function optionalStrings(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const items = value.flatMap((item) => (typeof item === "string" && item.trim() ? [item.trim()] : []));
+  return items.length ? items : undefined;
+}
+
 export function mapStockDetail(stock: ApiStockDetail): StockDetail {
+  const symbols = optionalStrings(stock.symbols);
+  const aliases = optionalStrings(stock.aliases);
+  const description = typeof stock.description === "string" && stock.description.trim() ? stock.description.trim() : undefined;
+  const sectorId = typeof stock.sectorId === "string" && stock.sectorId.trim() ? stock.sectorId.trim() : undefined;
+  const platformFeeBps = typeof stock.platformFeeBps === "number" && Number.isInteger(stock.platformFeeBps) ? stock.platformFeeBps : undefined;
   return {
     ...mapStockSummary(stock),
     sector: stock.sector,
     marketData: stock.marketData,
     variants: stock.variants ?? [],
+    ...(symbols ? { symbols } : {}),
+    ...(aliases ? { aliases } : {}),
+    ...(description ? { description } : {}),
+    ...(sectorId && (sectorIds as readonly string[]).includes(sectorId) ? { sectorId } : {}),
+    ...(platformFeeBps !== undefined ? { platformFeeBps } : {}),
   };
 }

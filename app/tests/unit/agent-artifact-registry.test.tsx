@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -45,12 +46,10 @@ describe("artifact card registry", () => {
       artifact({ type: "prepared_lock", data: {} }),
       artifact({ type: "vaults", data: { positions: [], totalLockedValueUsd: 0 } }),
       artifact({ type: "limit_order", data: { side: "buy", ticker: "TSLA" } }),
-      artifact({ type: "bitget_market", data: { symbol: "RAAPLUSDT", ticker: "AAPL" } }),
     ];
     renderWithProviders(<AgentArtifacts artifacts={artifacts} density="chips" {...handlers()} />);
     expect(screen.getByText("Prepared action")).toBeInTheDocument();
     expect(screen.getByText("Vault positions")).toBeInTheDocument();
     expect(screen.getByText("Buy TSLA limit")).toBeInTheDocument();
-    expect(screen.getByText(/rAAPL\/USDT/)).toBeInTheDocument();
   });
 });

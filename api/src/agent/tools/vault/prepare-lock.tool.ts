@@ -12,6 +12,10 @@ import { connectedWallet, required, requiredNumber } from '../tool-input';
 @Injectable()
 export class PrepareLockTool implements AgentTool {
   readonly name = 'prepareLock';
+  readonly activity = {
+    running: 'Preparing the lock',
+    done: 'Prepared the lock',
+  };
 
   constructor(private readonly vault: VaultService) {}
 

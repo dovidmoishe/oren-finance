@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -116,11 +117,13 @@ describe("StockTradeTicket", () => {
     mocks.wallet = { connected: false };
     mocks.auth = { ...mocks.auth, authenticated: false };
     mocks.portfolio = undefined;
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderWithProviders(<StockTradeTicket stock={stock} />);
     expect(screen.getByText("Sign in to load")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
     expect(mocks.auth.open).toHaveBeenCalled();
-    await act(() => new Promise((resolve) => setTimeout(resolve, 600)));
+    await act(() => vi.advanceTimersByTimeAsync(600));
     expect(mocks.getExecutionQuote).not.toHaveBeenCalled();
   });
 });

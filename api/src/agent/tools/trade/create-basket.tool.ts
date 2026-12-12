@@ -16,6 +16,10 @@ import { required, requiredNumber } from '../tool-input';
 @Injectable()
 export class CreateBasketTool implements AgentTool {
   readonly name = 'createBasket';
+  readonly activity = {
+    running: 'Building the basket',
+    done: 'Built the basket',
+  };
   readonly paid = true;
   readonly definition = tool(this.name, 'Planned basket creation tool.', {
     amountUsd: numberSchema,
