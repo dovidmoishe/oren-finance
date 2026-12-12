@@ -90,3 +90,16 @@ describe("the page's handle on the private balance worker", () => {
     await expect(client.request({ type: "balances" })).rejects.toThrow(/locked/);
   });
 });
+
+it("wipes both signature buffers when the worker cannot accept a transfer", async () => {
+  const { client, worker } = vaultClient();
+  const signature = new Uint8Array(64).fill(7);
+  let transferred: Uint8Array | undefined;
+  worker.postMessage = (message) => {
+    transferred = message.request?.signature;
+    throw new Error("transfer failed");
+  };
+  await expect(client.open(signature, "wallet")).rejects.toThrow("transfer failed");
+  expect(signature).toEqual(new Uint8Array(64));
+  expect(transferred).toEqual(new Uint8Array(64));
+});

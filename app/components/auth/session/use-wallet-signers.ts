@@ -150,8 +150,10 @@ export function useWalletSigners({ ready, authenticated, user, wallet }: WalletS
         result.signature.fill(0);
         throw new Error("Your wallet changed. Open your private balance again.");
       }
-      if (result.signature.length !== 64)
+      if (result.signature.length !== 64) {
+        result.signature.fill(0);
         throw new Error("This wallet can't open a private balance.");
+      }
       return result.signature;
     },
     async removeTradeSigners(walletAddress) {

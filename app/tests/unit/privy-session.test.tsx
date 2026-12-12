@@ -480,11 +480,13 @@ describe("opening a private balance", () => {
   it("refuses another wallet and a signature that is not 64 bytes", async () => {
     const app = permissionSession();
     let calls = 0;
-    sdk.standard.wallets = [new PrivyStandardWallet(async () => { calls++; return { signature: new Uint8Array([1, 2, 3]) }; })];
+    const signature = new Uint8Array([1, 2, 3]);
+    sdk.standard.wallets = [new PrivyStandardWallet(async () => { calls++; return { signature }; })];
     const auth = app.render();
     await expect(auth.signPrivateAccountMessage("other-wallet")).rejects.toThrow(/active wallet/);
     expect(calls).toBe(0);
     await expect(auth.signPrivateAccountMessage(permissionAddress)).rejects.toThrow(/can't open a private balance/);
+    expect(Array.from(signature)).toEqual([0, 0, 0]);
   });
 
   it("wipes and discards a signature that arrives after an account change", async () => {

@@ -53,15 +53,25 @@ export class PrivateVaultClient {
     const id = this.next++;
     return new Promise<VaultResults[T]>((resolve, reject) => {
       this.pending.set(id, { resolve: resolve as (value: never) => void, reject });
-      this.worker.postMessage({ id, request }, transfer);
+      try {
+        this.worker.postMessage({ id, request }, transfer);
+      } catch (error) {
+        this.pending.delete(id);
+        reject(error);
+      }
     });
   }
 
   /** Hands the signature to the worker and drops the page's copy. */
   open(signature: Uint8Array, wallet: string): Promise<VaultResults["open"]> {
-    const owned = signature.slice();
+    const owned = new Uint8Array(signature);
     signature.fill(0);
-    return this.request({ type: "open", signature: owned, wallet, baseUrl: privateBalanceBaseUrl() }, [owned.buffer]);
+    try {
+      return this.request({ type: "open", signature: owned, wallet }, [owned.buffer]);
+    } finally {
+      // postMessage detaches synchronously. Wipe any bytes left after a failed transfer.
+      if (owned.byteLength) owned.fill(0);
+    }
   }
 
   /** Ends the worker. Its memory, including the key, goes with it. */
