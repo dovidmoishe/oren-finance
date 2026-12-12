@@ -74,9 +74,10 @@ export default function StockScreen() {
   const caption = scrubIndex !== null ? formatTime(candles[scrubIndex]?.timestamp, range) : RANGE_LABEL[range]
   const scrubbed = scrubIndex !== null ? candles[scrubIndex] : undefined
 
+  // Pushed over this screen, so Back returns to the stock rather than the drawer's last page.
   const askOren = (prompt: string) => {
     newChat()
-    router.navigate('/')
+    router.push('/ask')
     void send(prompt, { page: 'stock', assetId })
   }
 

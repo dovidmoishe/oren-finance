@@ -22,9 +22,10 @@ import { haptic } from '@/services/haptics'
  * The chat surface. Messages are grouped into turns. The newest turn is at least one
  * screen tall, so when you ask something the list scrolls it up under the header and
  * Oren's answer fills in below it, with older turns above. The composer floats in a
- * KeyboardStickyView and reports its height so nothing hides under it.
+ * KeyboardStickyView and reports its height so nothing hides under it. `onBack`: the chat was
+ * pushed over another screen, so the header leads back to it instead of opening the menu.
  */
-export function ChatView({ threadId }: { threadId?: string }) {
+export function ChatView({ threadId, onBack }: { threadId?: string; onBack?: () => void }) {
   const colors = useColors()
   const insets = useSafeAreaInsets()
   const listRef = useRef<LegendListRef>(null)
@@ -117,7 +118,7 @@ export function ChatView({ threadId }: { threadId?: string }) {
           <Fade edge="bottom" height={composerHeight + 36} color={colors.background} />
         </View>
       </GlassTarget>
-      <ChatHeader target={glassTargetId} onNewChat={newChat} />
+      <ChatHeader target={glassTargetId} onNewChat={newChat} onBack={onBack} />
       <KeyboardStickyView offset={{ closed: 0, opened: insets.bottom }} className="absolute inset-x-0 bottom-0">
         <View ref={composerRef} onLayout={handleComposerLayout}>
           <Composer

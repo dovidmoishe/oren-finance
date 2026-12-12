@@ -3,7 +3,10 @@ import { useAgentStore } from '@/store/agent-store'
 import { useComposerDraft } from '@/store/composer-draft-store'
 import type { AgentTag } from '@/types'
 
-/** Opens a new Oren chat with one agent already tagged in the composer ("Ask {name}"). */
+/**
+ * Opens a new Oren chat with one agent already tagged in the composer ("Ask {name}"). The chat
+ * is pushed over the current screen, so Back returns to the agent it was asked from.
+ */
 export function useAskAgent() {
   const router = useRouter()
   const newChat = useAgentStore((s) => s.newChat)
@@ -11,7 +14,7 @@ export function useAskAgent() {
   return (agent: AgentTag) => {
     newChat()
     startDraft('', agent)
-    router.navigate('/')
+    router.push('/ask')
   }
 }
 
