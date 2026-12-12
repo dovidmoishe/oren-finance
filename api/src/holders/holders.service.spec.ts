@@ -11,7 +11,7 @@ const STOCK = { id: 'nvda', ticker: 'NVDA' };
 function build(overrides: {
   coinId?: string | null;
   lastFetch?: Date | null;
-  hasChart?: boolean;
+
   history?: HolderDay[];
   info?: unknown;
   chartError?: Error;
@@ -40,7 +40,12 @@ function build(overrides: {
   const repository = {
     lastInfoFetch: jest.fn().mockResolvedValue(overrides.lastFetch ?? null),
     saveInfo: jest.fn().mockResolvedValue(undefined),
-    hasChart: jest.fn().mockResolvedValue(overrides.hasChart ?? false),
+    remember: jest.fn(),
+    known: jest.fn(),
+    degraded: jest.fn(),
+    observed: jest.fn(),
+    claim: jest.fn().mockResolvedValue(true),
+    finish: jest.fn(),
     saveChart: jest.fn().mockResolvedValue(undefined),
     history: jest.fn().mockResolvedValue(overrides.history ?? []),
   };
@@ -83,6 +88,10 @@ describe('HoldersService', () => {
       today,
       expect.objectContaining({ count: 238_591 }),
     );
+    expect(coingecko.holdersChart.mock.calls).toEqual([
+      [NVDAX, '30'],
+      [NVDAX, 'max'],
+    ]);
     // Two points on one day keep the later count.
     expect(repository.saveChart).toHaveBeenCalledWith(NVDAX, [
       { day: '2026-12-01', count: 231_000 },
@@ -96,10 +105,22 @@ describe('HoldersService', () => {
     });
   });
 
+  it('uses the last verified mapping when the contract lookup fails without charging for a refresh', async () => {
+    const { service, coingecko, repository } = build({
+      history: [stored(new Date().toISOString().slice(0, 10), 22)],
+    });
+    coingecko.coinIdByContract.mockRejectedValueOnce(new Error('offline'));
+    repository.known.mockResolvedValue({ mint: NVDAX, symbol: 'NVDAx' });
+    await expect(service.activity(STOCK)).resolves.toMatchObject({
+      dataQuality: 'stale',
+      holderCount: 22,
+    });
+    expect(coingecko.tokenHolders).not.toHaveBeenCalled();
+  });
+
   it('does not call CoinGecko again within the refresh window', async () => {
     const { service, coingecko } = build({
       lastFetch: new Date(Date.now() - INFO_REFRESH_MS / 2),
-      hasChart: true,
     });
     await service.refresh(NVDAX);
     expect(coingecko.tokenHolders).not.toHaveBeenCalled();

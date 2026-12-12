@@ -27,7 +27,10 @@ import { agentToolRegistryForTest } from './agent-tool.registry.testing';
 describe('agent tool providers', () => {
   it('wires every tool under the token in the order the test registry uses', async () => {
     const drip = { enabledFor: () => true };
-    const env = { STRATEGY_PAPER_ENABLED: true };
+    const env = {
+      STRATEGY_PAPER_ENABLED: true,
+      STRATEGY_USERS: ['did:privy:user'],
+    };
     const drafts = { assetUniverse: () => [] };
     const holders = { configured: true };
     const services = [

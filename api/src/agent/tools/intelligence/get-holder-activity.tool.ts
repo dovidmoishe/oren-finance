@@ -18,6 +18,7 @@ export const HOLDER_RULES =
   'Counts include tiny dust balances, so describe changes, not the level, as interest. ' +
   'The distribution is share of total supply and includes exchanges, liquidity pools and the issuer, so a high top-10 share is usually custody, not a few investors. ' +
   'The data is CoinGecko beta: say so, and mention data_quality when it is not ok. ' +
+  'Only describe matched wallet balance changes. Never infer purchases or sales from transfers or rank changes. ' +
   'Never turn holder data alone into a buy or sell call.';
 
 /**
@@ -45,11 +46,14 @@ export class GetHolderActivityTool implements AgentTool {
   ) {}
 
   availableFor(caller: DripCaller): boolean {
-    return this.access.available(caller) && this.holders.configured;
+    return this.holders.configured && this.access.isTester(caller);
   }
 
   async execute(input: ToolInput): Promise<AgentToolResult> {
     const stock = await this.stocks.resolve(required(input, 'assetIdOrTicker'));
+    return this.forStock(stock);
+  }
+  async forStock(stock: { id: string; ticker: string }) {
     const activity = await this.holders.activity({
       id: stock.id,
       ticker: stock.ticker,
@@ -61,6 +65,7 @@ export class GetHolderActivityTool implements AgentTool {
         ticker: activity.ticker,
         token: activity.symbol ?? activity.mint,
         holder_count: activity.holderCount,
+        observed_investors: activity.investors,
         holder_growth_7d_pct: activity.holderGrowth7dPct,
         holder_growth_30d_pct: activity.holderGrowth30dPct,
         supply_share_pct: activity.distribution && {
@@ -70,6 +75,7 @@ export class GetHolderActivityTool implements AgentTool {
           rest: activity.distribution.restPct,
         },
         as_of_day: activity.asOfDay,
+        source_updated_at: activity.sourceUpdatedAt,
         data_quality: activity.dataQuality,
         source: activity.source,
         rules: HOLDER_RULES,

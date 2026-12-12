@@ -31,7 +31,7 @@ export type HolderDataQuality = 'ok' | 'partial' | 'stale';
 
 export interface HolderRead {
   holderCount: number;
-  /** % change against the count about 7 and 30 days earlier; null without one. */
+  /** % change against the count 7 and 30 days earlier; null without one. */
   holderGrowth7dPct: number | null;
   holderGrowth30dPct: number | null;
   /** Share of total supply by holder rank, from the latest Token Info. */
@@ -41,9 +41,6 @@ export interface HolderRead {
   sourceUpdatedAt: string | null;
   dataQuality: HolderDataQuality;
 }
-
-/** How far a baseline day may sit before its target, so a missed day still counts. */
-const BASELINE_SLACK_DAYS = { 7: 3, 30: 5 } as const;
 
 export function utcDay(at: number | Date): string {
   return new Date(at).toISOString().slice(0, 10);
@@ -64,13 +61,7 @@ function growth(
   span: 7 | 30,
 ): number | null {
   const target = dayMs(latest.day) - span * DAY;
-  const earliest = target - BASELINE_SLACK_DAYS[span] * DAY;
-  let base: HolderDay | undefined;
-  for (const d of days) {
-    const at = dayMs(d.day);
-    if (at <= target && at >= earliest && (!base || at > dayMs(base.day)))
-      base = d;
-  }
+  const base = days.find((d) => dayMs(d.day) === target);
   if (!base || base.holderCount <= 0) return null;
   return round2((latest.holderCount / base.holderCount - 1) * 100);
 }
@@ -99,26 +90,22 @@ export function holderRead(
 ): HolderRead | null {
   if (!days.length) return null;
   const latest = days.reduce((a, b) => (dayMs(b.day) > dayMs(a.day) ? b : a));
-  const latestInfo = days
-    .filter((d) => d.source === 'token_info')
-    .reduce<HolderDay | null>(
-      (a, b) => (!a || dayMs(b.day) > dayMs(a.day) ? b : a),
-      null,
-    );
+  const distribution =
+    latest.source === 'token_info' ? distributionOf(latest) : null;
   const g7 = growth(days, latest, 7);
   const g30 = growth(days, latest, 30);
   const updatedAt = latest.sourceUpdatedAt?.getTime() ?? dayMs(latest.day);
   const dataQuality: HolderDataQuality =
     now - updatedAt > STALE_AFTER_MS
       ? 'stale'
-      : g7 === null || g30 === null || !latestInfo
+      : g7 === null || g30 === null || !distribution || !latest.sourceUpdatedAt
         ? 'partial'
         : 'ok';
   return {
     holderCount: latest.holderCount,
     holderGrowth7dPct: g7,
     holderGrowth30dPct: g30,
-    distribution: latestInfo ? distributionOf(latestInfo) : null,
+    distribution,
     asOfDay: latest.day,
     sourceUpdatedAt: latest.sourceUpdatedAt?.toISOString() ?? null,
     dataQuality,

@@ -92,6 +92,11 @@ export function agentToolRegistryForTest(
   };
   const when = (dependency: unknown, build: () => AgentTool[]) =>
     dependency ? build() : [];
+  const holderTool = new GetHolderActivityTool(
+    new StrategyToolAccess(fake(fakes.strategies?.env)),
+    stocks,
+    fake(fakes.strategies?.holders),
+  );
   const tools: AgentTool[] = [
     new GetTradingSkillTool(),
     new GetPortfolioTool(portfolio),
@@ -101,17 +106,11 @@ export function agentToolRegistryForTest(
     new GetStockTool(stocks),
     new GetStockChartTool(stocks, fake(fakes.market)),
     new GetStockNewsTool(stocks, fake(fakes.news)),
-    new AnalyzeStockTool(stocks, intelligence),
+    new AnalyzeStockTool(stocks, intelligence, holderTool),
     new SearchStocksTool(fake(fakes.market)),
     new FindOpportunitiesTool(intelligence),
     new GetSignalsTool(stocks, intelligence),
-    ...when(fakes.strategies?.holders, () => [
-      new GetHolderActivityTool(
-        new StrategyToolAccess(fake(fakes.strategies?.env)),
-        stocks,
-        fake(fakes.strategies?.holders),
-      ),
-    ]),
+    ...when(fakes.strategies?.holders, () => [holderTool]),
     new GetSwapQuoteTool(execution),
     new ProposeLimitOrderTool(stocks, intelligence, execution),
     new GetLimitOrdersTool(execution),

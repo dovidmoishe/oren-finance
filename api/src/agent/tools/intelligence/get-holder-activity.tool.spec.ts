@@ -26,7 +26,13 @@ function build(configured = true) {
   };
   const registry = agentToolRegistryForTest({
     market,
-    strategies: { env: { STRATEGY_USERS: [TESTER] }, holders },
+    intelligence: {
+      getAnalysis: () => Promise.resolve({ ticker: 'NVDA', name: 'NVIDIA' }),
+    },
+    strategies: {
+      env: { STRATEGY_USERS: [TESTER], STRATEGY_PAPER_ENABLED: true },
+      holders,
+    },
   });
   return { registry, holders };
 }
@@ -84,5 +90,26 @@ describe('getHolderActivity', () => {
     expect(JSON.stringify(result.modelOutput)).toMatch(
       /Never turn holder data alone/,
     );
+  });
+});
+
+it('adds holder details only for opted-in testers and preserves analysis through outages', async () => {
+  const { registry, holders } = build();
+  const run = (userId: string) =>
+    registry.dispatch('analyzeStock', { assetIdOrTicker: 'NVDA' }, { userId });
+  expect((await run('other')).modelOutput).not.toHaveProperty('holders');
+  expect(holders.activity).not.toHaveBeenCalled();
+  const output = (await run(TESTER)).modelOutput;
+  expect(output).toHaveProperty(
+    'details',
+    expect.stringContaining('NVDAx on Solana'),
+  );
+  expect(output).toMatchObject({
+    holders: { holder_growth_7d_pct: 1.5 },
+  });
+  holders.activity.mockRejectedValueOnce(new Error('provider unavailable'));
+  expect((await run(TESTER)).output).toEqual({
+    ticker: 'NVDA',
+    name: 'NVIDIA',
   });
 });

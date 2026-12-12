@@ -1,3 +1,4 @@
+import { TokensService } from '../tokens/tokens.service';
 import {
   Injectable,
   Logger,
@@ -13,16 +14,14 @@ import { HoldersRepository } from './holders.repository';
 import { HoldersService } from './holders.service';
 
 const HOUR = 3_600_000;
-/** A read starts tracking a mint; the daily snapshot keeps it tracked, up to the cap below. */
-const TRACK_FOR_MS = 30 * 24 * HOUR;
-/** Bounds credits per pass: one Token Info call per mint per day. */
 export const MAX_TRACKED_MINTS = 200;
+export function catalogBatch(ids: string[], now: number) {
+  const sorted = [...new Set(ids)].sort();
+  const batches = Math.max(4, Math.ceil(sorted.length / MAX_TRACKED_MINTS));
+  const slot = Math.floor(now / (6 * HOUR)) % batches;
+  return sorted.filter((_, i) => i % batches === slot);
+}
 
-/**
- * Keeps one Token Info snapshot a day for every tracked mint (one an agent
- * read started tracking), so growth has history to compare against. Runs every six hours and
- * skips mints already fetched this UTC day, so each mint costs one call a day.
- */
 @Injectable()
 export class HoldersWorker implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(HoldersWorker.name);
@@ -32,10 +31,12 @@ export class HoldersWorker implements OnModuleInit, OnModuleDestroy {
     private readonly repository: HoldersRepository,
     private readonly holders: HoldersService,
     jobs: ScheduledJobs,
+    private readonly tokens: TokensService,
   ) {
     this.job = jobs.register({
       name: 'token-holder-snapshots',
       intervalMs: 6 * HOUR,
+      firstRunAfterMs: 60_000,
       run: () => this.snapshot(),
     });
   }
@@ -54,22 +55,28 @@ export class HoldersWorker implements OnModuleInit, OnModuleDestroy {
 
   /** One mint's failure is logged and the pass goes on. */
   async snapshot(now = Date.now()): Promise<void> {
-    const mints = await this.repository.trackedMints(
-      new Date(now - TRACK_FOR_MS),
-      MAX_TRACKED_MINTS,
+    await this.repository.prune();
+    const catalog = await this.tokens.getStocks();
+    const ids = catalogBatch(
+      catalog.map((stock) => stock.id),
+      now,
     );
-    let failed = 0;
-    for (const mint of mints) {
+    let covered = 0;
+    for (const assetId of ids) {
       try {
-        await this.holders.refresh(mint, now, true);
+        if (await this.holders.collect(assetId, now)) covered++;
       } catch (error) {
-        failed++;
-        this.logger.warn(
-          `Holder snapshot failed: mint=${mint} ${error instanceof Error ? error.message : 'unknown error'}`,
-        );
+        this.logger.warn({
+          assetId,
+          error: error instanceof Error ? error.name : 'unknown',
+        });
       }
     }
-    if (failed)
-      this.logger.warn(`Holder snapshots: ${failed}/${mints.length} failed`);
+    this.logger.log({
+      job: 'token-holder-snapshots',
+      catalog: catalog.length,
+      scheduled: ids.length,
+      covered,
+    });
   }
 }

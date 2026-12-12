@@ -56,13 +56,13 @@ describe('holderRead', () => {
     });
   });
 
-  it('uses a baseline a few days early when the exact day is missing', () => {
+  it('does not report nine days as a week or 33 days as a month', () => {
     const read = holderRead(
       [day('2026-12-02', 100), day('2026-11-08', 50), today(110)],
       NOW,
     );
-    expect(read?.holderGrowth7dPct).toBe(10);
-    expect(read?.holderGrowth30dPct).toBe(120);
+    expect(read?.holderGrowth7dPct).toBeNull();
+    expect(read?.holderGrowth30dPct).toBeNull();
   });
 
   it('never uses a baseline after the target or too far before it', () => {
@@ -77,7 +77,11 @@ describe('holderRead', () => {
 
   it('is partial with only chart days, and stale when the latest is old', () => {
     const chartOnly = holderRead(
-      [day('2026-11-11', 90), day('2026-12-04', 95), day('2026-12-11', 100)],
+      [
+        { ...today(90), day: '2026-11-11' },
+        day('2026-12-04', 95),
+        day('2026-12-11', 100),
+      ],
       NOW,
     );
     expect(chartOnly?.distribution).toBeNull();

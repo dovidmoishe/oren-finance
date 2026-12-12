@@ -1,3 +1,7 @@
+import type { HolderObservation } from '../strategies/holder-history';
+import type { TopSnapshot } from '../coingecko/holder-data';
+import type { HolderRead } from './holder-read';
+import { investorSignals, type RankedHolder } from './investor-signals';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq, gte, sql } from 'drizzle-orm';
 import type { TokenHolderInfo } from '../coingecko/coingecko.client';
@@ -47,21 +51,6 @@ export class HoldersRepository {
     return row?.at ? new Date(row.at) : null;
   }
 
-  /** True once any backfilled chart day is stored for the mint. */
-  async hasChart(mint: string): Promise<boolean> {
-    const rows = await this.db
-      .select({ day: tokenHolderStats.day })
-      .from(tokenHolderStats)
-      .where(
-        and(
-          eq(tokenHolderStats.mint, mint),
-          eq(tokenHolderStats.source, 'holders_chart'),
-        ),
-      )
-      .limit(1);
-    return rows.length > 0;
-  }
-
   /** Today's Token Info for a mint; replaces any row for that day. */
   async saveInfo(
     mint: string,
@@ -109,19 +98,90 @@ export class HoldersRepository {
       .onConflictDoNothing();
   }
 
-  /** Mints whose Token Info was fetched since `since`: the ones being tracked. */
-  async trackedMints(since: Date, limit: number): Promise<string[]> {
+  async claim(mint: string, job: 'info' | '30' | 'max' | 'ranked') {
     const rows = await this.db
-      .selectDistinct({ mint: tokenHolderStats.mint })
-      .from(tokenHolderStats)
-      .where(
-        and(
-          eq(tokenHolderStats.source, 'token_info'),
-          gte(tokenHolderStats.fetchedAt, since),
-        ),
-      )
-      .limit(limit);
-    return rows.map((r) => r.mint);
+      .execute(sql`INSERT INTO holder_jobs(mint,job,next_at) VALUES(${mint},${job},now()+interval '1 hour')
+    ON CONFLICT(mint,job) DO UPDATE SET next_at=excluded.next_at WHERE holder_jobs.next_at<=now() RETURNING mint`);
+    return rows.length === 1;
+  }
+
+  async finish(mint: string, job: string, delayHours: number, failed = false) {
+    await this.db.execute(
+      sql`UPDATE holder_jobs SET next_at=CASE WHEN ${job}='ranked' AND NOT ${failed} THEN (date_trunc('day',now() AT TIME ZONE 'UTC')+interval '1 day') AT TIME ZONE 'UTC'
+      ELSE now()+${delayHours}::integer*interval '1 hour' END,failed=${failed} WHERE mint=${mint} AND job=${job}`,
+    );
+  }
+
+  async degraded(mint: string) {
+    const rows = await this.db.execute(
+      sql`SELECT 1 FROM holder_jobs WHERE mint=${mint} AND job='info' AND failed`,
+    );
+    return rows.length > 0;
+  }
+
+  async remember(assetId: string, mint: string, symbol: string) {
+    await this.db
+      .execute(sql`INSERT INTO holder_catalog(asset_id,mint,symbol) VALUES(${assetId},${mint},${symbol})
+    ON CONFLICT(asset_id) DO UPDATE SET mint=excluded.mint,symbol=excluded.symbol,verified_at=now()`);
+  }
+
+  async known(assetId: string) {
+    const [row] = await this.db.execute<{ mint: string; symbol: string }>(
+      sql`SELECT mint,symbol FROM holder_catalog WHERE asset_id=${assetId} AND verified_at>now()-interval '7 days'`,
+    );
+    return row;
+  }
+
+  async saveRanks(mint: string, day: string, snapshot: TopSnapshot) {
+    const rows = snapshot.holders.map(
+      (r) =>
+        sql`(${r.rank}::int,${r.address}::text,${r.label ?? null}::text,${r.amount}::numeric,${r.percentage}::numeric)`,
+    );
+    await this.db
+      .execute(sql`INSERT INTO token_top_holders(mint,day,rank,address,label,amount,pct,class,source_updated_at)
+    SELECT ${mint},${day},r.*,coalesce(a.class,case when r.label='LP' then 'pool' else 'unknown' end),${snapshot.last_updated_at.toISOString()}
+    FROM (VALUES ${sql.join(rows, sql`, `)}) AS r(rank,address,label,amount,pct)
+    LEFT JOIN holder_infra_addresses a ON a.address=r.address ON CONFLICT DO NOTHING`);
+  }
+
+  async ranks(mint: string, day: string) {
+    return this.db.execute<RankedHolder & Record<string, unknown>>(
+      sql`SELECT address,class,pct::float8,amount::text FROM token_top_holders WHERE mint=${mint} AND day=${day} ORDER BY rank`,
+    );
+  }
+
+  async observed(mint: string, day: string) {
+    const current = await this.ranks(mint, day);
+    const previous = await this.ranks(
+      mint,
+      new Date(Date.parse(day) - 7 * 86400000).toISOString().slice(0, 10),
+    );
+    return investorSignals(current, previous);
+  }
+
+  async signals(mint: string, read: HolderRead) {
+    const day = read.asOfDay;
+    const signals =
+      read.dataQuality === 'stale' ? null : await this.observed(mint, day);
+    await this.db
+      .execute(sql`INSERT INTO holder_signals(mint,day,holder_count,growth_7d,growth_30d,investor_top10_pct,investor_hhi,whale_net_flow_pct,whale_breadth,data_quality)
+    VALUES(${mint},${day},${read.holderCount},${read.holderGrowth7dPct},${read.holderGrowth30dPct},${signals?.investorTop10Pct ?? null},${signals?.investorHhi ?? null},${signals?.whaleNetFlowPct ?? null},${signals?.whaleBreadth ?? null},${read.dataQuality})
+    ON CONFLICT(mint,day) DO UPDATE SET fetched_at=now(),holder_count=excluded.holder_count,growth_7d=excluded.growth_7d,growth_30d=excluded.growth_30d,investor_top10_pct=excluded.investor_top10_pct,investor_hhi=excluded.investor_hhi,whale_net_flow_pct=excluded.whale_net_flow_pct,whale_breadth=excluded.whale_breadth,data_quality=excluded.data_quality`);
+    return signals;
+  }
+
+  async observations(mint: string) {
+    return this.db.execute<HolderObservation & Record<string, unknown>>(sql`
+    SELECT (extract(epoch from fetched_at)*1000)::float8 AS "fetchedAt",holder_count AS count,
+      growth_30d::float8 AS "growth30dPct",whale_net_flow_pct::float8 AS "whaleNetFlowPct",
+      investor_top10_pct::float8 AS "investorTop10Pct"
+    FROM holder_signals WHERE mint=${mint} AND data_quality!='stale' ORDER BY fetched_at`);
+  }
+
+  async prune() {
+    await this.db.execute(
+      sql`DELETE FROM token_top_holders WHERE day<current_date-180`,
+    );
   }
 }
 
