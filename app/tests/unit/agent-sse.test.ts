@@ -23,7 +23,7 @@ describe("parseAgentSseChunk", () => {
   });
 
   it("ignores keepalives and parses multiple ordered events", () => {
-    const completed = { ...event, type: "turn_completed", sequence: 5 };
+    const completed = { ...event, type: "turn_completed", sequence: 5, threadId: "thread", message: { id: "1", role: "assistant", content: "ok", createdAt: event.timestamp } };
     const payload = `: keepalive\n\ndata: ${JSON.stringify(event)}\n\ndata: ${JSON.stringify(completed)}\n\n`;
     expect(parseAgentSseChunk("", payload, true).events).toEqual([event, completed]);
   });
@@ -33,4 +33,9 @@ describe("parseAgentSseChunk", () => {
     expect(result.events).toEqual([event]);
     expect(result.buffer).toBe("");
   });
+});
+
+it("keeps events on both sides of a broken frame", () => {
+  const frame = `data: ${JSON.stringify(event)}\n\n`;
+  expect(parseAgentSseChunk("", frame + "data: {\n\ndata: null\n\ndata: {\"type\":\"turn_completed\"}\n\n" + frame).events).toEqual([event, event]);
 });
