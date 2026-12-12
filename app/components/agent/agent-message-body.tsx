@@ -180,7 +180,10 @@ function renderInlines(inlines: AgentInline[]) {
             rel="noopener noreferrer"
             target="_blank"
           >
-            {inline.label}
+            <bdi>{inline.label}</bdi>
+            {inline.label !== new URL(inline.href).host && (
+              <bdi dir="ltr" className="break-all"> ({new URL(inline.href).host})</bdi>
+            )}
           </a>
         );
       case "strong":
