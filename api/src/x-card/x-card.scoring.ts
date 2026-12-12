@@ -214,8 +214,9 @@ export function rankPicks(
       a.newest - b.newest ||
       tickerA.localeCompare(tickerB),
   );
-  // Related companies only fill a card that already has a stock from the posts.
-  for (const ticker of ranked.length ? (tagging.related ?? []) : []) {
+  // Related companies fill the card, and make it on their own when no post names a
+  // company: most people post about a scene (crypto, AI) more than about products.
+  for (const ticker of tagging.related ?? []) {
     const stock = byTicker.get(ticker);
     if (!stock || counts.has(ticker)) continue;
     const entry = { stock, posts: 0, newest: Number.MAX_SAFE_INTEGER };

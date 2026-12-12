@@ -1,7 +1,8 @@
 import type OpenAI from 'openai';
+import { NotFoundError } from 'openai';
 import type { AppEnv } from '../config/env.schema';
 import { LABEL_MAX, THEME_MAX } from './x-card.scoring';
-import { outputTokens, XCardTagger } from './x-card.tagger';
+import { modelFailure, outputTokens, XCardTagger } from './x-card.tagger';
 
 interface SentSchema {
   properties: {
@@ -47,5 +48,25 @@ describe('XCardTagger request', () => {
     expect((await sentRequest(30)).max_output_tokens).toBe(outputTokens(31));
     expect(outputTokens(31)).toBe(4_050);
     expect(outputTokens(101)).toBe(6_000);
+  });
+});
+
+describe('modelFailure', () => {
+  // Every OpenAI SDK error is named "Error", so logging the name hid a retired model.
+  it('names the failure behind an OpenAI error', () => {
+    const retired = new NotFoundError(
+      404,
+      { message: 'The model has been deprecated', code: 'model_not_found' },
+      'The model has been deprecated',
+      new Headers(),
+    );
+    expect(modelFailure(retired)).toEqual({
+      error: 'NotFoundError',
+      status: 404,
+      code: 'model_not_found',
+    });
+    expect(modelFailure(new SyntaxError('bad json'))).toEqual({
+      error: 'SyntaxError',
+    });
   });
 });
