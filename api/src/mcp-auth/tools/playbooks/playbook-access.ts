@@ -30,13 +30,7 @@ export interface McpPlaybooks {
   };
   runs: Pick<
     StrategyRunStore,
-    | 'listRuns'
-    | 'events'
-    | 'changeLocked'
-    | 'rename'
-    | 'hold'
-    | 'lift'
-    | 'endRun'
+    'listRuns' | 'events' | 'changeLocked' | 'hold' | 'lift' | 'endRun'
   > & {
     /** The store skips the ownership check when no owner is passed; here it is required. */
     getRun(

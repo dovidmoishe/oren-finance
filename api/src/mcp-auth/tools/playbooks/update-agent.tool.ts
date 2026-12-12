@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { describeLimits } from '../../../strategies/limits';
+import { AGENT_NAME_MAX } from '../../../strategies/strategy-runs.store';
 import { defineMcpTool, jsonResult, textError } from '../mcp-tool';
 import { limitsInput } from './create-agent.tool';
 import {
@@ -14,12 +15,12 @@ import {
 export const updateAgentTool = defineMcpTool({
   name: 'update_agent',
   title: 'Change an agent',
-  description: `Change one of the user's agents, as the user asked: new params within its playbook's bounds, new limits, or a new name. Pass only what changes. New limits also lift a stop the old limits caused, and the next check stops it again if they are still broken. Each change is recorded on the agent. Confirm the change with the user first. ${NO_CLAIMS}`,
+  description: `Change one of the user's agents, as the user asked: new params within its playbook's bounds, new limits, or a new name. Pass only what changes; maxDailyLossPct null removes the one-day limit. New limits also lift a stop the old limits caused, and the next check stops it again if they are still broken. Each change is recorded on the agent. Confirm the change with the user first. ${NO_CLAIMS}`,
   inputSchema: z.object({
     agentId: uuid('agentId'),
     params: paramsSchema.optional(),
     limits: limitsInput.optional(),
-    name: z.string().trim().max(120).optional(),
+    name: z.string().trim().max(AGENT_NAME_MAX).optional(),
   }),
   annotations: {
     readOnlyHint: false,
@@ -32,18 +33,17 @@ export const updateAgentTool = defineMcpTool({
     playbookCall('update_agent', deps, context, async (p, owner) => {
       if (!params && !limits && name === undefined)
         return textError('Pass params, limits or a name to change.');
-      // Params and limits merge onto the locked row and commit together, so a
-      // refused limit leaves the params as they were and a concurrent change
-      // (such as an applied Watcher finding) is never overwritten.
-      if (params || limits)
-        await p.runs.changeLocked(agentId, owner, async (_tx, run, write) => {
-          let next = run;
-          if (params) next = await write.params(next, params);
-          if (limits)
-            next = await write.limits(next, { ...next.limits, ...limits });
-          return next;
-        });
-      if (name !== undefined) await p.runs.rename(agentId, owner, name);
+      // Everything merges onto the locked row and commits together, so one
+      // refused part leaves the agent as it was and a concurrent change (such
+      // as an applied Watcher finding) is never overwritten.
+      await p.runs.changeLocked(agentId, owner, async (_tx, run, write) => {
+        let next = run;
+        if (params) next = await write.params(next, params);
+        if (limits)
+          next = await write.limits(next, { ...next.limits, ...limits });
+        if (name !== undefined) next = await write.name(next, name);
+        return next;
+      });
       const after = await p.runs.getRun(agentId, owner);
       return jsonResult({
         agentId,

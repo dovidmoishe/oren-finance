@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { defaultLimits, describeLimits } from '../../../strategies/limits';
 import { PROPOSABLE_LIMITS } from '../../../strategies/run-proposal';
+import { AGENT_NAME_MAX } from '../../../strategies/strategy-runs.store';
 import { defineMcpTool, jsonResult } from '../mcp-tool';
 import {
   NO_CLAIMS,
@@ -13,13 +14,20 @@ import {
   uuid,
 } from './playbook-access';
 
-/** Numeric limits a client may set; the rest keep their defaults. */
+/**
+ * Limits a client may set; the rest keep their defaults. Only the one-day loss
+ * limit is optional in the document, so only it takes null, meaning none.
+ */
 export const limitsInput = z
-  .object(
-    Object.fromEntries(
+  .object({
+    ...(Object.fromEntries(
       PROPOSABLE_LIMITS.map((f) => [f, z.number().finite().optional()]),
-    ) as Record<(typeof PROPOSABLE_LIMITS)[number], z.ZodOptional<z.ZodNumber>>,
-  )
+    ) as Record<
+      (typeof PROPOSABLE_LIMITS)[number],
+      z.ZodOptional<z.ZodNumber>
+    >),
+    maxDailyLossPct: z.number().finite().nullable().optional(),
+  })
   .strict();
 
 export const createAgentTool = defineMcpTool({
@@ -31,7 +39,7 @@ export const createAgentTool = defineMcpTool({
     assets: z.array(ticker).min(1).max(20),
     params: paramsSchema.optional(),
     limits: limitsInput.optional(),
-    name: z.string().trim().max(120).optional(),
+    name: z.string().trim().max(AGENT_NAME_MAX).optional(),
   }),
   annotations: {
     readOnlyHint: false,

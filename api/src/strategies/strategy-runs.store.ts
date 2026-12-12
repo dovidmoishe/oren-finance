@@ -261,15 +261,20 @@ export class StrategyRunStore {
 
   /** Names the agent; an empty name goes back to the strategy's. */
   async rename(runId: string, ownerId: string, name: string) {
-    return lockRun(this.db, runId, ownerId, async (tx, run) => {
-      const [out] = await tx
-        .update(strategyRuns)
-        // Not a revision: the step never reads the name, so a rename cannot race a step.
-        .set({ name: agentName(name), updatedAt: sql`now()` })
-        .where(eq(strategyRuns.id, run.id))
-        .returning();
-      return out;
-    });
+    return lockRun(this.db, runId, ownerId, (tx, run) =>
+      this.writeName(tx, run, name),
+    );
+  }
+
+  /** Names a run already locked in `tx`. */
+  private async writeName(tx: Tx, run: RunRow, name: string) {
+    const [out] = await tx
+      .update(strategyRuns)
+      // Not a revision: the step never reads the name, so a rename cannot race a step.
+      .set({ name: agentName(name), updatedAt: sql`now()` })
+      .where(eq(strategyRuns.id, run.id))
+      .returning();
+    return out;
   }
 
   /** Ends a run for good. Paper positions stay as they are, for the record. */
@@ -383,6 +388,7 @@ export class StrategyRunStore {
       write: {
         params: (run: RunRow, given: Params) => Promise<RunRow>;
         limits: (run: RunRow, given: unknown) => Promise<RunRow>;
+        name: (run: RunRow, name: string) => Promise<RunRow>;
       },
     ) => Promise<T>,
   ): Promise<T> {
@@ -398,6 +404,7 @@ export class StrategyRunStore {
       return fn(tx, run, {
         params: (r, given) => this.writeParams(tx, r, given),
         limits: (r, given) => this.writeLimits(tx, r, given),
+        name: (r, name) => this.writeName(tx, r, name),
       });
     });
   }

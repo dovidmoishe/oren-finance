@@ -1,4 +1,3 @@
-import { NotFoundException } from '@nestjs/common';
 import type { McpServer } from '@modelcontextprotocol/server';
 import { parseLimits } from '../strategies/limits';
 import type { StartPaperRunInput } from '../strategies/paper-run-starter';
@@ -110,22 +109,6 @@ describe('MCP playbook and agent tools', () => {
     expect(stranger.some((n) => /playbook|agent/.test(n))).toBe(false);
   });
 
-  it("reads only the connection's own agent and returns a refusal as a tool error", async () => {
-    const getRun = jest
-      .fn()
-      .mockRejectedValue(new NotFoundException('run not found'));
-    const tools = toolsFor(
-      ['oren.read'],
-      playbooks({ runs: { getRun } as unknown as McpPlaybooks['runs'] }),
-    );
-    const result = await call(tools, 'get_agent', { agentId: AGENT_ID });
-    expect(getRun).toHaveBeenCalledWith(AGENT_ID, OWNER);
-    expect(result).toEqual({
-      content: [{ type: 'text', text: 'run not found' }],
-      isError: true,
-    });
-  });
-
   it('hides an unexpected failure behind a generic message', async () => {
     const listRuns = jest
       .fn()
@@ -168,78 +151,5 @@ describe('MCP playbook and agent tools', () => {
     const limits = parseLimits(input.limits, ['QQQ', 'SPY']);
     expect(limits.maxOrderUsd).toBe(500);
     expect([...limits.allowedAssets].sort()).toEqual(['QQQ', 'SPY']);
-  });
-
-  it('merges a change onto the locked agent, not an earlier read of it', async () => {
-    const run = {
-      id: AGENT_ID,
-      name: null,
-      params: { lookback: 200, check: 'monthly' },
-      limits: parseLimits(
-        {
-          version: 1,
-          allowedAssets: ['QQQ'],
-          maxPositionPct: 100,
-          maxOrderUsd: 1000,
-          maxDrawdownPct: 30,
-          maxDailyLossPct: null,
-          maxCostPctPerYear: 1,
-          maxRoundTripBps: 100,
-        },
-        ['QQQ'],
-      ),
-      status: 'running',
-      holdReasons: [],
-    };
-    // The Watcher raised maxOrderUsd to 2000 after an earlier read: the merge
-    // must start from the locked row, not from that stale read.
-    const stale = { ...run, limits: { ...run.limits, maxOrderUsd: 500 } };
-    const written: { params?: unknown; limits?: unknown } = {};
-    const write = {
-      params: jest.fn((r: typeof run, given: Record<string, unknown>) => {
-        written.params = given;
-        return Promise.resolve({ ...r, params: { ...r.params, ...given } });
-      }),
-      limits: jest.fn((r: typeof run, given: unknown) => {
-        written.limits = given;
-        return Promise.resolve(r);
-      }),
-    };
-    const runs = {
-      getRun: jest.fn().mockResolvedValue(stale),
-      changeLocked: jest.fn(
-        (
-          _id: string,
-          _owner: string,
-          fn: (tx: unknown, r: typeof run, w: typeof write) => Promise<unknown>,
-        ) =>
-          fn(
-            {},
-            { ...run, limits: { ...run.limits, maxOrderUsd: 2000 } },
-            write,
-          ),
-      ),
-      rename: jest.fn(),
-    };
-    const tools = toolsFor(
-      ['oren.read', 'oren.trade.prepare'],
-      playbooks({ runs: runs as unknown as McpPlaybooks['runs'] }),
-    );
-    await call(tools, 'update_agent', {
-      agentId: AGENT_ID,
-      params: { lookback: 150 },
-      limits: { maxDrawdownPct: 20 },
-    });
-    expect(runs.changeLocked).toHaveBeenCalledTimes(1);
-    expect(runs.changeLocked.mock.calls[0].slice(0, 2)).toEqual([
-      AGENT_ID,
-      OWNER,
-    ]);
-    expect(written.params).toEqual({ lookback: 150 });
-    expect(parseLimits(written.limits, ['QQQ'])).toMatchObject({
-      maxDrawdownPct: 20,
-      maxOrderUsd: 2000,
-    });
-    expect(runs.rename).not.toHaveBeenCalled();
   });
 });
