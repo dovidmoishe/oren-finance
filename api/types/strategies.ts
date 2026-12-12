@@ -31,6 +31,16 @@ export type Params = Record<string, ParamValue>;
 
 /** Everything a strategy may read. Nothing else reaches the sandbox. */
 export interface StrategyContext {
+  /** Research only. Same sessions as closes, null where no observation was known. */
+  holders?: Record<
+    string,
+    {
+      count: (number | null)[];
+      growth30dPct: (number | null)[];
+      whaleNetFlowPct: (number | null)[];
+      investorTop10Pct: (number | null)[];
+    }
+  >;
   /** Decision time, ms since epoch (a regular-session hour). */
   at: number;
   /** Completed daily closes per asset in the run's universe, oldest first, up to 300 sessions. */

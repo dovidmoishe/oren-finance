@@ -98,6 +98,7 @@ CONTEXT (the only data that exists)
 - ctx.closes: {TICKER: [daily closes, oldest first]}, completed sessions only, up to 300. An asset can have fewer closes than you need (young listing) or none: hold cash in it, never throw.
 - ctx.indexCloses: QQQ daily closes, same shape.
 - ctx.breadthPct: share (0-100) of the run's assets whose latest close is at or above their prior 20-day mean, or null.
+Holder data is context only. For holder or whale rules return CANNOT and explain that verified history and research approval are required.
 There is no intraday data, volume, news, earnings, fundamentals, options, quotes, holdings or cash balance.
 
 HELPERS (already defined)

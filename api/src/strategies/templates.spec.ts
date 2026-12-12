@@ -133,6 +133,21 @@ describe('strategy gates', () => {
     expect(formatReport(r)).toMatch(/^PASSED/);
   });
 
+  it('refuses a holder rule before approval when no point-in-time history exists', async () => {
+    const source = MARKET_SWITCH.replace(
+      'ctx.breadthPct',
+      'ctx.holders.QQQ.count.at(-1)',
+    );
+    const report = await runGates(sandbox, source, d, {
+      ...window,
+      variantsTried: 1,
+    });
+    expect(report.passed).toBe(false);
+    expect(report.gates.find((g) => g.id === 'backtest')?.summary).toContain(
+      '90 days',
+    );
+  });
+
   it('stops at the first gate when the source does not load', async () => {
     const r = await runGates(sandbox, 'function evaluate() {}', d, {
       ...window,

@@ -3,6 +3,7 @@ import { AGENT_TOOLS, type AgentTool } from './agent-tool';
 import { GetDripOpinionsTool } from './drip/get-drip-opinions.tool';
 import { GetDripPicksTool } from './drip/get-drip-picks.tool';
 import { AnalyzeStockTool } from './intelligence/analyze-stock.tool';
+import { GetHolderActivityTool } from './intelligence/get-holder-activity.tool';
 import { FindOpportunitiesTool } from './intelligence/find-opportunities.tool';
 import { GetSignalsTool } from './intelligence/get-signals.tool';
 import { GetMarketCalendarTool } from './market/get-market-calendar.tool';
@@ -57,6 +58,7 @@ export const AGENT_TOOL_TYPES: readonly Type<AgentTool>[] = [
   SearchStocksTool,
   FindOpportunitiesTool,
   GetSignalsTool,
+  GetHolderActivityTool,
   GetSwapQuoteTool,
   ProposeLimitOrderTool,
   GetLimitOrdersTool,

@@ -1,3 +1,14 @@
+import {
+  parseTokenHolders,
+  parseTopHolders,
+  parseHoldersChart,
+  type TokenHolderInfo,
+} from './holder-data';
+export {
+  parseTokenHolders,
+  parseHoldersChart,
+  type TokenHolderInfo,
+} from './holder-data';
 import { Inject, Injectable } from '@nestjs/common';
 import { APP_ENV } from '../config/constants';
 import type { AppEnv } from '../config/env.schema';
@@ -170,6 +181,42 @@ export class CoinGeckoClient {
       };
     }
     return quotes;
+  }
+
+  /** The Solana ranking is capped at 40 wallets. No PnL or USD fields are retained. */
+  async topHolders(mint: string) {
+    return parseTopHolders(
+      await this.get<unknown>(
+        `/onchain/networks/solana/tokens/${encodeURIComponent(mint)}/top_holders`,
+        { holders: '40' },
+        true,
+      ),
+    );
+  }
+
+  async tokenHolders(mint: string): Promise<TokenHolderInfo | null> {
+    const body = await this.get<unknown>(
+      `/onchain/networks/solana/tokens/${encodeURIComponent(mint)}/info`,
+      {},
+      true,
+    );
+    return parseTokenHolders(body);
+  }
+
+  /**
+   * Holder counts over time for a Solana mint (Holders Chart, beta; Analyst
+   * plan and above). `30` gives daily points.
+   */
+  async holdersChart(
+    mint: string,
+    days: '7' | '30' | 'max',
+  ): Promise<[number, number][]> {
+    const body = await this.get<unknown>(
+      `/onchain/networks/solana/tokens/${encodeURIComponent(mint)}/holders_chart`,
+      { days },
+      true,
+    );
+    return parseHoldersChart(body);
   }
 
   /** A GET against the API; null on 404 when `missingIsNull`. */

@@ -18,6 +18,11 @@ export class StrategyToolAccess {
     return strategiesEnabledFor(this.env, caller.userId);
   }
 
+  isTester(caller: DripCaller): boolean {
+    const id = caller.userId?.trim();
+    return !!id && this.env.STRATEGY_USERS.includes(id);
+  }
+
   owner(context: AgentToolContext): string {
     const owner = context.userId?.trim();
     if (!owner || !strategiesEnabledFor(this.env, owner))
