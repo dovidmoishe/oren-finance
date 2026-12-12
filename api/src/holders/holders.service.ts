@@ -3,16 +3,18 @@ import { CoinGeckoClient } from '../coingecko/coingecko.client';
 import { coinForStock } from '../coingecko/stock-coins';
 import { MarketReadCache } from '../market/market-read-cache';
 import { TokensService } from '../tokens/tokens.service';
-import { holderRead, utcDay, type HolderRead } from './holder-read';
+import {
+  holderRead,
+  utcDay,
+  type HolderRead,
+  type HolderDay,
+} from './holder-read';
 import { HoldersRepository } from './holders.repository';
 
 const MINUTE = 60_000;
-const DAY = 86_400_000;
+
 /** Token Info is fetched again for a mint at most this often. */
 export const INFO_REFRESH_MS = 60 * MINUTE;
-/** Stored days the read looks back over (30 days plus slack). */
-const HISTORY_DAYS = 40;
-
 export type HolderActivity =
   | ({
       available: true;
@@ -21,7 +23,7 @@ export type HolderActivity =
       /** The verified Solana token the numbers describe, never resolved by symbol. */
       mint: string;
       symbol?: string;
-      investors?: Awaited<ReturnType<HoldersRepository['signals']>>;
+      investors?: Awaited<ReturnType<HoldersRepository['observed']>>;
       source: 'CoinGecko onchain data (beta)';
     } & HolderRead)
   | {
@@ -31,15 +33,17 @@ export type HolderActivity =
       reason: string;
     };
 
-/**
- * Holder counts for a stock's Solana token. Counts are stored once a day per
- * mint; reads come from storage, refreshed at most hourly, so a user never
- * triggers an uncached paid call per request.
- */
+type DisplayRead = {
+  mint: string;
+  symbol: string;
+  read: HolderRead;
+  history: HolderDay[];
+  investors: Awaited<ReturnType<HoldersRepository['observed']>>;
+};
 @Injectable()
 export class HoldersService {
   private readonly logger = new Logger(HoldersService.name);
-  private readonly reads = new MarketReadCache<HolderActivity>(10 * MINUTE);
+  private readonly reads = new MarketReadCache<DisplayRead | null>(10 * MINUTE);
   constructor(
     private readonly tokens: TokensService,
     private readonly coingecko: CoinGeckoClient,
@@ -50,18 +54,33 @@ export class HoldersService {
     return this.coingecko.configured;
   }
 
-  activity(stock: { id: string; ticker: string }): Promise<HolderActivity> {
-    return this.reads.get(stock.id, () => this.load(stock));
+  async activity(stock: {
+    id: string;
+    ticker: string;
+  }): Promise<HolderActivity> {
+    const data = await this.display(stock.id);
+    if (!data)
+      return {
+        available: false,
+        assetId: stock.id,
+        ticker: stock.ticker,
+        reason: 'CoinGecko has no holder data for this token yet.',
+      };
+    return {
+      available: true,
+      assetId: stock.id,
+      ticker: stock.ticker,
+      mint: data.mint,
+      symbol: data.symbol,
+      source: 'CoinGecko onchain data (beta)',
+      ...data.read,
+      investors: data.investors,
+    };
   }
 
-  /**
-   * Fetches and stores today's Token Info for a mint when it is due: after an
-   * hour for a read, or once per UTC day for the snapshot job (`daily`).
-   */
-  async refresh(mint: string, now = Date.now(), daily = false): Promise<void> {
+  async refresh(mint: string, now = Date.now()) {
     const last = await this.repository.lastInfoFetch(mint);
     if (last && now - last.getTime() < INFO_REFRESH_MS) return;
-    if (daily && last && utcDay(last) === utcDay(now)) return;
     await this.run(mint, 'info', async () => {
       const info = await this.coingecko.tokenHolders(mint);
       if (
@@ -116,92 +135,61 @@ export class HoldersService {
     const coin = await this.resolve(assetId);
     if (!coin) return false;
     const { mint } = coin;
-    await this.refresh(mint, now, true);
-    await this.backfill(mint);
+    await this.snapshot(mint, now);
+    return (await this.repository.ranks(mint, utcDay(now))).length > 0;
+  }
+
+  private async snapshot(mint: string, now: number) {
     await this.run(mint, 'ranked', async () => {
       const ranks = await this.coingecko.topHolders(mint);
       if (!ranks || utcDay(ranks.last_updated_at) !== utcDay(now)) return null;
       await this.repository.saveRanks(mint, utcDay(now), ranks);
+      await this.repository.signals(mint, utcDay(now));
       return 24;
     });
-    const read = await this.read(mint, now);
-    if (!read || read.asOfDay !== utcDay(now)) return false;
-    await this.repository.signals(mint, read);
-    return read.dataQuality !== 'stale';
   }
 
-  private async read(mint: string, now: number) {
-    const days = await this.repository.history(
-      mint,
-      utcDay(now - HISTORY_DAYS * DAY),
-    );
-    const read = holderRead(days, now);
-    if (read && (await this.repository.degraded(mint)))
-      read.dataQuality = 'stale';
-    return read;
+  private display(assetId: string) {
+    return this.reads.get(assetId, () => this.load(assetId));
   }
 
-  private async load(stock: {
-    id: string;
-    ticker: string;
-  }): Promise<HolderActivity> {
-    const unavailable = (reason: string): HolderActivity => ({
-      available: false,
-      assetId: stock.id,
-      ticker: stock.ticker,
-      reason,
-    });
-    if (!this.configured) return unavailable('Holder data is not set up.');
+  private async load(assetId: string): Promise<DisplayRead | null> {
+    if (!this.configured) return null;
     let fallback = false;
-    const coin = await this.resolve(stock.id).catch(async (error: unknown) => {
+    const coin = await this.resolve(assetId).catch(async (error: unknown) => {
       fallback = true;
       this.logger.warn({
-        assetId: stock.id,
+        assetId,
         error: error instanceof Error ? error.name : 'unknown',
       });
-      return this.repository.known(stock.id);
+      return this.repository.known(assetId);
     });
-    if (!coin) return unavailable('No verified token is available.');
+    if (!coin) return null;
     const { mint, symbol } = coin;
     if (!fallback) {
-      await this.refresh(mint);
-      await this.backfill(mint);
+      await Promise.all([this.refresh(mint), this.refreshCharts(mint)]);
+      await this.snapshot(mint, Date.now());
     }
-    const read = await this.read(mint, Date.now());
-    if (!read)
-      return unavailable('CoinGecko has no holder data for this token yet.');
-    if (fallback) read.dataQuality = 'stale';
+    const history = await this.repository.history(mint, '2001-01-01');
+    const read = holderRead(history);
+    if (!read) return null;
+    if (fallback || (await this.repository.degraded(mint)))
+      read.dataQuality = 'stale';
     const investors =
       read.dataQuality === 'stale'
         ? null
         : await this.repository.observed(mint, read.asOfDay);
-    return {
-      available: true,
-      assetId: stock.id,
-      ticker: stock.ticker,
-      mint,
-      symbol,
-      source: 'CoinGecko onchain data (beta)',
-      ...read,
-      investors,
-    };
+    return { mint, symbol, history, read, investors };
   }
 
   async card(assetId: string) {
-    const coin = await this.repository.known(assetId);
-    if (!coin) return { available: false };
-    const history = await this.repository.history(coin.mint, '2001-01-01');
-    const read = holderRead(history);
-    if (!read) return { available: false };
-    if (await this.repository.degraded(coin.mint)) read.dataQuality = 'stale';
-    const ranks = await this.repository.ranks(coin.mint, read.asOfDay);
-    const investors =
-      read.dataQuality === 'stale'
-        ? null
-        : await this.repository.observed(coin.mint, read.asOfDay);
+    const data = await this.display(assetId);
+    if (!data) return { available: false };
+    const { mint, symbol, history, read, investors } = data;
+    const ranks = await this.repository.ranks(mint, read.asOfDay);
     return {
       available: true,
-      symbol: coin.symbol,
+      symbol,
       ...read,
       history: history.map((row) => ({ day: row.day, count: row.holderCount })),
       flow: investors?.whaleNetFlowPct ?? null,
@@ -213,7 +201,7 @@ export class HoldersService {
     };
   }
 
-  private async backfill(mint: string) {
+  private async refreshCharts(mint: string) {
     for (const range of ['30', 'max'] as const) {
       await this.run(mint, range, async () => {
         const points = await this.coingecko.holdersChart(mint, range);
@@ -224,9 +212,9 @@ export class HoldersService {
         await this.repository.saveChart(
           mint,
           Array.from(days, ([day, count]) => ({ day, count })),
+          range,
         );
-        // A short daily series may gain a missing baseline on the next refresh.
-        return days.size < (range === '30' ? 30 : 4) ? 24 : 24 * 180;
+        return range === '30' ? 1 : 24;
       });
     }
   }

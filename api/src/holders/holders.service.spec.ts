@@ -18,6 +18,7 @@ function build(overrides: {
 }) {
   const coingecko = {
     configured: true,
+    topHolders: jest.fn().mockResolvedValue(null),
     coinIdByContract: jest
       .fn()
       .mockResolvedValue(
@@ -41,6 +42,9 @@ function build(overrides: {
     lastInfoFetch: jest.fn().mockResolvedValue(overrides.lastFetch ?? null),
     saveInfo: jest.fn().mockResolvedValue(undefined),
     remember: jest.fn(),
+    ranks: jest.fn().mockResolvedValue([]),
+    signals: jest.fn(),
+    saveRanks: jest.fn(),
     known: jest.fn(),
     degraded: jest.fn(),
     observed: jest.fn(),
@@ -81,7 +85,12 @@ describe('HoldersService', () => {
     const { service, coingecko, repository } = build({
       history: [stored(today, 238_591)],
     });
-    const activity = await service.activity(STOCK);
+    const [activity, card] = await Promise.all([
+      service.activity(STOCK),
+      service.card(STOCK.id),
+    ]);
+    expect(card).toMatchObject({ available: true, holderCount: 238591 });
+    expect(coingecko.tokenHolders).toHaveBeenCalledTimes(1);
     expect(coingecko.coinIdByContract).toHaveBeenCalledWith('solana', NVDAX);
     expect(repository.saveInfo).toHaveBeenCalledWith(
       NVDAX,
@@ -93,9 +102,11 @@ describe('HoldersService', () => {
       [NVDAX, 'max'],
     ]);
     // Two points on one day keep the later count.
-    expect(repository.saveChart).toHaveBeenCalledWith(NVDAX, [
-      { day: '2026-12-01', count: 231_000 },
-    ]);
+    expect(repository.saveChart).toHaveBeenCalledWith(
+      NVDAX,
+      [{ day: '2026-12-01', count: 231_000 }],
+      '30',
+    );
     expect(activity).toMatchObject({
       available: true,
       mint: NVDAX,
@@ -126,15 +137,18 @@ describe('HoldersService', () => {
     expect(coingecko.tokenHolders).not.toHaveBeenCalled();
   });
 
-  it('takes one daily snapshot per UTC day', async () => {
-    const now = Date.parse('2026-12-11T20:00:00Z');
-    const { service, coingecko } = build({
-      lastFetch: new Date('2026-12-11T08:00:00Z'),
+  it('collects rankings without paying for counts or charts on an unviewed stock', async () => {
+    const { service, coingecko, repository } = build({});
+    const now = new Date('2026-12-11T20:00:00Z');
+    coingecko.topHolders.mockResolvedValue({
+      last_updated_at: now,
+      holders: [{ rank: 1 }],
     });
-    await service.refresh(NVDAX, now, true);
+    repository.ranks.mockResolvedValue([{ rank: 1 }]);
+    await expect(service.collect(STOCK.id, +now)).resolves.toBe(true);
+    expect(repository.signals).toHaveBeenCalledWith(NVDAX, '2026-12-11');
     expect(coingecko.tokenHolders).not.toHaveBeenCalled();
-    await service.refresh(NVDAX, now);
-    expect(coingecko.tokenHolders).toHaveBeenCalledTimes(1);
+    expect(coingecko.holdersChart).not.toHaveBeenCalled();
   });
 
   it('still answers when the plan has no holders chart', async () => {

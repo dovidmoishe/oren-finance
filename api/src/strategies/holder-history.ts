@@ -1,6 +1,6 @@
 export interface HolderObservation {
   fetchedAt: number;
-  count: number;
+  count: number | null;
   growth30dPct: number | null;
   whaleNetFlowPct: number | null;
   investorTop10Pct: number | null;

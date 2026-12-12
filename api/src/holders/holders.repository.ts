@@ -1,6 +1,6 @@
 import type { HolderObservation } from '../strategies/holder-history';
 import type { TopSnapshot } from '../coingecko/holder-data';
-import type { HolderRead } from './holder-read';
+
 import { investorSignals, type RankedHolder } from './investor-signals';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq, gte, sql } from 'drizzle-orm';
@@ -78,10 +78,11 @@ export class HoldersRepository {
       });
   }
 
-  /** Backfilled counts; never overwrites a stored day. */
+  /** Refresh provider corrections without replacing the current Token Info distribution. */
   async saveChart(
     mint: string,
     points: { day: string; count: number }[],
+    range: '30' | 'max' = '30',
   ): Promise<void> {
     if (!points.length) return;
     await this.db
@@ -95,7 +96,11 @@ export class HoldersRepository {
           sourceUpdatedAt: new Date(`${p.day}T00:00:00Z`),
         })),
       )
-      .onConflictDoNothing();
+      .onConflictDoUpdate({
+        target: [tokenHolderStats.mint, tokenHolderStats.day],
+        set: { holderCount: sql`excluded.holder_count`, fetchedAt: sql`now()` },
+        setWhere: sql`token_holder_stats.source='holders_chart' AND (${range}='30' OR token_holder_stats.day<current_date-30)`,
+      });
   }
 
   async claim(mint: string, job: 'info' | '30' | 'max' | 'ranked') {
@@ -159,15 +164,15 @@ export class HoldersRepository {
     return investorSignals(current, previous);
   }
 
-  async signals(mint: string, read: HolderRead) {
-    const day = read.asOfDay;
-    const signals =
-      read.dataQuality === 'stale' ? null : await this.observed(mint, day);
+  async signals(mint: string, day: string) {
+    const signals = await this.observed(mint, day);
     await this.db
-      .execute(sql`INSERT INTO holder_signals(mint,day,holder_count,growth_7d,growth_30d,investor_top10_pct,investor_hhi,whale_net_flow_pct,whale_breadth,data_quality)
-    VALUES(${mint},${day},${read.holderCount},${read.holderGrowth7dPct},${read.holderGrowth30dPct},${signals?.investorTop10Pct ?? null},${signals?.investorHhi ?? null},${signals?.whaleNetFlowPct ?? null},${signals?.whaleBreadth ?? null},${read.dataQuality})
-    ON CONFLICT(mint,day) DO UPDATE SET fetched_at=now(),holder_count=excluded.holder_count,growth_7d=excluded.growth_7d,growth_30d=excluded.growth_30d,investor_top10_pct=excluded.investor_top10_pct,investor_hhi=excluded.investor_hhi,whale_net_flow_pct=excluded.whale_net_flow_pct,whale_breadth=excluded.whale_breadth,data_quality=excluded.data_quality`);
-    return signals;
+      .execute(sql`INSERT INTO holder_signals(mint,day,holder_count,growth_30d,investor_top10_pct,investor_hhi,whale_net_flow_pct,whale_breadth,data_quality)
+      SELECT ${mint},${day},c.holder_count,100.0*(c.holder_count::numeric/nullif(b.holder_count,0)-1),${signals?.investorTop10Pct ?? null},${signals?.investorHhi ?? null},${signals?.whaleNetFlowPct ?? null},${signals?.whaleBreadth ?? null},${signals?.whaleNetFlowPct == null ? 'partial' : 'ok'}
+      FROM (SELECT ${mint}::text AS mint, ${day}::date AS day) s
+      LEFT JOIN token_holder_stats c ON c.mint=s.mint AND c.day=s.day AND c.source_updated_at>=now()-interval '48 hours'
+      LEFT JOIN token_holder_stats b ON b.mint=s.mint AND b.day=s.day-30
+      ON CONFLICT(mint,day) DO NOTHING`);
   }
 
   async observations(mint: string) {
@@ -179,6 +184,9 @@ export class HoldersRepository {
   }
 
   async prune() {
+    await this.db.execute(
+      sql`DELETE FROM token_holder_stats WHERE fetched_at<now()-interval '7 days'`,
+    );
     await this.db.execute(
       sql`DELETE FROM token_top_holders WHERE day<current_date-180`,
     );

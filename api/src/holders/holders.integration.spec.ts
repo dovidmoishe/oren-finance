@@ -1,3 +1,5 @@
+import { TokensService } from '../tokens/tokens.service';
+import { CoinGeckoClient } from '../coingecko/coingecko.client';
 import type { Server } from 'node:http';
 import { Global, Module, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -58,6 +60,8 @@ live('holder cache in disposable PostgreSQL', () => {
   it('preserves the distribution across overlapping chart and token writes', async () => {
     const day = '2026-12-10';
     await repo.saveChart(mint, [{ day, count: 1 }]);
+    await repo.saveChart(mint, [{ day, count: 4 }], '30');
+    expect(await repo.history(mint, day)).toMatchObject([{ holderCount: 4 }]);
     await repo.saveInfo(mint, day, {
       count: 10,
       top10Pct: 50,
@@ -80,17 +84,9 @@ live('holder cache in disposable PostgreSQL', () => {
         { address: mint, rank: 1, amount: '1.02', percentage: 5, label: null },
       ],
     });
-    await repo.signals(mint, {
-      asOfDay: day,
-      holderCount: 100,
-      holderGrowth7dPct: 1,
-      holderGrowth30dPct: null,
-      sourceUpdatedAt: new Date(day).toISOString(),
-      dataQuality: 'partial',
-      distribution: null,
-    });
+    await repo.signals(mint, day);
     expect(await repo.observations(mint)).toMatchObject([
-      { count: 100, whaleNetFlowPct: null },
+      { count: null, whaleNetFlowPct: null },
     ]);
     expect(await repo.ranks(mint, day)).toMatchObject([
       { class: 'unknown', amount: '1.02' },
@@ -142,7 +138,12 @@ live('holder cache in disposable PostgreSQL', () => {
     class FixtureModule {}
     const module = await Test.createTestingModule({
       imports: [FixtureModule, HoldersModule],
-    }).compile();
+    })
+      .overrideProvider(TokensService)
+      .useValue({ getVariants: () => Promise.reject(new Error('offline')) })
+      .overrideProvider(CoinGeckoClient)
+      .useValue({ configured: true })
+      .compile();
     const app: INestApplication<Server> = module.createNestApplication();
     app.useGlobalGuards({
       canActivate(ctx) {
@@ -166,6 +167,7 @@ live('holder cache in disposable PostgreSQL', () => {
         .set('Authorization', 'Bearer tester')
         .expect(200);
       expect(response.body).toMatchObject({
+        dataQuality: 'stale',
         holderCount: 17,
         holders: [{ short: mint.slice(0, 4) + '…' + mint.slice(-4) }],
       });
