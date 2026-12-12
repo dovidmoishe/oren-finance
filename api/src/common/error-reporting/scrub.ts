@@ -1,12 +1,13 @@
-import { createHash } from 'node:crypto';
-import type { Breadcrumb, ErrorEvent } from '@sentry/core';
+import { createHmac, randomBytes } from 'node:crypto';
+import type { Breadcrumb, ErrorEvent, StackFrame } from '@sentry/core';
 
 /**
  * Removes secrets and personal data from an error event before it leaves the
  * process. Pure: the same event always scrubs to the same result.
  *
- * Wallet addresses and signatures are replaced by a short stable hash, so two
- * events about the same wallet still group, without sending the address.
+ * Wallet addresses and signatures are replaced by a short keyed hash, so two
+ * events about the same wallet in one process still match, without sending
+ * the address.
  */
 
 const REDACTED = '[redacted]';
@@ -16,6 +17,16 @@ const SECRET_KEY =
   /secret|passw|token|api.?key|private|seed|mnemonic|signature|authorization|cookie|transaction|signed|email|dsn|postgres_url|connection/i;
 
 const TEXT_RULES: ReadonlyArray<[RegExp, (match: string) => string]> = [
+  // Query strings carry API keys (?api-key=, ?token=); keep only the path.
+  [
+    /(https?:\/\/[^\s?#"'`]+)\?[^\s#"'`]*/gi,
+    (match) => `${match.split('?')[0]}?[query]`,
+  ],
+  // Keys in the path, such as an Alchemy RPC URL (/v2/<key>).
+  [
+    /(\/v\d+\/)[\w-]{20,}/g,
+    (match) => `${match.slice(0, match.indexOf('/', 1) + 1)}[key]`,
+  ],
   // Database driver errors list the query's bound values after "params:".
   [/params:[^\n]*/gi, () => 'params: [redacted]'],
   // Connection strings carry credentials.
@@ -30,8 +41,14 @@ const TEXT_RULES: ReadonlyArray<[RegExp, (match: string) => string]> = [
   [/\b[1-9A-HJ-NP-Za-km-z]{32,88}\b/g, (match) => `[addr:${shortHash(match)}]`],
 ];
 
+/**
+ * Keyed per process, so events about one wallet still group within a run but
+ * nobody holding a list of wallets can match a hash back to one.
+ */
+const HASH_KEY = randomBytes(32);
+
 function shortHash(value: string): string {
-  return createHash('sha256').update(value).digest('hex').slice(0, 8);
+  return createHmac('sha256', HASH_KEY).update(value).digest('hex').slice(0, 8);
 }
 
 export function scrubText(value: string): string {
@@ -73,11 +90,35 @@ export function scrubBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb {
   };
 }
 
+/** Drops local variables and scrubs the source lines shown around a frame. */
+function scrubFrame({ vars: _vars, ...frame }: StackFrame): StackFrame {
+  return {
+    ...frame,
+    context_line:
+      frame.context_line === undefined
+        ? undefined
+        : scrubText(frame.context_line),
+    pre_context: frame.pre_context?.map(scrubText),
+    post_context: frame.post_context?.map(scrubText),
+  };
+}
+
 export function scrubEvent(event: ErrorEvent): ErrorEvent {
   const { request, user } = event;
+  // Trace ids are random hex that can look like an address; Sentry rejects a
+  // changed one, and they carry no data.
+  const { trace, ...contexts } = event.contexts ?? {};
   return {
     ...event,
     message: event.message === undefined ? undefined : scrubText(event.message),
+    logentry: event.logentry && {
+      ...event.logentry,
+      message:
+        event.logentry.message === undefined
+          ? undefined
+          : scrubText(event.logentry.message),
+      params: event.logentry.params && scrubRecord(event.logentry.params),
+    },
     // Bodies, headers, cookies and query strings can hold tokens and wallets.
     request: request && {
       method: request.method,
@@ -95,15 +136,16 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
             : scrubText(exception.value),
         stacktrace: exception.stacktrace && {
           ...exception.stacktrace,
-          frames: exception.stacktrace.frames?.map(
-            ({ vars: _vars, ...frame }) => frame,
-          ),
+          frames: exception.stacktrace.frames?.map(scrubFrame),
         },
       })),
     },
     breadcrumbs: event.breadcrumbs?.map(scrubBreadcrumb),
     extra: scrubRecord(event.extra),
-    contexts: scrubRecord(event.contexts),
+    contexts: event.contexts && {
+      ...scrubRecord(contexts),
+      ...(trace ? { trace } : {}),
+    },
     tags: scrubRecord(event.tags),
   };
 }

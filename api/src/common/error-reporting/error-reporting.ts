@@ -49,14 +49,23 @@ export function isReportedFailureCount(consecutiveFailures: number): boolean {
   );
 }
 
-function budgetKey(event: ErrorEvent): string {
+/**
+ * What the hourly cap counts by: the explicit fingerprint, else the error type,
+ * where it was reported from (route or job) and the innermost frame of our own
+ * code. Library frames are skipped, or every database error would share a key
+ * and one noisy query would hide a different bug.
+ */
+export function budgetKey(event: ErrorEvent): string {
   if (event.fingerprint?.length) return event.fingerprint.join('|');
   const exception = event.exception?.values?.at(-1);
-  const frame = exception?.stacktrace?.frames?.at(-1);
+  const frame = exception?.stacktrace?.frames?.findLast(
+    (candidate) => candidate.in_app !== false,
+  );
   return [
     exception?.type ?? 'message',
-    frame?.filename ?? '',
-    frame?.function ?? '',
+    event.tags?.source ?? '',
+    event.tags?.route ?? event.tags?.job ?? '',
+    frame ? `${frame.filename ?? ''}:${frame.function ?? ''}` : '',
     exception ? '' : (event.message ?? ''),
   ].join('|');
 }
@@ -87,14 +96,21 @@ export function initErrorReporting(settings: ErrorReportingSettings): boolean {
     },
     // Errors only: no tracing, profiling or logs, to stay within the quota.
     tracesSampleRate: 0,
+    // Otherwise the client hooks the module loader and rewrites libraries
+    // (express, Nest, koa, pg, ioredis) as they load.
+    enableRuntimeChannelInjection: false,
     maxBreadcrumbs: 30,
     // Uncaught errors and rejections are reported; nothing is auto-instrumented.
+    // Both still end the process, as Node does without Sentry: any
+    // unhandledRejection listener (including Sentry's "warn" mode) would
+    // otherwise keep a broken process running.
     defaultIntegrations: false,
     integrations: [
       Sentry.onUncaughtExceptionIntegration(),
-      Sentry.onUnhandledRejectionIntegration({ mode: 'warn' }),
+      Sentry.onUnhandledRejectionIntegration({ mode: 'strict' }),
       Sentry.linkedErrorsIntegration(),
-      Sentry.dedupeIntegration(),
+      // No dedupe: it drops a job's 3rd and 10th failure as repeats of the
+      // 1st. The hourly cap below limits volume instead.
       Sentry.functionToStringIntegration(),
       Sentry.nodeContextIntegration(),
       Sentry.contextLinesIntegration(),

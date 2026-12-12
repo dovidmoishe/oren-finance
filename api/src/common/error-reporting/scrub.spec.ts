@@ -7,6 +7,8 @@ const SIGNATURE =
 const TX_BASE64 =
   'AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+/==';
 
+const TRACE_ID = 'abcdef1234567891abcdef1234567891';
+
 describe('scrubEvent', () => {
   // Every secret the API handles must be gone before an event leaves the
   // process, while the error stays readable enough to debug.
@@ -29,17 +31,35 @@ describe('scrubEvent', () => {
             type: 'SwapFailedError',
             value: `signature ${SIGNATURE} rejected; db postgres://u:pw@db/oren; Failed query: select 1 params: user@example.com,abc`,
             stacktrace: {
-              frames: [{ function: 'sign', vars: { secretKey: 'raw-key' } }],
+              frames: [
+                {
+                  function: 'sign',
+                  vars: { secretKey: 'raw-key' },
+                  pre_context: [`const owner = '${WALLET}';`],
+                  context_line: `send('${TX_BASE64}')`,
+                },
+              ],
             },
           },
         ],
       },
-      breadcrumbs: [{ message: `sent ${TX_BASE64}`, data: { to: WALLET } }],
+      breadcrumbs: [
+        { message: `sent ${TX_BASE64}`, data: { to: WALLET } },
+        {
+          message:
+            'rpc https://solana-mainnet.g.alchemy.com/v2/alchemyKey1234567890abcd and https://mainnet.helius-rpc.com/?api-key=heliusSecret&x=1',
+        },
+      ],
       extra: {
         privateKey: 'raw-key',
         nested: { note: `mail user@example.com` },
       },
       tags: { route: '/api/portfolio/:wallet' },
+      contexts: {
+        // Hex with no 0 also fits the address pattern.
+        trace: { trace_id: TRACE_ID, span_id: 'abcdef1234567891' },
+        app: { note: `owner ${WALLET}` },
+      },
     };
 
     const scrubbed = scrubEvent(event);
@@ -54,12 +74,16 @@ describe('scrubEvent', () => {
       'raw-key',
       'pw@db',
       '1.2.3.4',
+      'alchemyKey1234567890abcd',
+      'heliusSecret',
     ])
       expect(sent).not.toContain(secret);
 
     expect(scrubbed.user).toEqual({ id: 'user-1' });
     expect(scrubbed.exception?.values?.[0].type).toBe('SwapFailedError');
     expect(scrubbed.tags).toEqual({ route: '/api/portfolio/:wallet' });
+    // Sentry drops an event whose trace id was rewritten.
+    expect(scrubbed.contexts?.trace?.trace_id).toBe(TRACE_ID);
   });
 
   it('replaces an address with a stable hash so events about it still group', () => {
