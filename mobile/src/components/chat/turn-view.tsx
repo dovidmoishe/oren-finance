@@ -9,6 +9,7 @@ import { Mascot } from '@/components/ui/mascot'
 import { Text } from '@/components/ui/text'
 import { followUpsFor, type ChatTurn } from '@/lib/chat-turns'
 import { AgentChip } from './agent-picker'
+import { spansWidth } from './reply-bubbles'
 import { BubbleContent, useReplyBubbles } from './rich-text'
 import { TypingBubble } from './thinking-dots'
 import { ToolActivity } from './tool-activity'
@@ -111,9 +112,13 @@ function Reply({ message, continued, last }: { message: AgentDisplayMessage; con
           <TypingBubble />
         ) : (
           // Like Messages, a long answer arrives as a few bubbles; only the last has the tail.
-          <View className="shrink gap-0.5">
+          <View className="flex-1 gap-0.5">
             {bubbles.map((blocks, index) => (
-              <Animated.View key={index} entering={FadeIn.duration(200)} className="self-start">
+              <Animated.View
+                key={index}
+                entering={FadeIn.duration(200)}
+                className={spansWidth(blocks) ? 'self-stretch' : 'self-start'}
+              >
                 <CopyablePress text={message.content}>
                   <View
                     style={last && index === bubbles.length - 1 ? tails.oren : tails.none}
