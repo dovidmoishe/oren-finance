@@ -65,10 +65,27 @@ export class StrategySecretsMaintenance {
     const report = emptyReport();
     const erased = new Map<string, boolean>();
     for (const field of SECRET_FIELDS) {
-      const rows = await this.fields.plaintext(field, batch);
-      if (rows.length === batch) report.more = true;
-      for (const row of rows)
-        await this.sealOrOverwrite(field, row, erased, report);
+      // Bound writes per field, but advance past skipped rows even if a
+      // whole page fails. A new pass retries them after key recovery.
+      const target = report.sealed + report.erased + batch;
+      let afterId: string | undefined;
+      while (report.sealed + report.erased < target) {
+        const rows = await this.fields.plaintext(
+          field,
+          batch,
+          undefined,
+          afterId,
+        );
+        for (const row of rows) {
+          await this.sealOrOverwrite(field, row, erased, report);
+          if (report.sealed + report.erased === target) {
+            report.more = true;
+            break;
+          }
+        }
+        if (rows.length < batch) break;
+        afterId = rows[rows.length - 1].id;
+      }
     }
     this.logger.log({ msg: 'legacy strategy values sealed', ...report });
     return report;

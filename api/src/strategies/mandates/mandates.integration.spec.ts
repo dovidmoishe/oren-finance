@@ -333,11 +333,59 @@ async function reason(p: Promise<unknown>): Promise<string> {
     ]);
 
     await client`update strategy_mandate_jobs set lease_until = now() - interval '1 second'`;
+    await client.begin(async (tx) => {
+      await tx`select id from strategy_mandates where id = ${id} for update`;
+      expect(await authority.abandonLapsedJobs()).toBe(0);
+    });
     expect(await authority.abandonLapsedJobs()).toBe(1);
 
     await client`update strategy_mandate_versions set created_at = now() - interval '2 days', expires_at = now() - interval '1 second'`;
     expect(await reason(job(id, { permission: 'compare' }))).toBe('expired');
     expect((await service.get('alice', id)).expired).toBe(true);
+  });
+
+  it('settles a lost lease once without reopening it or losing the daily loss cap', async () => {
+    const id = await approved({
+      mode: 'paper',
+      permissions: ['test', 'start'],
+    });
+    const claim = await job(id, { estimateMicros: 200000n });
+    await client`update strategy_mandate_jobs set lease_until=now()-interval '1 minute' where id=${claim.id}`;
+    expect(await reason(authority.checkpoint('alice', claim.id))).toBe(
+      'lease_lost',
+    );
+    const settle = (costMicros = 100000n) =>
+      authority.finish({
+        ownerId: 'alice',
+        jobId: claim.id,
+        outcome: 'failed',
+        costMicros,
+        lossMicros: 5000000n,
+      });
+    const results = await Promise.all([settle(), settle()]);
+    expect(results.map((r) => r.status)).toEqual(['abandoned', 'abandoned']);
+    await expect(settle(0n)).rejects.toThrow(MandateConflictError);
+    expect(await service.usage('alice', id)).toMatchObject({
+      running: 0,
+      inferenceUsd: '0.1',
+      lossUsd: '5',
+    });
+    expect(await reason(job(id, { permission: 'start' }))).toBe('loss_budget');
+  });
+
+  it('counts older running reservations and finished charges beyond the history limit', async () => {
+    const id = await approved();
+    const claim = await job(id, { estimateMicros: 100000n });
+    await client`update strategy_mandate_jobs set started_at=now()-interval '1 hour' where id=${claim.id}`;
+    await client`insert into strategy_mandate_jobs(mandate_id,mandate_version,owner_id,permission,idempotency_key,status,reserved_micros,cost_micros,loss_micros,lease_until,finished_at)
+select ${id},1,'alice','test',i::text,'done',5000,1000,2000,now(),now() from generate_series(1,501) i`;
+    const usage = await service.usage('alice', id);
+    expect(usage.jobs).toHaveLength(500);
+    expect(usage).toMatchObject({
+      running: 1,
+      inferenceUsd: '0.601',
+      lossUsd: '1.002',
+    });
   });
 
   it('records the actual cost and loss, and the loss cap stops new paper starts only', async () => {

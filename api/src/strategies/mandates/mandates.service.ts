@@ -117,11 +117,14 @@ export class MandateService {
   }
 
   async usage(ownerId: string, mandateId: string): Promise<MandateUsageView> {
-    const { jobs } = await this.repo.jobsToday(ownerId, mandateId);
+    const { jobs, inference, loss, running } = await this.repo.jobsToday(
+      ownerId,
+      mandateId,
+    );
     return {
-      inferenceUsd: usd(jobs.reduce((s, j) => s + chargedMicros(j), 0n)),
-      lossUsd: usd(jobs.reduce((s, j) => s + j.lossMicros, 0n)),
-      running: jobs.filter((j) => j.status === 'running').length,
+      inferenceUsd: usd(inference),
+      lossUsd: usd(loss),
+      running,
       jobs: jobs.map(jobView),
     };
   }

@@ -33,9 +33,18 @@ export async function optionalModel(
   try {
     return await bounded(async () => select(), 5000);
   } catch (error) {
+    // Provider messages may contain request data. Only log a class identifier
+    // and our own description of the operation that failed.
+    const kind =
+      error instanceof Error ? error.constructor.name : 'UnknownError';
     log.warn({
-      msg: 'Model selection failed, using recorded facts',
-      error: error instanceof CommentaryTimeout ? 'timeout' : 'unavailable',
+      msg:
+        error instanceof CommentaryTimeout
+          ? 'Model selection timed out, using recorded facts'
+          : 'Model selection failed, using recorded facts',
+      error: /^[A-Za-z_$][A-Za-z0-9_$]{0,79}$/.test(kind)
+        ? kind
+        : 'UnknownError',
     });
     return null;
   }
