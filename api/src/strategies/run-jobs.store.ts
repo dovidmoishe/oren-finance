@@ -115,18 +115,12 @@ export class StrategyRunJobStore {
         .where(eq(strategyRunJobs.id, lease.jobId));
       if (!job) return;
       const run = await this.lockRun(tx, job.runId);
-      const outcome =
-        run.endedAt || run.mode !== 'paper'
-          ? 'ended'
-          : run.versionId !== job.versionId ||
-              run.paramsRevision !== job.paramsRevision
-            ? 'rules_changed'
-            : 'held';
+      const outcome = obsolete(run, job) ?? 'held';
       await transition(
         tx,
         job.id,
         ['running'],
-        { status: 'superseded', outcome, finishedAt: at, ...released },
+        superseded(outcome, at),
         lease.token,
       );
     });
@@ -226,19 +220,9 @@ export class StrategyRunJobStore {
       .from(strategyRuns)
       .where(eq(strategyRuns.id, job.runId));
     const setAside = (outcome: RunJobOutcome) =>
-      transition(tx, job.id, ['queued', 'running'], {
-        status: 'superseded',
-        outcome,
-        finishedAt: now,
-        ...released,
-      });
-    if (run.endedAt || run.mode !== 'paper')
-      return void (await setAside('ended'));
-    if (
-      run.versionId !== job.versionId ||
-      run.paramsRevision !== job.paramsRevision
-    )
-      return void (await setAside('rules_changed'));
+      transition(tx, job.id, ['queued', 'running'], superseded(outcome, now));
+    const reason = obsolete(run, job);
+    if (reason) return void (await setAside(reason));
     if (run.holds.some((h) => ['user', 'kill', 'limit'].includes(h.kind)))
       return void (await setAside('held'));
     const token = randomUUID();
@@ -263,7 +247,7 @@ export class StrategyRunJobStore {
     lease: RunLease,
     error: string,
     now: Date,
-  ): Promise<'retry' | 'failed' | 'lost'> {
+  ): Promise<'retry' | 'failed' | 'lost' | 'superseded'> {
     return this.db.transaction(async (tx) => {
       const [job] = await tx
         .select()
@@ -272,6 +256,17 @@ export class StrategyRunJobStore {
       if (!job) return 'lost';
       // Run before job, the order every step write locks them in.
       const run = await this.lockRun(tx, job.runId);
+      const reason = obsolete(run, job);
+      if (reason) {
+        const row = await transition(
+          tx,
+          job.id,
+          ['running'],
+          superseded(reason, now),
+          lease.token,
+        );
+        return row ? 'superseded' : 'lost';
+      }
       if (job.attempts < job.maxAttempts) {
         const row = await transition(
           tx,
@@ -309,9 +304,13 @@ export class StrategyRunJobStore {
         .where(eq(strategyRunJobs.id, jobId));
       if (!job) return;
       const run = await this.lockRun(tx, job.runId);
+      const reason = obsolete(run, job);
+      const change = reason
+        ? superseded(reason, now)
+        : failed('LeaseExpired', now);
       const [row] = await tx
         .update(strategyRunJobs)
-        .set({ ...failed('LeaseExpired', now), updatedAt: sql`now()` })
+        .set({ ...change, updatedAt: sql`now()` })
         .where(
           and(
             eq(strategyRunJobs.id, jobId),
@@ -320,7 +319,8 @@ export class StrategyRunJobStore {
           ),
         )
         .returning();
-      if (row) await this.pauseAfterFailures(tx, run, row, now);
+      if (row?.status === 'failed')
+        await this.pauseAfterFailures(tx, run, row, now);
     });
   }
 
@@ -380,5 +380,21 @@ const failed = (error: string, now: Date) => ({
   outcome: 'retries_exhausted' as const,
   error,
   finishedAt: now,
+  ...released,
+});
+
+function obsolete(run: RunRow, job: RunJob) {
+  if (run.endedAt || run.mode !== 'paper') return 'ended';
+  if (
+    run.versionId !== job.versionId ||
+    run.paramsRevision !== job.paramsRevision
+  )
+    return 'rules_changed';
+  return null;
+}
+const superseded = (outcome: RunJobOutcome, finishedAt: Date) => ({
+  status: 'superseded' as const,
+  outcome,
+  finishedAt,
   ...released,
 });
