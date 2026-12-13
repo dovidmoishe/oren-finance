@@ -381,6 +381,23 @@ const k2 = `k2:${randomBytes(32).toString('base64')}`;
       });
     });
 
+    it('advances beyond a full page of unreadable theses and retries them after key recovery', async () => {
+      const { maintenance } = await stack();
+      const other = await stack({ STRATEGY_KEYRING: keyring(k2) });
+      await other.secrets.seal('blocked', 'strategy.thesis', 'x', 'test-row');
+      await client`
+        insert into strategies (id, author_kind, owner_id, name, thesis) values
+        ('00000000-0000-0000-0000-000000000001','agent','blocked','A','one'),
+        ('00000000-0000-0000-0000-000000000002','agent','blocked','B','two'),
+        ('00000000-0000-0000-0000-000000000003','agent','ready','C','three')`;
+      const report = await maintenance.sealLegacy(2);
+      expect(report.skipped).toBeGreaterThanOrEqual(2);
+      const [ready] = await client<{ thesis: string }[]>`
+        select thesis from strategies where owner_id = 'ready'`;
+      expect(ready.thesis).toMatch(/^oren:enc:/);
+      expect((await other.maintenance.sealLegacy(2)).sealed).toBe(2);
+    });
+
     it('keeps sealing past owners it cannot seal for, and leaves no erased owner’s plaintext readable', async () => {
       // Catches the sealing job aborting on the first erased owner, so rows
       // after it are never sealed, and erasure leaving legacy plaintext that
