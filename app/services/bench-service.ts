@@ -9,6 +9,7 @@ const snapshot = z.object({
     z.object({
       id: z.string(),
       equity: z.number().nonnegative(),
+      equityWithFees: z.number().nonnegative(),
       target: z.number().int().min(0).max(100),
     }),
   ),

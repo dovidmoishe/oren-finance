@@ -4,13 +4,14 @@ import {
   rawToUiNumber,
   uiNumberToRaw,
 } from '../../common/amount';
+export const BENCH_FEES: readonly number[] = [0, 10];
 export type Weights = Record<string, number>;
 const unit = 1000000n;
 const capital: bigint = parseUiAmount('10000', 6);
 const usd = (n: bigint) => rawToUiNumber(n, 6);
 const sum = (values: bigint[]) => values.reduce((a, b) => a + b, 0n);
 export function replay(marks: Weights[], signals: Weights[], bps: number) {
-  if (![0, 10, 20].includes(bps) || marks.length !== signals.length)
+  if (!BENCH_FEES.includes(bps) || marks.length !== signals.length)
     throw new Error('Invalid run');
   const symbols = Object.keys(marks[0]);
   let cash = capital,

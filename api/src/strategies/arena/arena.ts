@@ -68,7 +68,8 @@ export class ArenaController {
       enabled,
       session: frame?.session ?? null,
       accounts:
-        frame?.accounts.map(({ id, target, equity }) => ({
+        frame?.accounts.map(({ id, target, equity }, i) => ({
+          equityWithFees: rawToUiNumber(frame.withFees[i].equity, 6),
           id,
           target,
           equity: rawToUiNumber(equity, 6),

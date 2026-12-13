@@ -2,10 +2,11 @@
 import { it, expect } from "vitest";
 import { screen, fireEvent, within } from "@testing-library/react";
 import { outcomes } from "@/app/bench/outcomes";
+import { FeeProvider } from "@/app/bench/fees";
 import { Replay } from "@/app/bench/replay";
 import { Bench } from "@/app/bench/results";
 import { stats, suites, names } from "@/app/bench/study";
-import { classifyAttempt, rankLabel, rankRows } from "@/app/bench/blind-model";
+import { classifyAttempt, fmtSigned, rankLabel, rankRows } from "@/app/bench/blind-model";
 import { renderWithProviders } from "./support/render";
 
 import { evidence } from "@/app/bench/evidence";
@@ -32,18 +33,26 @@ it("ranks blind multi-attempt strategies across dimensions and opens the public 
   renderWithProviders(<Bench data={evidence} />);
   expect(screen.getByText("Multi-strategy blind evaluation")).toBeInTheDocument();
   expect(screen.getByText(/ignores slippage/i)).toBeInTheDocument();
-  // The brief told every model it pays 0.10% per trade, so that is the view the page opens on.
-  expect(screen.getByRole("button", { name: "0.10% fee" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  // Cash scores 0 and sits beside equal weight, so a board of negative scores is not read as a win.
-  expect(screen.getAllByText("(No-AI baseline)")).toHaveLength(2);
-  fireEvent.click(screen.getByRole("button", { name: "No fees" }));
   expect(screen.getByRole("button", { name: "No fees" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
+  const firstModel = blind.rows[0];
+  const modelScore = () => screen.getByRole("button", { name: new RegExp(names[firstModel.id]) });
+  expect(modelScore()).toHaveTextContent(fmtSigned(firstModel.byCost[0].score, ""));
+  expect(firstModel.score).toEqual(firstModel.byCost[0].score);
+  // Cash scores 0 and sits beside equal weight, so a board of negative scores is not read as a win.
+  expect(screen.getAllByText("(No-AI baseline)")).toHaveLength(2);
+  fireEvent.click(screen.getByRole("button", { name: "0.10% fee" }));
+  expect(screen.getByRole("button", { name: "0.10% fee" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(modelScore()).toHaveTextContent(fmtSigned(firstModel.byCost[1].score, ""));
+  fireEvent.click(screen.getByRole("button", { name: "Live Arena" }));
+  expect(screen.getByRole("button", { name: "0.10% fee" })).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(screen.getByRole("button", { name: "No fees" }));
+  fireEvent.click(screen.getByRole("button", { name: "Blind Eval" }));
   expect(screen.getByText("Performance by market regime")).toBeInTheDocument();
 
   for (const dim of ["Profitability", "Risk Control", "Consistency", "Reliability"]) {
@@ -52,11 +61,7 @@ it("ranks blind multi-attempt strategies across dimensions and opens the public 
     expect(btn).toHaveAttribute("aria-pressed", "true");
   }
 
-  const firstModel = blind.rows[0];
-  const modelButton = screen.getByRole("button", {
-    name: new RegExp(names[firstModel.id]),
-  });
-  fireEvent.click(modelButton);
+  fireEvent.click(modelScore());
 
   const inspectButtons = screen.getAllByRole("button", {
     name: "Code & replay",
@@ -107,10 +112,11 @@ it("scrubs the shared ledger and switches cost assumptions for the same session"
   const range = screen.getByRole("slider");
   fireEvent.change(range, { target: { value: "150" } });
   expect(screen.getByText(new RegExp(study.dates[150]))).toBeInTheDocument();
+  expect(study.curves.every((curve) => curve.runs[0].summary.costUsd === 0)).toBe(true);
   const before = screen.getByRole("button", {
     name: /Model momentum/,
   }).textContent;
-  fireEvent.click(screen.getByRole("button", { name: "Double costs" }));
+  fireEvent.click(screen.getByRole("button", { name: "0.10% fee" }));
   expect(
     screen.getByRole("button", { name: /Model momentum/ }).textContent,
   ).not.toBe(before);
@@ -151,7 +157,8 @@ it("replays the full no-cost year, inspects code, and compares two designs witho
   const button = (name: string) => screen.getByRole("button", { name });
   const slider = screen.getByRole("slider");
   expect(slider).toHaveValue(String(year.dates.length - 1));
-  expect(button("No costs")).toHaveAttribute("aria-pressed", "true");
+  expect(screen.queryByText(/0\.20%/)).toBeNull();
+  expect(button("No fees")).toHaveAttribute("aria-pressed", "true");
   for (const entry of year.entries) {
     const key = screen.getByRole("button", {
       name: new RegExp(names[entry.id]),
@@ -172,7 +179,7 @@ it("replays the full no-cost year, inspects code, and compares two designs witho
   expect(within(right).getByText(names["gemini-4-neon"])).toBeDisabled();
   fireEvent.change(slider, { target: { value: "120" } });
   const amounts = screen.getAllByText(/fills ·/).map((p) => p.textContent);
-  fireEvent.click(button("0.10%"));
+  fireEvent.click(button("0.10% fee"));
   expect(screen.getAllByText(/fills ·/).map((p) => p.textContent)).not.toEqual(
     amounts,
   );
@@ -273,7 +280,7 @@ it("keeps baseline replay controls usable when every submission was excluded", (
     implementations: [],
     curves: study.curves.filter((curve) => curve.id !== "momentum"),
   };
-  renderWithProviders(<Replay panel={panel} />);
+  renderWithProviders(<FeeProvider><Replay panel={panel} /></FeeProvider>);
   expect(screen.queryByRole("button", { name: /Model momentum/ })).toBeNull();
   const cash = screen.getByRole("button", { name: /Cash/ });
   fireEvent.click(cash);

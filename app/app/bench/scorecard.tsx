@@ -258,7 +258,7 @@ export function RunDetails(
 
   return (
     <details className="group border-b border-border last:border-b-0">
-      <summary className="grid cursor-pointer list-none grid-cols-[1fr_auto_16px] items-center gap-2 px-4 py-4 text-sm tabular-nums marker:hidden hover:bg-zinc-50/80 sm:grid-cols-[2fr_1fr_1fr_1fr_1fr_16px] lg:grid-cols-[2fr_1fr_1fr_.9fr_.85fr_.85fr_.85fr_16px] sm:px-5">
+      <summary className="grid cursor-pointer list-none grid-cols-[1fr_auto_16px] items-center gap-2 px-4 py-4 text-sm tabular-nums marker:hidden hover:bg-zinc-50/80 sm:grid-cols-[2fr_1fr_1fr_1fr_1fr_16px] lg:grid-cols-[2fr_1fr_1fr_.9fr_.85fr_.85fr_16px] sm:px-5">
         <span className="flex min-w-0 items-center gap-2.5 font-medium text-zinc-950">
           <span className="w-5 text-xs text-muted">{props.rank}</span>
           <Dot id={line.id} />
@@ -282,11 +282,6 @@ export function RunDetails(
           className={`hidden text-right lg:block ${cost === 1 ? "font-semibold text-zinc-950" : "text-muted"}`}
         >
           {percent(rates[1])}
-        </span>
-        <span
-          className={`hidden text-right lg:block ${cost === 2 ? "font-semibold text-zinc-950" : "text-muted"}`}
-        >
-          {percent(rates[2])}
         </span>
         <span className="hidden text-right sm:block lg:hidden">
           {result.beaten}/{result.months.length}

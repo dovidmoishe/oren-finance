@@ -9,6 +9,7 @@ import {
   openAICompatibleModel,
   sameModel,
 } from '../src/agent-loop/openai-compatible';
+import { BENCH_FEES } from '../src/strategies/historical/portfolio';
 import { brief, rule } from '../src/strategies/arena/rules';
 import { digest } from '../src/strategies/bench/trial';
 async function generate() {
@@ -94,7 +95,13 @@ async function generate() {
   writeFileSync(
     process.argv[2],
     JSON.stringify(
-      { system, brief, createdAt: new Date().toISOString(), entries },
+      {
+        system,
+        brief,
+        createdAt: new Date().toISOString(),
+        entries,
+        assumedCostBps: BENCH_FEES,
+      },
       null,
       2,
     ) + '\n',

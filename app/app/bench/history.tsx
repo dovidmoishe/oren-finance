@@ -1,4 +1,5 @@
 "use client";
+import { FeeToggle, useFees } from "./fees";
 import { useBenchData } from "./bench-data";
 import { useState, useEffect } from "react";
 import { Pause, Play, RotateCcw, Download } from "lucide-react";
@@ -41,12 +42,12 @@ function ReplayWindow({
   const label = useLabel();
   const { year, history: original } = useBenchData();
   const data = annual ? year : original;
-  const { entries, dates, symbols, equal, assumedCostBps } = data;
+  const { entries, dates, symbols, equal } = data;
   const last = dates.length - 1;
   const [pair, setPair] = useState(["gemini-4-neon", "gpt-6-astra"]);
   const [two, setTwo] = useState(false);
   const [day, setDay] = useState(last);
-  const [cost, setCost] = useState(0);
+  const { cost } = useFees();
   const [pin, setPin] = useState("");
   const [hover, setHover] = useState("");
   const [playing, setPlaying] = useState(false);
@@ -133,23 +134,7 @@ function ReplayWindow({
             ))}
           </div>
 
-          <div
-            className="flex rounded-full bg-zinc-100 p-1"
-            role="group"
-            aria-label={t("assumed")}
-          >
-            {assumedCostBps.map((bps, i) => (
-              <button
-                key={bps}
-                type="button"
-                className="cursor-pointer rounded-full px-3 py-1 text-xs! font-medium aria-pressed:bg-zinc-950 aria-pressed:text-white sm:text-sm!"
-                aria-pressed={cost === i}
-                onClick={() => setCost(i)}
-              >
-                {bps === 0 ? t("free") : `${(bps / 100).toFixed(2)}%`}
-              </button>
-            ))}
-          </div>
+          <FeeToggle />
 
           <select
             className={control + " min-w-0 max-w-32! sm:max-w-full!"}
@@ -310,14 +295,13 @@ function ReplayWindow({
       </p>
 
       <div className="mt-4 overflow-hidden rounded-2xl border border-border bg-white">
-        <div className="hidden grid-cols-[2fr_1fr_1fr_1fr_1fr_16px] gap-2 border-b border-border bg-zinc-50/70 px-5 py-3 text-right text-xs font-medium text-muted sm:grid lg:grid-cols-[2fr_1fr_1fr_.9fr_.85fr_.85fr_.85fr_16px]">
+        <div className="hidden grid-cols-[2fr_1fr_1fr_1fr_1fr_16px] gap-2 border-b border-border bg-zinc-50/70 px-5 py-3 text-right text-xs font-medium text-muted sm:grid lg:grid-cols-[2fr_1fr_1fr_.9fr_.85fr_.85fr_16px]">
           <span className="text-left">{t("model")}</span>
           <span>{t("profit")}</span>
           <span>{t("against")}</span>
           <span>{t("drawdown")}</span>
           <span className="hidden lg:block">{t("free")}</span>
           <span className="hidden lg:block">{t("ten")}</span>
-          <span className="hidden lg:block">{t("twenty")}</span>
           <span className="lg:hidden">{t("monthsAhead")}</span>
           <span />
         </div>

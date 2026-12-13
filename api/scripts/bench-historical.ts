@@ -8,7 +8,11 @@ import {
   type StrategyState,
 } from '../src/strategies/contract';
 import { isNyseTradingDay } from '../src/paper/market-data';
-import { replay, type Weights } from '../src/strategies/historical/portfolio';
+import {
+  BENCH_FEES as costs,
+  replay,
+  type Weights,
+} from '../src/strategies/historical/portfolio';
 import { extractStrategyMeta } from '../src/strategies/historical/blind';
 import season from '../src/strategies/arena/season.json';
 import { blindStudy, type DetailedEvaluation } from './bench-blind';
@@ -25,7 +29,6 @@ const bar = z.object({
 
 const blind = process.argv.includes('--blind');
 const annual = blind || process.argv.includes('--year');
-const costs = [0, 10, 20];
 const series = symbols.map((s) => {
   const raw = read('year/' + s);
   const { bars, id } = z

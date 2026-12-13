@@ -14,7 +14,7 @@ it('waits a session before buying and selling and charges both fills', () => {
   expect(points[0]).toEqual([10000, 0, 0, 0, 0, 0]);
   expect(points[1].slice(0, 3)).toEqual([9995, 5, 1]);
   expect(points[2]).toEqual([10489.5, 10.5, 2, 0, 0, 0]);
-  expect(replay(marks, targets, 20)[2][0]).toBe(10479);
+  expect(() => replay(marks, targets, 20)).toThrow('Invalid run');
 });
 it('funds equally sized buys after fees without borrowing or using future marks', () => {
   const all = targets.map(() => ({ A: 0.5, B: 0.5 }));
