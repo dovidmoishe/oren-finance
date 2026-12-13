@@ -10,6 +10,7 @@ export {
   type TokenHolderInfo,
 } from './holder-data';
 import { Inject, Injectable } from '@nestjs/common';
+import { parseTokenPools, type DexPool } from './dex-pools';
 import { APP_ENV } from '../config/constants';
 import type { AppEnv } from '../config/env.schema';
 import { isNyseTradingDay } from '../paper/market-data';
@@ -201,6 +202,19 @@ export class CoinGeckoClient {
       true,
     );
     return parseTokenHolders(body);
+  }
+
+  /**
+   * The DEX pools that trade a Solana mint, ranked by liquidity and 24-hour
+   * volume (first page, up to 20). Null when CoinGecko lists none.
+   */
+  async tokenPools(mint: string): Promise<DexPool[] | null> {
+    const body = await this.get<unknown>(
+      `/onchain/networks/solana/tokens/${encodeURIComponent(mint)}/pools`,
+      {},
+      true,
+    );
+    return body === null ? null : parseTokenPools(body, mint);
   }
 
   /**

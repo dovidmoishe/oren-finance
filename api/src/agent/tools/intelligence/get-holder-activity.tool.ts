@@ -5,6 +5,7 @@ import {
   stringSchema,
   tool,
   type AgentTool,
+  type AgentToolContext,
   type AgentToolResult,
   type ToolInput,
 } from '../agent-tool';
@@ -23,7 +24,8 @@ export const HOLDER_RULES =
 
 /**
  * Holder count, its 7- and 30-day change and the supply distribution for a
- * stock's Solana token. Offered to strategy testers only while it is beta.
+ * stock's Solana token, for any signed-in caller. The reviewed investor read
+ * is added for strategy testers only.
  */
 @Injectable()
 export class GetHolderActivityTool implements AgentTool {
@@ -46,18 +48,22 @@ export class GetHolderActivityTool implements AgentTool {
   ) {}
 
   availableFor(caller: DripCaller): boolean {
-    return this.holders.configured && this.access.isTester(caller);
+    return this.holders.configured && !!caller.userId?.trim();
   }
 
-  async execute(input: ToolInput): Promise<AgentToolResult> {
+  async execute(
+    input: ToolInput,
+    context: AgentToolContext,
+  ): Promise<AgentToolResult> {
     const stock = await this.stocks.resolve(required(input, 'assetIdOrTicker'));
-    return this.forStock(stock);
+    return this.forStock(stock, context);
   }
-  async forStock(stock: { id: string; ticker: string }) {
-    const activity = await this.holders.activity({
-      id: stock.id,
-      ticker: stock.ticker,
-    });
+
+  async forStock(stock: { id: string; ticker: string }, caller: DripCaller) {
+    const activity = await this.holders.activity(
+      { id: stock.id, ticker: stock.ticker },
+      { investors: this.access.isTester(caller) },
+    );
     if (!activity.available) return { output: activity, modelOutput: activity };
     return {
       output: activity,
@@ -65,7 +71,9 @@ export class GetHolderActivityTool implements AgentTool {
         ticker: activity.ticker,
         token: activity.symbol ?? activity.mint,
         holder_count: activity.holderCount,
-        observed_investors: activity.investors,
+        ...(activity.investors !== undefined && {
+          observed_investors: activity.investors,
+        }),
         holder_growth_7d_pct: activity.holderGrowth7dPct,
         holder_growth_30d_pct: activity.holderGrowth30dPct,
         supply_share_pct: activity.distribution && {

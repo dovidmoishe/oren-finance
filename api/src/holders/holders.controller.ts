@@ -5,6 +5,10 @@ import { APP_ENV } from '../config/constants';
 import type { AppEnv } from '../config/env.schema';
 import { HoldersService } from './holders.service';
 
+/**
+ * Any signed-in user gets the public aggregates (holder count, growth, supply
+ * split). Reviewed wallet classes and investor flow stay with STRATEGY_USERS.
+ */
 @Controller('me/stocks')
 @SessionOnly()
 export class HoldersController {
@@ -15,8 +19,9 @@ export class HoldersController {
   @Get(':assetId/holders')
   @Header('Cache-Control', 'private, no-store')
   card(@CurrentUserId() owner: string, @Param('assetId') assetId: string) {
-    if (!this.env.STRATEGY_USERS.includes(owner) || !this.holders.configured)
-      return { enabled: false };
-    return this.holders.card(assetId);
+    if (!this.holders.configured) return { enabled: false };
+    return this.holders.card(assetId, {
+      investors: this.env.STRATEGY_USERS.includes(owner),
+    });
   }
 }

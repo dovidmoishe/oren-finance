@@ -96,7 +96,7 @@ live('holder cache in disposable PostgreSQL', () => {
     expect(await repo.observations(mint)).toHaveLength(1);
   });
 
-  it('returns only cached, redacted data to the session tester even when paper strategies are open to everyone', async () => {
+  it('gives every signed-in user cached aggregates and only the session tester the redacted wallet ranking', async () => {
     const day = new Date().toISOString().slice(0, 10);
     await repo.remember('fixture', mint, 'TESTx');
     await repo.saveInfo(mint, day, {
@@ -159,9 +159,18 @@ live('holder cache in disposable PostgreSQL', () => {
     await app.init();
     try {
       const server = app.getHttpServer();
-      await request(server)
+      // A non-tester (the query string never picks the user) sees aggregates
+      // but no reviewed wallet ranking or investor flow.
+      const publicCard = await request(server)
         .get('/me/stocks/fixture/holders?userId=tester')
-        .expect(200, { enabled: false });
+        .expect(200);
+      expect(publicCard.body).toMatchObject({
+        available: true,
+        holderCount: 17,
+        holders: [],
+        flow: null,
+      });
+      expect(publicCard.text).not.toContain('solscan');
       const response = await request(server)
         .get('/me/stocks/fixture/holders')
         .set('Authorization', 'Bearer tester')

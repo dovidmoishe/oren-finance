@@ -85,11 +85,17 @@ describe('HoldersService', () => {
     const { service, coingecko, repository } = build({
       history: [stored(today, 238_591)],
     });
+    repository.observed.mockResolvedValue({ whaleNetFlowPct: 0.4 });
     const [activity, card] = await Promise.all([
       service.activity(STOCK),
       service.card(STOCK.id),
     ]);
-    expect(card).toMatchObject({ available: true, holderCount: 238591 });
+    expect(card).toMatchObject({
+      available: true,
+      holderCount: 238591,
+      flow: null,
+      holders: [],
+    });
     expect(coingecko.tokenHolders).toHaveBeenCalledTimes(1);
     expect(coingecko.coinIdByContract).toHaveBeenCalledWith('solana', NVDAX);
     expect(repository.saveInfo).toHaveBeenCalledWith(
@@ -114,6 +120,11 @@ describe('HoldersService', () => {
       holderCount: 238_591,
       dataQuality: 'partial',
     });
+    // Reviewed investor data is privileged: only an explicit grant adds it.
+    expect(activity).not.toHaveProperty('investors');
+    await expect(
+      service.activity(STOCK, { investors: true }),
+    ).resolves.toHaveProperty('investors', { whaleNetFlowPct: 0.4 });
   });
 
   it('uses the last verified mapping when the contract lookup fails without charging for a refresh', async () => {

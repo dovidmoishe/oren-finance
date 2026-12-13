@@ -15,6 +15,11 @@ const MINUTE = 60_000;
 
 /** Token Info is fetched again for a mint at most this often. */
 export const INFO_REFRESH_MS = 60 * MINUTE;
+/** Whether the caller may see reviewed wallet classes and investor signals. */
+export interface HolderAccess {
+  investors: boolean;
+}
+
 export type HolderActivity =
   | ({
       available: true;
@@ -54,10 +59,14 @@ export class HoldersService {
     return this.coingecko.configured;
   }
 
-  async activity(stock: {
-    id: string;
-    ticker: string;
-  }): Promise<HolderActivity> {
+  /**
+   * Public aggregates (count, growth, supply split) for any signed-in caller.
+   * `investors` adds the reviewed investor read, which is privileged.
+   */
+  async activity(
+    stock: { id: string; ticker: string },
+    access: HolderAccess = { investors: false },
+  ): Promise<HolderActivity> {
     const data = await this.display(stock.id);
     if (!data)
       return {
@@ -74,7 +83,7 @@ export class HoldersService {
       symbol: data.symbol,
       source: 'CoinGecko onchain data (beta)',
       ...data.read,
-      investors: data.investors,
+      ...(access.investors ? { investors: data.investors } : {}),
     };
   }
 
@@ -182,17 +191,23 @@ export class HoldersService {
     return { mint, symbol, history, read, investors };
   }
 
-  async card(assetId: string) {
+  /**
+   * The stock card. Without `investors` the wallet ranking and investor flow
+   * are left empty: classifications are reviewed, privileged data.
+   */
+  async card(assetId: string, access: HolderAccess = { investors: false }) {
     const data = await this.display(assetId);
     if (!data) return { available: false };
     const { mint, symbol, history, read, investors } = data;
-    const ranks = await this.repository.ranks(mint, read.asOfDay);
+    const ranks = access.investors
+      ? await this.repository.ranks(mint, read.asOfDay)
+      : [];
     return {
       available: true,
       symbol,
       ...read,
       history: history.map((row) => ({ day: row.day, count: row.holderCount })),
-      flow: investors?.whaleNetFlowPct ?? null,
+      flow: access.investors ? (investors?.whaleNetFlowPct ?? null) : null,
       holders: ranks.map((row) => ({
         kind: row.class,
         short: row.address.slice(0, 4) + '…' + row.address.slice(-4),
