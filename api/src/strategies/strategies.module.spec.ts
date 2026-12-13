@@ -1,3 +1,4 @@
+import { MandatesModule } from './mandates/mandates.module';
 import { Global, Module } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { JobsModule } from '../common/jobs/jobs.module';
@@ -36,7 +37,7 @@ class TestGlobals {}
 describe('StrategiesModule', () => {
   it('wires the controller, runner and worker', async () => {
     const moduleRef = await Test.createTestingModule({
-      imports: [TestGlobals, JobsModule, StrategiesModule],
+      imports: [TestGlobals, JobsModule, StrategiesModule, MandatesModule],
     })
       .overrideProvider(TokensClient)
       .useValue({})
