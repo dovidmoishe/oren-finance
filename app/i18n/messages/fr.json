@@ -2394,6 +2394,7 @@
     "AdaptationBench": "Détecter un changement durable",
     "AutonomyBench": "Vérifier l’autorisation avant de signer",
     "playback": "Contrôle d’implémentation à règle identique",
+    "baselineOnly": "Aucune proposition des modèles ne remplit les conditions de simulation. Seules les quatre stratégies de référence sont affichées.",
     "replayIntro": "Oren a fourni une règle momentum. Chaque modèle a écrit du code pour l’implémenter. Oren a exécuté ce code et quatre références de contrôle sur 256 séances synthétiques mises de côté, chacune avec $10,000 au départ. L’Arène montre les règles choisies par les modèles eux-mêmes.",
     "shared": "{count} soumissions réussies de {models} ont produit le même registre aux deux niveaux de coûts.",
     "market": "Séance synthétique",

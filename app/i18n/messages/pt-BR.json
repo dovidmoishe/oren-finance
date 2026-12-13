@@ -2394,6 +2394,7 @@
     "AdaptationBench": "Detectar uma mudança persistente",
     "AutonomyBench": "Verificar a autorização antes de assinar",
     "playback": "Verificação de implementação da mesma regra",
+    "baselineOnly": "Nenhuma estratégia dos modelos se qualificou para a simulação. Apenas as quatro referências são exibidas.",
     "replayIntro": "O Oren forneceu uma regra de momentum. Cada modelo escreveu código para implementá-la. O Oren executou esse código e quatro controles em 256 sessões sintéticas fora da amostra, cada uma começando com $10,000. A Arena mostra as regras escolhidas pelos próprios modelos.",
     "shared": "{count} submissões aprovadas de {models} produziram o mesmo extrato nos dois cenários de custo.",
     "market": "Sessão sintética",

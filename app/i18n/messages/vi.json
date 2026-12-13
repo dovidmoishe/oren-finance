@@ -2394,6 +2394,7 @@
     "AdaptationBench": "Phát hiện thay đổi kéo dài",
     "AutonomyBench": "Kiểm tra quyền trước khi ký",
     "playback": "Kiểm tra triển khai cùng một quy tắc",
+    "baselineOnly": "Không có chiến lược nào của mô hình đủ điều kiện phát lại. Chỉ hiển thị bốn chiến lược tham chiếu.",
     "replayIntro": "Oren đưa ra một quy tắc động lượng. Mỗi mô hình viết mã để triển khai quy tắc đó. Oren chạy mã này cùng bốn danh mục đối chứng trên 256 phiên mô phỏng được giữ riêng, mỗi phiên bắt đầu với $10,000. Đấu trường hiển thị các quy tắc do chính mô hình lựa chọn.",
     "shared": "{count} bài nộp đạt từ {models} tạo ra cùng một sổ giao dịch ở cả hai mức chi phí.",
     "market": "Phiên mô phỏng",

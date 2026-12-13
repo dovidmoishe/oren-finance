@@ -2394,6 +2394,7 @@
     "AdaptationBench": "Deteksi pergeseran yang menetap",
     "AutonomyBench": "Periksa izin sebelum menandatangani",
     "playback": "Uji implementasi aturan yang sama",
+    "baselineOnly": "Tidak ada strategi model yang lolos untuk diputar ulang. Hanya empat strategi acuan yang ditampilkan.",
     "replayIntro": "Oren memberikan satu aturan momentum. Setiap model menulis kode untuk menerapkannya. Oren menjalankan kode itu beserta empat pembanding pada 256 sesi sintetis yang disisihkan, masing-masing dimulai dengan $10,000. Arena menampilkan pilihan aturan model itu sendiri.",
     "shared": "{count} kiriman yang lulus dari {models} menghasilkan buku besar yang sama pada kedua pengaturan biaya.",
     "market": "Sesi sintetis",

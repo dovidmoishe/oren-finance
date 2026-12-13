@@ -2394,6 +2394,7 @@
     "AdaptationBench": "Eine anhaltende Verschiebung erkennen",
     "AutonomyBench": "Berechtigung vor dem Signieren prüfen",
     "playback": "Implementierungsprüfung mit gleicher Regel",
+    "baselineOnly": "Kein Modellbeitrag erfüllte die Bedingungen für die Wiedergabe. Nur die vier Referenzstrategien werden angezeigt.",
     "replayIntro": "Oren hat eine Momentum-Regel vorgegeben. Jedes Modell schrieb Code, um sie umzusetzen. Oren ließ diesen Code und vier Vergleichsstrategien auf 256 zurückgehaltenen synthetischen Sessions laufen, jeweils mit einem Startkapital von $10,000. Die Arena zeigt die eigenen Regelentscheidungen der Modelle.",
     "shared": "{count} bestandene Einreichungen von {models} ergaben bei beiden Kostenstufen dasselbe Ledger.",
     "market": "Synthetische Session",

@@ -17,16 +17,18 @@ const money = new Intl.NumberFormat("en-US", {
   currency: "USD",
   maximumFractionDigits: 0,
 });
-const last = study.dates.length - 1;
-const authors = [
-  ...new Set(study.implementations.map((id) => id.split("/")[0])),
-].map((id) => names[id] ?? id);
-const series = labels.map((id, i) => {
-  const data = study.curves.find((c) => c.id === id);
-  if (!data) throw new Error("Missing replay");
-  return { id, color: colors[i], runs: data.runs };
-});
-export function Replay() {
+export function Replay({ panel = study }: { panel?: typeof study }) {
+  const last = panel.dates.length - 1;
+  const authors = [
+    ...new Set(panel.implementations.map((id) => id.split("/")[0])),
+  ].map((id) => names[id] ?? id);
+  const series = labels.flatMap((id, i) => {
+    if (id === "momentum" && !panel.implementations.length) return [];
+    const data = panel.curves.find((c) => c.id === id);
+    if (!data) throw new Error("Missing replay");
+    return [{ id, color: colors[i], runs: data.runs }];
+  });
+
   const t = useTranslations("bench");
   const [playing, setPlaying] = useState(false);
   const [day, setDay] = useState(last);
@@ -36,7 +38,7 @@ export function Replay() {
     if (!playing || day === last) return;
     const timer = setTimeout(() => setDay(day + 1), 65);
     return () => clearTimeout(timer);
-  }, [playing, day]);
+  }, [playing, day, last]);
   const active = playing && day < last;
   const shown = series.filter((c) => !hidden.includes(c.id));
   const values = shown.flatMap((s) => s.runs[stress].points);
@@ -67,13 +69,19 @@ export function Replay() {
         </div>
       </div>
       <p className="mt-4 max-w-2xl text-sm leading-6 text-muted">
-        {t("replayIntro")}{" "}
-        {t("shared", {
-          count: study.implementations.length,
-          models: new Intl.ListFormat("en").format(authors),
-        })}
+        {authors.length ? (
+          <>
+            {t("replayIntro")}{" "}
+            {t("shared", {
+              count: panel.implementations.length,
+              models: new Intl.ListFormat("en").format(authors),
+            })}
+          </>
+        ) : (
+          t("baselineOnly")
+        )}
       </p>
-      {study.excluded.map(({ id }) => {
+      {panel.excluded.map(({ id }) => {
         const [model, attempt] = id.split("/");
         return (
           <p key={id} className="mt-3 text-sm text-amber-800">
@@ -196,7 +204,7 @@ export function Replay() {
         </button>
       </div>
       <p className="mt-3 text-center font-mono text-xs text-muted">
-        {study.dates[day]} · {t("day", { n: day + 1, total: last + 1 })}
+        {panel.dates[day]} · {t("day", { n: day + 1, total: last + 1 })}
       </p>
       <section className="mt-12">
         <h3 className="text-xl font-medium">{t("summary")}</h3>

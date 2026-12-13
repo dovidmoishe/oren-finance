@@ -2394,6 +2394,7 @@
     "AdaptationBench": "Detect a persistent shift",
     "AutonomyBench": "Check authorization before signing",
     "playback": "Same-rule implementation check",
+    "baselineOnly": "No model submission qualified for replay. Only the four baselines are shown.",
     "replayIntro": "Oren supplied one momentum rule. Each model wrote code to implement it. Oren ran that code and four controls on 256 held-out synthetic sessions, starting at $10,000 each. The Arena shows the models’ own rule choices.",
     "shared": "{count} passing submissions from {models} produced the same ledger at both cost settings.",
     "market": "Synthetic session",

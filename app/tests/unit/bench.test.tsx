@@ -6,6 +6,7 @@ import year from "@/public/bench/year.json";
 import season from "@/public/bench/season.json";
 import blind from "@/public/bench/blind.json";
 import { outcomes } from "@/app/bench/outcomes";
+import { Replay } from "@/app/bench/replay";
 import { Bench } from "@/app/bench/results";
 import { stats, study, suites, names } from "@/app/bench/study";
 import { classifyAttempt, rankLabel, rankRows } from "@/app/bench/blind-model";
@@ -264,4 +265,17 @@ it("shows the overall rank as the range the score intervals allow", () => {
   expect(rankLabel([3, 3], "overall", 3)).toBe("3");
   expect(rankLabel(null, "overall", 4)).toBe("—");
   expect(rankLabel([1, 7], "risk", 2)).toBe("2");
+});
+
+it("keeps baseline replay controls usable when every submission was excluded", () => {
+  const panel = {
+    ...study,
+    implementations: [],
+    curves: study.curves.filter((curve) => curve.id !== "momentum"),
+  };
+  renderWithProviders(<Replay panel={panel} />);
+  expect(screen.queryByRole("button", { name: /Model momentum/ })).toBeNull();
+  const cash = screen.getByRole("button", { name: /Cash/ });
+  fireEvent.click(cash);
+  expect(cash).toHaveAttribute("aria-pressed", "false");
 });
