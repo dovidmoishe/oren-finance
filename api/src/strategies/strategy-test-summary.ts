@@ -1,3 +1,4 @@
+import { commentaryTurn } from './optional-commentary';
 import type { StrategyTestResult } from '../../types/strategies';
 import type { AgentMessage, ChatModel } from '../agent-loop/types';
 import { checkLine, describeTargets, nextChange, usd } from './explain';
@@ -10,7 +11,7 @@ import { checkLine, describeTargets, nextChange, usd } from './explain';
  * template built from the same facts. With no model, the template is used.
  */
 
-export const SUMMARY_PROMPT_VERSION = 'test-summary-v2';
+export const SUMMARY_PROMPT_VERSION = 'test-summary-v3';
 /** The default small model on the gateway; a model picker can pass another. */
 export const DEFAULT_SUMMARY_MODEL = 'gpt-5-mini';
 /** Hard cap per request, enforced by the gateway. Two requests at most. */
@@ -199,7 +200,7 @@ The facts are a JSON object Oren computed: a rules-based strategy was run on pap
 
 Write 3 to 5 plain sentences, under 120 words, no headings, no lists:
 1. Say it is a test on past data over the facts' dates, not a prediction.
-2. What the rules did and why, using the recorded checks and plays.
+2. What the rules did and why, using the recorded checks and fill counts.
 3. What would have changed a decision, from the checks' values and thresholds.
 4. How it compared with simply buying and holding the same assets.
 
@@ -220,11 +221,30 @@ export interface SummaryOutcome {
   fallback: string | null;
 }
 
+/** Never send user-authored metadata, settings or the daily ledger. */
+function summaryEvidence(facts: TestFacts) {
+  return {
+    test: facts.test,
+    startingUsd: facts.startingUsd,
+    endUsd: facts.endUsd,
+    changePct: facts.changePct,
+    buyAndHold: facts.buyAndHold,
+    differenceUsd: facts.differenceUsd,
+    fills: facts.fills,
+    skips: facts.skips,
+    costUsd: facts.costUsd,
+    roundTripPct: facts.roundTripPct,
+    held: facts.held,
+    stoppedAtLimit: facts.stoppedAtLimit,
+    lastDecision: facts.lastDecision,
+  };
+}
+
 /** Asks the model for the summary, checks its numbers, retries once, then falls back to the template. */
 export async function summarizeTest(
   facts: TestFacts,
   model: ChatModel | null,
-  options: { maxCostUsd?: number; endUserId?: string; traceId?: string } = {},
+  options: { maxCostUsd?: number } = {},
 ): Promise<SummaryOutcome> {
   const template = (fallback: string, costUsd: number | null = 0) => ({
     text: templateSummary(facts),
@@ -234,22 +254,21 @@ export async function summarizeTest(
   });
   if (!model) return template('no model gateway is configured');
   let cost: number | null = 0;
+  const evidence = summaryEvidence(facts);
   const messages: AgentMessage[] = [
-    { role: 'user', content: JSON.stringify(facts) },
+    { role: 'user', content: JSON.stringify(evidence) },
   ];
   let why = '';
   for (let attempt = 0; attempt < 2; attempt++) {
     let text: string;
     try {
-      const res = await model.turn({
+      const res = await commentaryTurn(model, {
         system: SYSTEM,
         messages,
         tools: [],
         maxOutputTokens: 2000,
         reasoningEffort: 'minimal',
         maxCostUsd: options.maxCostUsd ?? SUMMARY_MAX_COST_USD,
-        endUserId: options.endUserId,
-        traceId: options.traceId,
       });
       cost =
         cost === null || res.usage.costUsd === null
@@ -266,7 +285,7 @@ export async function summarizeTest(
       why = 'the model returned no text';
       continue;
     }
-    const bad = unsupportedNumbers(text, facts);
+    const bad = unsupportedNumbers(text, evidence);
     if (!bad.length)
       return { text, model: model.id, costUsd: cost, fallback: null };
     why = `numbers not in the facts: ${bad.join(', ')}`;

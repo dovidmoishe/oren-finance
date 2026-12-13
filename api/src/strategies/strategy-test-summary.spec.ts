@@ -263,8 +263,43 @@ describe('summarizeTest', () => {
     expect(requests[0]).toMatchObject({ tools: [], maxCostUsd: 0.01 });
     expect(
       JSON.parse((requests[0].messages[0] as { content: string }).content),
-    ).toEqual(facts);
+    ).toMatchObject({ endUsd: facts.endUsd, lastDecision: facts.lastDecision });
     expect(requests[0].system).toMatch(/not a prediction|only numbers/);
+  });
+
+  it('keeps private metadata, settings and the daily ledger out of provider requests', async () => {
+    const { m, requests } = model(['Invented 987654321', good]);
+    const marker = 'private-marker';
+    await summarizeTest(
+      {
+        ...facts,
+        strategy: { name: marker, summary: marker },
+        settings: { owner: marker },
+        days: [{ date: marker, equityUsd: 42, plays: [marker] }],
+      },
+      m,
+    );
+    expect(requests).toHaveLength(2);
+    for (const request of requests)
+      expect(JSON.stringify(request)).not.toContain(marker);
+  });
+
+  it('aborts stalled inference and returns recorded facts even if the provider ignores cancellation', async () => {
+    jest.useFakeTimers();
+    try {
+      const { m } = model([]);
+      let signal: AbortSignal | undefined;
+      m.turn = (request) => {
+        signal = request.signal;
+        return new Promise(() => {});
+      };
+      const pending = summarizeTest(facts, m);
+      await jest.advanceTimersByTimeAsync(20001);
+      expect((await pending).text).toBe(templateSummary(facts));
+      expect(signal?.aborted).toBe(true);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('retries once with the invented numbers named', async () => {

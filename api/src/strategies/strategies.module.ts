@@ -3,6 +3,7 @@ import { StrategyRunScheduler } from './run-scheduler';
 import { StrategyRunJobStore } from './run-jobs.store';
 import { AuthorHistoryRepository } from './secrets/author-history.repository';
 import { AuthorRetentionWorker } from './secrets/author-retention.worker';
+import { StrategyTestRecoveryWorker } from './strategy-test-recovery.worker';
 import { Module } from '@nestjs/common';
 import { AgentLoopModule } from '../agent-loop/agent-loop.module';
 import { CoinGeckoModule } from '../coingecko/coingecko.module';
@@ -59,6 +60,7 @@ import { StrategyWatcher } from './strategy-watcher';
     ...STRATEGY_SECRETS_PROVIDERS,
     StrategyRunJobStore,
     StrategyRunScheduler,
+    StrategyTestRecoveryWorker,
     AuthorHistoryRepository,
     AuthorRetentionWorker,
     { provide: STRATEGY_SANDBOX, useFactory: () => StrategySandbox.create() },
