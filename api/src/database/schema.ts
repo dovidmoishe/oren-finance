@@ -1764,3 +1764,4 @@ export const tokenHolderStats = pgTable(
   ],
 );
 export * from './strategy-secrets.schema';
+export * from '../strategies/mandates/mandates.schema';

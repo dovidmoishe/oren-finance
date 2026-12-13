@@ -6,6 +6,7 @@ import { SessionGuard } from './auth/session.guard';
 import { Module } from '@nestjs/common';
 import { PaperModule } from './paper/paper.module';
 import { StrategiesModule } from './strategies/strategies.module';
+import { MandatesModule } from './strategies/mandates/mandates.module';
 import { AlchemyModule } from './alchemy/alchemy.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { AgentModule } from './agent/agent.module';
@@ -59,6 +60,7 @@ import { ClientLimitModule } from './abuse/client-limit.module';
     PortfolioModule,
     PaperModule,
     StrategiesModule,
+    MandatesModule,
     ResearchModule,
     PreferencesModule,
     NotificationsModule,

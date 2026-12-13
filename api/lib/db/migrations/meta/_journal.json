@@ -442,6 +442,13 @@
       "when": 1797076750360,
       "tag": "0062_strategy_secrets",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1797076750361,
+      "tag": "0063_strategy_mandates",
+      "breakpoints": true
     }
   ]
 }
