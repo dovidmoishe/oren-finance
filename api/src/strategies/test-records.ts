@@ -1,4 +1,8 @@
-import type { Params, StrategyTestResult } from '../../types/strategies';
+import type {
+  AssetRef,
+  Params,
+  StrategyTestResult,
+} from '../../types/strategies';
 import type { TestRow } from './strategy-tests.store';
 
 /** Most trades listed per test, so a busy test cannot crowd out the rest of the records. */
@@ -18,6 +22,10 @@ export interface AgentTestRecord {
   params: Params;
   /** Whether the test used the agent's current assets and settings. */
   sameSetupAsAgent: boolean;
+  /** Null for older records without enough evidence to compare price series. */
+  samePricesAsAgent: boolean | null;
+  sources: StrategyTestResult['sources'];
+  indexSource: StrategyTestResult['indexSource'] | null;
   startingUsd: number;
   endUsd: number | null;
   buyAndHoldEndUsd: number | null;
@@ -46,10 +54,15 @@ export interface AgentTestRecord {
 /** The agent's recent tests, newest first, built only from what each test recorded. */
 export function agentTestRecords(
   rows: TestRow[],
-  agent: { assets: string[]; params: Params },
+  agent: {
+    assets: string[];
+    params: Params;
+    refs: Record<string, AssetRef> | null;
+  },
 ): AgentTestRecord[] {
   return rows.map((row) => {
     const result = row.result;
+    const sources = result?.sources ?? row.sources ?? [];
     const trades = (result?.days ?? []).flatMap((day) =>
       day.plays.flatMap((play) =>
         play.kind === 'buy' || play.kind === 'sell'
@@ -80,6 +93,9 @@ export function agentTestRecords(
       sameSetupAsAgent:
         sameSet(row.assets, agent.assets) &&
         sameParams(row.params, agent.params),
+      sources,
+      samePricesAsAgent: compareSources(sources, agent.assets, agent.refs),
+      indexSource: result?.indexSource ?? null,
       startingUsd: row.startingUsd,
       endUsd: result?.endUsd ?? null,
       buyAndHoldEndUsd: result?.buyAndHoldEndUsd ?? null,
@@ -117,4 +133,32 @@ function sameSet(a: string[], b: string[]) {
 function sameParams(a: Params, b: Params) {
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
   return [...keys].every((k) => a[k] === b[k]);
+}
+
+/** Ignore when a source was pinned. A change of token or feed matters even with identical tickers. */
+export function compareSources(
+  sources: StrategyTestResult['sources'],
+  assets: string[],
+  refs: Record<string, AssetRef> | null,
+): boolean | null {
+  if (!refs || !sources.length || assets.some((asset) => !refs[asset]))
+    return null;
+  if (
+    !sameSet(
+      assets,
+      sources.map((s) => s.asset),
+    )
+  )
+    return false;
+  return sources.every(({ asset, source, coingeckoId, mint }) => {
+    const ref = refs[asset];
+    if (!ref) return false;
+    const coin = ref.price?.coingeckoId ?? ref.coingeckoId;
+    if (!coin) return source === 'tokens';
+    return (
+      source === 'coingecko' &&
+      coin === coingeckoId &&
+      (!ref.price?.mint || ref.price.mint === mint)
+    );
+  });
 }

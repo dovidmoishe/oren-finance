@@ -6,6 +6,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { priceModeOf, runPriceSources } from './price-modes';
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import type {
   AssetRef,
@@ -205,12 +206,19 @@ export class StrategyRunStore {
           nextAt: input.mode === 'paper' ? new Date() : null,
         })
         .returning();
+      const priceMode = priceModeOf(run.refs);
       await insertEvent(
         tx,
         run.id,
         'created',
-        { versionId: v.id, params, limits },
-        `Started a ${input.mode} run of version ${v.version} on ${assets.join(', ')}${book ? ` with $${startingUsd.toLocaleString('en-US')} of paper money` : ''}. Limits: ${describeLimits(limits).join('; ')}.`,
+        {
+          versionId: v.id,
+          params,
+          limits,
+          priceMode,
+          priceSources: runPriceSources(assets, run.refs),
+        },
+        `Started a ${input.mode} run of version ${v.version} on ${assets.join(', ')}${book ? ` with $${startingUsd.toLocaleString('en-US')} of paper money` : ''}.${priceMode === 'coingecko_token' ? ' It decides on CoinGecko daily prices of the tokenized stocks, and waits when a price is missing or out of date.' : ''} Limits: ${describeLimits(limits).join('; ')}.`,
       );
       return run;
     });
@@ -249,6 +257,7 @@ export class StrategyRunStore {
       latest,
       version: version.version,
       mode: run.mode,
+      priceMode: priceModeOf(run.refs),
       assets: run.assets,
       status: runStatus(run.holds, run.endedAt),
       holdReasons: explainHolds(run.holds),

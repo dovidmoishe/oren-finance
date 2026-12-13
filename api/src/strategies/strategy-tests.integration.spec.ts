@@ -10,6 +10,7 @@ import { StrategySandbox } from './sandbox';
 import {
   StrategyTestData,
   TestDataError,
+  type PinnedTestSources,
   type TestData,
 } from './strategy-test-data';
 import { StrategyTestService, TESTS_PER_DAY } from './strategy-tests.service';
@@ -32,10 +33,31 @@ function closes(sessions: number[]): SessionClose[] {
 
 /** Stands in for CoinGecko: the network edge. */
 class FixtureData {
+  pin(tickers: string[]) {
+    return Promise.resolve({
+      sources: tickers.map((asset) => ({
+        asset,
+        assetId: asset.toLowerCase(),
+        source: 'coingecko',
+        coingeckoId: 'nasdaq-xstock',
+        mint: null,
+        sessionsBefore: 0,
+      })),
+    });
+  }
+
   fail = false;
   calls: string[][] = [];
-  load(tickers: string[], sessions: number[]): Promise<TestData> {
+  /** The pinned sources each load replayed; null when it had to resolve again. */
+  pinned: (PinnedTestSources | null | undefined)[] = [];
+  load(
+    tickers: string[],
+    sessions: number[],
+    _now?: Date,
+    pinned?: PinnedTestSources | null,
+  ): Promise<TestData> {
     this.calls.push(tickers);
+    this.pinned.push(pinned);
     if (this.fail)
       return Promise.reject(
         new TestDataError('Prices for NVDA are unavailable'),
@@ -51,7 +73,10 @@ class FixtureData {
     return Promise.resolve({
       series: Object.fromEntries(tickers.map((t) => [t, s])),
       index: s,
-      sources: tickers.map(src),
+      // As the loader: the pinned sources, or ones pinned now for an older test.
+      sources:
+        pinned?.sources.map((p) => ({ ...p, sessionsBefore: 300 })) ??
+        tickers.map((t) => ({ ...src(t), assetId: t.toLowerCase() })),
       indexSource: src('QQQ'),
       warnings: [],
     });
@@ -302,6 +327,26 @@ class FixtureData {
       const [{ n }] = await client<{ n: number }[]>`
       select count(*)::int as n from strategy_tests where owner_id = 'frank'`;
       expect(n).toBe(TESTS_PER_DAY);
+    });
+
+    it('replays the sources pinned at the start, also when recovering', async () => {
+      // Catches a replay or recovery resolving coins again, so a test could
+      // read a different series than the one it was started on.
+      const first = await service.start('alice', versionId, { period: '1m' });
+      await first.done;
+      const pinned = {
+        refs: { QQQ: { assetId: 'qqq', coingeckoId: 'nasdaq-xstock' } },
+        sources: [expect.objectContaining({ asset: 'QQQ', assetId: 'qqq' })],
+      };
+      expect(data.pinned.at(-1)).toEqual(pinned);
+      const [row] = await client<{ id: string }[]>`
+        insert into strategy_tests(owner_id,version_id,assets,params,starting_usd,window_start,window_end,sources,created_at)
+        select owner_id,version_id,assets,params,starting_usd,window_start,window_end,sources,now()-interval '11 minutes'
+        from strategy_tests where id=${first.test.id} returning id`;
+      await client`update strategy_tests set status='failed' where id=${first.test.id}`;
+      await service.recover();
+      expect((await service.get(row.id, 'alice')).status).toBe('done');
+      expect(data.pinned.at(-1)).toEqual(pinned);
     });
 
     it('recovers an abandoned replay once across two workers without calling the model or accepting late failures', async () => {

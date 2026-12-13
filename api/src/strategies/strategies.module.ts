@@ -13,6 +13,7 @@ import { StrategiesController } from './strategies.controller';
 import { JupiterClientModule } from '../execution/jupiter/jupiter-client.module';
 import { TokensModule } from '../tokens/tokens.module';
 import { TokensStrategyMarket } from './market';
+import { StrategyPriceSources } from './price-sources';
 import { StrategyRunner } from './runner';
 import { STRATEGY_MARKET } from './strategy-market';
 import { StrategySandbox } from './sandbox';
@@ -74,6 +75,7 @@ import { StrategyWatcher } from './strategy-watcher';
     StrategyStepStore,
     TokensStrategyMarket,
     { provide: STRATEGY_MARKET, useExisting: TokensStrategyMarket },
+    StrategyPriceSources,
     StrategyRunner,
     StrategyWorker,
     StrategyDraftStore,

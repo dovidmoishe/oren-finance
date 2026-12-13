@@ -17,6 +17,7 @@ import {
 import type {
   AssetRef,
   Check,
+  DecisionInputs,
   GateReport,
   PaperRunBook,
   RunLimitsDoc,
@@ -180,7 +181,9 @@ export const strategyEvents = pgTable(
     at: timestamp('at', { withTimezone: true }).defaultNow().notNull(),
     type: text('type').$type<StrategyEventType>().notNull(),
     payload: jsonb('payload')
-      .$type<Record<string, unknown> & { hold?: HoldKind }>()
+      .$type<
+        Record<string, unknown> & { hold?: HoldKind; inputs?: DecisionInputs }
+      >()
       .notNull()
       .default({}),
     /** What happened, which rule, what changes it next, built from recorded checks. */

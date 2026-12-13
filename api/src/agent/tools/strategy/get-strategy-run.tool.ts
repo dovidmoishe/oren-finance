@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { priceModeOf, runPriceSources } from '../../../strategies/price-modes';
 import { describeLimits } from '../../../strategies/limits';
 import { StrategyRunStore } from '../../../strategies/strategy-runs.store';
 import { StrategyVersionStore } from '../../../strategies/strategy-versions.store';
@@ -62,6 +63,7 @@ export class GetStrategyRunTool implements AgentTool {
       this.watch.open(runId),
       this.tests.list(ownerId, run.versionId, RECENT_TESTS),
     ]);
+    const inputs = run.book?.lastDecisionInputs;
     const output = {
       runId: run.id,
       name: run.name ?? card.name,
@@ -71,6 +73,12 @@ export class GetStrategyRunTool implements AgentTool {
       status: run.status,
       holdReasons: run.holdReasons,
       assets: run.assets,
+      priceMode: priceModeOf(run.refs),
+      priceSources: run.refs ? runPriceSources(run.assets, run.refs) : [],
+      lastDecisionInputs:
+        inputs && inputs.at === run.lastDecisionAt?.toISOString()
+          ? inputs
+          : null,
       params: run.params,
       limits: describeLimits(run.limits),
       lastDecisionAt: run.lastDecisionAt,
@@ -79,6 +87,9 @@ export class GetStrategyRunTool implements AgentTool {
         at: e.at,
         type: e.type,
         explanation: e.explanation,
+        ...(e.type === 'decision' && e.payload?.inputs
+          ? { inputs: e.payload.inputs }
+          : {}),
       })),
       findings: findings.map((f) => ({
         kind: f.kind,

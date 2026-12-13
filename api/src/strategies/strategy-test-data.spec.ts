@@ -1,7 +1,12 @@
 import type { CoinGeckoClient } from '../coingecko/coingecko.client';
 import type { TokensService } from '../tokens/tokens.service';
 import type { TokensStrategyMarket } from './market';
-import { StrategyTestData, TestDataError } from './strategy-test-data';
+import { StrategyPriceSources } from './price-sources';
+import {
+  pinnedRefs,
+  StrategyTestData,
+  TestDataError,
+} from './strategy-test-data';
 
 describe('StrategyTestData', () => {
   const coins: Record<string, string> = {
@@ -43,22 +48,36 @@ describe('StrategyTestData', () => {
       ]),
   };
   // Fakes for the network edges; each implements only what the loader calls.
-  const data = new StrategyTestData(
+  const prices = new StrategyPriceSources(
     market as unknown as TokensStrategyMarket,
     tokens as unknown as TokensService,
     coingecko as unknown as CoinGeckoClient,
   );
+  const data = new StrategyTestData(
+    market as unknown as TokensStrategyMarket,
+    prices,
+    coingecko as unknown as CoinGeckoClient,
+  );
+  const NOW = new Date('2026-12-10T15:00:00Z');
+  const pin = async (tickers: string[], mode?: 'stock' | 'coingecko_token') =>
+    Object.fromEntries(
+      (await data.pin(tickers, mode, NOW)).sources.map((s) => [s.asset, s]),
+    );
 
   it('uses the reviewed list for ETFs and contract lookups for stocks', async () => {
-    const { sources } = await data.resolve(['QQQ', 'NVDA', 'AAPL', 'AMD']);
+    lookups.length = 0;
+    const sources = await pin(['QQQ', 'NVDA', 'AAPL', 'AMD']);
     expect(sources.QQQ).toEqual({
       asset: 'QQQ',
       source: 'coingecko',
       coingeckoId: 'nasdaq-xstock',
       mint: null,
+      sessionsBefore: 0,
+      assetId: 'qqq',
+      pinnedAt: NOW.toISOString(),
     });
     // The traded token is listed too, but the xStock is preferred.
-    expect(sources.NVDA).toEqual({
+    expect(sources.NVDA).toMatchObject({
       asset: 'NVDA',
       source: 'coingecko',
       coingeckoId: 'nvidia-xstock',
@@ -78,7 +97,72 @@ describe('StrategyTestData', () => {
       'xs-amd',
     ]);
     // No coin anywhere: the stock feed, labelled.
-    expect(sources.AMD).toMatchObject({ source: 'tokens', coingeckoId: null });
+    expect(sources.AMD).toMatchObject({
+      source: 'tokens',
+      coingeckoId: null,
+      fallback: true,
+    });
+  });
+
+  it('refuses the stock-feed fallback in token price mode, as an agent would', async () => {
+    await expect(
+      data.pin(['NVDA', 'AMD'], 'coingecko_token', NOW),
+    ).rejects.toThrow(
+      new TestDataError('CoinGecko lists no token price for AMD'),
+    );
+  });
+
+  it('reads stocks from the stock feed in stock price mode, without a fallback warning', async () => {
+    const sources = await pin(['NVDA'], 'stock');
+    expect(sources.NVDA).toMatchObject({
+      source: 'tokens',
+      coingeckoId: null,
+      mint: 'nvda-on',
+    });
+    const out = await data.load(
+      ['NVDA'],
+      [10],
+      NOW,
+      pinnedRefs(['NVDA'], Object.values(sources)),
+    );
+    expect(out.warnings).toEqual([]);
+  });
+
+  it('replays the pinned coin even after CoinGecko lists a different one', async () => {
+    const pinned = await data.pin(['AAPL'], 'coingecko_token', NOW);
+    coins['xs-aapl'] = 'apple-xstock';
+    try {
+      market.sessionCloses.mockClear();
+      await data.load(
+        ['AAPL'],
+        [10],
+        NOW,
+        pinnedRefs(['AAPL'], pinned.sources),
+      );
+      expect(market.sessionCloses.mock.calls[0][0]).toEqual({
+        assetId: 'aapl',
+        coingeckoId: 'apple-ondo',
+      });
+    } finally {
+      delete coins['xs-aapl'];
+    }
+  });
+
+  it('resolves again for a test saved before sources were pinned', () => {
+    expect(
+      pinnedRefs(
+        ['NVDA'],
+        [
+          {
+            asset: 'NVDA',
+            source: 'coingecko',
+            coingeckoId: 'nvidia-xstock',
+            mint: 'xs-nvda',
+            sessionsBefore: 0,
+          },
+        ],
+      ),
+    ).toBeNull();
   });
 
   it('labels the fallback and counts warm-up sessions', async () => {
@@ -119,6 +203,8 @@ describe('StrategyTestData', () => {
   });
 
   it('refuses an unknown ticker', async () => {
-    await expect(data.resolve(['NOPE'])).rejects.toBeInstanceOf(TestDataError);
+    await expect(data.pin(['NOPE'], undefined, NOW)).rejects.toBeInstanceOf(
+      TestDataError,
+    );
   });
 });
