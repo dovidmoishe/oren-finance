@@ -449,6 +449,13 @@
       "when": 1797076750361,
       "tag": "0063_strategy_mandates",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1797076750362,
+      "tag": "0064_strategy_run_jobs",
+      "breakpoints": true
     }
   ]
 }

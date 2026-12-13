@@ -1,6 +1,6 @@
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, isNull, lte } from 'drizzle-orm';
-import type { PaperRunBook } from '../../types/strategies';
+import { desc, eq } from 'drizzle-orm';
+import type { HoldKind, PaperRunBook } from '../../types/strategies';
 import { DRIZZLE } from '../config/constants';
 import type { Database } from '../database/database.provider';
 import { strategyDecisions, strategyRuns } from '../database/schema';
@@ -10,58 +10,34 @@ import {
   type StrategyState,
 } from './contract';
 import { explainChange } from './explain';
-import { liftHold, runStatus } from './holds';
+import { addHold, liftHold, runStatus } from './holds';
+import type { StepJob } from './run-jobs';
+import { fenceJob } from './run-jobs.store';
 import {
   bump,
   insertEvent,
   lockRun,
-  type RunRow,
   type StrategyEventType,
 } from './run-writes';
 import { sha256 } from './strategy-versions.store';
 
+/** The holds the system places and lifts by itself. */
+type SystemHold = 'feed' | 'market';
+
+const RELEASED: Record<SystemHold, string> = {
+  feed: 'Prices are fresh again; the run steps again.',
+  market: 'The market is open again; the run steps again.',
+};
+
 /**
- * The worker's writes to paper runs: claiming due runs, saving each step's
- * book and events, and recording the decisions explanations are built from.
+ * The worker's writes to paper runs: saving each step's book and events, and
+ * recording the decisions explanations are built from. A step running under a
+ * job (`run-jobs.store.ts`) passes it to each write, which checks the job's
+ * lease in the same transaction.
  */
 @Injectable()
 export class StrategyStepStore {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
-
-  /**
-   * Claims paper runs that are due, for one worker at a time: each claimed
-   * run's next step moves `leaseMs` ahead, so another tick skips it while
-   * this one works.
-   */
-  async claimDue(limit = 8, leaseMs = 10 * 60_000): Promise<RunRow[]> {
-    return this.db.transaction(async (tx) => {
-      const due = await tx
-        .select()
-        .from(strategyRuns)
-        .where(
-          and(
-            eq(strategyRuns.mode, 'paper'),
-            isNull(strategyRuns.endedAt),
-            lte(strategyRuns.nextAt, new Date()),
-          ),
-        )
-        .orderBy(asc(strategyRuns.nextAt))
-        .limit(limit)
-        .for('update', { skipLocked: true });
-      if (!due.length) return [];
-      const lease = new Date(Date.now() + leaseMs);
-      return Promise.all(
-        due.map(async (run) => {
-          const [out] = await tx
-            .update(strategyRuns)
-            .set({ nextAt: lease })
-            .where(eq(strategyRuns.id, run.id))
-            .returning();
-          return out;
-        }),
-      );
-    });
-  }
 
   /** Saves a paper step: the book, when to step next, and what happened. */
   async saveStep(
@@ -74,31 +50,64 @@ export class StrategyStepStore {
         payload: Record<string, unknown>;
         explanation: string;
       }[];
+      /** A hold placed in the same commit, such as a stop at a limit. */
+      hold?: { kind: HoldKind; cause: string; explanation: string };
+      /**
+       * A system hold this step shows is over, lifted in the same commit.
+       * Lifting only once the step got through means an outage that lasts
+       * several steps leaves one hold, not a release and a hold every step.
+       */
+      lift?: SystemHold;
     },
+    /** The job this step runs under; absent only when a test steps a run directly. */
+    job?: StepJob,
   ) {
     return lockRun(this.db, runId, undefined, async (tx, run) => {
+      if (job) await fenceJob(tx, job, run);
+      let holds = run.holds;
+      if (step.lift && holds.some((h) => h.kind === step.lift)) {
+        holds = liftHold(holds, step.lift, 'system').holds;
+        await insertEvent(
+          tx,
+          run.id,
+          'release',
+          { hold: step.lift },
+          RELEASED[step.lift],
+        );
+      }
       for (const e of step.events)
         await insertEvent(tx, run.id, e.type, e.payload, e.explanation);
+      if (step.hold) {
+        const next = addHold(
+          holds,
+          step.hold.kind,
+          step.hold.cause,
+          new Date(),
+        );
+        if (next.changed) {
+          holds = next.holds;
+          await insertEvent(
+            tx,
+            run.id,
+            'hold',
+            { hold: step.hold.kind, cause: step.hold.cause },
+            step.hold.explanation,
+          );
+        }
+      }
       const [out] = await tx
         .update(strategyRuns)
-        .set({ book: step.book, nextAt: step.nextAt, ...bump(run) })
+        .set({ book: step.book, nextAt: step.nextAt, holds, ...bump(run) })
         .where(eq(strategyRuns.id, run.id))
         .returning();
       return out;
     });
   }
 
-  /** Moves only the next step, keeping the book and events a failed step already saved. */
-  async reschedule(runId: string, nextAt: Date) {
-    await this.db
-      .update(strategyRuns)
-      .set({ nextAt })
-      .where(and(eq(strategyRuns.id, runId), isNull(strategyRuns.endedAt)));
-  }
-
   /** Clears a hold the system placed itself (fresh prices, an open market). */
-  async liftSystemHold(runId: string, kind: 'feed' | 'market') {
+  async liftSystemHold(runId: string, kind: SystemHold, job?: StepJob) {
     return lockRun(this.db, runId, undefined, async (tx, run) => {
+      if (job) await fenceJob(tx, job, run);
       if (!run.holds.some((h) => h.kind === kind)) return run;
       const { holds } = liftHold(run.holds, kind, 'system');
       const [out] = await tx
@@ -106,15 +115,7 @@ export class StrategyStepStore {
         .set({ holds, ...bump(run) })
         .where(eq(strategyRuns.id, run.id))
         .returning();
-      await insertEvent(
-        tx,
-        run.id,
-        'release',
-        { hold: kind },
-        kind === 'feed'
-          ? 'Prices are fresh again; the run steps again.'
-          : 'The market is open again; the run steps again.',
-      );
+      await insertEvent(tx, run.id, 'release', { hold: kind }, RELEASED[kind]);
       return out;
     });
   }
@@ -143,8 +144,10 @@ export class StrategyStepStore {
       decision: Decision;
       paramsRevision: number;
     },
+    job?: StepJob,
   ) {
     return lockRun(this.db, runId, undefined, async (tx, run) => {
+      if (job) await fenceJob(tx, job, run);
       const status = runStatus(run.holds, run.endedAt);
       if (status !== 'running')
         throw new ConflictException(`the run is ${status}`);

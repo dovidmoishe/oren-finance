@@ -13,7 +13,7 @@ import { usMarketSession } from '../market/us-market-session';
 import { STOCK_FEED_SOURCE, stockSessionBars } from '../paper/market-data';
 import { quoteTerms } from '../paper/strategy';
 import { TokensService } from '../tokens/tokens.service';
-import type { StrategyMarket } from './runner';
+import { QuoteUnavailableError, type StrategyMarket } from './strategy-market';
 
 const DAY = 86_400_000;
 const REF_TTL_MS = 10 * 60_000;
@@ -82,14 +82,23 @@ export class TokensStrategyMarket implements StrategyMarket {
 
   async quote(mint: string, side: 'buy' | 'sell', amountRaw: bigint) {
     const buy = side === 'buy';
-    const raw = await this.jupiter.getQuote({
-      inputMint: buy ? USDC_MINT : mint,
-      outputMint: buy ? mint : USDC_MINT,
-      amount: amountRaw.toString(),
-      slippageBps: PAPER_MODEL.slippageBps,
-      lane: 'background',
-    });
-    return quoteTerms(raw, mint, side, amountRaw);
+    try {
+      const raw = await this.jupiter.getQuote({
+        inputMint: buy ? USDC_MINT : mint,
+        outputMint: buy ? mint : USDC_MINT,
+        amount: amountRaw.toString(),
+        slippageBps: PAPER_MODEL.slippageBps,
+        lane: 'background',
+      });
+      return quoteTerms(raw, mint, side, amountRaw);
+    } catch (e) {
+      // Jupiter refused, timed out or returned a route that fails its checks.
+      // All of it passes without anyone acting, so the runner waits it out.
+      throw new QuoteUnavailableError(
+        e instanceof Error ? e.name : 'NonError',
+        mint,
+      );
+    }
   }
 
   regular(at: Date) {

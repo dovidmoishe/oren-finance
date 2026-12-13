@@ -99,6 +99,7 @@ function fakeModel(answer: Record<string, unknown>, id = 'fake/watch') {
       '0043_strategy_templates.sql',
       '0055_strategy_watch.sql',
       '0057_agent_names.sql',
+      '0064_strategy_run_jobs.sql',
     ])
       await client.unsafe(
         readFileSync(

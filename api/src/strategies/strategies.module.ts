@@ -1,4 +1,6 @@
 import { STRATEGY_SECRETS_PROVIDERS } from './secrets';
+import { StrategyRunScheduler } from './run-scheduler';
+import { StrategyRunJobStore } from './run-jobs.store';
 import { AuthorHistoryRepository } from './secrets/author-history.repository';
 import { AuthorRetentionWorker } from './secrets/author-retention.worker';
 import { Module } from '@nestjs/common';
@@ -8,7 +10,8 @@ import { StrategiesController } from './strategies.controller';
 import { JupiterClientModule } from '../execution/jupiter/jupiter-client.module';
 import { TokensModule } from '../tokens/tokens.module';
 import { TokensStrategyMarket } from './market';
-import { STRATEGY_MARKET, StrategyRunner } from './runner';
+import { StrategyRunner } from './runner';
+import { STRATEGY_MARKET } from './strategy-market';
 import { StrategySandbox } from './sandbox';
 import { StrategyWorker } from './strategies.worker';
 import { StrategyDraftsController } from './strategy-drafts.controller';
@@ -54,6 +57,8 @@ import { StrategyWatcher } from './strategy-watcher';
   ],
   providers: [
     ...STRATEGY_SECRETS_PROVIDERS,
+    StrategyRunJobStore,
+    StrategyRunScheduler,
     AuthorHistoryRepository,
     AuthorRetentionWorker,
     { provide: STRATEGY_SANDBOX, useFactory: () => StrategySandbox.create() },
