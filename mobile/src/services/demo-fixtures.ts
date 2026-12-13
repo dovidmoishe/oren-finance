@@ -228,14 +228,24 @@ const wait = (ms: number, signal?: AbortSignal) =>
     })
   })
 
-/** The production catalog's four chat models, for UI work without an API. */
+/** Chat models across every provider the catalog has, for UI work without an API. */
 export function demoAgentModels(selected = 'fast'): AgentModelsResponse {
+  const model = (id: string, label: string, provider: string, providerName: string, weight: number, canAuthor: boolean) => ({
+    id,
+    label,
+    provider,
+    providerName,
+    weight,
+    canAuthor,
+  })
   return {
     models: [
-      { id: 'fast', label: 'Fast', provider: 'openai', weight: 1, canAuthor: false },
-      { id: 'gpt-5.5', label: 'GPT-5.5', provider: 'openai', weight: 6, canAuthor: true },
-      { id: 'claude-sonnet', label: 'Claude Sonnet', provider: 'anthropic', weight: 3, canAuthor: false },
-      { id: 'claude-opus', label: 'Claude Opus', provider: 'anthropic', weight: 6, canAuthor: true },
+      model('fast', 'Fast', 'openai', 'OpenAI', 1, false),
+      model('gpt-5.5', 'GPT-5.5', 'openai', 'OpenAI', 6, true),
+      model('claude-sonnet', 'Claude Sonnet', 'anthropic', 'Anthropic', 3, false),
+      model('claude-opus', 'Claude Opus', 'anthropic', 'Anthropic', 6, true),
+      model('gemini-hydrogen', 'Gemini 4 Hydrogen', 'google', 'Google', 2, true),
+      model('grok', 'Grok 4.7', 'xai', 'xAI', 2, false),
     ],
     selected,
     defaultModel: 'fast',

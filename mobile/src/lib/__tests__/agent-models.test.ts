@@ -3,8 +3,8 @@ import { currentModel, isOffered, parseAgentModels } from '../agent-models'
 
 const response = {
   models: [
-    { id: 'fast', label: 'Fast', provider: 'openai', weight: 1, canAuthor: false },
-    { id: 'claude-opus', label: 'Claude Opus', provider: 'anthropic', weight: 6, canAuthor: true },
+    { id: 'fast', label: 'Fast', provider: 'openai', providerName: 'OpenAI', weight: 1, canAuthor: false },
+    { id: 'claude-opus', label: 'Claude Opus', provider: 'anthropic', providerName: 'Anthropic', weight: 6, canAuthor: true },
   ],
   selected: 'claude-opus',
   defaultModel: 'fast',
@@ -21,8 +21,13 @@ describe('parseAgentModels', () => {
     expect(parseAgentModels(withoutAllowance).allowance).toBeNull()
   })
 
-  it('refuses a model from an unknown provider', () => {
-    const bad = { ...response, models: [{ ...response.models[0], provider: 'acme' }] }
+  it('keeps a model from a provider this build has never heard of', () => {
+    const newer = { ...response, models: [{ ...response.models[0], provider: 'acme', providerName: 'Acme' }] }
+    expect(parseAgentModels(newer).models[0]).toMatchObject({ provider: 'acme', providerName: 'Acme' })
+  })
+
+  it('refuses a model without a provider', () => {
+    const bad = { ...response, models: [{ ...response.models[0], provider: '' }] }
     expect(() => parseAgentModels(bad)).toThrow('Unexpected chat model')
   })
 

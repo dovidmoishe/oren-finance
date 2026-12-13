@@ -1186,10 +1186,7 @@
       "remaining": "今日剩余 {remaining}/{limit}",
       "saveError": "无法保存你的模型选择。",
       "models": {
-        "fast": "快速",
-        "gpt55": "GPT-5.5",
-        "claudeSonnet": "Claude Sonnet",
-        "claudeOpus": "Claude Opus"
+        "fast": "快速"
       }
     }
   },

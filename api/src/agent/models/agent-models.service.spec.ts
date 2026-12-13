@@ -8,7 +8,7 @@ const env = {
   OPENAI_API_KEY: 'sk-test',
   OPENAI_MODEL: 'gpt-5-mini',
   CENCORI_API_KEY: 'csk-test',
-  AGENT_MODELS: ['fast', 'gpt-5.5', 'claude-sonnet', 'claude-opus'],
+  AGENT_MODELS: ['fast', 'gpt-5.5', 'claude-sonnet', 'claude-opus', 'grok'],
   AGENT_CHAT_GATEWAY: 'cencori',
   AGENT_MESSAGE_MAX_USD: 0.5,
 };
@@ -92,11 +92,14 @@ describe('AgentModelService', () => {
     const { service, usage } = setup({}, 'claude-sonnet');
     usage.assertAllowed('wallet-1', undefined, 6);
     const overview = await service.overview('user-1', 'wallet-1');
-    expect(overview.models.map((model) => [model.id, model.weight])).toEqual([
-      ['fast', 1],
-      ['gpt-5.5', 6],
-      ['claude-sonnet', 3],
-      ['claude-opus', 6],
+    expect(
+      overview.models.map((model) => [model.id, model.providerName]),
+    ).toEqual([
+      ['fast', 'OpenAI'],
+      ['gpt-5.5', 'OpenAI'],
+      ['claude-sonnet', 'Anthropic'],
+      ['claude-opus', 'Anthropic'],
+      ['grok', 'xAI'],
     ]);
     expect(overview).toMatchObject({
       selected: 'claude-sonnet',

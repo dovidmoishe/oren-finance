@@ -17,6 +17,7 @@ import { AgentUsageLimit, type AgentAllowance } from '../../common/rate-limit';
 import {
   buildCatalog,
   isAgentModelId,
+  PROVIDER_NAMES,
   type AgentModelCatalog,
   type AgentModelEntry,
   type AgentModelId,
@@ -27,10 +28,13 @@ export const OPENAI_BASE_URL = 'https://api.openai.com/v1';
 
 /** What `GET /agent/models` returns. */
 export interface AgentModelsResponse {
-  models: Pick<
+  models: (Pick<
     AgentModelEntry,
     'id' | 'label' | 'provider' | 'weight' | 'canAuthor'
-  >[];
+  > & {
+    /** Display name for the provider, so clients keep no list of their own. */
+    providerName: string;
+  })[];
   /** The model a message without `model` uses for this user. */
   selected: AgentModelId;
   defaultModel: AgentModelId;
@@ -74,6 +78,8 @@ export class AgentModelService implements ChatModelSource {
       hasCencoriKey: Boolean(env.CENCORI_API_KEY?.trim() && cencoriModels),
     });
     this.maxMessageUsd = env.AGENT_MESSAGE_MAX_USD ?? 1;
+    for (const { id, reason } of this.catalog.blocked)
+      this.logger.warn(`AGENT_MODELS lists ${id}, which stays off: ${reason}`);
     if (
       env.AGENT_CHAT_GATEWAY === 'cencori' &&
       this.catalog.gateway !== 'cencori'
@@ -134,6 +140,7 @@ export class AgentModelService implements ChatModelSource {
           id,
           label,
           provider,
+          providerName: PROVIDER_NAMES[provider],
           weight,
           canAuthor,
         }),

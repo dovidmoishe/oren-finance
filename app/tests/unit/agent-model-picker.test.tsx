@@ -18,10 +18,10 @@ vi.mock("@/services/agent-service", () => ({
 }));
 
 const models: AgentModelPickerProps["models"] = [
-  { id: "fast", label: "Fast", provider: "openai", weight: 1, canAuthor: false },
-  { id: "gpt-5.5", label: "GPT-5.5", provider: "openai", weight: 6, canAuthor: true },
-  { id: "claude-sonnet", label: "Claude Sonnet", provider: "anthropic", weight: 3, canAuthor: false },
-  { id: "claude-opus", label: "Claude Opus", provider: "anthropic", weight: 6, canAuthor: true },
+  { id: "fast", label: "Fast", provider: "openai", providerName: "OpenAI", weight: 1, canAuthor: false },
+  { id: "gpt-5.5", label: "GPT-5.5", provider: "openai", providerName: "OpenAI", weight: 6, canAuthor: true },
+  { id: "claude-sonnet", label: "Claude Sonnet", provider: "anthropic", providerName: "Anthropic", weight: 3, canAuthor: false },
+  { id: "claude-opus", label: "Claude Opus", provider: "anthropic", providerName: "Anthropic", weight: 6, canAuthor: true },
 ];
 
 beforeAll(() => {

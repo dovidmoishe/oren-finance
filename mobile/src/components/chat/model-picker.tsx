@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Keyboard, Pressable, View } from 'react-native'
+import { Keyboard, Pressable, ScrollView, useWindowDimensions, View } from 'react-native'
 import Animated, { ZoomIn } from 'react-native-reanimated'
 import { Check, ChevronsUpDown } from 'lucide-react-native'
 import { cn } from 'heroui-native/utils'
@@ -17,6 +17,7 @@ const CLOSE_AFTER_MS = 220
 /** The chat model chip in the composer; tapping it opens the models in a sheet. */
 export function ModelPicker({ picker }: { picker: ModelPickerState }) {
   const colors = useColors()
+  const { height } = useWindowDimensions()
   const [open, setOpen] = useState(false)
   const closing = useRef<ReturnType<typeof setTimeout>>(undefined)
   const { current, allowance } = picker
@@ -68,7 +69,12 @@ export function ModelPicker({ picker }: { picker: ModelPickerState }) {
         </View>
         {allowance ? <AllowanceBar remaining={allowance.remaining} limit={allowance.limit} /> : null}
 
-        <View className="mt-4 overflow-hidden rounded-[22px] bg-panel-subtle" accessibilityRole="radiogroup">
+        {/* The server can offer a dozen models; past about half the screen the list scrolls. */}
+        <ScrollView
+          className="mt-4 overflow-hidden rounded-[22px] bg-panel-subtle"
+          style={{ maxHeight: height * 0.55 }}
+          accessibilityRole="radiogroup"
+        >
           {picker.models.map((model, index) => (
             <ModelRow
               key={model.id}
@@ -78,7 +84,7 @@ export function ModelPicker({ picker }: { picker: ModelPickerState }) {
               onPress={() => choose(model.id)}
             />
           ))}
-        </View>
+        </ScrollView>
 
         {picker.saveFailed ? (
           <Text className="mt-3 px-1 text-[12px] text-danger" accessibilityRole="alert">
@@ -110,7 +116,7 @@ function ModelRow({
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
-      accessibilityLabel={`${model.label}, counts as ${costLabel(model.weight)}`}
+      accessibilityLabel={`${model.label} by ${model.providerName}, counts as ${costLabel(model.weight)}`}
       onPress={onPress}
       className="active:bg-default"
     >
@@ -124,7 +130,9 @@ function ModelRow({
           <Text className="text-[16px] font-semibold text-foreground" numberOfLines={1}>
             {model.label}
           </Text>
-          <Text className="text-[12px] tabular-nums text-muted">Counts as {costLabel(model.weight)}</Text>
+          <Text className="text-[12px] tabular-nums text-muted" numberOfLines={1}>
+            {model.providerName} · Counts as {costLabel(model.weight)}
+          </Text>
         </View>
         <View
           className={cn(

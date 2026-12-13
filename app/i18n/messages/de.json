@@ -1186,10 +1186,7 @@
       "remaining": "Heute noch {remaining} von {limit}",
       "saveError": "Deine Modellwahl konnte nicht gespeichert werden.",
       "models": {
-        "fast": "Schnell",
-        "gpt55": "GPT-5.5",
-        "claudeSonnet": "Claude Sonnet",
-        "claudeOpus": "Claude Opus"
+        "fast": "Schnell"
       }
     }
   },

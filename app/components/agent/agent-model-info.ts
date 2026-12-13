@@ -1,59 +1,39 @@
 "use client";
 
 import { useAgentModelsQuery } from "@/hooks/queries/agent-models";
-import { useT, type MessageKey } from "@/i18n/i18n";
+import { useT } from "@/i18n/i18n";
 import { useAgentStore } from "@/store/agent-store";
 import type { AgentModelOption, AgentModelProvider } from "@/types";
 
-/** Translated names and providers for the catalog ids in api/src/agent/models/catalog.ts. */
-const CATALOG: Record<
-  string,
-  { key: MessageKey; provider: AgentModelProvider }
-> = {
-  fast: { key: "agent.modelPicker.models.fast", provider: "openai" },
-  "gpt-5.5": { key: "agent.modelPicker.models.gpt55", provider: "openai" },
-  "claude-sonnet": {
-    key: "agent.modelPicker.models.claudeSonnet",
-    provider: "anthropic",
-  },
-  "claude-opus": {
-    key: "agent.modelPicker.models.claudeOpus",
-    provider: "anthropic",
-  },
-};
+/** The default model's id; its name is a word, not a product, so it is translated. */
+const FAST = "fast";
 
 export interface AgentModelInfo {
   label: string;
   provider: AgentModelProvider;
 }
 
-/** A model's display name: the translated catalog name, else the server's label. */
+/** A model's display name: the server's label, with the default model's name translated. */
 export function useAgentModelLabel() {
   const t = useT();
-  return (model: Pick<AgentModelOption, "id" | "label">) => {
-    const known = CATALOG[model.id];
-    return known ? t(known.key) : model.label;
-  };
+  return (model: Pick<AgentModelOption, "id" | "label">) =>
+    model.id === FAST ? t("agent.modelPicker.models.fast") : model.label;
 }
 
 /**
- * Name and provider of the model that wrote a reply. Known catalog ids resolve
- * without a request; anything else is looked up in the models on offer, and
- * an id neither knows shows nothing.
+ * Name and provider of the model that wrote a reply, from the models the
+ * server offers. An id it no longer offers shows nothing.
  */
 export function useAgentModelInfo(
   id: string | undefined,
 ): AgentModelInfo | undefined {
-  const t = useT();
+  const label = useAgentModelLabel();
   const walletAddress = useAgentStore((state) => state.walletAddress);
-  const known = id ? CATALOG[id] : undefined;
-  const { data } = useAgentModelsQuery(
-    id && !known ? walletAddress : undefined,
-  );
-  if (!id) return undefined;
-  if (known) return { label: t(known.key), provider: known.provider };
-  const offered = data?.models.find((model) => model.id === id);
+  const { data } = useAgentModelsQuery(id ? walletAddress : undefined);
+  const offered = id
+    ? data?.models.find((model) => model.id === id)
+    : undefined;
   return offered
-    ? { label: offered.label, provider: offered.provider }
+    ? { label: label(offered), provider: offered.provider }
     : undefined;
 }

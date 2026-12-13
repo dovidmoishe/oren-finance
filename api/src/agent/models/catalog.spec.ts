@@ -1,4 +1,6 @@
 import {
+  AGENT_MODEL_IDS,
+  messageWeight,
   outputTokensWithin,
   buildCatalog,
   resolveAuthorModel,
@@ -39,41 +41,52 @@ describe('chat model catalog', () => {
     expect(fast.gatewayModel).toBe('gpt-5-nano');
   });
 
-  it('offers all four through Cencori', () => {
+  it('offers every unblocked model through Cencori, in catalog order', () => {
     const all = {
       ...base,
-      models: ['fast', 'gpt-5.5', 'claude-sonnet', 'claude-opus'] as const,
+      models: [...AGENT_MODEL_IDS].reverse(),
       gateway: 'cencori' as const,
       hasCencoriKey: true,
     };
-    expect(buildCatalog(all).gateway).toBe('cencori');
-    expect(enabledIds(all)).toEqual([
-      'fast',
-      'gpt-5.5',
-      'claude-sonnet',
-      'claude-opus',
-    ]);
-    expect(
-      buildCatalog(all).entries.map(
-        ({ id, gatewayModel, weight, canAuthor }) => [
-          id,
-          gatewayModel,
-          weight,
-          canAuthor,
-        ],
-      ),
-    ).toEqual([
-      ['fast', 'gpt-5-mini', 1, false],
-      ['gpt-5.5', 'gpt-5.5', 6, true],
-      ['claude-sonnet', 'claude-sonnet-5-5', 3, false],
-      ['claude-opus', 'claude-opus-5-5', 6, true],
+    const catalog = buildCatalog(all);
+    expect(catalog.gateway).toBe('cencori');
+    expect(enabledIds(all)).toEqual(
+      AGENT_MODEL_IDS.filter((id) => !id.startsWith('gemini-')),
+    );
+    // Listed but blocked: reported so the server can say why at boot.
+    expect(catalog.blocked.map((item) => item.id)).toEqual([
+      'gemini-hydrogen',
+      'gemini-neon',
     ]);
   });
 
-  it('drops Claude models without a Cencori key, and falls back to OpenAI', () => {
+  it('weighs messages by price, keeping fast at one message', () => {
+    const weights = Object.fromEntries(
+      buildCatalog({ ...base, models: [...AGENT_MODEL_IDS] }).entries.map(
+        (entry) => [entry.id, entry.weight],
+      ),
+    );
+    // The weights chat shipped with before prices drove them.
+    expect(weights).toMatchObject({
+      fast: 1,
+      'gpt-5.5': 6,
+      'claude-sonnet': 3,
+      'claude-opus': 6,
+    });
+    expect(messageWeight({ inputPerMTok: 0.01, outputPerMTok: 0.01 })).toBe(1);
+    expect(weights['claude-fable']).toBeGreaterThan(weights['claude-opus']);
+  });
+
+  it('drops Claude, Gemini and Grok without a Cencori key, and falls back to OpenAI', () => {
     const config = {
       ...base,
-      models: ['fast', 'gpt-5.5', 'claude-sonnet', 'claude-opus'] as const,
+      models: [
+        'fast',
+        'gpt-5.5',
+        'claude-opus',
+        'gemini-neon',
+        'grok',
+      ] as const,
       gateway: 'cencori' as const,
     };
     expect(buildCatalog(config).gateway).toBe('openai');
@@ -117,7 +130,11 @@ describe('resolveAuthorModel', () => {
   it('uses the chat model when it can author, else GPT-5.5', () => {
     expect(resolveAuthorModel('claude-opus')).toBe('claude-opus-5-5');
     expect(resolveAuthorModel('gpt-5.5')).toBe('gpt-5.5');
+    expect(resolveAuthorModel('gpt-6-sol')).toBe('gpt-6.1-sol');
+    // Can author, but blocked: its tool loop would fail on Cencori.
+    expect(resolveAuthorModel('gemini-hydrogen')).toBe('gpt-5.5');
     expect(resolveAuthorModel('claude-sonnet')).toBe('gpt-5.5');
+    expect(resolveAuthorModel('grok')).toBe('gpt-5.5');
     expect(resolveAuthorModel('fast')).toBe('gpt-5.5');
     expect(resolveAuthorModel()).toBe('gpt-5.5');
     expect(resolveAuthorModel(null)).toBe('gpt-5.5');
@@ -130,7 +147,7 @@ describe('resolveAuthorModel', () => {
 
   it('prices every model, so the per-message cap holds on any gateway', () => {
     const { entries } = buildCatalog({
-      models: ['fast', 'gpt-5.5', 'claude-sonnet', 'claude-opus'],
+      models: [...AGENT_MODEL_IDS],
       gateway: 'cencori',
       fastModel: 'gpt-5-mini',
       hasOpenAIKey: true,
