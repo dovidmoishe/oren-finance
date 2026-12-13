@@ -1,10 +1,11 @@
+import { useBenchData } from "./bench-data";
 import { useTranslations } from "next-intl";
-import blind from "@/public/bench/blind.json";
 import { fmtDrawdown, fmtSigned, tone, type BlindRow } from "./blind-model";
 import { Dot, useLabel } from "./portfolio-chart";
 
 /** Median result per model in each hidden regime, with the equal-weight row last. */
 export function BlindRegimes({ ranked, cost }: { ranked: BlindRow[]; cost: number }) {
+  const { blind } = useBenchData();
   const t = useTranslations("bench");
   const label = useLabel();
   return (

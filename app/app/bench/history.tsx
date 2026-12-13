@@ -1,8 +1,7 @@
 "use client";
+import { useBenchData } from "./bench-data";
 import { useState, useEffect } from "react";
 import { Pause, Play, RotateCcw, Download } from "lucide-react";
-import year from "@/public/bench/year.json";
-import original from "@/public/bench/history.json";
 import { useTranslations } from "next-intl";
 import {
   Headline,
@@ -40,6 +39,7 @@ function ReplayWindow({
 }) {
   const t = useTranslations("bench");
   const label = useLabel();
+  const { year, history: original } = useBenchData();
   const data = annual ? year : original;
   const { entries, dates, symbols, equal, assumedCostBps } = data;
   const last = dates.length - 1;

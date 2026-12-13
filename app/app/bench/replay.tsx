@@ -2,7 +2,8 @@
 import { useEffect, useState } from "react";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { formatUsd } from "@/lib/strategies";
-import { study, names } from "./study";
+import type { Evidence } from "./evidence";
+import { names } from "./study";
 import { useTranslations } from "next-intl";
 const labels = [
   "momentum",
@@ -17,7 +18,7 @@ const money = new Intl.NumberFormat("en-US", {
   currency: "USD",
   maximumFractionDigits: 0,
 });
-export function Replay({ panel = study }: { panel?: typeof study }) {
+export function Replay({ panel }: { panel: Evidence["study"] }) {
   const last = panel.dates.length - 1;
   const authors = [
     ...new Set(panel.implementations.map((id) => id.split("/")[0])),

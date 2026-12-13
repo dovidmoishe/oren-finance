@@ -1,12 +1,14 @@
+import { useBenchData } from "./bench-data";
 import { useState } from "react";
 import { Download } from "lucide-react";
-import { stats, study, names, suites, usd } from "./study";
+import { stats, names, suites, usd } from "./study";
 import { useTranslations } from "next-intl";
 import { control } from "./control";
 
 function ComparisonStats({ id }: { id: string }) {
+  const { study } = useBenchData();
   const t = useTranslations("bench");
-  const r = stats(id);
+  const r = stats(study, id);
   return (
     <div className="flex flex-wrap gap-x-5 gap-y-2 rounded-2xl border border-border bg-white p-4 text-sm tabular-nums">
       {[
@@ -24,9 +26,10 @@ function ComparisonStats({ id }: { id: string }) {
 }
 
 export function Compare() {
+  const { study } = useBenchData();
   const t = useTranslations("bench");
   const [pair, setPair] = useState(["gemini-4-neon", "gemini-4-hydrogen"]);
-  const rows = pair.map((id) => stats(id));
+  const rows = pair.map((id) => stats(study, id));
   return (
     <>
       <p className="mb-5 text-sm text-muted">{t("compareHint")}</p>
@@ -100,6 +103,7 @@ export function Compare() {
 }
 
 export function Method() {
+  const { study } = useBenchData();
   const t = useTranslations("bench");
   const steps = [
     ["step1Title", "step1Body"],

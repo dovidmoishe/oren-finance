@@ -1,6 +1,6 @@
+import { useBenchData } from "./bench-data";
 import { Code2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import blind from "@/public/bench/blind.json";
 import {
   classifyAttempt,
   fmtDrawdown,
@@ -86,6 +86,7 @@ function ScoredAttempt({
   onInspect: () => void;
 }) {
   const t = useTranslations("bench");
+  const { blind } = useBenchData();
   const ac = attempt.byCost[cost];
   return (
     <div className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-white px-4 py-3.5 sm:flex-row sm:items-center">

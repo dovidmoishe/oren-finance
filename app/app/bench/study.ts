@@ -1,5 +1,4 @@
-import evidence from "@/public/bench/study.json";
-export const study = evidence;
+import type { Evidence } from "./evidence";
 export const suites = [
   "StrategyBench",
   "RiskBench",
@@ -24,7 +23,7 @@ export const names: Record<string, string> = {
   "claude-fable-5-2": "Claude Fable 5.2",
   "gpt-6.3-astra": "GPT-6.3 Astra",
 };
-export function stats(id: string, filter = "") {
+export function stats(study: Evidence["study"], id: string, filter = "") {
   const rows = study.trials.filter(
     (r) => r.requested === id && (!filter || r.suite === filter),
   );

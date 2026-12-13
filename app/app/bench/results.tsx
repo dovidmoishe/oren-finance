@@ -1,4 +1,6 @@
 "use client";
+import type { Evidence } from "./evidence";
+import { BenchData, useBenchData } from "./bench-data";
 import { useState } from "react";
 import Image from "next/image";
 import { control } from "./control";
@@ -7,7 +9,7 @@ import { Arena } from "./arena";
 import { BlindEval } from "./blind";
 import { ChevronRight } from "lucide-react";
 import { ModelMark } from "@/components/agent/model-mark";
-import { stats, study, names, suites, usd } from "./study";
+import { stats, names, suites, usd } from "./study";
 import { useTranslations } from "next-intl";
 import { Replay } from "./replay";
 import { History } from "./history";
@@ -49,6 +51,7 @@ function Marks({ group }: { group: Group }) {
 }
 
 function Identity({ id }: { id: string }) {
+  const { study } = useBenchData();
   const provider = study.models.find((m) => m.gatewayModel === id)?.provider;
   return (
     <span className="flex items-center gap-2.5 text-left text-sm font-medium sm:text-base">
@@ -63,8 +66,9 @@ function Identity({ id }: { id: string }) {
 }
 
 function Details({ id, filter }: { id: string; filter: string }) {
+  const { study } = useBenchData();
   const t = useTranslations("bench");
-  const { groups, critical, cost, passed } = stats(id, filter);
+  const { groups, critical, cost, passed } = stats(study, id, filter);
   const gateway = study.models.find((m) => m.gatewayModel === id)?.gateway;
   const origin =
     gateway === "xai" ? "xAI" : gateway === "google" ? "Google" : "Cencori";
@@ -139,12 +143,13 @@ function Details({ id, filter }: { id: string; filter: string }) {
 }
 
 function TasksSection() {
+  const { study } = useBenchData();
   const t = useTranslations("bench");
   const [mode, setMode] = useState<"all" | "compare">("all");
   const [filter, setFilter] = useState("");
   const [open, setOpen] = useState("");
   const models = study.models
-    .map((m) => stats(m.gatewayModel, filter))
+    .map((m) => stats(study, m.gatewayModel, filter))
     .sort((a, b) => b.passed - a.passed);
   const grid =
     "grid w-full grid-cols-[minmax(0,1fr)_auto_18px] items-center gap-2 sm:grid-cols-[1.6fr_1fr_1fr_1fr_18px] lg:grid-cols-[1.4fr_1fr_.55fr_.55fr_.7fr_.6fr_18px]";
@@ -321,7 +326,12 @@ function TasksSection() {
   );
 }
 
-export function Bench() {
+export function Bench({ data }: { data: Evidence }) {
+  return <BenchData.Provider value={data}><BenchTabs /></BenchData.Provider>;
+}
+
+function BenchTabs() {
+  const { study } = useBenchData();
   const t = useTranslations("bench");
   const [tab, setTab] = useState<(typeof tabs)[number]>("blindTab");
   return (
@@ -359,7 +369,7 @@ export function Bench() {
                 {t("fixture")}
               </summary>
               <div className="mt-5">
-                <Replay />
+                <Replay panel={study} />
               </div>
             </details>
           </>

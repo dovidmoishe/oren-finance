@@ -1,4 +1,5 @@
 "use client";
+import { useBenchData } from "./bench-data";
 import { useState } from "react";
 import {
   QueryClientProvider,
@@ -8,8 +9,6 @@ import {
 import { ArrowDownToLine, Code2, Radio } from "lucide-react";
 import { formatUsd } from "@/lib/strategies";
 import { readArena } from "@/services/bench-service";
-import season from "@/public/bench/season.json";
-import blind from "@/public/bench/blind.json";
 import { useTranslations } from "next-intl";
 import { names } from "./study";
 import { Dot } from "./portfolio-chart";
@@ -24,11 +23,12 @@ export function Arena() {
 }
 
 function Standings() {
+  const { season, blind } = useBenchData();
   const t = useTranslations("bench");
   const [showJson, setShowJson] = useState(false);
   const { data, isError, isPending } = useQuery({
     queryKey: ["bench", "arena"],
-    queryFn: ({ signal }) => readArena(signal),
+    queryFn: ({ signal }) => readArena(signal, season),
     retry: false,
     refetchInterval: 300000,
   });

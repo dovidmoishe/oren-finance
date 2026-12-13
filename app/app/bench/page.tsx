@@ -1,3 +1,6 @@
+import { notFound } from "next/navigation";
+import { benchPublished } from "@/services/bench-publication";
+import { evidence } from "./evidence";
 import Link from "next/link";
 import { ArrowUpRight, Download } from "lucide-react";
 import { OrenLogo } from "@/components/brand/oren-logo";
@@ -9,7 +12,10 @@ import { IntlErrorProvider } from "@/i18n/intl-error";
 import { pageMetadata } from "@/lib/seo";
 import { Bench } from "./results";
 
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata() {
+  if (!(await benchPublished())) return {};
   const t = await getTranslations("bench");
   return pageMetadata({
     title: t("heading"),
@@ -64,6 +70,7 @@ async function BenchMessages({ children }: { children: React.ReactNode }) {
 }
 
 export default async function Page() {
+  if (!(await benchPublished())) notFound();
   const t = await getTranslations("bench");
   return (
     <div className="min-h-screen overflow-x-clip bg-white text-[#18181b]">
@@ -105,7 +112,7 @@ export default async function Page() {
           </p>
         </section>
         <BenchMessages>
-          <Bench />
+          <Bench data={evidence} />
         </BenchMessages>
       </div>
       <LandingFooter />

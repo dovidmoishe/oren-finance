@@ -1,20 +1,20 @@
 // @vitest-environment jsdom
 import { it, expect } from "vitest";
 import { screen, fireEvent, within } from "@testing-library/react";
-import history from "@/public/bench/history.json";
-import year from "@/public/bench/year.json";
-import season from "@/public/bench/season.json";
-import blind from "@/public/bench/blind.json";
 import { outcomes } from "@/app/bench/outcomes";
 import { Replay } from "@/app/bench/replay";
 import { Bench } from "@/app/bench/results";
-import { stats, study, suites, names } from "@/app/bench/study";
+import { stats, suites, names } from "@/app/bench/study";
 import { classifyAttempt, rankLabel, rankRows } from "@/app/bench/blind-model";
 import { renderWithProviders } from "./support/render";
 
+import { evidence } from "@/app/bench/evidence";
+
+const { study, blind, history, year, season } = evidence;
+
 it("publishes complete matched attempts without answers, model prompts or customer fields", () => {
   for (const m of study.models) {
-    const r = stats(m.gatewayModel);
+    const r = stats(study, m.gatewayModel);
     expect(r.groups.map((g) => g.rows.map((a) => a.attempt))).toEqual(
       suites.map(() => [1, 2, 3, 4, 5]),
     );
@@ -29,7 +29,7 @@ it("publishes complete matched attempts without answers, model prompts or custom
 });
 
 it("ranks blind multi-attempt strategies across dimensions and opens the public code inspector", () => {
-  renderWithProviders(<Bench />);
+  renderWithProviders(<Bench data={evidence} />);
   expect(screen.getByText("Multi-strategy blind evaluation")).toBeInTheDocument();
   expect(screen.getByText(/ignores slippage/i)).toBeInTheDocument();
   // The brief told every model it pays 0.10% per trade, so that is the view the page opens on.
@@ -80,7 +80,7 @@ it("ranks blind multi-attempt strategies across dimensions and opens the public 
 });
 
 it("filters fixed tasks and compares two models inside the Fixed Tasks tab", () => {
-  renderWithProviders(<Bench />);
+  renderWithProviders(<Bench data={evidence} />);
   fireEvent.click(screen.getByRole("button", { name: "Fixed Tasks" }));
   fireEvent.change(screen.getByRole("combobox"), {
     target: { value: "RiskBench" },
@@ -88,7 +88,7 @@ it("filters fixed tasks and compares two models inside the Fixed Tasks tab", () 
   const id = study.models[0].gatewayModel;
   const button = screen.getByRole("button", { name: new RegExp(names[id]) });
   expect(
-    within(button).getByText(stats(id, "RiskBench").passed + "/5"),
+    within(button).getByText(stats(study, id, "RiskBench").passed + "/5"),
   ).toBeInTheDocument();
   fireEvent.click(button);
   expect(screen.getByText("Cost per pass")).toBeInTheDocument();
@@ -101,7 +101,7 @@ it("filters fixed tasks and compares two models inside the Fixed Tasks tab", () 
 });
 
 it("scrubs the shared ledger and switches cost assumptions for the same session", () => {
-  renderWithProviders(<Bench />);
+  renderWithProviders(<Bench data={evidence} />);
   fireEvent.click(screen.getByRole("button", { name: "Method" }));
   fireEvent.click(screen.getByText(/Inspect the synthetic/));
   const range = screen.getByRole("slider");
@@ -129,14 +129,14 @@ it("keeps the short-test pass visible when the long replay diverges", () => {
     )?.pass,
   ).toBe(true);
   expect(study.implementations).not.toContain(failed.id);
-  renderWithProviders(<Bench />);
+  renderWithProviders(<Bench data={evidence} />);
   fireEvent.click(screen.getByRole("button", { name: "Method" }));
   fireEvent.click(screen.getByText(/Inspect the synthetic/));
   expect(screen.getByText(/Excluded from replay/)).toHaveTextContent(names[id]);
 });
 
 it("shows the frozen choices before any live paper results exist", () => {
-  renderWithProviders(<Bench />);
+  renderWithProviders(<Bench data={evidence} />);
   fireEvent.click(screen.getByRole("button", { name: "Live Arena" }));
   expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(
     season.entries.length + 3,
@@ -146,7 +146,7 @@ it("shows the frozen choices before any live paper results exist", () => {
 });
 
 it("replays the full no-cost year, inspects code, and compares two designs without changing the session", () => {
-  renderWithProviders(<Bench />);
+  renderWithProviders(<Bench data={evidence} />);
   fireEvent.click(screen.getByRole("button", { name: "1Y Replay" }));
   const button = (name: string) => screen.getByRole("button", { name });
   const slider = screen.getByRole("slider");

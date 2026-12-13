@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { apiRequest } from "./api-client";
-import season from "@/public/bench/season.json";
+import type { Evidence } from "@/app/bench/evidence";
 const snapshot = z.object({
   seasonId: z.string(),
   enabled: z.boolean(),
@@ -13,7 +13,7 @@ const snapshot = z.object({
     }),
   ),
 });
-export async function readArena(signal: AbortSignal) {
+export async function readArena(signal: AbortSignal, season: Evidence["season"]) {
   const data = snapshot.parse(
     await apiRequest<unknown>("/bench/arena", { signal, cache: "no-store" }),
   );

@@ -1,4 +1,4 @@
-import blind from "@/public/bench/blind.json";
+import type blind from "@/content/bench/blind.json";
 import type { StrategyInspection } from "./strategy-inspector";
 
 // Ranking, attempt parsing and formatting for the blind evaluation. Plain

@@ -1,8 +1,8 @@
 "use client";
+import { useBenchData } from "./bench-data";
 import { useState } from "react";
 import { Activity, Award, CheckCircle2, Download, ShieldCheck, TrendingUp } from "lucide-react";
 import { useTranslations } from "next-intl";
-import blind from "@/public/bench/blind.json";
 import { BlindLeaderboard } from "./blind-leaderboard";
 import { DIMENSIONS, inspectionFor, rankRows, type Dimension, type ValidBlindAttempt } from "./blind-model";
 import { BlindRegimes } from "./blind-regimes";
@@ -17,6 +17,7 @@ const icons: Record<Dimension, typeof Award> = {
 };
 
 export function BlindEval() {
+  const { blind } = useBenchData();
   const t = useTranslations("bench");
   const [dim, setDim] = useState<Dimension>("overall");
   const [cost, setCost] = useState(blind.defaultCostIndex);
