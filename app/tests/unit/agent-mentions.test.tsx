@@ -20,7 +20,7 @@ vi.mock("@/components/auth/auth-context", () => ({
 }));
 
 const summary = (id: string, name: string, status: RunSummary["status"] = "running"): RunSummary => ({
-  id, versionId: "v", name, strategyName: "QQQ 200 Switch", openFindings: 0, latest: null, version: 1, mode: "paper", assets: ["QQQ"],
+  id, versionId: "v", name, strategyName: "QQQ 200 Switch", openFindings: 0, latest: null, version: 1, mode: "paper", priceMode: "stock", assets: ["QQQ"],
   status, holdReasons: [], valueUsd: null, startingUsd: null, lastDecisionAt: null, createdAt: "2026-12-01T00:00:00.000Z",
 });
 

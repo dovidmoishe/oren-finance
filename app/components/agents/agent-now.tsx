@@ -5,6 +5,7 @@ import { formatDateTime } from "@/components/ui";
 import { useI18n } from "@/i18n/i18n";
 import { EVENT_LABEL, checkReading, type RunEventType, type RunView } from "@/lib/strategies";
 import { Disclosure, Pill, Section } from "@/components/strategies/parts";
+import { DecisionPrices } from "./agent-prices";
 
 const EVENT_TONE: Partial<Record<RunEventType, "positive" | "negative" | "warning" | "muted">> = {
   fill: "positive",
@@ -44,22 +45,30 @@ export function AgentNow({ run }: { run: RunView }) {
           ? t("agents.now.ended")
           : run.nextAt ? t("agents.now.nextCheck", { time: formatDateTime(run.nextAt, locale) }) : null}
       </p>
-      {run.decision && run.decision.checks.length > 0 && (
+      {run.decision && (
         <div className="mt-2">
-          <Disclosure title={t("agents.now.why")} summary={t("agents.now.whySummary", { count: run.decision.checks.length })}>
-            <ul className="space-y-1.5">
-              {run.decision.checks.map((c) => {
-                const reading = checkReading(c, locale, t);
-                return (
-                  <li key={c.id} className="flex items-start gap-2 text-sm">
-                    {c.pass
-                      ? <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-success" aria-label={t("strategies.run.met")} />
-                      : <CircleIcon className="mt-0.5 size-4 shrink-0 text-muted" aria-label={t("strategies.run.notMet")} />}
-                    <span>{c.label}{reading && <span className="text-muted"> · {reading}</span>}</span>
-                  </li>
-                );
-              })}
-            </ul>
+          {run.decision.checks.length > 0 && (
+            <Disclosure title={t("agents.now.why")} summary={t("agents.now.whySummary", { count: run.decision.checks.length })}>
+              <ul className="space-y-1.5">
+                {run.decision.checks.map((c) => {
+                  const reading = checkReading(c, locale, t);
+                  return (
+                    <li key={c.id} className="flex items-start gap-2 text-sm">
+                      {c.pass
+                        ? <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-success" aria-label={t("strategies.run.met")} />
+                        : <CircleIcon className="mt-0.5 size-4 shrink-0 text-muted" aria-label={t("strategies.run.notMet")} />}
+                      <span>{c.label}{reading && <span className="text-muted"> · {reading}</span>}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Disclosure>
+          )}
+          <Disclosure
+            title={t("agents.prices.read")}
+            summary={run.decision.inputs ? t("agents.prices.readSummary", { count: run.decision.inputs.prices.length }) : t("agents.prices.notRecorded")}
+          >
+            <DecisionPrices inputs={run.decision.inputs} />
           </Disclosure>
         </div>
       )}
@@ -83,6 +92,11 @@ export function AgentActivity({ events }: { events: RunView["events"] }) {
               </div>
               <div className="min-w-0">
                 <p className="text-sm">{e.explanation}</p>
+                {e.type === "decision" && e.inputs && (
+                  <Disclosure title={t("agents.prices.read")} summary={t("agents.prices.readSummary", { count: e.inputs.prices.length })}>
+                    <DecisionPrices inputs={e.inputs} />
+                  </Disclosure>
+                )}
                 <p className="mt-0.5 text-[11px] text-muted">{formatDateTime(e.at, locale)}</p>
               </div>
             </li>

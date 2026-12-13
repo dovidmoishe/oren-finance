@@ -6,9 +6,11 @@ import { useOrenAuth } from "@/components/auth/auth-context";
 import { Button, formatDate } from "@/components/ui";
 import { useStrategyTestQuery } from "@/hooks/queries/strategies";
 import { useI18n } from "@/i18n/i18n";
+import { priceEvidence } from "@/lib/price-evidence";
 import { PLAY_LABEL, encodeTestParams, formatUsd, type StrategyTestView, type TestPlayKind } from "@/lib/strategies";
 import { AGENTS_HOME, playbookHref } from "@/lib/agent-routes";
 import { Gate, Pill, Section } from "./parts";
+import { PriceEvidence, SessionCloses } from "./price-evidence";
 import { TestChart } from "./test-chart";
 
 const PLAY_TONE: Record<TestPlayKind, "positive" | "negative" | "warning" | "muted"> = {
@@ -71,15 +73,13 @@ function TestBody({ test }: { test: StrategyTestView }) {
       </Section>
     );
 
-  const sources = r.sources.map((s) => (s.source === "coingecko" ? null : t("strategies.test.sourceTokens", { asset: s.asset }))).filter((s): s is string => s !== null);
-  const usesCoingecko = r.sources.some((s) => s.source === "coingecko") || r.indexSource.source === "coingecko";
-  const priceSources = [...(usesCoingecko ? [t("strategies.test.sourceCoingecko")] : []), ...sources].join(" · ");
   const points = [
     { label: date(r.window.from), rules: r.startingUsd, hold: r.startingUsd },
     ...r.days.map((d) => ({ label: date(d.session), rules: d.equityUsd, hold: d.buyAndHoldUsd })),
   ];
   const roundTrip = Object.values(r.roundTripBps)[0] ?? 0;
-  const startHref = playbookHref(test.versionId, `params=${encodeURIComponent(encodeTestParams(r.params))}&assets=${encodeURIComponent(r.assets.join(","))}`);
+  const tokenPrices = r.sources.length > 0 && r.sources.every((s) => s.source === "coingecko" && s.priceMode !== "stock");
+  const startHref = playbookHref(test.versionId, `params=${encodeURIComponent(encodeTestParams(r.params))}&assets=${encodeURIComponent(r.assets.join(","))}&sourceTestId=${encodeURIComponent(test.id)}${tokenPrices ? "&priceMode=coingecko_token" : ""}`);
 
   return (
     <>
@@ -122,29 +122,35 @@ function TestBody({ test }: { test: StrategyTestView }) {
                 <div className="font-medium text-foreground">{date(d.session)}</div>
                 <div>{usd(d.equityUsd)}</div>
               </div>
-              <ul className="space-y-2">
-                {d.plays.map((p, i) => (
-                  <li key={i} className="flex flex-wrap items-start gap-2 text-sm">
-                    <Pill tone={PLAY_TONE[p.kind]}>{t(PLAY_LABEL[p.kind])}</Pill>
-                    <span className="min-w-0 flex-1">{p.explanation}</span>
-                  </li>
-                ))}
-              </ul>
+              <div className="min-w-0 space-y-2">
+                <ul className="space-y-2">
+                  {d.plays.map((p, i) => (
+                    <li key={i} className="flex flex-wrap items-start gap-2 text-sm">
+                      <Pill tone={PLAY_TONE[p.kind]}>{t(PLAY_LABEL[p.kind])}</Pill>
+                      <span className="min-w-0 flex-1">{p.explanation}</span>
+                    </li>
+                  ))}
+                </ul>
+                <SessionCloses closes={d.closes} />
+              </div>
             </li>
           ))}
         </ol>
       </Section>
 
-      <Section title={t("strategies.test.notes")}>
-        <p className="text-sm">{t("strategies.test.prices", { sources: priceSources })}</p>
-        {r.warnings.length > 0 && (
-          <ul className="mt-2 space-y-1">
+      <Section title={t("strategies.evidence.title")}>
+        <PriceEvidence rows={priceEvidence(r)} />
+      </Section>
+
+      {r.warnings.length > 0 && (
+        <Section title={t("strategies.test.notes")}>
+          <ul className="space-y-1">
             {r.warnings.map((w) => (
               <li key={w} className="flex gap-2 text-xs text-warning"><AlertTriangleIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />{w}</li>
             ))}
           </ul>
-        )}
-      </Section>
+        </Section>
+      )}
 
       <div className="flex flex-wrap gap-2">
         <Button href={startHref} variant="primary">

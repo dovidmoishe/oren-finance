@@ -1926,9 +1926,7 @@
       "trades": "{fills, plural, =0 {沒有交易} other {# 筆交易}} · {skips, plural, =0 {無略過} other {略過 # 筆}} · 交易成本 {cost}",
       "costModel": "以每日收盤價成交，來回成本 {pct}%，每筆 {fee}，並遵守新智慧代理的初始限額。",
       "timeline": "逐日紀錄",
-      "prices": "價格：{sources}",
       "sourceCoingecko": "CoinGecko",
-      "sourceTokens": "{asset} 來自 Tokens 股票資料（CoinGecko 未收錄）",
       "notes": "說明",
       "startOnPaper": "用這些設定啟動智慧代理",
       "testAgain": "再試一次",
@@ -1980,6 +1978,21 @@
       "applying": "正在套用…",
       "dismiss": "略過",
       "seeRetest": "查看重測"
+    },
+    "evidence": {
+      "title": "價格來源",
+      "close": "{date} {price}",
+      "coingeckoCoin": "CoinGecko · {id}",
+      "tokensFeed": "Tokens 股票資料源（CoinGecko 上沒有）",
+      "indexOnly": "市場指數，不交易",
+      "mint": "Solana 代幣 {mint}",
+      "closes": "{count, plural, =0 {此期間沒有記錄收盤價} other {此期間 # 個收盤價，{first} 至 {last}}}",
+      "warmUp": "{count, plural, =0 {沒有之前的交易日用於預熱} other {之前 # 個交易日用於預熱}}",
+      "attribution": "價格資料來自 CoinGecko",
+      "sessionCloses": "讀取的收盤價：{closes}",
+      "stockFeed": "Tokens 股票資料源",
+      "coingeckoToken": "CoinGecko 代幣化股票價格",
+      "coingeckoEtf": "CoinGecko ETF 價格"
     }
   },
   "wrapped": {
@@ -2291,6 +2304,20 @@
       "thinking": "{name} 正在查看自己的紀錄",
       "replyFrom": "來自 {name} 的回覆",
       "agentLabel": "智慧代理"
+    },
+    "prices": {
+      "read": "讀取的價格",
+      "readSummary": "{count, plural, other {# 個價格序列}}",
+      "notRecorded": "未記錄此決策所依據的價格。",
+      "lastClose": "{date} 收盤 {price} · {count, plural, other {讀取了 # 個交易日}}",
+      "noSessions": "沒有讀取到已完成的交易日。",
+      "sources": "價格來源",
+      "noSources": "未記錄此代理的價格來源。",
+      "pinned": "代理啟動時固定，{date}",
+      "mode": {
+        "stock": "股票市場價格",
+        "coingecko_token": "代幣化股票的 CoinGecko 價格"
+      }
     }
   },
   "bench": {

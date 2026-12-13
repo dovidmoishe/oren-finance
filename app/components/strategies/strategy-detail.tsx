@@ -10,7 +10,7 @@ import { useStartStrategyRun, useStrategiesQuery, useStrategyVersionQuery } from
 import { useI18n } from "@/i18n/i18n";
 import { agentHref, AGENTS_HOME } from "@/lib/agent-routes";
 import { AGENT_NAME_MAX, normalizeAgentName } from "@/lib/agents";
-import { TEST_FUNDS, formatUsd, type ParamValue, type RunLimits, type TestWindow } from "@/lib/strategies";
+import { TEST_FUNDS, formatUsd, type ParamValue, type PriceMode, type RunLimits, type TestWindow } from "@/lib/strategies";
 import { Disclosure, FormErrors, Gate, LimitsForm, ParamsForm, Pill, limitErrors, paramErrors } from "./parts";
 import { HistoryCompare, LatestHoldings } from "./strategy-history";
 import { RecentTests, TestButton, TestPeriodPicker, fundsErrors, useTestLauncher, windowErrors } from "./test-launcher";
@@ -27,12 +27,15 @@ const field = "w-full rounded-xl border border-border bg-panel px-3 py-2 text-sm
  * `initialParams` and `initialAssets` come from a try's "Start an agent",
  * so the agent starts from the settings that were tried.
  */
-export function StrategyDetail({ versionId, initialParams = null, initialAssets = null }: {
+export function StrategyDetail({ versionId, initialParams = null, initialAssets = null, sourceTestId, initialPriceMode = "stock" }: {
   versionId: string;
   initialParams?: Record<string, ParamValue> | null;
+  sourceTestId?: string;
+  initialPriceMode?: PriceMode;
   initialAssets?: string[] | null;
 }) {
   const router = useRouter();
+  const [priceMode, setPriceMode] = useState<PriceMode>(initialPriceMode);
   const { locale, t } = useI18n();
   const auth = useOrenAuth();
   const userId = auth.authenticated ? auth.userId : undefined;
@@ -101,7 +104,7 @@ export function StrategyDetail({ versionId, initialParams = null, initialAssets 
   function startRun() {
     if (runErrors.length || !runnable) return;
     start.mutate(
-      { versionId, assets, params, limits, ...(agentName && agentName !== card.name ? { name: agentName } : {}) },
+      { versionId, assets, params, limits, priceMode, ...(sourceTestId && priceMode === initialPriceMode ? { sourceTestId } : {}), ...(agentName && agentName !== card.name ? { name: agentName } : {}) },
       {
         onSuccess: ({ id }) => {
           setStarted(true);
@@ -146,13 +149,22 @@ export function StrategyDetail({ versionId, initialParams = null, initialAssets 
               value={nameDraft ?? card.name}
             />
           </label>
+          <fieldset className="mt-4 space-y-1" disabled={submitting || test.busy || !runnable}>
+            <legend className="text-xs text-muted">{t("agents.prices.sources")}</legend>
+            {(["stock", "coingecko_token"] as const).map((mode) => (
+              <label key={mode} className="flex cursor-pointer items-center gap-2 py-1 text-sm">
+                <input type="radio" name="priceMode" checked={priceMode === mode} onChange={() => setPriceMode(mode)} className="accent-foreground" />
+                {t(`agents.prices.mode.${mode}`)}
+              </label>
+            ))}
+          </fieldset>
           <Button className="mt-3 w-full" disabled={submitting || !runnable || runErrors.length > 0} onClick={startRun} variant="primary">
             <PlayIcon className="size-4" aria-hidden />
             {submitting ? t("strategies.detail.starting") : t("strategies.detail.start", { amount: formatUsd(PAPER_STARTING_USD, locale) })}
           </Button>
           <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-start sm:justify-between">
             {testPeriods ? <TestPeriodPicker onChange={setTestWindow} periods={testPeriods.periods} value={testWindow} /> : <span />}
-            <TestButton busy={test.busy} disabled={testErrors.length > 0 || windowProblems.length > 0} onClick={() => test.run({ startingUsd: funds, params, assets }, testWindow)} />
+            <TestButton busy={test.busy} disabled={testErrors.length > 0 || windowProblems.length > 0} onClick={() => test.run({ priceMode, startingUsd: funds, params, assets }, testWindow)} />
           </div>
           <p className="mt-2.5 text-xs text-muted">{t("strategies.page.actionsNote")}</p>
           {!runnable && <p className="mt-2 text-sm text-warning">{t("strategies.detail.notRunnable")}</p>}

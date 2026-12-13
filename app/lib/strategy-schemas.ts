@@ -76,6 +76,49 @@ export const runStatusSchema = z.enum(["running", "held", "ended"]);
 
 export const runEventTypeSchema = z.enum(["created", "params", "limits", "hold", "release", "decision", "order", "fill", "skip", "summary", "watch", "ended"]);
 
+/**
+ * How an agent's closes are priced. An older API sends none: every agent it
+ * runs reads the stock feed, which is `stock`.
+ */
+export const priceModeSchema = z.enum(["stock", "coingecko_token"]);
+
+export const testAssetSourceSchema = z.object({
+  asset: z.string().min(1),
+  source: z.enum(["coingecko", "tokens"]),
+  coingeckoId: z.string().nullable(),
+  mint: z.string().nullable(),
+  sessionsBefore: z.number().int().nonnegative(),
+  pinnedAt: z.string().optional(),
+  fallback: z.boolean().optional(),
+  priceMode: priceModeSchema.optional(),
+});
+
+export const priceSourceKindSchema = z.enum(["coingecko_token", "coingecko_etf", "stock_feed"]);
+
+/** One series an agent reads, as pinned when it started. */
+export const runPriceSourceSchema = z.object({
+  asset: z.string(),
+  role: z.enum(["asset", "index"]),
+  source: priceSourceKindSchema,
+  coingeckoId: z.string().nullable(),
+  mint: z.string().nullable(),
+  pinnedAt: z.string().nullable(),
+});
+
+/** One series a decision read, with the last close it saw. */
+export const decisionPriceInputSchema = z.object({
+  asset: z.string(),
+  role: z.enum(["asset", "index"]),
+  source: priceSourceKindSchema,
+  coingeckoId: z.string().nullable(),
+  mint: z.string().nullable(),
+  sessions: z.number(),
+  lastSession: z.string().nullable(),
+  lastClose: z.number().nullable(),
+});
+
+export const decisionInputsSchema = z.object({ at: z.string(), priceMode: priceModeSchema, prices: z.array(decisionPriceInputSchema) });
+
 export const runViewSchema = z.object({
   id: z.string(),
   versionId: z.string(),
@@ -84,6 +127,9 @@ export const runViewSchema = z.object({
   status: runStatusSchema,
   holdReasons: z.array(z.string()),
   assets: z.array(z.string()),
+  priceMode: priceModeSchema.default("stock"),
+  /** Absent from an older API, which kept no pinned sources. */
+  priceSources: z.array(runPriceSourceSchema).default([]),
   params: z.record(z.string(), paramValueSchema),
   paramsSchema: z.record(z.string(), paramSpecSchema),
   limits: runLimitsSchema,
@@ -94,6 +140,14 @@ export const runViewSchema = z.object({
   endedAt: z.string().nullable(),
   createdAt: z.string(),
   card: rulesCardSchema,
-  decision: z.object({ at: z.string(), targets: z.record(z.string(), z.number()), checks: z.array(checkSchema) }).nullable(),
-  events: z.array(z.object({ id: z.number(), at: z.string(), type: runEventTypeSchema, explanation: z.string() })),
+  decision: z
+    .object({
+      at: z.string(),
+      targets: z.record(z.string(), z.number()),
+      checks: z.array(checkSchema),
+      /** Null for decisions recorded before inputs were kept, and from an older API. */
+      inputs: decisionInputsSchema.nullable().default(null),
+    })
+    .nullable(),
+  events: z.array(z.object({ id: z.number(), at: z.string(), type: runEventTypeSchema, explanation: z.string(), inputs: decisionInputsSchema.optional() })),
 });

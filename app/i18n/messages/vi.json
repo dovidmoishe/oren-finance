@@ -1926,9 +1926,7 @@
       "trades": "{fills, plural, =0 {Không có giao dịch} other {# giao dịch}} · {skips, plural, =0 {không bỏ qua} other {# bỏ qua}} · {cost} phí giao dịch",
       "costModel": "Khớp lệnh theo giá đóng cửa mỗi ngày với chi phí khứ hồi {pct}% và {fee} mỗi lần khớp, trong các giới hạn ban đầu của một tác nhân mới.",
       "timeline": "Từng ngày",
-      "prices": "Giá: {sources}",
       "sourceCoingecko": "CoinGecko",
-      "sourceTokens": "{asset} từ nguồn cổ phiếu Tokens (không có trên CoinGecko)",
       "notes": "Ghi chú",
       "startOnPaper": "Khởi động tác nhân với các cài đặt này",
       "testAgain": "Thử lại",
@@ -1980,6 +1978,21 @@
       "applying": "Đang áp dụng…",
       "dismiss": "Bỏ qua",
       "seeRetest": "Xem lần kiểm tra lại"
+    },
+    "evidence": {
+      "title": "Nguồn giá",
+      "close": "{price} ngày {date}",
+      "coingeckoCoin": "CoinGecko · {id}",
+      "tokensFeed": "Nguồn cổ phiếu Tokens (không có trên CoinGecko)",
+      "indexOnly": "Chỉ số thị trường, không giao dịch",
+      "mint": "Token Solana {mint}",
+      "closes": "{count, plural, =0 {Không có giá đóng cửa trong khoảng này} other {# giá đóng cửa trong khoảng này, từ {first} đến {last}}}",
+      "warmUp": "{count, plural, =0 {Không có phiên trước để khởi động} other {# phiên trước để khởi động}}",
+      "attribution": "Dữ liệu giá từ CoinGecko",
+      "sessionCloses": "Giá đóng cửa đã đọc: {closes}",
+      "stockFeed": "Nguồn cổ phiếu Tokens",
+      "coingeckoToken": "Giá cổ phiếu token hóa trên CoinGecko",
+      "coingeckoEtf": "Giá ETF trên CoinGecko"
     }
   },
   "wrapped": {
@@ -2291,6 +2304,20 @@
       "thinking": "{name} đang xem lại hồ sơ của mình",
       "replyFrom": "Trả lời từ {name}",
       "agentLabel": "tác nhân"
+    },
+    "prices": {
+      "read": "Giá đã đọc",
+      "readSummary": "{count, plural, other {# chuỗi giá}}",
+      "notRecorded": "Giá dùng cho quyết định này không được ghi lại.",
+      "lastClose": "{price} lúc đóng cửa ngày {date} · {count, plural, other {đã đọc # phiên}}",
+      "noSessions": "Không đọc được phiên nào đã hoàn tất.",
+      "sources": "Nguồn giá",
+      "noSources": "Không có nguồn giá nào được ghi lại cho agent này.",
+      "pinned": "Cố định khi agent bắt đầu, {date}",
+      "mode": {
+        "stock": "Giá thị trường chứng khoán",
+        "coingecko_token": "Giá CoinGecko của cổ phiếu token hóa"
+      }
     }
   },
   "bench": {

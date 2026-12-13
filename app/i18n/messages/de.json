@@ -1926,9 +1926,7 @@
       "trades": "{fills, plural, =0 {Keine Trades} one {# Trade} other {# Trades}} · {skips, plural, =0 {keiner übersprungen} other {# übersprungen}} · {cost} Handelskosten",
       "costModel": "Ausführung zum Tagesschluss mit {pct} % Hin- und Rückweg und {fee} pro Ausführung, innerhalb der Limits, mit denen ein neuer Agent startet.",
       "timeline": "Tag für Tag",
-      "prices": "Kurse: {sources}",
       "sourceCoingecko": "CoinGecko",
-      "sourceTokens": "{asset} aus dem Tokens-Aktienfeed (nicht auf CoinGecko)",
       "notes": "Hinweise",
       "startOnPaper": "Agent mit diesen Einstellungen starten",
       "testAgain": "Erneut ausprobieren",
@@ -1980,6 +1978,21 @@
       "applying": "Wird übernommen…",
       "dismiss": "Verwerfen",
       "seeRetest": "Zum erneuten Test"
+    },
+    "evidence": {
+      "title": "Woher die Kurse stammen",
+      "close": "{price} am {date}",
+      "coingeckoCoin": "CoinGecko · {id}",
+      "tokensFeed": "Tokens-Aktienfeed (nicht auf CoinGecko)",
+      "indexOnly": "Marktindex, nicht gehandelt",
+      "mint": "Solana-Token {mint}",
+      "closes": "{count, plural, =0 {Keine Schlusskurse in diesem Zeitraum} one {# Schlusskurs in diesem Zeitraum: {first}} other {# Schlusskurse in diesem Zeitraum, {first} bis {last}}}",
+      "warmUp": "{count, plural, =0 {Keine früheren Handelstage zum Einlaufen} one {# früherer Handelstag zum Einlaufen} other {# frühere Handelstage zum Einlaufen}}",
+      "attribution": "Kursdaten von CoinGecko",
+      "sessionCloses": "Gelesene Schlusskurse: {closes}",
+      "stockFeed": "Tokens-Aktienfeed",
+      "coingeckoToken": "CoinGecko-Kurs der tokenisierten Aktie",
+      "coingeckoEtf": "CoinGecko-ETF-Kurs"
     }
   },
   "wrapped": {
@@ -2291,6 +2304,20 @@
       "thinking": "{name} sieht in seinen Aufzeichnungen nach",
       "replyFrom": "Antwort von {name}",
       "agentLabel": "Agent"
+    },
+    "prices": {
+      "read": "Gelesene Kurse",
+      "readSummary": "{count, plural, one {# Kursreihe} other {# Kursreihen}}",
+      "notRecorded": "Die Kurse hinter dieser Entscheidung wurden nicht gespeichert.",
+      "lastClose": "{price} zum Schluss am {date} · {count, plural, one {# Handelstag gelesen} other {# Handelstage gelesen}}",
+      "noSessions": "Es wurden keine abgeschlossenen Handelstage gelesen.",
+      "sources": "Woher die Kurse kommen",
+      "noSources": "Für diesen Agenten wurden keine Kursquellen gespeichert.",
+      "pinned": "Beim Start des Agenten festgelegt, {date}",
+      "mode": {
+        "stock": "Börsenkurse",
+        "coingecko_token": "CoinGecko-Kurse der tokenisierten Aktie"
+      }
     }
   },
   "bench": {

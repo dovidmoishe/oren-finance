@@ -1,6 +1,7 @@
 import {
   parseStrategyTest,
   type ParamValue,
+  type PriceMode,
   parseTestPeriods,
   type RunLimits,
   type StrategiesResponse,
@@ -54,7 +55,7 @@ export const getRun = (t: AccessToken, id: string, signal?: AbortSignal) =>
 
 export const startRun = (
   t: AccessToken,
-  body: { versionId: string; assets: string[]; params: Record<string, ParamValue>; limits: RunLimits; name?: string },
+  body: { versionId: string; assets: string[]; params: Record<string, ParamValue>; limits: RunLimits; priceMode?: PriceMode; sourceTestId?: string; name?: string },
 ) => authenticated<{ id: string }>(t, "/strategy-runs", { method: "POST", body });
 
 /** Names an agent; a blank name goes back to its playbook's. */
@@ -93,6 +94,7 @@ export const startTest = (
   t: AccessToken,
   versionId: string,
   body: {
+    priceMode?: PriceMode;
     startingUsd: number;
     params: Record<string, ParamValue>;
     assets?: string[];

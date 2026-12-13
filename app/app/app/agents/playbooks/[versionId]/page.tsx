@@ -17,7 +17,7 @@ export default async function PlaybookPage({ params, searchParams }: PageProps<"
   const assets = one(query.assets)?.split(",").filter((a) => /^[A-Za-z][A-Za-z0-9.]{0,9}$/.test(a)).slice(0, 20);
   return (
     <StrategyAccessGate>
-      <StrategyDetail versionId={versionId} initialParams={decodeTestParams(one(query.params))} initialAssets={assets?.length ? assets : null} />
+      <StrategyDetail versionId={versionId} sourceTestId={one(query.sourceTestId)} initialPriceMode={one(query.priceMode) === "coingecko_token" ? "coingecko_token" : "stock"} initialParams={decodeTestParams(one(query.params))} initialAssets={assets?.length ? assets : null} />
     </StrategyAccessGate>
   );
 }

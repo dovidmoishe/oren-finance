@@ -31,6 +31,8 @@ const run: RunView = {
   status: "running",
   holdReasons: [],
   assets: ["QQQ"],
+  priceMode: "stock",
+  priceSources: [],
   params: {},
   paramsSchema: {},
   limits,
@@ -54,6 +56,13 @@ const run: RunView = {
   decision: null,
   events: [{ id: 1, at: "2026-12-10T21:00:00.000Z", type: "fill", explanation: "Bought QQQ: it closed above its 200-day average." }],
 };
+
+/** The page section under a heading. */
+async function sectionOf(name: string) {
+  const section = (await screen.findByRole("heading", { name })).closest("section");
+  if (!section) throw new Error(`The ${name} heading is outside a section`);
+  return section;
+}
 
 beforeEach(() => {
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
@@ -97,6 +106,55 @@ describe("agent page", () => {
     expect(() => parseRunView({ ...run, paramsSchema: undefined })).toThrow();
     // Parsed, not cast: a field the API adds later is dropped rather than trusted.
     expect(parseRunView({ ...run, extra: 1 })).not.toHaveProperty("extra");
+  });
+
+  it("reads a run from an API without price modes as stock prices with nothing recorded", async () => {
+    const { parseRunView } = await import("@/lib/agents");
+    const older: Record<string, unknown> = { ...run };
+    delete older.priceMode;
+    delete older.priceSources;
+    const parsed = parseRunView({ ...older, decision: { at: "2026-12-10T21:00:00.000Z", targets: { QQQ: 1 }, checks: [] } });
+    expect([parsed.priceMode, parsed.priceSources, parsed.decision?.inputs]).toEqual(["stock", [], null]);
+    expect(() => parseRunView({ ...run, priceMode: "guess" })).toThrow();
+  });
+
+  it("shows the prices the last decision read and where each series comes from, with CoinGecko's credit", async () => {
+    const qqq = { asset: "QQQ", role: "asset" as const, source: "coingecko_token" as const, coingeckoId: "nasdaq-xstock", mint: "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ" };
+    api.getRun.mockResolvedValue({
+      ...run,
+      priceMode: "coingecko_token",
+      events: [{
+        id: 2, type: "decision", at: "2026-12-09T21:00:00.000Z", explanation: "Held QQQ.",
+        inputs: { at: "2026-12-09T21:00:00.000Z", priceMode: "coingecko_token", prices: [{ ...qqq, sessions: 259, lastSession: "2026-12-09", lastClose: 609 }] },
+      }],
+      priceSources: [{ ...qqq, pinnedAt: "2026-12-01T00:00:00.000Z" }],
+      decision: {
+        at: "2026-12-10T21:00:00.000Z",
+        targets: { QQQ: 1 },
+        checks: [],
+        inputs: { at: "2026-12-10T21:00:00.000Z", priceMode: "coingecko_token", prices: [{ ...qqq, sessions: 260, lastSession: "2026-12-10", lastClose: 612.4 }] },
+      },
+    });
+    renderWithProviders(<AgentPage runId={RUN_ID} />);
+    const now = within(await sectionOf("Now"));
+    expect(screen.getByText("$609.00 at the close on Dec 9, 2026 · 259 sessions read")).toBeInTheDocument();
+    expect(now.getByText("1 price series")).toBeInTheDocument();
+    expect(now.getByRole("link", { name: "CoinGecko tokenized stock price · nasdaq-xstock" })).toHaveAttribute("href", "https://www.coingecko.com/en/coins/nasdaq-xstock");
+    expect(now.getByText("$612.40 at the close on Dec 10, 2026 · 260 sessions read")).toBeInTheDocument();
+    expect(now.getByRole("link", { name: "Price data by CoinGecko" })).toBeInTheDocument();
+    const rules = within(await sectionOf("Rules"));
+    expect(rules.getByText("CoinGecko prices of the tokenized stock")).toBeInTheDocument();
+    expect(rules.getByText(`Solana token ${qqq.mint}`)).toBeInTheDocument();
+    expect(rules.getByText("Fixed when the agent started, Dec 1, 2026")).toBeInTheDocument();
+  });
+
+  it("says when a decision kept no prices instead of showing any", async () => {
+    api.getRun.mockResolvedValue({ ...run, decision: { at: "2026-12-10T21:00:00.000Z", targets: { QQQ: 1 }, checks: [], inputs: null } });
+    renderWithProviders(<AgentPage runId={RUN_ID} />);
+    const now = within(await sectionOf("Now"));
+    expect(now.getAllByText("The prices behind this decision were not recorded.").length).toBeGreaterThan(0);
+    expect(now.queryByRole("link", { name: "Price data by CoinGecko" })).not.toBeInTheDocument();
+    expect(within(await sectionOf("Rules")).getByText("Stock market prices")).toBeInTheDocument();
   });
 
   it("renames the agent inline", async () => {

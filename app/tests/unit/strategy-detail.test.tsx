@@ -6,7 +6,7 @@ import { StrategyDetail } from "@/components/strategies/strategy-detail";
 import type { VersionView } from "@/lib/strategies";
 import { renderWithProviders } from "./support/render";
 
-const api = vi.hoisted(() => ({ getVersion: vi.fn(), listStrategies: vi.fn(), listTests: vi.fn(), startTest: vi.fn() }));
+const api = vi.hoisted(() => ({ getVersion: vi.fn(), listStrategies: vi.fn(), listTests: vi.fn(), startTest: vi.fn(), startRun: vi.fn() }));
 vi.mock("@/services/strategies-api", () => api);
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/auth/auth-context", () => ({
@@ -60,6 +60,7 @@ beforeEach(() => {
     },
   });
   api.listTests.mockResolvedValue([]);
+  api.startRun.mockReset().mockResolvedValue({ id: "run-1" });
   api.startTest.mockReset();
   api.startTest.mockResolvedValue({ id: "test-1" });
 });
@@ -99,12 +100,21 @@ describe("StrategyDetail", () => {
     expect(api.startTest).toHaveBeenLastCalledWith(expect.anything(), VERSION_ID, expect.objectContaining({ period: "2w" }));
   });
 
-  it("tests the chosen period", async () => {
+  it("uses the chosen token feed for the selected replay period", async () => {
     const user = userEvent.setup();
     renderWithProviders(<StrategyDetail versionId={VERSION_ID} />);
-    await user.click(await screen.findByRole("button", { name: "3M" }));
+    await user.click(await screen.findByRole("radio", { name: /CoinGecko/ }));
+    await user.click(screen.getByRole("button", { name: "3M" }));
     await user.click(screen.getByRole("button", { name: "Try on history" }));
-    expect(api.startTest).toHaveBeenLastCalledWith(expect.anything(), VERSION_ID, expect.objectContaining({ period: "3m" }));
+    expect(api.startTest).toHaveBeenLastCalledWith(expect.anything(), VERSION_ID, expect.objectContaining({ period: "3m", priceMode: "coingecko_token" }));
+  });
+
+  it("keeps the saved replay and its token feed when starting a paper agent", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<StrategyDetail versionId={VERSION_ID} initialPriceMode="coingecko_token" sourceTestId="saved" />);
+    expect(await screen.findByRole("radio", { name: /CoinGecko/ })).toBeChecked();
+    await user.click(screen.getByRole("button", { name: /Start agent with/ }));
+    expect(api.startRun).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ sourceTestId: "saved", priceMode: "coingecko_token" }));
   });
 
   it("tests custom dates, and refuses an end before the start", async () => {

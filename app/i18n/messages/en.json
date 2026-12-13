@@ -1926,9 +1926,7 @@
       "trades": "{fills, plural, =0 {No trades} one {# trade} other {# trades}} · {skips, plural, =0 {none skipped} other {# skipped}} · {cost} in trading costs",
       "costModel": "Fills at each day's close with a {pct}% round trip and {fee} a fill, inside the limits a new agent starts with.",
       "timeline": "Day by day",
-      "prices": "Prices: {sources}",
       "sourceCoingecko": "CoinGecko",
-      "sourceTokens": "{asset} from the Tokens stock feed (not on CoinGecko)",
       "notes": "Notes",
       "startOnPaper": "Start an agent with these settings",
       "testAgain": "Try again",
@@ -1980,6 +1978,21 @@
       "applying": "Applying…",
       "dismiss": "Dismiss",
       "seeRetest": "See the retest"
+    },
+    "evidence": {
+      "title": "Where the prices came from",
+      "close": "{price} on {date}",
+      "coingeckoCoin": "CoinGecko · {id}",
+      "tokensFeed": "Tokens stock feed (not on CoinGecko)",
+      "indexOnly": "Market index, not traded",
+      "mint": "Solana token {mint}",
+      "closes": "{count, plural, =0 {No closes recorded in this window} one {# close in this window: {first}} other {# closes in this window, {first} to {last}}}",
+      "warmUp": "{count, plural, =0 {No earlier sessions for warm-up} one {# earlier session for warm-up} other {# earlier sessions for warm-up}}",
+      "attribution": "Price data by CoinGecko",
+      "sessionCloses": "Closes read: {closes}",
+      "stockFeed": "Tokens stock feed",
+      "coingeckoToken": "CoinGecko tokenized stock price",
+      "coingeckoEtf": "CoinGecko ETF price"
     }
   },
   "wrapped": {
@@ -2291,6 +2304,20 @@
       "thinking": "{name} is checking its records",
       "replyFrom": "Reply from {name}",
       "agentLabel": "agent"
+    },
+    "prices": {
+      "read": "Prices it read",
+      "readSummary": "{count, plural, one {# price series} other {# price series}}",
+      "notRecorded": "The prices behind this decision were not recorded.",
+      "lastClose": "{price} at the close on {date} · {count, plural, one {# session read} other {# sessions read}}",
+      "noSessions": "No completed sessions were read.",
+      "sources": "Where prices come from",
+      "noSources": "No price sources were recorded for this agent.",
+      "pinned": "Fixed when the agent started, {date}",
+      "mode": {
+        "stock": "Stock market prices",
+        "coingecko_token": "CoinGecko prices of the tokenized stock"
+      }
     }
   },
   "bench": {
