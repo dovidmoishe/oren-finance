@@ -5,7 +5,12 @@ import {
   type ModelMessage,
   type StrategyModel,
 } from './author';
-import type { ChatModel, ToolCall } from '../agent-loop/types';
+import type {
+  AgentResult,
+  ChatModel,
+  ToolCall,
+  TurnRecord,
+} from '../agent-loop/types';
 import { runStrategyAgent } from './author-agent';
 import { MARKET_SWITCH } from './builtin';
 import type { StrategyData } from './engine';
@@ -545,23 +550,36 @@ ${fence}`;
     expect(r.messages[4].content).toMatch(/Refused, it failed the gates/);
   });
 
-  it('declines on the agent loop', async () => {
+  it('declines on the agent loop, and hands a transcript sink the run in full', async () => {
+    // Catches redacting every sink: a benchmark transcript (`--out`) keeps
+    // tool inputs and the result. Only a private draft's history is blanked,
+    // where that sink is built (`strategy-drafts.worker.spec.ts`).
+    const turns: TurnRecord[] = [];
+    const results: AgentResult[] = [];
+    const reason = 'Earnings dates are not in the data.';
     const r = await runStrategyAgent(
-      toolModel([
-        [
-          tc('1', 'decline_thesis', {
-            reason: 'Earnings dates are not in the data.',
-          }),
-        ],
-      ]),
+      toolModel([[tc('1', 'decline_thesis', { reason })]]),
       sandbox,
       gates,
-      { thesis: 'Buy before earnings', assets: ['QQQ'] },
+      {
+        thesis: 'Buy before earnings',
+        assets: ['QQQ'],
+        sink: {
+          start: () => Promise.resolve(),
+          turn: (_id, record) => Promise.resolve(void turns.push(record)),
+          finish: (result) => Promise.resolve(void results.push(result)),
+        },
+      },
     );
-    expect(r.output).toEqual({
-      kind: 'cannot',
-      reason: 'Earnings dates are not in the data.',
-    });
+    expect(r.output).toEqual({ kind: 'cannot', reason });
+    expect(turns.flatMap((t) => t.tools).map((t) => t.input)).toEqual([
+      { reason },
+    ]);
+    expect(results).toHaveLength(1);
+    expect(results[0].output).toEqual({ kind: 'cannot', reason });
+    expect(JSON.stringify(results[0].messages)).toContain(
+      'Buy before earnings',
+    );
   });
 
   it('parses the reply format', () => {

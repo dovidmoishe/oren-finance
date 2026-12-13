@@ -70,7 +70,10 @@ export class StrategyRetester {
   async retest(runId: string, now = new Date()) {
     const run = await this.runs.getRun(runId);
     if (run.status === 'ended') return;
-    const version = await this.versions.getVersion(run.versionId);
+    const version = await this.versions.getVersionFor(
+      run.versionId,
+      run.ownerId,
+    );
     const then = backtestBehaviour(version.gateReport);
     // No backtest to compare with (an old or ungated version): nothing to say.
     if (!then) return;

@@ -26,6 +26,7 @@ import {
   type AuthorDeps,
   type StrategyAgentOutput,
 } from './author-agent';
+import { authorAudit } from './author-audit';
 import { strategyWorkersEnabled } from './enabled';
 import { startGateThread, type GateThread } from './gate-thread';
 import type { GateThreadInput } from './gate-thread.worker';
@@ -245,7 +246,7 @@ export class StrategyDraftWorker implements OnModuleInit, OnModuleDestroy {
     try {
       if (!this.models) throw new DraftSetupError('no model gateway');
       const revision = draft.revisesVersionId
-        ? await this.revision(draft.revisesVersionId)
+        ? await this.revision(draft.revisesVersionId, draft.ownerId)
         : undefined;
       thread = (this.gates ?? startGateThread)({
         historyDir: resolve(this.env.STRATEGY_HISTORY_DIR),
@@ -257,7 +258,8 @@ export class StrategyDraftWorker implements OnModuleInit, OnModuleDestroy {
         sandbox: this.sandbox,
         gates: (source, variants) => gates.run(source, variants),
         store: this.versions,
-        sink: this.sink,
+        // A user's draft is private: run history keeps usage and timing only.
+        sink: authorAudit(this.sink),
       };
       const { run, saved } = await authorAndSave(deps, {
         ownerId: draft.ownerId,
@@ -327,10 +329,10 @@ export class StrategyDraftWorker implements OnModuleInit, OnModuleDestroy {
     );
   }
 
-  private async revision(versionId: string) {
+  private async revision(versionId: string, ownerId: string) {
     const [card, version] = await Promise.all([
-      this.versions.card(versionId),
-      this.versions.getVersion(versionId),
+      this.versions.card(versionId, ownerId),
+      this.versions.getVersionFor(versionId, ownerId),
     ]);
     return { name: card.name, summary: card.summary, source: version.source };
   }

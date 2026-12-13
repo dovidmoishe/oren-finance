@@ -181,16 +181,23 @@ describe('strategy draft worker', () => {
       card: jest.fn(() =>
         Promise.resolve({ name: 'Old trend', summary: 'Holds QQQ monthly.' }),
       ),
-      getVersion: jest.fn(() => Promise.resolve({ source: SOURCE })),
+      getVersionFor: jest.fn(() => Promise.resolve({ source: SOURCE })),
     };
     const turns: TurnRecord[] = [];
+    const audit: unknown[] = [];
     const sink: RunSink = {
-      start: () => Promise.resolve(),
+      start: (_id, _model, meta) => {
+        audit.push(meta);
+        return Promise.resolve();
+      },
       turn: (_id, record) => {
         turns.push(record);
         return Promise.resolve();
       },
-      finish: () => Promise.resolve(),
+      finish: (result) => {
+        audit.push(result);
+        return Promise.resolve();
+      },
     };
     const models = model ? jest.fn(() => model) : null;
     const worker = new StrategyDraftWorker(
@@ -214,6 +221,7 @@ describe('strategy draft worker', () => {
       progress,
       saved,
       turns,
+      audit,
       models,
       queue,
     };
@@ -257,6 +265,16 @@ describe('strategy draft worker', () => {
     ]);
     // Every turn is recorded through the sink.
     expect(s.turns).toHaveLength(3);
+    expect(s.audit).toHaveLength(2);
+    const stored = JSON.stringify([...s.audit, ...s.turns]);
+    expect(stored).not.toContain(draftRow().thesis);
+    expect(stored).not.toContain('priorAverage');
+    expect(stored).not.toContain('You asked to check weekly');
+    expect(s.turns.flatMap((t) => t.tools).map((t) => t.input)).toEqual([
+      null,
+      null,
+      null,
+    ]);
     // The thesis and cadence reach the author as quoted data.
     const prompt = JSON.stringify(requests[0].messages);
     expect(prompt).toContain('<thesis>');
@@ -296,6 +314,20 @@ describe('strategy draft worker', () => {
       to: 'failed',
       out: { reason: 'Something went wrong while drafting this strategy.' },
     });
+  });
+
+  it('blocks a queued revision when the stored owner has lost access before dispatch', async () => {
+    const { model, requests } = scripted([]);
+    const s = setup(model);
+    s.versions.getVersionFor.mockRejectedValueOnce(
+      new Error('version not found'),
+    );
+    await s.worker.write(
+      draftRow({ revisesVersionId: 'hidden-version' }),
+      new AbortController().signal,
+    );
+    expect(requests).toHaveLength(0);
+    expect(s.finished[0].to).toBe('failed');
   });
 
   it('passes the strategy being revised to the author as data', async () => {

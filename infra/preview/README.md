@@ -27,6 +27,8 @@ If the dashboard remains on “Restoring your account…”, confirm that the ex
 
 MCP discovery, OAuth consent and browser prepare flows use the same preview origin behind the password gateway. The trusted controller creates `stacks/pr-N/oauth.env` (mode 600) with unique OAuth keys on first deployment and keeps it across updates; stop/reset removes it with that preview. The preview issuer is `https://pr-N.preview.oren.finance/oauth`. External agent servers cannot use the password-protected MCP resource without a gateway session, so test its OAuth/prepare flow with a controlled client carrying that session. Browser review may display a quote, but signing and broadcast are blocked by the preview execution gate. Do not put production MCP OAuth keys in `provider.env`.
 
+The controller also creates `stacks/pr-N/strategy.env` (mode 600) with that preview's own `STRATEGY_DATA_KEYS`, the key that wraps private strategy text. It is kept across updates and removed on stop/reset. Every service that loads the API config reads it: the API and, when the notifications profile is on, the notification worker, which does not receive `oauth.env`. A new API-image service that calls `loadAppEnv()` must list this file too, or it will not boot.
+
 Before enabling merge protection, verify **two distinct PRs** concurrently:
 
 - Both URLs show the correct commit/banner; create a conversation in one and confirm it is absent from the other. Production remains unchanged.

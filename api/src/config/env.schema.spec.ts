@@ -2,6 +2,9 @@ import { Logger } from '@nestjs/common';
 import { DEVELOPMENT_CLIENT_LIMIT_SECRET } from './env/abuse.env';
 import { migrateJupiterUrl, validateEnv } from './env.schema';
 
+const strategyKey = Buffer.alloc(32, 7).toString('base64');
+const strategyKeys = `k1:${strategyKey}`;
+
 const required = {
   POSTGRES_URL: 'postgres://test',
   TOKENS_API_KEY: 'tokens-test',
@@ -42,6 +45,27 @@ describe('validateEnv — Jupiter', () => {
       .mockImplementation(() => undefined);
   });
   afterEach(() => jest.restoreAllMocks());
+
+  it('rejects the public development key on preview stacks', () => {
+    const preview = {
+      ...required,
+      DEPLOYMENT_ENV: 'preview',
+      PREVIEW_PR_NUMBER: '21',
+      COMMIT_SHA: 'a'.repeat(40),
+    };
+    expect(() => validateEnv(preview)).toThrow(/STRATEGY_DATA_KEYS/);
+    const key = validateEnv(required).STRATEGY_KEYRING.active.key;
+    expect(() =>
+      validateEnv({
+        ...preview,
+        STRATEGY_DATA_KEYS: 'alias:' + key.toString('base64'),
+      }),
+    ).toThrow(/public development key/);
+    expect(
+      validateEnv({ ...preview, STRATEGY_DATA_KEYS: strategyKeys })
+        .STRATEGY_KEYRING.active.id,
+    ).toBe('k1');
+  });
 
   it('defaults to api.jup.ag with the keyless 0.5 rps budget', () => {
     const env = validateEnv(required);
@@ -251,6 +275,7 @@ describe('validateEnv — CORS_ORIGIN', () => {
     DEPLOYMENT_ENV: 'production',
     GROWTH_HASH_KEY: '0123456789abcdef'.repeat(4),
     CLIENT_LIMIT_SECRET: 'c'.repeat(32),
+    STRATEGY_DATA_KEYS: strategyKeys,
   };
 
   it('keeps the permissive default outside production', () => {
@@ -305,6 +330,7 @@ describe('validateEnv — client limiter secret', () => {
     DEPLOYMENT_ENV: 'production',
     GROWTH_HASH_KEY: '0123456789abcdef'.repeat(4),
     CORS_ORIGIN: 'https://oren.finance',
+    STRATEGY_DATA_KEYS: strategyKeys,
   };
   const secret = 'c'.repeat(32);
 
@@ -429,6 +455,53 @@ describe('validateEnv — X cards', () => {
     expect(() => validateEnv({ ...required, X_CARD_POSTS: 'lots' })).toThrow(
       'X_CARD_POSTS',
     );
+  });
+});
+
+describe('validateEnv — strategy data keys', () => {
+  const production = {
+    ...required,
+    DEPLOYMENT_ENV: 'production',
+    GROWTH_HASH_KEY: '0123456789abcdef'.repeat(4),
+    CORS_ORIGIN: 'https://oren.finance',
+    CLIENT_LIMIT_SECRET: 'c'.repeat(32),
+  };
+
+  it('requires real keys in production and uses the development key elsewhere', () => {
+    // Catches production booting with the public development key.
+    expect(() => validateEnv(production)).toThrow(
+      /STRATEGY_DATA_KEYS is required in production/,
+    );
+    const dev = validateEnv(required).STRATEGY_KEYRING.active;
+    expect(dev.id).toBe('dev');
+    expect(() =>
+      validateEnv({
+        ...production,
+        STRATEGY_DATA_KEYS:
+          strategyKeys + ',renamed:' + dev.key.toString('base64'),
+      }),
+    ).toThrow(/public development key/);
+    const ring = validateEnv({
+      ...production,
+      STRATEGY_DATA_KEYS: `k2:${Buffer.alloc(32, 9).toString('base64')},${strategyKeys}`,
+      STRATEGY_DATA_KEY_ACTIVE: 'k1',
+    }).STRATEGY_KEYRING;
+    expect([ring.active.id, [...ring.keys.keys()]]).toEqual([
+      'k1',
+      ['k2', 'k1'],
+    ]);
+  });
+
+  it('refuses a malformed keyring at boot without echoing key material', () => {
+    const short = `k1:${strategyKey.slice(0, 24)}`;
+    let message = '';
+    try {
+      validateEnv({ ...required, STRATEGY_DATA_KEYS: short });
+    } catch (error) {
+      message = error instanceof Error ? error.message : String(error);
+    }
+    expect(message).toMatch(/STRATEGY_DATA_KEYS key "k1" must be 32 bytes/);
+    expect(message).not.toContain(strategyKey.slice(0, 24));
   });
 });
 

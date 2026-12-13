@@ -1952,7 +1952,7 @@
       "cash": "Caixa",
       "holdsAsOf": "Do fechamento de {date}. Muda com os preços.",
       "assets": "Ativos",
-      "actionsNote": "Só dinheiro simulado: nada toca sua carteira. Um agente verifica uma vez por pregão; uma experiência repete preços passados.",
+      "actionsNote": "Só dinheiro simulado: nada toca sua carteira. Um agente verifica uma vez por pregão; uma experiência repete preços passados. A Oren executa as regras nos próprios servidores. Para resumos e alertas, provedores de IA podem receber resultados simulados, verificações e limites. Aplicam-se as políticas de retenção deles.",
       "history": "Como foi desde 2000",
       "holdsNow": "O que teria hoje",
       "details": "Mais sobre este playbook",

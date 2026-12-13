@@ -404,7 +404,7 @@ export class StrategyRunStore {
 
   /** Changes the params of a run already locked in `tx`. */
   private async writeParams(tx: Tx, run: RunRow, given: Params) {
-    const v = await this.versions.getVersion(run.versionId);
+    const v = await this.versions.getVersionFor(run.versionId, run.ownerId);
     const params = this.versions.resolveParams(
       v,
       { ...run.params, ...given },

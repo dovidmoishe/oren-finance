@@ -1763,3 +1763,4 @@ export const tokenHolderStats = pgTable(
     index('token_holder_stats_fetched_idx').on(table.fetchedAt),
   ],
 );
+export * from './strategy-secrets.schema';

@@ -8,6 +8,8 @@ const production = {
   ALCHEMY_API_KEY: 'alchemy-test',
   CLIENT_LIMIT_SECRET: 'c'.repeat(32),
   DOMAIN: 'oren.finance',
+  // The API also needs its strategy data keys in production; set so the growth key is what fails.
+  STRATEGY_DATA_KEYS: `k1:${Buffer.alloc(32, 7).toString('base64')}`,
 };
 
 it.each([undefined, ' ', 'short', 'x'.repeat(64)])(

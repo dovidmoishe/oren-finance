@@ -191,8 +191,8 @@ export const strategyEvents = pgTable(
 
 /**
  * Agent runs (`src/agent-loop`): one row per run of Oren's own agent loop,
- * with its stop reason, usage and full transcript, so every model turn and
- * tool call stays on record after the gateway's logs expire.
+ * with stop reason and usage. Strategy authoring omits private transcripts
+ * and tool arguments from its audit copy.
  */
 export const agentRuns = pgTable(
   'agent_runs',

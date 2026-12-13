@@ -1952,7 +1952,7 @@
       "cash": "Bargeld",
       "holdsAsOf": "Stand Schlusskurs vom {date}. Ändert sich mit den Kursen.",
       "assets": "Werte",
-      "actionsNote": "Nur Spielgeld: Deine Wallet bleibt unberührt. Ein Agent prüft einmal pro Handelstag; ein Versuch spielt vergangene Kurse nach.",
+      "actionsNote": "Nur Spielgeld: Deine Wallet bleibt unberührt. Ein Agent prüft einmal pro Handelstag; ein Versuch spielt vergangene Kurse nach. Oren führt die Regeln auf seinen Servern aus. Für Zusammenfassungen und Hinweise können KI-Anbieter simulierte Ergebnisse, Prüfungen und Limits erhalten. Es gelten ihre Aufbewahrungsrichtlinien.",
       "history": "So lief es seit 2000",
       "holdsNow": "Was es heute halten würde",
       "details": "Mehr zu diesem Playbook",

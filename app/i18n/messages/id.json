@@ -1952,7 +1952,7 @@
       "cash": "Kas",
       "holdsAsOf": "Dari harga penutupan {date}. Berubah mengikuti harga.",
       "assets": "Aset",
-      "actionsNote": "Hanya uang simulasi: dompetmu tidak tersentuh. Agen memeriksa sekali setiap hari bursa; percobaan memutar ulang harga masa lalu.",
+      "actionsNote": "Hanya uang simulasi: dompetmu tidak tersentuh. Agen memeriksa sekali setiap hari bursa; percobaan memutar ulang harga masa lalu. Oren menjalankan aturan di servernya. Untuk ringkasan dan peringatan, penyedia AI dapat menerima hasil simulasi, pemeriksaan, dan batas. Kebijakan penyimpanan mereka berlaku.",
       "history": "Kinerjanya sejak 2000",
       "holdsNow": "Yang akan dipegang hari ini",
       "details": "Lebih lanjut tentang playbook ini",

@@ -1952,7 +1952,7 @@
       "cash": "Tiền mặt",
       "holdsAsOf": "Theo giá đóng cửa {date}. Thay đổi theo giá.",
       "assets": "Tài sản",
-      "actionsNote": "Chỉ tiền giả lập: không động đến ví của bạn. Tác nhân kiểm tra mỗi ngày giao dịch một lần; lần thử phát lại giá quá khứ.",
+      "actionsNote": "Chỉ tiền giả lập: không động đến ví của bạn. Tác nhân kiểm tra mỗi ngày giao dịch một lần; lần thử phát lại giá quá khứ. Oren chạy các quy tắc trên máy chủ của mình. Để tạo bản tóm tắt và cảnh báo, nhà cung cấp AI có thể nhận kết quả mô phỏng, các bước kiểm tra và giới hạn. Chính sách lưu giữ dữ liệu của họ được áp dụng.",
       "history": "Kết quả từ năm 2000",
       "holdsNow": "Hôm nay sẽ nắm giữ gì",
       "details": "Thêm về playbook này",

@@ -98,7 +98,7 @@ export class StrategyTestService {
       );
     // Owner and visibility are checked here, as on the version page.
     const view = await this.versions.versionView(versionId, ownerId);
-    const version = await this.versions.getVersion(versionId);
+    const version = await this.versions.getVersionFor(versionId, ownerId);
     const assets = [
       ...new Set(
         (input.assets?.length

@@ -41,7 +41,7 @@ if [[ "$ACTION" != deploy ]]; then
   # Exact project and labelled volume only; never use a host-wide prune.
   docker network disconnect "${PROJECT}_edge" oren-caddy-1 2>/dev/null || true
   dc down --volumes --remove-orphans
-  rm -f -- "$STACK/release.env" "$STACK/oauth.env" "$STACK/state.json" "$STACK/route.candidate"
+  rm -f -- "$STACK/release.env" "$STACK/oauth.env" "$STACK/strategy.env" "$STACK/state.json" "$STACK/route.candidate"
   rmdir -- "$STACK" 2>/dev/null || true
   echo "PREVIEW_REMOVED $PR $OLD_SHA"
   exit 0
@@ -112,6 +112,16 @@ if [[ ! -s "$STACK/oauth.env" ]]; then
   chmod 600 "$OAUTH_TMP"
   mv -- "$OAUTH_TMP" "$STACK/oauth.env"
   unset JWKS OAUTH_TMP
+fi
+# The key that wraps private strategy text, kept across redeploys. It has its
+# own file because every service that loads the API config needs it (the API
+# and the notification worker), and the worker must not get the OAuth keys.
+if [[ ! -s "$STACK/strategy.env" ]]; then
+  STRATEGY_TMP=$(mktemp "$STACK/strategy.env.XXXXXX")
+  printf 'STRATEGY_DATA_KEYS=preview:%s\n' "$(openssl rand -base64 32)" > "$STRATEGY_TMP"
+  chmod 600 "$STRATEGY_TMP"
+  mv -- "$STRATEGY_TMP" "$STACK/strategy.env"
+  unset STRATEGY_TMP
 fi
 current || exit 1
 # Migrations may change schema: remove public routing before changing a live DB.

@@ -1952,7 +1952,7 @@
       "cash": "Cash",
       "holdsAsOf": "From the close on {date}. It changes as prices move.",
       "assets": "Assets",
-      "actionsNote": "Paper money only: nothing touches your wallet. An agent checks once each trading day; a try replays past prices.",
+      "actionsNote": "Paper money only: nothing touches your wallet. An agent checks once each trading day; a try replays past prices. Oren runs the rules on its servers. For summaries and alerts, AI providers may receive paper results, checks and limits. Their retention policies apply.",
       "history": "How it did since 2000",
       "holdsNow": "What it would hold today",
       "details": "More about this playbook",

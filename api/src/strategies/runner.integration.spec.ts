@@ -10,6 +10,7 @@ import { StrategySandbox } from './sandbox';
 import { StrategyRunStore } from './strategy-runs.store';
 import { StrategyStepStore } from './strategy-steps.store';
 import { StrategyVersionStore } from './strategy-versions.store';
+import { testStrategySecrets } from '../test/strategy-secrets';
 
 jest.setTimeout(60000);
 const url = process.env.PAPER_TEST_DATABASE_URL;
@@ -95,7 +96,11 @@ const rising = (n: number, from = 400) =>
       );
       sandbox = await StrategySandbox.create();
       const db = drizzle(client, { schema });
-      versions = new StrategyVersionStore(db, sandbox);
+      versions = new StrategyVersionStore(
+        db,
+        sandbox,
+        await testStrategySecrets(db),
+      );
       store = new StrategyRunStore(db, versions);
       steps = new StrategyStepStore(db);
       market = new FakeMarket();
