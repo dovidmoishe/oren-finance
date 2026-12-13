@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { saveDesignRound } from '../src/strategies/historical/design-output';
 import { loadAppEnv } from '../src/config/env.schema';
 import {
   cencori,
@@ -140,17 +140,15 @@ function loadModels(): Promise<ChatModel[]> {
   return fetchCencoriPrices().then((prices) => buildModels(keys, prices));
 }
 
-const write = (to: string, value: unknown) =>
-  writeFileSync(to, JSON.stringify(value, null, 2) + '\n', {
-    flag: 'wx',
-    mode: 0o600,
-  });
-
 /** One round: all ten models at once, one batch file. */
 async function generate() {
   const path = process.argv[2];
   if (!path || process.argv.length !== 3)
     throw new Error('Usage: bench-design.ts <new batch file>');
+  await saveDesignRound(path, collectRound);
+}
+
+async function collectRound() {
   const models = await loadModels();
   const startedAt = new Date().toISOString();
   const settled = await Promise.allSettled(
@@ -186,13 +184,16 @@ async function generate() {
   if (stopped.length) {
     // A setup fault is nobody's answer. Keep what arrived as evidence, apart
     // from the cohort, and fail the round.
-    write(path + '.aborted.json', {
-      ...body,
-      stopped: stopped.map((e) => (e instanceof Error ? e.message : 'error')),
-    });
-    throw stopped[0] instanceof Error ? stopped[0] : new Error('Round stopped');
+    return {
+      body: {
+        ...body,
+        stopped: stopped.map((e) => (e instanceof Error ? e.message : 'error')),
+      },
+      failure:
+        stopped[0] instanceof Error ? stopped[0] : new Error('Round stopped'),
+    };
   }
-  write(path, designBatchSchema.parse(body));
+  return { body: designBatchSchema.parse(body) };
 }
 
 generate().catch((error: unknown) => {

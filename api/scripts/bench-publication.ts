@@ -1,3 +1,4 @@
+import { publishedCurves } from '../src/strategies/bench-replay/publication';
 import { StrategyError } from '../src/strategies/contract';
 import { rawToUiNumber } from '../src/common/amount';
 import { execFileSync } from 'node:child_process';
@@ -154,14 +155,6 @@ async function publish(dir: string, target: string) {
     const dates = ds.sessions.filter(
       (d) => d >= ds.windows.holdout.from && d <= ds.windows.holdout.to,
     );
-    if (
-      new Set(
-        curves
-          .slice(4)
-          .map((c) => c.runs.map((r) => r.summary.ledgerSha256).join('/')),
-      ).size !== 1
-    )
-      throw new Error('No common ledger');
     writeFileSync(
       target,
       JSON.stringify({
@@ -172,10 +165,7 @@ async function publish(dir: string, target: string) {
         dataset: datasetHash(ds),
         simulator: PROTOCOL_HASH,
         excluded,
-        implementations: curves.slice(4).map((c) => c.id),
-        curves: curves
-          .slice(0, 5)
-          .map((c, i) => ({ ...c, id: i === 4 ? 'momentum' : c.id })),
+        ...publishedCurves(curves),
       }) + '\n',
     );
   } finally {
