@@ -10,6 +10,7 @@ import {
 
 import { Button, cn } from '@/components/ui';
 import { useAnchoredPopover } from '@/hooks/use-anchored-popover';
+import { useTouchTap } from '@/hooks/use-touch-tap';
 import { useT } from "@/i18n/i18n";
 import type { AgentModelOption } from '@/types';
 import type { AgentMention } from '@/hooks/use-agent-mention';
@@ -39,6 +40,7 @@ export function AgentModelPicker({ models, selected, onSelect, onOpen, allowance
   const id = useId();
   const { trigger, menu, onBeforeToggle, onToggle } = useAnchoredPopover();
   const label = useAgentModelLabel();
+  const touchTap = useTouchTap(choose);
   const current = models.find((model) => model.id === selected) ?? models[0];
   if (models.length < 2 || !current) return null;
 
@@ -91,12 +93,7 @@ export function AgentModelPicker({ models, selected, onSelect, onOpen, allowance
                   )}
                   key={model.id}
                   onClick={() => choose(model.id)}
-                  onPointerDown={(event) => {
-                    // Safari can light-dismiss a native popover before dispatching a touch click.
-                    if (event.pointerType !== "touch") return;
-                    event.preventDefault();
-                    choose(model.id);
-                  }}
+                  {...touchTap(model.id)}
                   type="button"
                 >
                   <ModelMark className="size-4" provider={model.provider} />
