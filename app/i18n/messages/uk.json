@@ -1926,9 +1926,7 @@
       "trades": "{fills, plural, =0 {Без угод} other {Угод: #}} · {skips, plural, =0 {без пропусків} other {пропущено: #}} · {cost} торгових витрат",
       "costModel": "Виконання за ціною закриття кожного дня з {pct}% за повний цикл і {fee} за виконання, у межах лімітів, з якими стартує новий агент.",
       "timeline": "День за днем",
-      "prices": "Ціни: {sources}",
       "sourceCoingecko": "CoinGecko",
-      "sourceTokens": "{asset} зі стрічки акцій Tokens (немає на CoinGecko)",
       "notes": "Примітки",
       "startOnPaper": "Запустити агента з цими налаштуваннями",
       "testAgain": "Спробувати ще раз",
@@ -1980,6 +1978,21 @@
       "applying": "Застосовуємо…",
       "dismiss": "Відхилити",
       "seeRetest": "Переглянути повторний тест"
+    },
+    "evidence": {
+      "title": "Звідки взялися ціни",
+      "close": "{price} на {date}",
+      "coingeckoCoin": "CoinGecko · {id}",
+      "tokensFeed": "Біржовий потік Tokens (немає на CoinGecko)",
+      "indexOnly": "Ринковий індекс, не торгується",
+      "mint": "Токен Solana {mint}",
+      "closes": "{count, plural, =0 {За цей період немає цін закриття} one {# ціна закриття за цей період: {first}} few {# ціни закриття за цей період, від {first} до {last}} many {# цін закриття за цей період, від {first} до {last}} other {# ціни закриття за цей період, від {first} до {last}}}",
+      "warmUp": "{count, plural, =0 {Немає попередніх сесій для розігріву} one {# попередня сесія для розігріву} few {# попередні сесії для розігріву} many {# попередніх сесій для розігріву} other {# попередньої сесії для розігріву}}",
+      "attribution": "Дані про ціни від CoinGecko",
+      "sessionCloses": "Прочитані ціни закриття: {closes}",
+      "stockFeed": "Біржовий потік Tokens",
+      "coingeckoToken": "Ціна токенізованої акції з CoinGecko",
+      "coingeckoEtf": "Ціна ETF з CoinGecko"
     }
   },
   "wrapped": {
@@ -2291,6 +2304,20 @@
       "thinking": "{name} переглядає свої записи",
       "replyFrom": "Відповідь від {name}",
       "agentLabel": "агент"
+    },
+    "prices": {
+      "read": "Прочитані ціни",
+      "readSummary": "{count, plural, one {# ряд цін} few {# ряди цін} many {# рядів цін} other {# ряду цін}}",
+      "notRecorded": "Ціни, на яких ґрунтується це рішення, не збережено.",
+      "lastClose": "{price} на закритті {date} · {count, plural, one {прочитано # сесію} few {прочитано # сесії} many {прочитано # сесій} other {прочитано # сесії}}",
+      "noSessions": "Жодної завершеної сесії не прочитано.",
+      "sources": "Звідки беруться ціни",
+      "noSources": "Для цього агента не збережено джерел цін.",
+      "pinned": "Зафіксовано під час запуску агента, {date}",
+      "mode": {
+        "stock": "Ціни фондового ринку",
+        "coingecko_token": "Ціни токенізованої акції з CoinGecko"
+      }
     }
   },
   "bench": {

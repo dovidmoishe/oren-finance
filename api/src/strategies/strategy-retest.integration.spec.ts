@@ -30,6 +30,19 @@ const REFS = { QQQ: { assetId: 'invesco-qqq', mint: 'QQQx', decimals: 8 } };
 
 /** Stands in for CoinGecko, the network edge: flat warm-up at 100, then the window's closes. */
 class FixtureData {
+  pin(tickers: string[]) {
+    return Promise.resolve({
+      sources: tickers.map((asset) => ({
+        asset,
+        assetId: asset.toLowerCase(),
+        source: 'coingecko',
+        coingeckoId: 'nasdaq-xstock',
+        mint: null,
+        sessionsBefore: 0,
+      })),
+    });
+  }
+
   window: (i: number) => number = () => 105;
   fail = false;
   load(tickers: string[], sessions: number[]): Promise<TestData> {

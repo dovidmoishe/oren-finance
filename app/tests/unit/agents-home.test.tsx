@@ -24,6 +24,7 @@ const run = (over: Partial<RunSummary>): RunSummary => ({
   latest: null,
   version: 1,
   mode: "paper",
+  priceMode: "stock",
   assets: ["QQQ"],
   status: "running",
   holdReasons: [],

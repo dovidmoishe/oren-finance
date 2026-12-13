@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StrategyTest } from "@/components/strategies/strategy-test";
 import { decodeTestParams, parseStrategyTest, strategiesEnabled, type StrategyTestView } from "@/lib/strategies";
@@ -54,6 +54,13 @@ const done: StrategyTestView = {
   finishedAt: "2026-12-09T00:00:05.000Z",
 };
 
+/** The price evidence section, found by its heading. */
+async function evidenceSection() {
+  const section = (await screen.findByRole("heading", { name: "Where the prices came from" })).closest("section");
+  if (!section) throw new Error("The price evidence heading is outside a section");
+  return within(section);
+}
+
 beforeEach(() => {
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }));
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
@@ -80,19 +87,39 @@ describe("strategy test page", () => {
     expect(screen.getByText("A try on past prices. It is not a prediction.")).toBeTruthy();
     expect(screen.getByText("Bought 15.3 QQQ for $10,000.")).toBeTruthy();
     expect(screen.getByText("Held QQQ 100%.")).toBeTruthy();
-    expect(screen.getByText("Prices: CoinGecko")).toBeTruthy();
     expect(screen.getByText("CoinGecko has 50 sessions of QQQ before the test.")).toBeTruthy();
     expect(screen.getByText("1 trade · none skipped · $38.20 in trading costs")).toBeTruthy();
     const start = screen.getByRole("link", { name: /Start an agent with these settings/ });
     expect(start.getAttribute("href")).toBe(
-      `/app/agents/playbooks/${done.versionId}?params=${encodeURIComponent(JSON.stringify(done.result!.params))}&assets=QQQ`,
+      `/app/agents/playbooks/${done.versionId}?params=${encodeURIComponent(JSON.stringify(done.result!.params))}&assets=QQQ&sourceTestId=${done.id}&priceMode=coingecko_token`,
     );
   });
 
-  it("names the labelled fallback source and a failure", async () => {
-    getTest.mockResolvedValue({ ...done, result: { ...done.result!, sources: [{ ...source, asset: "AMD", source: "tokens" }] }, summaryModel: "template" });
+  it("shows each asset's recorded prices with their source and the CoinGecko attribution", async () => {
+    getTest.mockResolvedValue(done);
     renderWithProviders(<StrategyTest testId={done.id} />);
-    expect(await screen.findByText("Prices: CoinGecko · AMD from the Tokens stock feed (not on CoinGecko)")).toBeTruthy();
+    const evidence = await evidenceSection();
+    expect(evidence.getByRole("link", { name: "CoinGecko · nasdaq-xstock" }).getAttribute("href")).toBe("https://www.coingecko.com/en/coins/nasdaq-xstock");
+    expect(evidence.getByText("2 closes in this window, $650.00 on Nov 23, 2026 to $640.00 on Nov 24, 2026")).toBeTruthy();
+    expect(evidence.getByText("300 earlier sessions for warm-up")).toBeTruthy();
+    expect(evidence.getByRole("link", { name: "Price data by CoinGecko" })).toBeTruthy();
+    expect(screen.getByText("Closes read: QQQ $650.00")).toBeTruthy();
+  });
+
+  it("labels a Tokens feed asset, lists an untraded index and leaves out the attribution without CoinGecko", async () => {
+    const amd = { fallback: true, asset: "AMD", source: "tokens" as const, coingeckoId: null, mint: "AMDmint1111", sessionsBefore: 0 };
+    const index = { ...source, source: "tokens" as const, coingeckoId: null };
+    const days = done.result!.days.map((d) => ({ ...d, closes: { AMD: 120 } }));
+    getTest.mockResolvedValue({ ...done, result: { ...done.result!, assets: ["AMD"], sources: [amd], indexSource: index, days }, summaryModel: "template" });
+    renderWithProviders(<StrategyTest testId={done.id} />);
+    const evidence = await evidenceSection();
+    expect(evidence.getByText("Tokens stock feed (not on CoinGecko)")).toBeInTheDocument();
+    expect(evidence.getByText("Tokens stock feed")).toBeInTheDocument();
+    expect(evidence.getByText("Solana token AMDmint1111")).toBeTruthy();
+    expect(evidence.getByText("Market index, not traded")).toBeTruthy();
+    expect(evidence.getByText("No closes recorded in this window")).toBeTruthy();
+    expect(evidence.getByText("No earlier sessions for warm-up")).toBeTruthy();
+    expect(evidence.queryByRole("link")).toBeNull();
     expect(screen.getByText("Built from the recorded plays and numbers")).toBeTruthy();
   });
 
@@ -106,6 +133,8 @@ describe("strategy test page", () => {
 describe("strategy test parsing", () => {
   it("accepts a test and refuses malformed ones", () => {
     expect(parseStrategyTest(done)).toBe(done);
+    expect(() => parseStrategyTest({ ...done, sources: [{ ...source, priceMode: "unknown" }] })).toThrow(/sources/);
+    expect(() => parseStrategyTest({ ...done, result: { ...done.result, indexSource: null } })).toThrow(/sources/);
     expect(() => parseStrategyTest({ ...done, status: "paused" })).toThrow(/status/);
     expect(() => parseStrategyTest({ ...done, result: { days: "x" } })).toThrow(/result/);
   });

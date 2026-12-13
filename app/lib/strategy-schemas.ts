@@ -1,3 +1,4 @@
+import { decisionInputsSchema, priceModeSchema, runPriceSourceSchema } from "./strategy-prices";
 import { z } from "zod";
 
 /**
@@ -84,6 +85,9 @@ export const runViewSchema = z.object({
   status: runStatusSchema,
   holdReasons: z.array(z.string()),
   assets: z.array(z.string()),
+  priceMode: priceModeSchema.default("stock"),
+  /** Absent from an older API, which kept no pinned sources. */
+  priceSources: z.array(runPriceSourceSchema).default([]),
   params: z.record(z.string(), paramValueSchema),
   paramsSchema: z.record(z.string(), paramSpecSchema),
   limits: runLimitsSchema,
@@ -94,6 +98,14 @@ export const runViewSchema = z.object({
   endedAt: z.string().nullable(),
   createdAt: z.string(),
   card: rulesCardSchema,
-  decision: z.object({ at: z.string(), targets: z.record(z.string(), z.number()), checks: z.array(checkSchema) }).nullable(),
-  events: z.array(z.object({ id: z.number(), at: z.string(), type: runEventTypeSchema, explanation: z.string() })),
+  decision: z
+    .object({
+      at: z.string(),
+      targets: z.record(z.string(), z.number()),
+      checks: z.array(checkSchema),
+      /** Null for decisions recorded before inputs were kept, and from an older API. */
+      inputs: decisionInputsSchema.nullable().default(null),
+    })
+    .nullable(),
+  events: z.array(z.object({ id: z.number(), at: z.string(), type: runEventTypeSchema, explanation: z.string(), inputs: decisionInputsSchema.optional() })),
 });

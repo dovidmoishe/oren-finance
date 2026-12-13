@@ -9,7 +9,11 @@ import {
   Optional,
 } from '@nestjs/common';
 import { optionalModel } from './optional-commentary';
-import type { Params, StrategyTestView } from '../../types/strategies';
+import type {
+  Params,
+  PriceMode,
+  StrategyTestView,
+} from '../../types/strategies';
 import {
   AGENT_MODELS,
   type AgentModels,
@@ -17,7 +21,11 @@ import {
 import { defaultLimits } from './limits';
 import type { StrategySandbox } from './sandbox';
 import { runStrategyTest, TEST_ROUND_TRIP_BPS } from './strategy-test';
-import { StrategyTestData, TestDataError } from './strategy-test-data';
+import {
+  pinnedRefs,
+  StrategyTestData,
+  TestDataError,
+} from './strategy-test-data';
 import {
   InvalidTestWindowError,
   testWindow,
@@ -60,6 +68,8 @@ export interface StartTestInput {
   to?: string;
   /** Gateway model id for the summary; defaults to a small, cheap one. */
   model?: string;
+  /** Price the replay as an agent in this mode would be; see `StrategyTestData`. */
+  priceMode?: PriceMode;
 }
 
 /**
@@ -125,11 +135,21 @@ export class StrategyTestService {
         throw e;
       }
     })();
+    // Pinned before the row exists, so the replay and any recovery read the
+    // same coins, and a stock with no price in this mode is refused up front.
+    const pinned = await this.data
+      .pin(assets, input.priceMode, now)
+      .catch((e: unknown) => {
+        if (e instanceof TestDataError)
+          throw new BadRequestException(e.message);
+        throw e;
+      });
     // The early count is a cheap refusal; this claim is the one that holds
     // under concurrent starts.
     const row = await this.store
       .create(
         {
+          sources: pinned.sources,
           ownerId,
           versionId,
           assets,
@@ -220,7 +240,12 @@ export class StrategyTestService {
       now: Date;
     },
   ) {
-    const data = await this.data.load(row.assets, v.sessions, v.now);
+    const data = await this.data.load(
+      row.assets,
+      v.sessions,
+      v.now,
+      pinnedRefs(row.assets, row.sources),
+    );
     const result = runStrategyTest({
       strategy: this.sandbox.load(v.source),
       params: row.params,

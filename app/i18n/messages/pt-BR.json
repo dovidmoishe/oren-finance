@@ -1926,9 +1926,7 @@
       "trades": "{fills, plural, =0 {Nenhuma operação} one {# operação} other {# operações}} · {skips, plural, =0 {nenhuma pulada} other {# puladas}} · {cost} em custos de negociação",
       "costModel": "Execuções no fechamento de cada dia com {pct}% de ida e volta e {fee} por execução, dentro dos limites com que um novo agente começa.",
       "timeline": "Dia a dia",
-      "prices": "Preços: {sources}",
       "sourceCoingecko": "CoinGecko",
-      "sourceTokens": "{asset} pelo feed de ações da Tokens (fora do CoinGecko)",
       "notes": "Observações",
       "startOnPaper": "Iniciar um agente com estas configurações",
       "testAgain": "Experimentar de novo",
@@ -1980,6 +1978,21 @@
       "applying": "Aplicando…",
       "dismiss": "Dispensar",
       "seeRetest": "Ver o novo teste"
+    },
+    "evidence": {
+      "title": "De onde vieram os preços",
+      "close": "{price} em {date}",
+      "coingeckoCoin": "CoinGecko · {id}",
+      "tokensFeed": "Feed de ações da Tokens (fora do CoinGecko)",
+      "indexOnly": "Índice de mercado, não negociado",
+      "mint": "Token Solana {mint}",
+      "closes": "{count, plural, =0 {Nenhum fechamento registrado neste período} one {# fechamento neste período: {first}} other {# fechamentos neste período, de {first} a {last}}}",
+      "warmUp": "{count, plural, =0 {Nenhum pregão anterior para aquecimento} one {# pregão anterior para aquecimento} other {# pregões anteriores para aquecimento}}",
+      "attribution": "Dados de preço por CoinGecko",
+      "sessionCloses": "Fechamentos lidos: {closes}",
+      "stockFeed": "Feed de ações da Tokens",
+      "coingeckoToken": "Preço CoinGecko da ação tokenizada",
+      "coingeckoEtf": "Preço CoinGecko do ETF"
     }
   },
   "wrapped": {
@@ -2291,6 +2304,20 @@
       "thinking": "{name} está consultando seus registros",
       "replyFrom": "Resposta de {name}",
       "agentLabel": "agente"
+    },
+    "prices": {
+      "read": "Preços lidos",
+      "readSummary": "{count, plural, one {# série de preços} other {# séries de preços}}",
+      "notRecorded": "Os preços por trás desta decisão não foram registrados.",
+      "lastClose": "{price} no fechamento de {date} · {count, plural, one {# pregão lido} other {# pregões lidos}}",
+      "noSessions": "Nenhum pregão concluído foi lido.",
+      "sources": "De onde vêm os preços",
+      "noSources": "Nenhuma fonte de preço foi registrada para este agente.",
+      "pinned": "Definida quando o agente começou, {date}",
+      "mode": {
+        "stock": "Preços do mercado de ações",
+        "coingecko_token": "Preços CoinGecko da ação tokenizada"
+      }
     }
   },
   "bench": {

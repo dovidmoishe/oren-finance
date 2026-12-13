@@ -1,5 +1,5 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
-import type { AssetRef } from '../../types/strategies';
+import type { AssetRef, PriceMode } from '../../types/strategies';
 import { PAPER_MODEL } from '../../types/paper';
 import { USDC_MINT } from '../config/constants';
 import {
@@ -18,12 +18,7 @@ import { QuoteUnavailableError, type StrategyMarket } from './strategy-market';
 const DAY = 86_400_000;
 const REF_TTL_MS = 10 * 60_000;
 
-/**
- * The runner's prices and quotes in the app: completed daily closes from the
- * Tokens stock-market feed (never token candles, so a strategy reads the same
- * data it was backtested on), or from CoinGecko for ETFs Tokens has no stock
- * feed for, and Jupiter quotes on the background lane.
- */
+/** Completed daily closes from the selected stock or CoinGecko feed, and Jupiter quotes for paper fills. */
 @Injectable()
 export class TokensStrategyMarket implements StrategyMarket {
   constructor(
@@ -110,7 +105,10 @@ export class TokensStrategyMarket implements StrategyMarket {
    * and where its daily closes come from (the Tokens stock-market feed, or
    * CoinGecko for a listed ETF). Fixed when a run starts.
    */
-  async resolve(tickers: string[]): Promise<Record<string, AssetRef>> {
+  async resolve(
+    tickers: string[],
+    mode: PriceMode = 'stock',
+  ): Promise<Record<string, AssetRef>> {
     // Every run reads the market index (QQQ) from CoinGecko, so without it no
     // run could ever decide: refuse to start rather than hold forever.
     if (!this.coingecko.configured)
@@ -119,7 +117,7 @@ export class TokensStrategyMarket implements StrategyMarket {
       );
     const refs: Record<string, AssetRef> = {};
     for (const ticker of tickers.map((t) => t.toUpperCase())) {
-      const ref = await this.resolveCached(ticker);
+      const ref = await this.resolveCached(ticker, mode);
       if (ref) refs[ticker] = ref;
     }
     return refs;
@@ -132,17 +130,24 @@ export class TokensStrategyMarket implements StrategyMarket {
     { at: number; ref: Promise<AssetRef | null> }
   >();
 
-  private resolveCached(ticker: string): Promise<AssetRef | null> {
-    const hit = this.refs.get(ticker);
+  private resolveCached(
+    ticker: string,
+    mode: PriceMode,
+  ): Promise<AssetRef | null> {
+    const key = `${mode}:${ticker}`;
+    const hit = this.refs.get(key);
     if (hit && Date.now() - hit.at < REF_TTL_MS) return hit.ref;
-    const ref = this.resolveOne(ticker);
-    this.refs.set(ticker, { at: Date.now(), ref });
-    ref.catch(() => this.refs.delete(ticker));
+    const ref = this.resolveOne(ticker, mode);
+    this.refs.set(key, { at: Date.now(), ref });
+    ref.catch(() => this.refs.delete(key));
     if (this.refs.size > 500) this.refs.delete(this.refs.keys().next().value!);
     return ref;
   }
 
-  private async resolveOne(ticker: string): Promise<AssetRef | null> {
+  private async resolveOne(
+    ticker: string,
+    mode: PriceMode,
+  ): Promise<AssetRef | null> {
     const found = (await this.tokens.searchStocks(ticker)).find(
       (e) => e.ticker.toUpperCase() === ticker,
     );
@@ -152,9 +157,13 @@ export class TokensStrategyMarket implements StrategyMarket {
       equity.canonicalMarketSource === STOCK_FEED_SOURCE
         ? undefined
         : COINGECKO_ETF_COINS[ticker];
-    if (equity.canonicalMarketSource !== STOCK_FEED_SOURCE) {
-      if (!coingeckoId) return null;
-    }
+    // Token mode still requires a tradable mint. Its coin is checked by StrategyPriceSources.
+    if (
+      mode === 'stock' &&
+      equity.canonicalMarketSource !== STOCK_FEED_SOURCE &&
+      !coingeckoId
+    )
+      return null;
     const variant = equity.variants
       .filter((v) => v.tradable && v.mint && v.mint !== USDC_MINT)
       .sort((a, b) => (b.liquidity ?? 0) - (a.liquidity ?? 0))[0];

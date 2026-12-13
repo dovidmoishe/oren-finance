@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import type {
   AssetRef,
   Decision,
+  DecisionInputs,
   PaperRunBook,
   StrategyContext,
 } from '../../types/strategies';
@@ -19,6 +20,7 @@ import {
   toUsd,
   type StepEvent,
 } from './paper-trades';
+import { priceModeOf } from './price-modes';
 import type { RunLease, StepJob } from './run-jobs';
 import { breadth, nyDay, readPrices, type Prices } from './run-prices';
 import type { RunRow } from './run-writes';
@@ -108,7 +110,12 @@ export class StrategyRunner {
     if (idle) return idle;
     const prices = await readPrices(this.market, s.run, s.refs, s.now);
     if (prices.missing.length)
-      return this.waitForData(s, 'prices', prices.missing, prices.error);
+      return this.waitForData(
+        s,
+        prices.error === 'StalePricesError' ? 'stale' : 'prices',
+        prices.missing,
+        prices.error,
+      );
     // Deciding needs a running run; otherwise the hold lifts with the last save.
     if (feedHeld(s.run) && !decidedToday(s.run, now))
       s.run = await this.steps.liftSystemHold(s.run.id, 'feed', s.job({}));
@@ -160,19 +167,26 @@ export class StrategyRunner {
    */
   private waitForData(
     s: Step,
-    what: 'prices' | 'quotes',
+    what: 'prices' | 'stale' | 'quotes',
     missing: string[],
     error: string,
     events: StepEvent[] = [],
   ) {
     // Class name only in logs: provider messages can carry URLs and keys.
     this.log.warn({
-      msg: `Strategy run ${what} unavailable`,
+      msg:
+        what === 'stale'
+          ? 'Strategy run prices out of date'
+          : `Strategy run ${what} unavailable`,
       runId: s.run.id,
       missing,
       error,
     });
-    const cause = `${what} unavailable since ${s.now.toISOString().slice(11, 16)} UTC`;
+    const since = `since ${s.now.toISOString().slice(11, 16)} UTC`;
+    const cause =
+      what === 'stale'
+        ? `prices out of date ${since}`
+        : `${what} unavailable ${since}`;
     return this.steps.saveStep(
       s.run.id,
       {
@@ -274,6 +288,11 @@ export class StrategyRunner {
       return NOTHING_TO_TRADE;
     }
     if (!decision) return NOTHING_TO_TRADE;
+    const inputs: DecisionInputs = {
+      at: now.toISOString(),
+      priceMode: priceModeOf(s.refs),
+      prices: prices.inputs,
+    };
     // Outside the try: a lost lease or a stale state stops the step.
     await this.steps.recordDecision(
       run.id,
@@ -283,9 +302,11 @@ export class StrategyRunner {
         stateIn: run.state ?? null,
         decision,
         paramsRevision: run.paramsRevision,
+        inputs,
       },
       s.job({ phase: 'decided', decisionAt: now.toISOString() }),
     );
+    s.book.lastDecisionInputs = inputs;
     return { decision, decisionAt: now.toISOString() };
   }
 

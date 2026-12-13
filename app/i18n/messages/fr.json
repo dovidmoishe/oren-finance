@@ -1926,9 +1926,7 @@
       "trades": "{fills, plural, =0 {Aucune transaction} one {# transaction} other {# transactions}} · {skips, plural, =0 {aucune ignorée} other {# ignorées}} · {cost} de frais de transaction",
       "costModel": "Exécutions à la clôture de chaque jour avec un aller-retour de {pct} % et {fee} par exécution, dans les limites de départ d'un nouvel agent.",
       "timeline": "Jour par jour",
-      "prices": "Prix : {sources}",
       "sourceCoingecko": "CoinGecko",
-      "sourceTokens": "{asset} depuis le flux boursier Tokens (absent de CoinGecko)",
       "notes": "Remarques",
       "startOnPaper": "Lancer un agent avec ces réglages",
       "testAgain": "Réessayer",
@@ -1980,6 +1978,21 @@
       "applying": "Application…",
       "dismiss": "Ignorer",
       "seeRetest": "Voir le nouveau test"
+    },
+    "evidence": {
+      "title": "D’où viennent les prix",
+      "close": "{price} le {date}",
+      "coingeckoCoin": "CoinGecko · {id}",
+      "tokensFeed": "Flux d’actions Tokens (absent de CoinGecko)",
+      "indexOnly": "Indice de marché, non négocié",
+      "mint": "Jeton Solana {mint}",
+      "closes": "{count, plural, =0 {Aucune clôture enregistrée sur cette période} one {# clôture sur cette période : {first}} other {# clôtures sur cette période, de {first} à {last}}}",
+      "warmUp": "{count, plural, =0 {Aucune séance antérieure pour l’amorçage} one {# séance antérieure pour l’amorçage} other {# séances antérieures pour l’amorçage}}",
+      "attribution": "Données de prix par CoinGecko",
+      "sessionCloses": "Clôtures lues : {closes}",
+      "stockFeed": "Flux d’actions Tokens",
+      "coingeckoToken": "Prix CoinGecko de l’action tokenisée",
+      "coingeckoEtf": "Prix CoinGecko de l’ETF"
     }
   },
   "wrapped": {
@@ -2291,6 +2304,20 @@
       "thinking": "{name} consulte ses archives",
       "replyFrom": "Réponse de {name}",
       "agentLabel": "agent"
+    },
+    "prices": {
+      "read": "Prix lus",
+      "readSummary": "{count, plural, one {# série de prix} other {# séries de prix}}",
+      "notRecorded": "Les prix derrière cette décision n’ont pas été enregistrés.",
+      "lastClose": "{price} à la clôture du {date} · {count, plural, one {# séance lue} other {# séances lues}}",
+      "noSessions": "Aucune séance terminée n’a été lue.",
+      "sources": "D’où viennent les prix",
+      "noSources": "Aucune source de prix n’a été enregistrée pour cet agent.",
+      "pinned": "Fixée au démarrage de l’agent, le {date}",
+      "mode": {
+        "stock": "Prix du marché boursier",
+        "coingecko_token": "Prix CoinGecko de l’action tokenisée"
+      }
     }
   },
   "bench": {

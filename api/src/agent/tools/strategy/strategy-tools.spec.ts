@@ -32,7 +32,7 @@ const historyTest = (id: string, params: Record<string, number>) => ({
   id,
   ownerId: OWNER,
   versionId: VERSION,
-  assets: ['QQQ'],
+  assets: ['QQQ', 'XOM'],
   params,
   startingUsd: 1000,
   windowStart: '2026-09-14',
@@ -42,6 +42,29 @@ const historyTest = (id: string, params: Record<string, number>) => ({
   error: null,
   createdAt: new Date('2026-12-10T12:00:00Z'),
   result: {
+    sources: [
+      {
+        asset: 'QQQ',
+        source: 'coingecko',
+        coingeckoId: 'nasdaq-xstock',
+        mint: null,
+        sessionsBefore: 220,
+      },
+      {
+        asset: 'XOM',
+        source: 'tokens',
+        coingeckoId: null,
+        mint: 'xom-mint',
+        sessionsBefore: 240,
+      },
+    ],
+    indexSource: {
+      asset: 'QQQ',
+      source: 'coingecko',
+      coingeckoId: 'nasdaq-xstock',
+      mint: null,
+      sessionsBefore: 220,
+    },
     window: { from: '2026-09-14', to: '2026-12-10', sessions: 3 },
     startingUsd: 1000,
     endUsd: 1050,
@@ -164,10 +187,20 @@ function setup(
     mode: 'paper',
     status: 'running',
     holdReasons: [],
-    assets: ['QQQ'],
+    assets: ['QQQ', 'XOM'],
     params: { average_days: 200 },
-    limits: defaultLimits(['QQQ']),
-    lastDecisionAt: null,
+    limits: defaultLimits(['QQQ', 'XOM']),
+    refs: { QQQ: { coingeckoId: 'nasdaq-xstock' }, XOM: { mint: 'xom-mint' } },
+    lastDecisionAt: new Date(0),
+    book: {
+      lastDecisionInputs: {
+        at: new Date(0).toISOString(),
+        priceMode: 'stock',
+        prices: [
+          { asset: 'XOM', role: 'asset', source: 'stock_feed', lastClose: 104 },
+        ],
+      },
+    },
     nextAt: null,
   };
   const runs = {
@@ -374,17 +407,26 @@ describe('strategy chat tools', () => {
     expect(tests.list).toHaveBeenCalledWith(OWNER, VERSION, 5);
     expect(result.output).toMatchObject({
       name: 'Market switch',
+      lastDecisionInputs: {
+        prices: [{ asset: 'XOM', source: 'stock_feed', lastClose: 104 }],
+      },
       events: [
         { explanation: 'Held QQQ: it closed above its 200-day average.' },
       ],
       historyTests: [
         {
           kind: 'history_test',
+          sources: [
+            { asset: 'QQQ', source: 'coingecko', coingeckoId: 'nasdaq-xstock' },
+            { asset: 'XOM', source: 'tokens', coingeckoId: null },
+          ],
+          indexSource: { asset: 'QQQ', source: 'coingecko' },
           from: '2026-09-14',
           to: '2026-12-10',
           endUsd: 1050,
           buyAndHoldEndUsd: 1080,
           sameSetupAsAgent: true,
+          samePricesAsAgent: true,
           // From the 1,200 high to 1,050.
           worstFallPct: 12.5,
           trades: [
@@ -405,6 +447,28 @@ describe('strategy chat tools', () => {
       ],
     });
     expect(result.artifact).toBeUndefined();
+  });
+
+  it('distinguishes two tokens for the same ticker even when the rules match and drops stale inputs', async () => {
+    const { registry, runs } = setup();
+    const agent = await runs.getRun(RUN, OWNER);
+    runs.getRun.mockResolvedValueOnce({
+      ...agent,
+      lastDecisionAt: new Date(1000),
+      refs: { ...agent.refs, QQQ: { coingeckoId: 'another-qqq-token' } },
+    });
+    const result = await registry.dispatch(
+      'getStrategyRun',
+      { runId: RUN },
+      caller,
+    );
+    expect(result.output).toMatchObject({
+      lastDecisionInputs: null,
+      historyTests: [
+        { sameSetupAsAgent: true, samePricesAsAgent: false },
+        { sameSetupAsAgent: false, samePricesAsAgent: false },
+      ],
+    });
   });
 
   it('marks only the read-only tools safe for the terminal', () => {

@@ -9,7 +9,7 @@ import { Button, formatDate } from "@/components/ui";
 import { PillSwitch } from "@/components/ui/pill-switch";
 import { useStartStrategyTest, useStrategyTestsQuery } from "@/hooks/queries/strategies";
 import { useI18n } from "@/i18n/i18n";
-import { CUSTOM_PERIOD, TEST_FUNDS, TEST_STATUS_LABEL, formatUsd, testWindowBody, type ParamValue, type TestPeriodOption, type TestWindow } from "@/lib/strategies";
+import { CUSTOM_PERIOD, TEST_FUNDS, TEST_STATUS_LABEL, formatUsd, testWindowBody, type ParamValue, type PriceMode, type TestPeriodOption, type TestWindow } from "@/lib/strategies";
 import { agentTestHref } from "@/lib/agent-routes";
 import { Pill } from "./parts";
 
@@ -31,7 +31,7 @@ export function useTestLauncher(versionId: string) {
   return {
     busy: start.isPending || opening,
     error: start.error,
-    run(body: { startingUsd: number; params: Record<string, ParamValue>; assets: string[] }, window: TestWindow) {
+    run(body: { priceMode: PriceMode; startingUsd: number; params: Record<string, ParamValue>; assets: string[] }, window: TestWindow) {
       const range = testWindowBody(window);
       if (!range) return;
       start.mutate({ ...body, ...range }, {

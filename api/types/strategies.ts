@@ -1,3 +1,11 @@
+import type {
+  DecisionInputs,
+  PriceMode,
+  RunPriceSource,
+  TestAssetSource,
+} from './strategy-prices';
+export * from './strategy-prices';
+
 /**
  * Shared types for strategy templates: the gate report every version carries,
  * run holds, and the rules card a user approves. The strategy contract itself
@@ -165,12 +173,24 @@ export interface RunLimitsDoc {
   maxRoundTripBps: number;
 }
 
+/** The CoinGecko coin a `coingecko_token` agent's asset is pinned to. */
+export interface PinnedPriceSource {
+  mode: 'coingecko_token';
+  coingeckoId: string;
+  /** The Solana mint CoinGecko resolved the coin from; null for a reviewed ETF coin. */
+  mint: string | null;
+  /** When the coin was pinned (ISO). */
+  pinnedAt: string;
+}
+
 /** Where a run's ticker trades: the Tokens asset and the token Oren fills. */
 export interface AssetRef {
   assetId: string;
   mint: string;
-  /** Set when daily closes come from CoinGecko (an ETF with no Tokens stock feed). */
+  /** Set when daily closes come from CoinGecko (an ETF with no Tokens stock feed, or a pinned token coin). */
   coingeckoId?: string;
+  /** Set on `coingecko_token` agents: the coin its closes must come from. Absent means `stock`. */
+  price?: PinnedPriceSource;
   /** Token decimals and the scaled-UI multiplier, to show shares; 8 and 1 when unknown. */
   decimals?: number;
   uiMultiplier?: number;
@@ -196,6 +216,8 @@ export interface PaperRunBook {
   daySkips?: number;
   /** When the decision the book was last rebalanced to was recorded (ISO), so a step that failed after deciding still trades on retry. */
   appliedDecisionAt?: string | null;
+  /** The data the latest decision read; absent before an agent's first decision with recorded inputs. */
+  lastDecisionInputs?: DecisionInputs | null;
 }
 
 export type HoldKind = 'user' | 'kill' | 'feed' | 'limit' | 'market';
@@ -258,18 +280,6 @@ export interface RulesCard {
 
 /** Strategy tests on paper money (`src/strategies/strategy-tests.*`). */
 export type StrategyTestStatus = 'running' | 'done' | 'failed';
-
-/** Where a test's daily closes for one asset came from. */
-export interface TestAssetSource {
-  asset: string;
-  /** CoinGecko daily closes, or the Tokens stock feed when CoinGecko has no coin for the stock (labelled in the result and UI). */
-  source: 'coingecko' | 'tokens';
-  coingeckoId: string | null;
-  /** The Solana mint CoinGecko resolved the coin from, when looked up by contract. */
-  mint: string | null;
-  /** Completed sessions available before the test window, for the strategy's warm-up. */
-  sessionsBefore: number;
-}
 
 export type TestPlayKind = 'buy' | 'sell' | 'skip' | 'hold' | 'error';
 
@@ -444,6 +454,7 @@ export interface StrategyRunSummary {
   latest: { type: RunEventType; explanation: string; at: string } | null;
   version: number;
   mode: 'paper' | 'live';
+  priceMode: PriceMode;
   assets: string[];
   status: RunStatus;
   holdReasons: string[];
@@ -464,6 +475,9 @@ export interface StrategyRunView {
   status: RunStatus;
   holdReasons: string[];
   assets: string[];
+  priceMode: PriceMode;
+  /** Where each asset's closes, and the index's, come from. */
+  priceSources: RunPriceSource[];
   params: Params;
   paramsSchema: ParamSchema;
   limits: RunLimitsDoc;
@@ -478,6 +492,14 @@ export interface StrategyRunView {
     at: string;
     targets: Record<string, number>;
     checks: Check[];
+    /** The series it read; null for decisions recorded before inputs were kept. */
+    inputs: DecisionInputs | null;
   } | null;
-  events: { id: number; at: string; type: RunEventType; explanation: string }[];
+  events: {
+    id: number;
+    at: string;
+    type: RunEventType;
+    explanation: string;
+    inputs?: DecisionInputs;
+  }[];
 }

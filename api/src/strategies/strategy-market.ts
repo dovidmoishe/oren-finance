@@ -1,4 +1,7 @@
-import { COINGECKO_ETF_COINS } from '../coingecko/coingecko.client';
+import {
+  COINGECKO_ETF_COINS,
+  type SessionClose,
+} from '../coingecko/coingecko.client';
 import type { PaperQuoteTerms } from '../../types/paper';
 
 export const STRATEGY_MARKET = Symbol('STRATEGY_MARKET');
@@ -11,6 +14,16 @@ export interface StrategyMarket {
     asOf: Date,
     sessions: number,
   ): Promise<number[]>;
+  /**
+   * The same closes with each one's NYSE session (00:00 UTC of its date).
+   * Optional: without it a run cannot check freshness, so `coingecko_token`
+   * runs wait as if the prices were missing.
+   */
+  sessionCloses?(
+    ref: { assetId: string; mint?: string; coingeckoId?: string },
+    asOf: Date,
+    sessions: number,
+  ): Promise<SessionClose[]>;
   /**
    * A quote for `amountRaw` of the input (micro-USDC to buy, token units to
    * sell). Throws `QuoteUnavailableError` when no usable quote can be had

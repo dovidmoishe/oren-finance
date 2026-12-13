@@ -1,3 +1,5 @@
+import { testAssetSourceSchema, type TestAssetSource } from "./strategy-prices";
+export type { PriceMode, PriceSourceKind, RunPriceSource, DecisionPriceInput, TestAssetSource } from "./strategy-prices";
 import type { z } from "zod";
 import type { MessageKey, Translate } from "@/i18n/i18n";
 import type {
@@ -82,7 +84,6 @@ export type PaperRunBook = z.infer<typeof paperRunBookSchema>;
 export type RunEventType = z.infer<typeof runEventTypeSchema>;
 /** `GET /me/strategy-runs/:id`, parsed by `parseRunView` in `lib/agents.ts`. */
 export type RunView = z.infer<typeof runViewSchema>;
-
 export function formatUsd(value: number | null | undefined, locale: string) {
   if (value == null) return "—";
   return new Intl.NumberFormat(locale, { style: "currency", currency: "USD", maximumFractionDigits: Math.abs(value) < 1000 ? 2 : 0 }).format(value);
@@ -134,14 +135,6 @@ export const EVENT_LABEL: Record<RunEventType, MessageKey> = {
 
 /** Two-week tests on paper money. Mirrors the test types in `api/types/strategies.ts`. */
 export type StrategyTestStatus = "running" | "done" | "failed";
-
-export interface TestAssetSource {
-  asset: string;
-  source: "coingecko" | "tokens";
-  coingeckoId: string | null;
-  mint: string | null;
-  sessionsBefore: number;
-}
 
 export type TestPlayKind = "buy" | "sell" | "skip" | "hold" | "error";
 
@@ -281,13 +274,14 @@ export function parseStrategyTest(raw: unknown): StrategyTestView {
   if (!TEST_STATUSES.includes(raw.status as StrategyTestStatus)) fail("unknown status");
   if (!Array.isArray(raw.assets) || !raw.assets.every((a) => typeof a === "string")) fail("assets");
   if (typeof raw.startingUsd !== "number") fail("startingUsd");
-  if (!Array.isArray(raw.sources)) fail("sources");
+  if (!testAssetSourceSchema.array().safeParse(raw.sources).success) fail("sources");
   const result = raw.result;
   if (result !== null) {
     if (!isRecord(result) || !Array.isArray(result.days) || !Array.isArray(result.warnings)) fail("result");
     const r = result as Record<string, unknown>;
+    if (!testAssetSourceSchema.array().safeParse(r.sources).success || !testAssetSourceSchema.safeParse(r.indexSource).success) fail("result sources");
     for (const day of r.days as unknown[])
-      if (!isRecord(day) || typeof day.session !== "string" || typeof day.equityUsd !== "number" || typeof day.buyAndHoldUsd !== "number" || !Array.isArray(day.plays)) fail("day");
+      if (!isRecord(day) || !isRecord(day.closes) || !Object.values(day.closes).every(Number.isFinite) || typeof day.session !== "string" || typeof day.equityUsd !== "number" || typeof day.buyAndHoldUsd !== "number" || !Array.isArray(day.plays)) fail("day");
   }
   // Every field the pages read was checked above; the rest are display strings and numbers.
   return raw as unknown as StrategyTestView;

@@ -5,6 +5,7 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import type { GateReport } from '../../types/strategies';
 import * as schema from '../database/schema';
+import { isNyseTradingDay } from '../paper/market-data';
 import { StrategyRunner } from './runner';
 import {
   INDEX_REF,
@@ -61,6 +62,23 @@ class FakeMarket implements StrategyMarket {
     });
   }
 }
+
+/** The same market, dating each close: what a token-priced agent needs to check freshness. */
+class DatedMarket extends FakeMarket {
+  /** 00:00 UTC of the latest session the feed has published. */
+  lastSession = 0;
+  sessionCloses(ref: { assetId: string; coingeckoId?: string }) {
+    const closes = this.series[ref.coingeckoId ?? ref.assetId] ?? [];
+    const sessions: number[] = [];
+    for (let d = this.lastSession; sessions.length < closes.length; d -= DAY)
+      if (isNyseTradingDay(d)) sessions.unshift(d);
+    return Promise.resolve(
+      closes.map((close, i) => ({ session: sessions[i], close })),
+    );
+  }
+}
+
+const DAY = 86_400_000;
 
 const rising = (n: number, from = 400) =>
   Array.from({ length: n }, (_, i) => from + i * 0.5);
@@ -334,6 +352,78 @@ const rising = (n: number, from = 400) =>
       const summaries = (await events(id)).filter((e) => e[0] === 'summary');
       expect(summaries).toHaveLength(1);
       expect(summaries[0][1]).toMatch(/^2026-12-01: worth/);
+    });
+
+    it('holds a token-priced agent on out-of-date prices, then decides on its pinned coin and records what it read', async () => {
+      // Catches a token-priced agent deciding on a stale CoinGecko close, or
+      // a decision whose inputs cannot be traced to their coin.
+      const dated = new DatedMarket();
+      const tokenRunner = new StrategyRunner(steps, versions, sandbox, dated);
+      dated.series = { 'nasdaq-xstock': rising(300) };
+      const v = await versions.ensureBuiltin('market-switch');
+      const run = await store.startRun({
+        ownerId: 'tokens-owner',
+        versionId: v.id,
+        mode: 'paper',
+        assets: ['QQQ'],
+        params: { check: 'daily' },
+        refs: {
+          QQQ: {
+            assetId: 'qqq',
+            mint: QQQ_MINT,
+            decimals: 8,
+            coingeckoId: 'nasdaq-xstock',
+            price: {
+              mode: 'coingecko_token',
+              coingeckoId: 'nasdaq-xstock',
+              mint: null,
+              pinnedAt: '2026-11-30T12:00:00.000Z',
+            },
+          },
+        },
+      });
+      const tokenStep = async (at: string) =>
+        tokenRunner.step(await store.getRun(run.id), new Date(at));
+      const log = async () =>
+        (await store.events(run.id, 'tokens-owner')).reverse();
+      // FakeMarket quotes by asset id.
+      dated.series.qqq = dated.series['nasdaq-xstock'];
+
+      // Tuesday 2026-12-01: Monday's close is due, the feed is still on Friday's.
+      dated.lastSession = Date.parse('2026-11-27');
+      await tokenStep('2026-12-01T15:00:00Z');
+      let row = await store.getRun(run.id, 'tokens-owner');
+      expect(row.holdReasons).toEqual([
+        'Waiting for fresh prices: prices out of date since 15:00 UTC',
+      ]);
+      expect(row.book!.positions).toEqual({});
+      expect((await log()).map((e) => e.type)).toEqual(['created', 'hold']);
+
+      dated.lastSession = Date.parse('2026-11-30');
+      await tokenStep('2026-12-01T15:15:00Z');
+      row = await store.getRun(run.id, 'tokens-owner');
+      expect(row.status).toBe('running');
+      expect(Object.keys(row.book!.positions)).toEqual(['QQQ']);
+      const inputs = {
+        at: '2026-12-01T15:15:00.000Z',
+        priceMode: 'coingecko_token',
+        prices: [
+          {
+            asset: 'QQQ',
+            role: 'asset',
+            source: 'coingecko_token',
+            coingeckoId: 'nasdaq-xstock',
+            mint: null,
+            sessions: 300,
+            lastSession: '2026-11-30',
+            lastClose: 549.5,
+          },
+          expect.objectContaining({ role: 'index', lastSession: '2026-11-30' }),
+        ],
+      };
+      expect(row.book!.lastDecisionInputs).toEqual(inputs);
+      const decision = (await log()).find((e) => e.type === 'decision');
+      expect(decision!.payload.inputs).toEqual(inputs);
     });
   },
 );

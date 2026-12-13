@@ -1,5 +1,8 @@
+import { compareSources } from './test-records';
+import { StrategyTestStore } from './strategy-tests.store';
 import { StrategyRunJobStore } from './run-jobs.store';
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -22,7 +25,8 @@ import {
   LIMIT_LABELS,
   MAX_COST_BUDGET_PCT,
 } from './limits';
-import { TokensStrategyMarket } from './market';
+import { priceModeOf, runPriceSources } from './price-modes';
+import { PriceSourceError, StrategyPriceSources } from './price-sources';
 import { strategiesEnabledFor } from './enabled';
 import {
   RenameStrategyRunDto,
@@ -46,7 +50,8 @@ export class StrategiesController {
     private readonly steps: StrategyStepStore,
     private readonly jobs: StrategyRunJobStore,
     private readonly versions: StrategyVersionStore,
-    private readonly market: TokensStrategyMarket,
+    private readonly prices: StrategyPriceSources,
+    private readonly tests: StrategyTestStore,
     @Inject(APP_ENV) private readonly env: AppEnv,
   ) {}
 
@@ -107,7 +112,26 @@ export class StrategiesController {
     const assets = [...new Set(body.assets.map((a) => a.toUpperCase()))];
     // Refuse foreign versions and full slots before spending provider calls.
     await this.store.assertCanStart(owner, body.versionId, 'paper');
-    const refs = await this.market.resolve(assets);
+    const refs = await this.prices
+      .forRun(assets, body.priceMode ?? 'stock', new Date())
+      .catch((e: unknown) => {
+        if (e instanceof PriceSourceError)
+          throw new BadRequestException(e.message);
+        throw e;
+      });
+    if (body.sourceTestId) {
+      const test = await this.tests.get(body.sourceTestId, owner);
+      if (
+        test.versionId !== body.versionId ||
+        test.status !== 'done' ||
+        !test.result ||
+        !compareSources(test.result.sources, assets, refs)
+      ) {
+        throw new BadRequestException(
+          'The prices no longer match this test. Try the playbook on history again before starting.',
+        );
+      }
+    }
     const run = await this.store.startRun({
       ownerId: owner,
       versionId: body.versionId,
@@ -153,6 +177,8 @@ export class StrategiesController {
       status: run.status,
       holdReasons: run.holdReasons,
       assets: run.assets,
+      priceMode: priceModeOf(run.refs),
+      priceSources: runPriceSources(run.assets, run.refs),
       params: run.params,
       paramsSchema: version.paramsSchema,
       limits: run.limits,
@@ -167,12 +193,20 @@ export class StrategiesController {
         at: decision.at,
         targets: decision.targets,
         checks: decision.checks,
+        // Inputs are kept for the latest decision only, on the book.
+        inputs:
+          run.book?.lastDecisionInputs?.at === decision.at.toISOString()
+            ? run.book.lastDecisionInputs
+            : null,
       },
       events: events.map((e) => ({
         id: e.id,
         at: e.at,
         type: e.type,
         explanation: e.explanation,
+        ...(e.type === 'decision' && e.payload?.inputs
+          ? { inputs: e.payload.inputs }
+          : {}),
       })),
     };
   }

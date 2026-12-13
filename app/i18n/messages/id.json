@@ -1926,9 +1926,7 @@
       "trades": "{fills, plural, =0 {Tidak ada transaksi} other {# transaksi}} · {skips, plural, =0 {tidak ada yang dilewati} other {# dilewati}} · {cost} biaya transaksi",
       "costModel": "Eksekusi pada harga penutupan tiap hari dengan biaya pulang-pergi {pct}% dan {fee} per eksekusi, di dalam batas awal agen baru.",
       "timeline": "Hari demi hari",
-      "prices": "Harga: {sources}",
       "sourceCoingecko": "CoinGecko",
-      "sourceTokens": "{asset} dari feed saham Tokens (tidak ada di CoinGecko)",
       "notes": "Catatan",
       "startOnPaper": "Mulai agen dengan pengaturan ini",
       "testAgain": "Coba lagi",
@@ -1980,6 +1978,21 @@
       "applying": "Menerapkan…",
       "dismiss": "Abaikan",
       "seeRetest": "Lihat uji ulang"
+    },
+    "evidence": {
+      "title": "Asal harga",
+      "close": "{price} pada {date}",
+      "coingeckoCoin": "CoinGecko · {id}",
+      "tokensFeed": "Feed saham Tokens (tidak ada di CoinGecko)",
+      "indexOnly": "Indeks pasar, tidak diperdagangkan",
+      "mint": "Token Solana {mint}",
+      "closes": "{count, plural, =0 {Tidak ada harga penutupan di periode ini} other {# harga penutupan di periode ini, {first} sampai {last}}}",
+      "warmUp": "{count, plural, =0 {Tidak ada sesi sebelumnya untuk pemanasan} other {# sesi sebelumnya untuk pemanasan}}",
+      "attribution": "Data harga dari CoinGecko",
+      "sessionCloses": "Harga penutupan yang dibaca: {closes}",
+      "stockFeed": "Feed saham Tokens",
+      "coingeckoToken": "Harga saham tokenisasi CoinGecko",
+      "coingeckoEtf": "Harga ETF CoinGecko"
     }
   },
   "wrapped": {
@@ -2291,6 +2304,20 @@
       "thinking": "{name} sedang memeriksa catatannya",
       "replyFrom": "Balasan dari {name}",
       "agentLabel": "agen"
+    },
+    "prices": {
+      "read": "Harga yang dibaca",
+      "readSummary": "{count, plural, other {# deret harga}}",
+      "notRecorded": "Harga di balik keputusan ini tidak tercatat.",
+      "lastClose": "{price} saat penutupan {date} · {count, plural, other {# sesi dibaca}}",
+      "noSessions": "Tidak ada sesi selesai yang dibaca.",
+      "sources": "Asal harga",
+      "noSources": "Tidak ada sumber harga yang tercatat untuk agen ini.",
+      "pinned": "Ditetapkan saat agen dimulai, {date}",
+      "mode": {
+        "stock": "Harga pasar saham",
+        "coingecko_token": "Harga CoinGecko untuk saham tokenisasi"
+      }
     }
   },
   "bench": {

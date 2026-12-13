@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { MessageKey } from "@/i18n/i18n";
 import type { RunView } from "./strategies";
+import { priceModeSchema } from "./strategy-prices";
 import { runEventTypeSchema, runStatusSchema, runViewSchema } from "./strategy-schemas";
 
 /**
@@ -22,6 +23,7 @@ const runSummarySchema = z.object({
   latest: z.object({ type: runEventTypeSchema, explanation: z.string(), at: z.string() }).nullable(),
   version: z.number(),
   mode: z.enum(["paper", "live"]),
+  priceMode: priceModeSchema.default("stock"),
   assets: z.array(z.string()),
   status: runStatusSchema,
   holdReasons: z.array(z.string()),

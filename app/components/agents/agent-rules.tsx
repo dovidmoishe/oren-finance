@@ -10,6 +10,7 @@ import { useI18n } from "@/i18n/i18n";
 import { playbookHref } from "@/lib/agent-routes";
 import { currentDraft, type Draft } from "@/lib/agents";
 import { costsLastYear, formatUsd, type ParamValue, type RunLimits, type RunView } from "@/lib/strategies";
+import { AgentPriceSources, PRICE_MODE_LABEL } from "./agent-prices";
 import { Disclosure, FormErrors, LimitsForm, ParamsForm, RulesCardView, Section, limitErrors, paramErrors } from "@/components/strategies/parts";
 
 /**
@@ -93,6 +94,10 @@ export function AgentRules({ run, versionId, maxCostBudgetPct, busy, stoppedAtLi
 
       <Disclosure title={t("strategies.run.howItWorks")} summary={run.card.summary}>
         <RulesCardView card={run.card} costBudgetPct={run.limits.maxCostPctPerYear} />
+      </Disclosure>
+
+      <Disclosure title={t("agents.prices.sources")} summary={t(PRICE_MODE_LABEL[run.priceMode])}>
+        <AgentPriceSources sources={run.priceSources} />
       </Disclosure>
 
       <AgentCode versionId={versionId} />

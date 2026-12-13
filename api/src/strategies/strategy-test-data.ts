@@ -1,13 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
-import type { TestAssetSource } from '../../types/strategies';
+import type { PriceMode, TestAssetSource } from '../../types/strategies';
 import {
   COINGECKO_ETF_COINS,
   CoinGeckoClient,
   type SessionClose,
 } from '../coingecko/coingecko.client';
-import { coinForStock } from '../coingecko/stock-coins';
-import { TokensService } from '../tokens/tokens.service';
 import { TokensStrategyMarket } from './market';
+import { StrategyPriceSources } from './price-sources';
 import { INDEX_REF } from './strategy-market';
 import { TEST_HISTORY } from './strategy-test';
 
@@ -31,12 +30,49 @@ export interface TestData {
   warnings: string[];
 }
 
+type CloseRef = { assetId: string; mint?: string; coingeckoId?: string };
+
+/** A test's sources, pinned when it starts, with the refs they read. */
+export interface PinnedTestSources {
+  refs: Record<string, CloseRef>;
+  sources: TestAssetSource[];
+}
+
+/** The ref a pinned source reads, or null for a source saved before sources were pinned. */
+function refOf(source: TestAssetSource): CloseRef | null {
+  if (!source.assetId) return null;
+  if (source.source === 'coingecko' && source.coingeckoId)
+    return { assetId: source.assetId, coingeckoId: source.coingeckoId };
+  if (source.source === 'tokens' && source.mint)
+    return { assetId: source.assetId, mint: source.mint };
+  return null;
+}
+
 /**
- * Daily closes for a strategy test, from CoinGecko. ETFs use the reviewed
- * coin list; a stock is found by looking up its tokens' Solana mints (from
- * the Tokens catalog the paper runner trades) with CoinGecko's contract
- * endpoint, most liquid token first. A stock CoinGecko does not list falls
- * back to the Tokens stock feed, and the result says so.
+ * The refs of sources a test saved when it started, or null when any asset
+ * lacks one, so an older test resolves again.
+ */
+export function pinnedRefs(
+  tickers: string[],
+  sources: TestAssetSource[],
+): PinnedTestSources | null {
+  const refs: Record<string, CloseRef> = {};
+  for (const t of tickers) {
+    const source = sources.find((s) => s.asset === t);
+    const ref = source && refOf(source);
+    if (!ref) return null;
+    refs[t] = ref;
+  }
+  return { refs, sources };
+}
+
+/**
+ * Daily closes for a strategy test. Sources are pinned when the test starts
+ * and the replay reads exactly those. With no price mode, a stock is priced
+ * by its CoinGecko token coin, falling back to the Tokens stock feed (and
+ * saying so) when CoinGecko lists none. `coingecko_token` refuses that
+ * fallback, as a token-priced agent does; `stock` reads as a stock-priced
+ * agent does.
  */
 @Injectable()
 export class StrategyTestData {
@@ -44,69 +80,68 @@ export class StrategyTestData {
 
   constructor(
     private readonly market: TokensStrategyMarket,
-    private readonly tokens: TokensService,
+    private readonly prices: StrategyPriceSources,
     private readonly coingecko: CoinGeckoClient,
   ) {}
 
-  /** Where each ticker's closes come from. */
-  async resolve(tickers: string[]): Promise<{
-    refs: Record<
-      string,
-      { assetId: string; mint?: string; coingeckoId?: string }
-    >;
-    sources: Record<string, Omit<TestAssetSource, 'sessionsBefore'>>;
-  }> {
+  /** Where each ticker's closes come from, pinned now. */
+  async pin(
+    tickers: string[],
+    mode: PriceMode | undefined,
+    now: Date,
+  ): Promise<PinnedTestSources> {
     if (!this.coingecko.configured)
       throw new TestDataError('CoinGecko prices are not set up');
-    const refs: Record<
-      string,
-      { assetId: string; mint?: string; coingeckoId?: string }
-    > = {};
-    const sources: Record<string, Omit<TestAssetSource, 'sessionsBefore'>> = {};
+    const pinnedAt = now.toISOString();
+    const refs: Record<string, CloseRef> = {};
+    const sources: TestAssetSource[] = [];
+    const add = (
+      ticker: string,
+      ref: CloseRef,
+      mint: string | null,
+      fallback = false,
+    ) => {
+      refs[ticker] = ref;
+      sources.push({
+        asset: ticker,
+        source: ref.coingeckoId ? 'coingecko' : 'tokens',
+        coingeckoId: ref.coingeckoId ?? null,
+        mint,
+        sessionsBefore: 0,
+        assetId: ref.assetId,
+        pinnedAt,
+        ...(mode ? { priceMode: mode } : {}),
+        ...(fallback ? { fallback: true } : {}),
+      });
+    };
     for (const ticker of tickers) {
       const etf = COINGECKO_ETF_COINS[ticker];
-      if (etf) {
-        refs[ticker] = { assetId: ticker.toLowerCase(), coingeckoId: etf };
-        sources[ticker] = {
-          asset: ticker,
-          source: 'coingecko',
-          coingeckoId: etf,
-          mint: null,
-        };
+      if (etf && mode !== 'stock') {
+        add(ticker, { assetId: ticker.toLowerCase(), coingeckoId: etf }, null);
         continue;
       }
-      const ref = (await this.market.resolve([ticker]))[ticker];
+      const ref = (await this.market.resolve([ticker], mode))[ticker];
       if (!ref)
         throw new TestDataError(`No tokenized stock was found for ${ticker}`);
-      const found = await this.coinForStock(ref.assetId, ref.mint);
-      if (found) {
-        refs[ticker] = { assetId: ref.assetId, coingeckoId: found.id };
-        sources[ticker] = {
-          asset: ticker,
-          source: 'coingecko',
-          coingeckoId: found.id,
-          mint: found.mint,
-        };
-      } else {
-        refs[ticker] = { assetId: ref.assetId, mint: ref.mint };
-        sources[ticker] = {
-          asset: ticker,
-          source: 'tokens',
-          coingeckoId: null,
-          mint: ref.mint,
-        };
+      if (mode === 'stock') {
+        add(
+          ticker,
+          ref.coingeckoId
+            ? { assetId: ref.assetId, coingeckoId: ref.coingeckoId }
+            : { assetId: ref.assetId, mint: ref.mint },
+          ref.coingeckoId ? null : ref.mint,
+        );
+        continue;
       }
+      const coin = await this.prices.tokenCoin(ticker, ref.assetId, ref.mint);
+      if (coin)
+        add(ticker, { assetId: ref.assetId, coingeckoId: coin.id }, coin.mint);
+      else if (mode === 'coingecko_token')
+        throw new TestDataError(`CoinGecko lists no token price for ${ticker}`);
+      else
+        add(ticker, { assetId: ref.assetId, mint: ref.mint }, ref.mint, true);
     }
     return { refs, sources };
-  }
-
-  /** The CoinGecko coin for a stock, from every tokenized variant (the asset view lists only some). */
-  private async coinForStock(assetId: string, traded: string) {
-    return coinForStock(
-      this.coingecko,
-      await this.tokens.getVariants(assetId),
-      traded,
-    );
   }
 
   /**
@@ -118,18 +153,19 @@ export class StrategyTestData {
     tickers: string[],
     sessions: number[],
     now: Date,
+    pinned?: PinnedTestSources | null,
   ): Promise<TestData> {
     const firstSession = sessions[0];
     const lastSession = sessions[sessions.length - 1];
-    const { refs, sources } = await this.resolve(tickers);
+    const { refs, sources } =
+      pinned ?? (await this.pin(tickers, undefined, now));
+    // Both pin() and pinnedRefs() give a source for every ticker.
+    const sourceOf = (t: string) => sources.find((s) => s.asset === t)!;
     const count = TEST_HISTORY + sessions.length + 5;
     // Read as of the last session's published close, so a past window
     // ends where it should.
     const asOf = new Date(Math.min(+now, lastSession + DAY + HOUR));
-    const read = async (
-      label: string,
-      ref: { assetId: string; mint?: string; coingeckoId?: string },
-    ) => {
+    const read = async (label: string, ref: CloseRef) => {
       let closes: SessionClose[];
       try {
         closes = await this.market.sessionCloses(ref, asOf, count);
@@ -156,7 +192,7 @@ export class StrategyTestData {
     const before = (s: SessionClose[]) =>
       s.filter((c) => c.session < firstSession).length;
     const warnings = tickers
-      .filter((t) => sources[t].source === 'tokens')
+      .filter((t) => sourceOf(t).fallback)
       .map(
         (t) =>
           `CoinGecko lists no coin for ${t}'s tokens, so its prices come from the Tokens stock feed instead.`,
@@ -165,7 +201,7 @@ export class StrategyTestData {
       series,
       index,
       sources: tickers.map((t) => ({
-        ...sources[t],
+        ...sourceOf(t),
         sessionsBefore: before(series[t]),
       })),
       indexSource: {

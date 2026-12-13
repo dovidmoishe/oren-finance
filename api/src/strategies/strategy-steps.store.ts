@@ -1,6 +1,10 @@
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
-import { desc, eq } from 'drizzle-orm';
-import type { HoldKind, PaperRunBook } from '../../types/strategies';
+import { desc, eq, sql } from 'drizzle-orm';
+import type {
+  DecisionInputs,
+  HoldKind,
+  PaperRunBook,
+} from '../../types/strategies';
 import { DRIZZLE } from '../config/constants';
 import type { Database } from '../database/database.provider';
 import { strategyDecisions, strategyRuns } from '../database/schema';
@@ -143,6 +147,8 @@ export class StrategyStepStore {
       stateIn: StrategyState;
       decision: Decision;
       paramsRevision: number;
+      /** The series the decision read, kept with its event. */
+      inputs?: DecisionInputs;
     },
     job?: StepJob,
   ) {
@@ -180,7 +186,17 @@ export class StrategyStepStore {
       });
       const [out] = await tx
         .update(strategyRuns)
-        .set({ state: d.state, lastDecisionAt: input.at, ...bump(run) })
+        .set({
+          state: d.state,
+          lastDecisionAt: input.at,
+          // With the decision, so a step that fails after deciding still shows what it read.
+          ...(input.inputs && run.book
+            ? {
+                book: sql`jsonb_set(${strategyRuns.book}, '{lastDecisionInputs}', ${JSON.stringify(input.inputs)}::jsonb)`,
+              }
+            : {}),
+          ...bump(run),
+        })
         .where(eq(strategyRuns.id, run.id))
         .returning();
       // Every decision is in strategy_decisions; the event log keeps the ones that changed something.
@@ -190,7 +206,11 @@ export class StrategyStepStore {
           tx,
           run.id,
           'decision',
-          { at: input.at.toISOString(), targets: d.targets },
+          {
+            at: input.at.toISOString(),
+            targets: d.targets,
+            ...(input.inputs ? { inputs: input.inputs } : {}),
+          },
           change,
         );
       return out;

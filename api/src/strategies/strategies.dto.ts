@@ -2,6 +2,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsIn,
   IsObject,
   IsOptional,
   IsString,
@@ -11,11 +12,15 @@ import {
   ValidateBy,
   type ValidationOptions,
 } from 'class-validator';
-import type { Params } from '../../types/strategies';
+import {
+  PRICE_MODES,
+  type Params,
+  type PriceMode,
+} from '../../types/strategies';
 
 const TICKER = /^[A-Za-z][A-Za-z0-9.]{0,9}$/;
 const START_MESSAGE =
-  'Expected versionId, assets, and optional params and limits';
+  'Expected versionId, assets, and optional params, limits, name, priceMode and sourceTestId';
 
 function isParams(value: unknown): value is Params {
   return (
@@ -61,6 +66,16 @@ export class StartStrategyRunDto {
   @IsString({ message: START_MESSAGE })
   @MaxLength(120, { message: START_MESSAGE })
   name?: string;
+
+  /** How the agent's daily closes are priced, fixed for its life. Default `stock`. */
+  @IsOptional()
+  @IsIn(PRICE_MODES, { message: START_MESSAGE })
+  priceMode?: PriceMode;
+
+  /** Require the same price series as this completed test of the user's playbook. */
+  @IsOptional()
+  @IsUUID('all', { message: START_MESSAGE })
+  sourceTestId?: string;
 }
 
 export class RenameStrategyRunDto {

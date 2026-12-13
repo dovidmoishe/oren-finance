@@ -63,6 +63,8 @@ export class StrategyTestStore {
       startingUsd: number;
       windowStart: string;
       windowEnd: string;
+      /** Where each asset's closes come from, pinned for the replay and any recovery. */
+      sources: TestAssetSource[];
     },
     limit: { since: Date; perDay: number },
   ): Promise<TestRow> {
