@@ -1,4 +1,5 @@
 "use client";
+import { FeeProvider } from "./fees";
 import type { Evidence } from "./evidence";
 import { BenchData, useBenchData } from "./bench-data";
 import { useState } from "react";
@@ -327,7 +328,11 @@ function TasksSection() {
 }
 
 export function Bench({ data }: { data: Evidence }) {
-  return <BenchData.Provider value={data}><BenchTabs /></BenchData.Provider>;
+  return (
+    <BenchData.Provider value={data}>
+      <FeeProvider><BenchTabs /></FeeProvider>
+    </BenchData.Provider>
+  );
 }
 
 function BenchTabs() {

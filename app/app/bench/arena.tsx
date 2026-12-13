@@ -1,4 +1,5 @@
 "use client";
+import { FeeToggle, useFees } from "./fees";
 import { useBenchData } from "./bench-data";
 import { useState } from "react";
 import {
@@ -23,6 +24,7 @@ export function Arena() {
 }
 
 function Standings() {
+  const { cost } = useFees();
   const { season, blind } = useBenchData();
   const t = useTranslations("bench");
   const [showJson, setShowJson] = useState(false);
@@ -65,11 +67,11 @@ function Standings() {
       </div>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
-        {[
+        {([
           [t("paperCapital"), "$10,000"],
-          [t("simFee"), t("simFeeValue")],
+          [t("simFee"), <FeeToggle key="fee" />],
           [t("dailyCutoff"), "13:00 UTC"],
-        ].map(([k, v]) => (
+        ] as const).map(([k, v]) => (
           <div
             key={k}
             className="rounded-2xl border border-border bg-white px-4 py-3.5"
@@ -149,7 +151,7 @@ function Standings() {
                 {row ? `${row.target}%` : "—"}
               </span>
               <span className="text-right font-semibold text-zinc-950">
-                {row ? formatUsd(row.equity, "en-US") : "—"}
+                {row ? formatUsd(cost === 0 ? row.equity : row.equityWithFees, "en-US") : "—"}
               </span>
             </div>
           );

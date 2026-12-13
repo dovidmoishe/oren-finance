@@ -2,7 +2,11 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { sameModel } from '../src/agent-loop/openai-compatible';
 import { StrategySandbox } from '../src/strategies/sandbox';
 import { StrategyError, type Check } from '../src/strategies/contract';
-import { replay, type Weights } from '../src/strategies/historical/portfolio';
+import {
+  BENCH_FEES as costs,
+  replay,
+  type Weights,
+} from '../src/strategies/historical/portfolio';
 import {
   classifyRegime,
   extractStrategyMeta,
@@ -23,9 +27,7 @@ import { digest } from '../src/strategies/bench/trial';
 /** One cohort: every round holds all ten models under one protocol. */
 const prefix = 'blind-v2-';
 const rounds = 10;
-const costs = [0, 10] as const;
-/** The brief tells each model it pays 10 bps per traded dollar, so that rate is the headline. */
-const defaultCost = costs.indexOf(10);
+const defaultCost = costs.indexOf(0);
 const length = 60;
 const windowCount = 4;
 /** Rule breaks found while replaying a design; anything else is a bug and is rethrown. */

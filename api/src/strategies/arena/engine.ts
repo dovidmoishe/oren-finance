@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { positiveUiNumberToRaw, parseUiAmount } from '../../common/amount';
 import { isNyseTradingDay } from '../../paper/market-data';
+import { BENCH_FEES } from '../historical/portfolio';
 import season from './season.json';
 import { brief, rule } from './rules';
 
@@ -13,6 +14,7 @@ const entries = season.entries.map(({ id, choice }) => ({
 }));
 if (
   season.brief !== brief ||
+  JSON.stringify(season.assumedCostBps) !== JSON.stringify(BENCH_FEES) ||
   new Set(entries.map((e) => e.id)).size !== entries.length
 )
   throw new Error('Invalid season');
@@ -32,6 +34,7 @@ export type Frame = {
   recorded: number;
   price: string;
   accounts: Account[];
+  withFees: Account[];
 };
 function previous(day: number) {
   do {
@@ -53,19 +56,24 @@ function target(choice: (typeof entries)[number]['choice'], prices: bigint[]) {
   const delta = signal === 'dip' ? base - current : current - base;
   return delta * 10000n > base * BigInt(thresholdBps) ? allocationPct : 0;
 }
-// Units and USD use six decimals. Charge 10 bps, rounded up to a micro-dollar.
-function settle(old: Account | undefined, price: bigint, execute: boolean) {
+// Units and USD use six decimals. Round simulated charges up to a micro-dollar.
+function settle(
+  old: Account | undefined,
+  price: bigint,
+  execute: boolean,
+  bps: bigint,
+) {
   let cash = old ? BigInt(old.cash) : initial;
   let units = old ? BigInt(old.units) : 0n;
   let fee = 0n;
   if (old && execute) {
     const value = cash + (units * price) / SCALE;
     const delta = (value * BigInt(old.target) * SCALE) / (100n * price) - units;
-    const affordable = (((cash * 1000n) / 1001n) * SCALE) / price;
+    const affordable = (((cash * 10000n) / (10000n + bps)) * SCALE) / price;
     const fill = delta > affordable ? affordable : delta;
     const gross =
       fill > 0n ? (fill * price + SCALE - 1n) / SCALE : (fill * price) / SCALE;
-    fee = ((gross < 0n ? -gross : gross) + 999n) / 1000n;
+    fee = ((gross < 0n ? -gross : gross) * bps + 9999n) / 10000n;
     cash -= gross + fee;
     units += fill;
   }
@@ -110,10 +118,17 @@ export function advance(
     { id: 'cash', target: 0 },
     { id: 'hold', target: 100 },
   ];
-  const accounts = targets.map(({ id, target }) => {
-    const account = old?.accounts.find((a) => a.id === id);
-    if (old && !account) throw new Error('Missing paper account');
-    return { id, target, ...settle(account, prices[0], execute) };
-  });
-  return { session, recorded: now, price: String(prices[0]), accounts };
+  const book = (prior: Account[] | undefined, bps: bigint) =>
+    targets.map(({ id, target }) => {
+      const account = prior?.find((a) => a.id === id);
+      if (old && !account) throw new Error('Missing paper account');
+      return { id, target, ...settle(account, prices[0], execute, bps) };
+    });
+  return {
+    session,
+    recorded: now,
+    price: String(prices[0]),
+    accounts: book(old?.accounts, 0n),
+    withFees: book(old?.withFees, 10n),
+  };
 }

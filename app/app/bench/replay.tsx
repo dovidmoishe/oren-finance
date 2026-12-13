@@ -1,4 +1,5 @@
 "use client";
+import { FeeToggle, useFees } from "./fees";
 import { useEffect, useState } from "react";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { formatUsd } from "@/lib/strategies";
@@ -33,7 +34,7 @@ export function Replay({ panel }: { panel: Evidence["study"] }) {
   const t = useTranslations("bench");
   const [playing, setPlaying] = useState(false);
   const [day, setDay] = useState(last);
-  const [stress, setStress] = useState(0);
+  const { cost } = useFees();
   const [hidden, setHidden] = useState<string[]>([]);
   useEffect(() => {
     if (!playing || day === last) return;
@@ -42,7 +43,7 @@ export function Replay({ panel }: { panel: Evidence["study"] }) {
   }, [playing, day, last]);
   const active = playing && day < last;
   const shown = series.filter((c) => !hidden.includes(c.id));
-  const values = shown.flatMap((s) => s.runs[stress].points);
+  const values = shown.flatMap((s) => s.runs[cost].points);
   const min = Math.min(9500, Math.floor(Math.min(...values) / 500) * 500);
   const max = Math.max(10500, Math.ceil(Math.max(...values) / 500) * 500);
   const x = (i: number) => (i / last) * 900;
@@ -56,18 +57,7 @@ export function Replay({ panel }: { panel: Evidence["study"] }) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-2xl font-medium tracking-tight">{t("playback")}</h2>
-        <div className="flex rounded-xl bg-panel-subtle p-1">
-          {(["base", "stress"] as const).map((key, i) => (
-            <button
-              className="cursor-pointer rounded-lg px-3 py-2 text-sm aria-pressed:bg-white aria-pressed:shadow-sm"
-              key={key}
-              aria-pressed={i === stress}
-              onClick={() => setStress(i)}
-            >
-              {t(key)}
-            </button>
-          ))}
-        </div>
+        <FeeToggle />
       </div>
       <p className="mt-4 max-w-2xl text-sm leading-6 text-muted">
         {authors.length ? (
@@ -112,7 +102,7 @@ export function Replay({ panel }: { panel: Evidence["study"] }) {
               {t(s.id)}
             </span>
             <span className="mt-1 block text-lg font-medium tabular-nums">
-              {money.format(s.runs[stress].points[day])}
+              {money.format(s.runs[cost].points[day])}
             </span>
           </button>
         ))}
@@ -147,7 +137,7 @@ export function Replay({ panel }: { panel: Evidence["study"] }) {
             .slice()
             .reverse()
             .map((s) => {
-              const points = s.runs[stress].points;
+              const points = s.runs[cost].points;
               return (
                 <g key={s.id}>
                   {s.id === "momentum" && (
@@ -230,7 +220,7 @@ export function Replay({ panel }: { panel: Evidence["study"] }) {
             </thead>
             <tbody>
               {series.map((s) => {
-                const r = s.runs[stress].summary;
+                const r = s.runs[cost].summary;
                 const pct = new Intl.NumberFormat("en-US", {
                   style: "percent",
                   minimumFractionDigits: 2,

@@ -25,6 +25,8 @@ export interface CostScenario {
   id: string;
   /** Multiplies the quoted spread, the fee rate and the fixed fee. */
   multiplier: number;
+  /** The public comparison isolates proportional fees from quote spreads. */
+  feeOnly?: boolean;
   feeBps: number;
   fixedFeeUsdcRaw: bigint;
 }
@@ -108,7 +110,9 @@ export function fillOrder(
   const problem = quoteProblem(quote, bar, date, rules);
   if (problem || !quote) return skip(order, problem ?? 'no_quote');
   const mid = BigInt(quote.mid);
-  const spread = BigInt(quote.spreadBps * scenario.multiplier);
+  const spread = scenario.feeOnly
+    ? 0n
+    : BigInt(quote.spreadBps * scenario.multiplier);
   const fixed = scenario.fixedFeeUsdcRaw * BigInt(scenario.multiplier);
   const depth = BigInt(quote.depthUsdcRaw);
 
@@ -128,7 +132,9 @@ export function fillOrder(
       sharesDelta: shares,
       cashDelta: -paid,
       price: ask,
-      cost: paid - divideRounded(shares * mid, SHARE_UNIT, 'floor'),
+      cost: scenario.feeOnly
+        ? spend - net
+        : paid - divideRounded(shares * mid, SHARE_UNIT, 'floor'),
       unfilled: order.amount - spend,
     };
   }

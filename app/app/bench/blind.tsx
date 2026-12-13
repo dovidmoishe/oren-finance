@@ -1,4 +1,5 @@
 "use client";
+import { FeeToggle, useFees } from "./fees";
 import { useBenchData } from "./bench-data";
 import { useState } from "react";
 import { Activity, Award, CheckCircle2, Download, ShieldCheck, TrendingUp } from "lucide-react";
@@ -20,7 +21,7 @@ export function BlindEval() {
   const { blind } = useBenchData();
   const t = useTranslations("bench");
   const [dim, setDim] = useState<Dimension>("overall");
-  const [cost, setCost] = useState(blind.defaultCostIndex);
+  const { cost } = useFees();
   const [openModel, setOpenModel] = useState<string>("");
   const [inspecting, setInspecting] = useState<StrategyInspection | null>(null);
 
@@ -85,19 +86,7 @@ export function BlindEval() {
           })}
         </div>
 
-        <div className="flex rounded-full bg-zinc-100 p-1" role="group" aria-label={t("assumed")}>
-          {blind.assumedCostBps.map((bps, i) => (
-            <button
-              key={bps}
-              type="button"
-              aria-pressed={cost === i}
-              onClick={() => setCost(i)}
-              className="cursor-pointer rounded-full px-3 py-1 text-xs! font-medium aria-pressed:bg-zinc-950 aria-pressed:text-white sm:text-sm!"
-            >
-              {bps === 0 ? t("noFees") : t("tenBps")}
-            </button>
-          ))}
-        </div>
+        <FeeToggle />
       </div>
 
       <p className="mt-2.5 text-xs text-muted">{t(activeDim.descKey, { batches: blind.batches })}</p>

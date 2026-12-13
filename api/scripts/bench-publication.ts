@@ -1,3 +1,7 @@
+import {
+  PUBLIC_COSTS,
+  PUBLIC_SIMULATOR,
+} from '../src/strategies/bench-replay/fees';
 import { publishedCurves } from '../src/strategies/bench-replay/publication';
 import { StrategyError } from '../src/strategies/contract';
 import { rawToUiNumber } from '../src/common/amount';
@@ -26,10 +30,8 @@ import {
 import { datasetHash } from '../src/strategies/bench/portfolios/dataset';
 import { runPortfolio } from '../src/strategies/bench/portfolios/portfolio';
 import {
-  COST_SCENARIOS,
   EXECUTION_RULES,
   PROTOCOL,
-  PROTOCOL_HASH,
 } from '../src/strategies/bench/portfolios/protocol';
 import {
   equityCurve,
@@ -125,7 +127,7 @@ async function publish(dir: string, target: string) {
     const curves = arms.flatMap((arm, i) => {
       try {
         const schedule = buildSchedule(arm, view, ds.windows.holdout);
-        const runs = COST_SCENARIOS.map((cost) => {
+        const runs = PUBLIC_COSTS.map((cost) => {
           const run = runPortfolio(
             ds,
             ds.windows.holdout,
@@ -163,7 +165,7 @@ async function publish(dir: string, target: string) {
         trials,
         dates,
         dataset: datasetHash(ds),
-        simulator: PROTOCOL_HASH,
+        simulator: PUBLIC_SIMULATOR,
         excluded,
         ...publishedCurves(curves),
       }) + '\n',

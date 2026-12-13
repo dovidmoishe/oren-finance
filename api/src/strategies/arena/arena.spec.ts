@@ -24,6 +24,10 @@ it('uses completed sessions only and charges the next close once, even with futu
   expect(advance(first, bars, now)).toBeNull();
   const second = advance(first, bars, now + day);
   expect(second?.accounts[0]).toMatchObject({
+    fee: '0',
+    equity: '10000000000',
+  });
+  expect(second?.withFees[0]).toMatchObject({
     units: '45203665',
     fee: '9990010',
     equity: '9990009990',
@@ -49,9 +53,11 @@ it('exits on the next eligible session after a down signal and charges the sale'
   if (!down) throw new Error('Missing down signal');
   expect(down.accounts[0].target).toBe(0);
   expect(BigInt(down.accounts[0].units)).toBeGreaterThan(0n);
-  const sold = advance(down, crash, now + 2 * day)?.accounts[0];
+  const sale = advance(down, crash, now + 2 * day);
+  const sold = sale?.accounts[0];
   expect(sold?.units).toBe('0');
-  expect(BigInt(sold?.fee ?? '0')).toBeGreaterThan(0n);
+  expect(sold?.fee).toBe('0');
+  expect(BigInt(sale?.withFees[0].fee ?? '0')).toBeGreaterThan(0n);
 });
 const url = process.env.PAPER_TEST_DATABASE_URL;
 if (url)
@@ -69,7 +75,7 @@ if (url)
           repo.record(bars, () => t),
           repo.record(bars, () => t),
         ]);
-      expect((await repo.latest())?.accounts[0].units).toBe('45203665');
+      expect((await repo.latest())?.withFees[0].units).toBe('45203665');
       const config = {
         POSTGRES_URL: url,
         TOKENS_API_KEY: 'test',

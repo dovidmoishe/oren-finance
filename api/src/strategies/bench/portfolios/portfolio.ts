@@ -249,7 +249,7 @@ export function runPortfolio(
       const value = liquidationValue(
         held,
         mark.close,
-        mark.spreadBps * scenario.multiplier,
+        scenario.feeOnly ? 0 : mark.spreadBps * scenario.multiplier,
       );
       holdings.set(asset, { shares: held, value });
       equity += value;
