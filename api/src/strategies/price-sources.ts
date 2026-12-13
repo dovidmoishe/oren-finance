@@ -38,7 +38,7 @@ export class StrategyPriceSources {
     mode: PriceMode,
     now: Date,
   ): Promise<Record<string, AssetRef>> {
-    const refs = await this.market.resolve(tickers);
+    const refs = await this.market.resolve(tickers, mode);
     if (mode === 'stock') return refs;
     const pinned: Record<string, AssetRef> = {};
     const unpriced: string[] = [];

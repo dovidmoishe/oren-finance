@@ -120,7 +120,7 @@ export class StrategyTestData {
         add(ticker, { assetId: ticker.toLowerCase(), coingeckoId: etf }, null);
         continue;
       }
-      const ref = (await this.market.resolve([ticker]))[ticker];
+      const ref = (await this.market.resolve([ticker], mode))[ticker];
       if (!ref)
         throw new TestDataError(`No tokenized stock was found for ${ticker}`);
       if (mode === 'stock') {
