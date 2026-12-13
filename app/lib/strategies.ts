@@ -1,12 +1,9 @@
-import { testAssetSourceSchema } from "./strategy-schemas";
+import { testAssetSourceSchema, type TestAssetSource } from "./strategy-prices";
+export type { PriceMode, PriceSourceKind, RunPriceSource, DecisionPriceInput, TestAssetSource } from "./strategy-prices";
 import type { z } from "zod";
 import type { MessageKey, Translate } from "@/i18n/i18n";
 import type {
   checkSchema,
-  decisionPriceInputSchema,
-  priceModeSchema,
-  priceSourceKindSchema,
-  runPriceSourceSchema,
   paperRunBookSchema,
   paramSpecSchema,
   paramValueSchema,
@@ -87,11 +84,6 @@ export type PaperRunBook = z.infer<typeof paperRunBookSchema>;
 export type RunEventType = z.infer<typeof runEventTypeSchema>;
 /** `GET /me/strategy-runs/:id`, parsed by `parseRunView` in `lib/agents.ts`. */
 export type RunView = z.infer<typeof runViewSchema>;
-export type PriceMode = z.infer<typeof priceModeSchema>;
-export type PriceSourceKind = z.infer<typeof priceSourceKindSchema>;
-export type RunPriceSource = z.infer<typeof runPriceSourceSchema>;
-export type DecisionPriceInput = z.infer<typeof decisionPriceInputSchema>;
-
 export function formatUsd(value: number | null | undefined, locale: string) {
   if (value == null) return "—";
   return new Intl.NumberFormat(locale, { style: "currency", currency: "USD", maximumFractionDigits: Math.abs(value) < 1000 ? 2 : 0 }).format(value);
@@ -143,8 +135,6 @@ export const EVENT_LABEL: Record<RunEventType, MessageKey> = {
 
 /** Two-week tests on paper money. Mirrors the test types in `api/types/strategies.ts`. */
 export type StrategyTestStatus = "running" | "done" | "failed";
-
-export type TestAssetSource = z.infer<typeof testAssetSourceSchema>;
 
 export type TestPlayKind = "buy" | "sell" | "skip" | "hold" | "error";
 

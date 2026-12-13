@@ -1,3 +1,4 @@
+import { decisionInputsSchema, priceModeSchema, runPriceSourceSchema } from "./strategy-prices";
 import { z } from "zod";
 
 /**
@@ -75,49 +76,6 @@ export const paperRunBookSchema = z.object({
 export const runStatusSchema = z.enum(["running", "held", "ended"]);
 
 export const runEventTypeSchema = z.enum(["created", "params", "limits", "hold", "release", "decision", "order", "fill", "skip", "summary", "watch", "ended"]);
-
-/**
- * How an agent's closes are priced. An older API sends none: every agent it
- * runs reads the stock feed, which is `stock`.
- */
-export const priceModeSchema = z.enum(["stock", "coingecko_token"]);
-
-export const testAssetSourceSchema = z.object({
-  asset: z.string().min(1),
-  source: z.enum(["coingecko", "tokens"]),
-  coingeckoId: z.string().nullable(),
-  mint: z.string().nullable(),
-  sessionsBefore: z.number().int().nonnegative(),
-  pinnedAt: z.string().optional(),
-  fallback: z.boolean().optional(),
-  priceMode: priceModeSchema.optional(),
-});
-
-export const priceSourceKindSchema = z.enum(["coingecko_token", "coingecko_etf", "stock_feed"]);
-
-/** One series an agent reads, as pinned when it started. */
-export const runPriceSourceSchema = z.object({
-  asset: z.string(),
-  role: z.enum(["asset", "index"]),
-  source: priceSourceKindSchema,
-  coingeckoId: z.string().nullable(),
-  mint: z.string().nullable(),
-  pinnedAt: z.string().nullable(),
-});
-
-/** One series a decision read, with the last close it saw. */
-export const decisionPriceInputSchema = z.object({
-  asset: z.string(),
-  role: z.enum(["asset", "index"]),
-  source: priceSourceKindSchema,
-  coingeckoId: z.string().nullable(),
-  mint: z.string().nullable(),
-  sessions: z.number(),
-  lastSession: z.string().nullable(),
-  lastClose: z.number().nullable(),
-});
-
-export const decisionInputsSchema = z.object({ at: z.string(), priceMode: priceModeSchema, prices: z.array(decisionPriceInputSchema) });
 
 export const runViewSchema = z.object({
   id: z.string(),

@@ -1,3 +1,11 @@
+import type {
+  DecisionInputs,
+  PriceMode,
+  RunPriceSource,
+  TestAssetSource,
+} from './strategy-prices';
+export * from './strategy-prices';
+
 /**
  * Shared types for strategy templates: the gate report every version carries,
  * run holds, and the rules card a user approves. The strategy contract itself
@@ -165,17 +173,6 @@ export interface RunLimitsDoc {
   maxRoundTripBps: number;
 }
 
-/**
- * How an agent's daily closes are priced, chosen when it starts and fixed
- * for its life. `stock`: the Tokens stock-market feed, or CoinGecko for a
- * listed ETF; every agent started before price modes reads this way.
- * `coingecko_token`: CoinGecko's daily price of the tokenized stock itself,
- * pinned to one CoinGecko coin when the agent starts.
- */
-export type PriceMode = 'stock' | 'coingecko_token';
-
-export const PRICE_MODES: readonly PriceMode[] = ['stock', 'coingecko_token'];
-
 /** The CoinGecko coin a `coingecko_token` agent's asset is pinned to. */
 export interface PinnedPriceSource {
   mode: 'coingecko_token';
@@ -184,33 +181,6 @@ export interface PinnedPriceSource {
   mint: string | null;
   /** When the coin was pinned (ISO). */
   pinnedAt: string;
-}
-
-/** Where one series a decision read came from. */
-export type PriceSourceKind =
-  'coingecko_token' | 'coingecko_etf' | 'stock_feed';
-
-/** One series behind a decision, so the decision can be traced to its data. */
-export interface DecisionPriceInput {
-  /** The ticker, or QQQ for the market index. */
-  asset: string;
-  role: 'asset' | 'index';
-  source: PriceSourceKind;
-  coingeckoId: string | null;
-  mint: string | null;
-  /** Completed sessions read. */
-  sessions: number;
-  /** NYSE date (YYYY-MM-DD) of the latest close read; null when the market gave no sessions. */
-  lastSession: string | null;
-  lastClose: number | null;
-}
-
-/** What a decision was made from: its price mode and every series it read. */
-export interface DecisionInputs {
-  /** The decision's time (ISO), as recorded in strategy_decisions. */
-  at: string;
-  priceMode: PriceMode;
-  prices: DecisionPriceInput[];
 }
 
 /** Where a run's ticker trades: the Tokens asset and the token Oren fills. */
@@ -310,26 +280,6 @@ export interface RulesCard {
 
 /** Strategy tests on paper money (`src/strategies/strategy-tests.*`). */
 export type StrategyTestStatus = 'running' | 'done' | 'failed';
-
-/** Where a test's daily closes for one asset came from. */
-export interface TestAssetSource {
-  /** Explicit feed selection, including ETF-only tests where both modes can use the same coin. */
-  priceMode?: PriceMode;
-  asset: string;
-  /** CoinGecko daily closes, or the Tokens stock feed when CoinGecko has no coin for the stock (labelled in the result and UI). */
-  source: 'coingecko' | 'tokens';
-  coingeckoId: string | null;
-  /** The Solana mint CoinGecko resolved the coin from, when looked up by contract. */
-  mint: string | null;
-  /** Completed sessions available before the test window, for the strategy's warm-up; 0 until the test has read its prices. */
-  sessionsBefore: number;
-  /** The Tokens asset the closes are read for; absent on tests saved before sources were pinned. */
-  assetId?: string;
-  /** When the source was pinned (ISO), at the test's start; a recovered test reads the same one. */
-  pinnedAt?: string;
-  /** Set when CoinGecko listed no coin and the Tokens stock feed stands in. */
-  fallback?: boolean;
-}
 
 export type TestPlayKind = 'buy' | 'sell' | 'skip' | 'hold' | 'error';
 
@@ -552,14 +502,4 @@ export interface StrategyRunView {
     explanation: string;
     inputs?: DecisionInputs;
   }[];
-}
-
-/** One series an agent reads, as pinned when it started. */
-export interface RunPriceSource {
-  asset: string;
-  role: 'asset' | 'index';
-  source: PriceSourceKind;
-  coingeckoId: string | null;
-  mint: string | null;
-  pinnedAt: string | null;
 }
