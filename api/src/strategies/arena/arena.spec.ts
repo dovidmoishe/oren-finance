@@ -1,3 +1,6 @@
+import { NotFoundException } from '@nestjs/common';
+import { validateEnv } from '../../config/env.schema';
+import { ArenaController } from './arena';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import postgres from 'postgres';
@@ -52,7 +55,7 @@ it('exits on the next eligible session after a down signal and charges the sale'
 });
 const url = process.env.PAPER_TEST_DATABASE_URL;
 if (url)
-  it('serializes simultaneous workers and ignores stale retries', async () => {
+  it('serializes concurrent workers and keeps recorded results private until publication', async () => {
     const name = 'arena_' + randomUUID().replaceAll('-', '');
     const client = postgres(url, { connection: { search_path: name } });
     try {
@@ -67,6 +70,21 @@ if (url)
           repo.record(bars, () => t),
         ]);
       expect((await repo.latest())?.accounts[0].units).toBe('45203665');
+      const config = {
+        POSTGRES_URL: url,
+        TOKENS_API_KEY: 'test',
+        ALCHEMY_API_KEY: 'test',
+        BENCH_ARENA_ENABLED: 'true',
+      };
+      const hidden = new ArenaController(validateEnv(config), repo);
+      await expect(hidden.read()).rejects.toBeInstanceOf(NotFoundException);
+      const published = new ArenaController(
+        validateEnv({ ...config, BENCH_PUBLIC_ENABLED: 'true' }),
+        repo,
+      );
+      const response = await published.read();
+      expect(response.published).toBe(true);
+      expect(response.accounts.map((account) => account.id)).toContain('cash');
       expect(
         await client`select session_ms from bench_arena_frames`,
       ).toHaveLength(2);

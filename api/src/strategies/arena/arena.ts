@@ -1,6 +1,8 @@
 import {
   Controller,
   Get,
+  Header,
+  NotFoundException,
   Inject,
   Injectable,
   OnModuleInit,
@@ -55,10 +57,13 @@ export class ArenaController {
   // Only fixed public research accounts are in this table.
   @Public()
   @Get('arena')
+  @Header('Cache-Control', 'private, no-store')
   async read() {
+    if (!this.env.BENCH_PUBLIC_ENABLED) throw new NotFoundException();
     const enabled = this.env.BENCH_ARENA_ENABLED;
     const frame = enabled ? await this.repo.latest() : undefined;
     return {
+      published: true,
       seasonId,
       enabled,
       session: frame?.session ?? null,

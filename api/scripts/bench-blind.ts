@@ -305,7 +305,7 @@ export async function blindStudy({
       JSON.stringify(report, null, 2) + '\n',
     );
     writeFileSync(
-      '../app/public/bench/blind.json',
+      '../app/content/bench/blind.json',
       JSON.stringify(report) + '\n',
     );
   } finally {
