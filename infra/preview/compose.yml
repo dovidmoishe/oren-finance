@@ -56,6 +56,10 @@ services:
     env_file:
       - ${PREVIEW_PROVIDER_ENV:-/opt/oren/preview/provider.env}
       - ${PREVIEW_OAUTH_ENV:-/opt/oren/preview/stacks/pr-${PR_NUMBER}/oauth.env}
+      # STRATEGY_DATA_KEYS, written by the controller. Every service that loads
+      # the API config needs it and refuses to boot without it.
+      - path: ${PREVIEW_STRATEGY_ENV:-/opt/oren/preview/stacks/pr-${PR_NUMBER}/strategy.env}
+        required: false
       - path: ${PREVIEW_NOTIFICATION_ENV:-/opt/oren/preview/stacks/pr-${PR_NUMBER}/notifications.env}
         required: false
     environment:
@@ -100,6 +104,10 @@ services:
     command: [node, dist/src/notifications/main]
     env_file:
       - ${PREVIEW_PROVIDER_ENV:-/opt/oren/preview/provider.env}
+      # The worker loads the API config too, so it needs the strategy key. It
+      # gets that file alone: the OAuth signing keys in oauth.env stay with the API.
+      - path: ${PREVIEW_STRATEGY_ENV:-/opt/oren/preview/stacks/pr-${PR_NUMBER}/strategy.env}
+        required: false
       - path: ${PREVIEW_NOTIFICATION_ENV:-/opt/oren/preview/stacks/pr-${PR_NUMBER}/notifications.env}
         required: false
     environment:

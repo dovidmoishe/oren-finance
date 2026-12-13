@@ -1,3 +1,6 @@
+import { STRATEGY_SECRETS_PROVIDERS } from './secrets';
+import { AuthorHistoryRepository } from './secrets/author-history.repository';
+import { AuthorRetentionWorker } from './secrets/author-retention.worker';
 import { Module } from '@nestjs/common';
 import { AgentLoopModule } from '../agent-loop/agent-loop.module';
 import { CoinGeckoModule } from '../coingecko/coingecko.module';
@@ -50,6 +53,9 @@ import { StrategyWatcher } from './strategy-watcher';
     StrategyFindingsController,
   ],
   providers: [
+    ...STRATEGY_SECRETS_PROVIDERS,
+    AuthorHistoryRepository,
+    AuthorRetentionWorker,
     { provide: STRATEGY_SANDBOX, useFactory: () => StrategySandbox.create() },
     StrategyVersionStore,
     StrategyRunStore,

@@ -57,14 +57,36 @@ test('controller allocates exact preview project and records verified commit', {
   assert.match(readFileSync(join(f.stack,'oauth.env'),'utf8'),/MCP_OAUTH_JWKS=/);
   assert.match(f.log(),/--project-name oren-pr-42/);assert.ok(!f.log().includes('prune'));
 });
-test('preview OAuth issuer keys persist across updates and disappear on stop', {skip:!linux}, t=>{
+test('preview OAuth issuer keys and the strategy key persist across updates and disappear on stop', {skip:!linux}, t=>{
   const f=fixture(t);
   assert.equal(f.run().status,0);
   const first=readFileSync(join(f.stack,'oauth.env'),'utf8');
+  // A key that changed on redeploy would leave every sealed strategy unreadable.
+  const key=readFileSync(join(f.stack,'strategy.env'),'utf8');
+  assert.match(key,/^STRATEGY_DATA_KEYS=preview:[A-Za-z0-9+/]{43}=\n$/);
+  // The notification worker reads strategy.env only, so the key must not live with the OAuth keys.
+  assert.doesNotMatch(first,/STRATEGY_DATA_KEYS/);
   assert.equal(f.run().status,0);
   assert.equal(readFileSync(join(f.stack,'oauth.env'),'utf8'),first);
+  assert.equal(readFileSync(join(f.stack,'strategy.env'),'utf8'),key);
   assert.equal(f.run('stop').status,0);
   assert.equal(existsSync(join(f.stack,'oauth.env')),false);
+  assert.equal(existsSync(join(f.stack,'strategy.env')),false);
+});
+test('every preview service that loads the API config is given the strategy key file', ()=>{
+  // Catches a service that boots the API image without STRATEGY_DATA_KEYS:
+  // loadAppEnv() refuses to start in preview without it.
+  const compose=readFileSync(new URL('./compose.yml',import.meta.url),'utf8');
+  const body=compose.slice(compose.indexOf('\nservices:\n')+10,compose.indexOf('\nnetworks:\n'));
+  const services=Object.fromEntries(body.split(/^  (?=[a-z-]+:\n)/m).filter(Boolean).map(block=>[block.slice(0,block.indexOf(':')),block]));
+  // Migrate and seed run plain scripts under lib/db that never load the API config.
+  const loadsConfig=Object.keys(services).filter(name=>/oren-api:/.test(services[name])&&!/command: \[node, lib\/db\//.test(services[name]));
+  assert.deepEqual(loadsConfig,['api','notification-worker']);
+  for(const name of loadsConfig)
+    assert.match(services[name],/- path: \$\{PREVIEW_STRATEGY_ENV:-\/opt\/oren\/preview\/stacks\/pr-\$\{PR_NUMBER\}\/strategy\.env\}/,name);
+  const manage=readFileSync(new URL('./manage.sh',import.meta.url),'utf8');
+  assert.match(manage,/STRATEGY_DATA_KEYS=preview:[^\n]*> "\$STRATEGY_TMP"/);
+  assert.match(manage,/mv -- "\$STRATEGY_TMP" "\$STACK\/strategy\.env"/);
 });
 test('controller accepts quoted shared Privy app IDs', {skip:!linux}, t=>{
   const f=fixture(t);

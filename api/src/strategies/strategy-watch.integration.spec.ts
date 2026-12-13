@@ -13,6 +13,7 @@ import { StrategySandbox } from './sandbox';
 import { StrategyFindingsService } from './strategy-findings.service';
 import { StrategyRunStore } from './strategy-runs.store';
 import { StrategyVersionStore } from './strategy-versions.store';
+import { testStrategySecrets } from '../test/strategy-secrets';
 import { StrategyWatchStore } from './strategy-watch.store';
 import { StrategyWatcher, watchDay } from './strategy-watcher';
 
@@ -107,7 +108,11 @@ function fakeModel(answer: Record<string, unknown>, id = 'fake/watch') {
       );
     sandbox = await StrategySandbox.create();
     const db = drizzle(client, { schema });
-    versions = new StrategyVersionStore(db, sandbox);
+    versions = new StrategyVersionStore(
+      db,
+      sandbox,
+      await testStrategySecrets(db),
+    );
     runs = new StrategyRunStore(db, versions);
     watch = new StrategyWatchStore(db);
     findings = new StrategyFindingsService(runs, watch);

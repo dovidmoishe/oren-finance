@@ -10,6 +10,8 @@ import { StrategySandbox } from './sandbox';
 import { MAX_ACTIVE_RUNS, StrategyRunStore } from './strategy-runs.store';
 import { StrategyStepStore } from './strategy-steps.store';
 import { StrategyVersionStore } from './strategy-versions.store';
+import { testStrategySecrets } from '../test/strategy-secrets';
+import { RETIRED_KEY_GRACE_MS } from './secrets/strategy-secrets.service';
 
 jest.setTimeout(30000);
 const REFS = { QQQ: { assetId: 'invesco-qqq', mint: 'QQQx' } };
@@ -77,7 +79,11 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
         );
       sandbox = await StrategySandbox.create();
       const db = drizzle(client, { schema });
-      versions = new StrategyVersionStore(db, sandbox);
+      versions = new StrategyVersionStore(
+        db,
+        sandbox,
+        await testStrategySecrets(db),
+      );
       store = new StrategyRunStore(db, versions);
       steps = new StrategyStepStore(db);
     });
@@ -111,6 +117,52 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
       await expect(
         client`update strategy_versions set gate_report = '{}'::jsonb where id = ${v.id}`,
       ).rejects.toThrow(/first gate report/);
+    });
+
+    it('rejects another version’s valid ciphertext and honors key changes made by a second process', async () => {
+      const db = drizzle(client, { schema });
+      const writer = await testStrategySecrets(db);
+      const operator = await testStrategySecrets(db);
+      const owner = 'rotation-fixture';
+      const field = 'strategy_version.source';
+      const first = await writer.seal(owner, field, 'one', 'test-row');
+      await operator.rotateOwnerKey(owner);
+      const second = await writer.seal(owner, field, 'two', 'test-row');
+      // A retired key outlives its retirement by the grace period.
+      expect(await operator.destroyRetiredVersion(owner, 1)).toBe(false);
+      expect(
+        await operator.destroyRetiredVersion(
+          owner,
+          1,
+          new Date(Date.now() + RETIRED_KEY_GRACE_MS + 60_000),
+        ),
+      ).toBe(true);
+      await expect(
+        writer.open(owner, field, first, 'test-row'),
+      ).rejects.toMatchObject({
+        reason: 'owner_key_missing',
+      });
+      expect(await writer.open(owner, field, second, 'test-row')).toBe('two');
+      const version = await versions.createStrategy({
+        ownerId: owner,
+        authorKind: 'user',
+        name: 'test',
+        summary: '',
+        thesis: null,
+        source: MARKET_SWITCH,
+        authoring: { model: 'test', attempts: 1, thesis: null },
+      });
+      const wrong = await writer.seal(owner, field, 'two', version.id);
+      await client`update strategy_versions set source=${wrong} where id=${version.id}`;
+      await expect(
+        versions.getVersionFor(version.id, owner),
+      ).rejects.toMatchObject({ reason: 'authentication_failed' });
+      await operator.destroyOwnerKeys(owner);
+      await expect(
+        writer.open(owner, field, second, 'test-row'),
+      ).rejects.toMatchObject({
+        reason: 'owner_key_missing',
+      });
     });
 
     it('numbers versions, refuses the same code twice and keeps others out', async () => {

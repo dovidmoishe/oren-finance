@@ -75,7 +75,7 @@ export function TestLauncher({
           Try it on history first
         </Text>
         <Text className="text-[14px] leading-[20px] text-muted">
-          Replay these rules on past prices with paper money, day by day.
+          Oren replays past prices on its servers using paper money. An AI provider may receive results and rule checks for the summary. Its retention policy applies.
         </Text>
       </View>
       {periods ? <TestWindowPicker periods={periods.periods} value={window} onChange={setPicked} /> : null}

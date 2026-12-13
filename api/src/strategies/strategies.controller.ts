@@ -131,7 +131,7 @@ export class StrategiesController {
       this.store.events(id, owner, 200),
       this.steps.lastDecision(id),
       this.versions.card(run.versionId, owner),
-      this.versions.getVersion(run.versionId),
+      this.versions.getVersionFor(run.versionId, run.ownerId),
     ]);
     return {
       id: run.id,

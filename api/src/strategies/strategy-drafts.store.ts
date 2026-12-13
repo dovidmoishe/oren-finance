@@ -1,9 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import {
   ConflictException,
   HttpException,
   HttpStatus,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { and, desc, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm';
@@ -16,6 +18,7 @@ import { DRIZZLE } from '../config/constants';
 import type { Database } from '../database/database.provider';
 import { strategyDrafts } from '../database/schema';
 import { draftStates } from './draft-states';
+import { StrategySecrets } from './secrets';
 
 export type DraftRow = typeof strategyDrafts.$inferSelect;
 
@@ -53,6 +56,13 @@ export interface NewDraft {
   authorModel: string;
 }
 
+interface DraftOutcome {
+  reason?: string | null;
+  versionId?: string | null;
+  agentRunId?: string | null;
+  progress?: StrategyDraftProgress;
+}
+
 const queued = (at: Date): StrategyDraftProgress => ({
   step: 'queued',
   draft: 0,
@@ -68,10 +78,24 @@ const queued = (at: Date): StrategyDraftProgress => ({
  */
 @Injectable()
 export class StrategyDraftStore {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  private readonly logger = new Logger(StrategyDraftStore.name);
 
+  constructor(
+    @Inject(DRIZZLE) private readonly db: Database,
+    private readonly secrets: StrategySecrets,
+  ) {}
+
+  /** The thesis is sealed with the owner's key; the returned row has it open. */
   async create(input: NewDraft): Promise<DraftRow> {
-    return this.db.transaction(async (tx) => {
+    // Sealed before the transaction: sealing may create the owner's key.
+    const id = randomUUID();
+    const thesis = await this.secrets.seal(
+      input.ownerId,
+      'strategy_draft.thesis',
+      input.thesis,
+      id,
+    );
+    const row = await this.db.transaction(async (tx) => {
       await tx.execute(
         sql`select pg_advisory_xact_lock(hashtext(${'strategy_drafts:' + input.ownerId}))`,
       );
@@ -98,10 +122,24 @@ export class StrategyDraftStore {
       const now = new Date();
       const [row] = await tx
         .insert(strategyDrafts)
-        .values({ ...input, progress: queued(now) })
+        .values({ ...input, id, thesis, progress: queued(now) })
         .returning();
       return row;
     });
+    return { ...row, thesis: input.thesis };
+  }
+
+  /** A stored draft with its thesis opened. */
+  private async reveal(row: DraftRow): Promise<DraftRow> {
+    return {
+      ...row,
+      thesis: await this.secrets.open(
+        row.ownerId,
+        'strategy_draft.thesis',
+        row.thesis,
+        row.id,
+      ),
+    };
   }
 
   /** The owner's draft, or 404 (also for someone else's). */
@@ -113,19 +151,24 @@ export class StrategyDraftStore {
         and(eq(strategyDrafts.id, id), eq(strategyDrafts.ownerId, ownerId)),
       );
     if (!row) throw new NotFoundException('draft not found');
-    return row;
+    return this.reveal(row);
   }
 
   async list(ownerId: string, limit = 20): Promise<DraftRow[]> {
-    return this.db
+    const rows = await this.db
       .select()
       .from(strategyDrafts)
       .where(eq(strategyDrafts.ownerId, ownerId))
       .orderBy(desc(strategyDrafts.createdAt))
       .limit(limit);
+    return Promise.all(rows.map((row) => this.reveal(row)));
   }
 
-  /** Takes the oldest draft no worker has started. Safe across processes. */
+  /**
+   * Takes the oldest draft no worker has started. Safe across processes. A
+   * draft whose thesis cannot be opened is failed here, so nothing drafts
+   * from ciphertext and the draft does not wait for the sweep.
+   */
   async claimNext(): Promise<DraftRow | null> {
     const rows = await this.db.execute<{ id: string }>(sql`
       update strategy_drafts set started_at = now(), heartbeat_at = now(), updated_at = now()
@@ -143,7 +186,21 @@ export class StrategyDraftStore {
       .select()
       .from(strategyDrafts)
       .where(eq(strategyDrafts.id, id));
-    return row ?? null;
+    if (!row) return null;
+    try {
+      return await this.reveal(row);
+    } catch (error) {
+      this.logger.error({
+        msg: 'claimed draft thesis unreadable; failing the draft',
+        draftId: row.id,
+        ownerId: row.ownerId,
+        error: error instanceof Error ? error.name : 'unknown',
+      });
+      await this.end(row.id, 'failed', {
+        reason: 'Oren could not read this draft. Please start it again.',
+      });
+      return null;
+    }
   }
 
   /** Records progress; also the heartbeat that keeps the sweep away. */
@@ -179,12 +236,17 @@ export class StrategyDraftStore {
   async finish(
     id: string,
     to: Exclude<StrategyDraftStatus, 'drafting'>,
-    out: {
-      reason?: string | null;
-      versionId?: string | null;
-      agentRunId?: string | null;
-      progress?: StrategyDraftProgress;
-    },
+    out: DraftOutcome,
+  ): Promise<DraftRow | null> {
+    const row = await this.end(id, to, out);
+    return row && this.reveal(row);
+  }
+
+  /** `finish` without opening the thesis, for paths that only need the move. */
+  private async end(
+    id: string,
+    to: Exclude<StrategyDraftStatus, 'drafting'>,
+    out: DraftOutcome,
   ): Promise<DraftRow | null> {
     const now = new Date();
     return transition(this.db, {
@@ -229,7 +291,7 @@ export class StrategyDraftStore {
       );
     let failed = 0;
     for (const d of stale) {
-      const row = await this.finish(d.id, 'failed', {
+      const row = await this.end(d.id, 'failed', {
         reason: d.startedAt
           ? 'Oren restarted while drafting this strategy.'
           : 'Oren could not start drafting this strategy in time.',
@@ -253,7 +315,7 @@ export class StrategyDraftStore {
         ),
       )
       .returning();
-    if (row) return row;
+    if (row) return this.reveal(row);
     const existing = await this.get(id, ownerId);
     if (existing.status === 'drafting')
       throw new ConflictException('This draft is still being written.');

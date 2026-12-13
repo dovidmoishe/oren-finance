@@ -28,7 +28,7 @@ export function StartAgentCard({ setup, defaultName }: { setup: PlaybookSetup; d
       <Button disabled={!setup.runnable || setup.errors.length > 0} loading={setup.starting} onPress={setup.startAgent}>
         {`Start agent with ${PAPER_FUNDS_LABEL} paper money`}
       </Button>
-      <Text className="text-center text-[12px] text-muted">Nothing real is bought or sold.</Text>
+      <Text className="text-center text-[12px] text-muted">Paper only. Oren runs the rules on its servers. AI providers may receive checks and limits for alerts under their retention policies.</Text>
     </View>
   )
 }

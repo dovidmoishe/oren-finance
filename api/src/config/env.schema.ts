@@ -47,6 +47,11 @@ import {
   swapRoutingFields,
   type TradingEnv,
 } from './env/trading.env';
+import {
+  resolveStrategyKeyring,
+  strategySecretsFields,
+  type StrategySecretsEnv,
+} from './env/strategy-secrets.env';
 import { xCardFields, type XCardEnv } from './env/x-card.env';
 
 export type { LogLevel } from './env/server.env';
@@ -72,6 +77,7 @@ export interface AppEnv
     PaperEnv,
     XCardEnv,
     AbuseEnv,
+    StrategySecretsEnv,
     ObservabilityEnv {}
 
 /**
@@ -92,6 +98,7 @@ const appEnvFields = z.object({
   ...paperFields,
   ...xCardFields,
   ...abuseFields,
+  ...strategySecretsFields,
   ...observabilityFields,
 });
 
@@ -116,6 +123,8 @@ export const appEnvSchema = appEnvFields.transform((fields): AppEnv => {
     COMMIT_SHA: _commitSha,
     DOMAIN,
     CORS_ORIGIN,
+    STRATEGY_DATA_KEYS,
+    STRATEGY_DATA_KEY_ACTIVE,
     ...values
   } = fields;
   const capabilities = deployment(fields);
@@ -139,6 +148,11 @@ export const appEnvSchema = appEnvFields.transform((fields): AppEnv => {
     ),
     CLIENT_LIMIT_SECRET: resolveClientLimitSecret(
       fields.CLIENT_LIMIT_SECRET,
+      capabilities.environment,
+    ),
+    STRATEGY_KEYRING: resolveStrategyKeyring(
+      STRATEGY_DATA_KEYS,
+      STRATEGY_DATA_KEY_ACTIVE,
       capabilities.environment,
     ),
     GROWTH_HASH_KEY: resolveGrowthKey(

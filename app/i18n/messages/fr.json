@@ -1952,7 +1952,7 @@
       "cash": "Liquidités",
       "holdsAsOf": "Clôture du {date}. Cela change avec les cours.",
       "assets": "Actifs",
-      "actionsNote": "Argent fictif uniquement : rien ne touche votre wallet. Un agent vérifie une fois par jour de bourse ; un essai rejoue des cours passés.",
+      "actionsNote": "Argent fictif uniquement : rien ne touche votre wallet. Un agent vérifie une fois par jour de bourse ; un essai rejoue des cours passés. Oren exécute les règles sur ses serveurs. Pour les résumés et alertes, les fournisseurs d’IA peuvent recevoir les résultats simulés, les contrôles et les limites. Leurs politiques de conservation s’appliquent.",
       "history": "Ses résultats depuis 2000",
       "holdsNow": "Ce qu’elle détiendrait aujourd’hui",
       "details": "En savoir plus sur ce playbook",

@@ -58,7 +58,11 @@ export interface StrategyAgentRequest {
   /** Pseudonymous user id for gateway logs. */
   endUserId?: string;
   onEvent?: (e: AgentEvent) => void;
-  /** Records the run (Postgres or JSON lines). */
+  /**
+   * Records the run as given, every turn in full. A sink that keeps a
+   * private draft's history (the draft worker's `agent_runs`) is wrapped in
+   * `authorAudit` where it is built; a benchmark transcript is not.
+   */
   sink?: RunSink;
   ownerId?: string;
 }
@@ -285,7 +289,6 @@ export async function runStrategyAgent(
           kind: 'strategy_author',
           ownerId: request.ownerId ?? null,
           promptVersion: AUTHOR_AGENT_PROMPT_VERSION,
-          meta: { thesis: request.thesis, assets },
         },
         options,
         request.onEvent,

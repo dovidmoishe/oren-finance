@@ -15,6 +15,7 @@ import {
 import { StrategyTestService, TESTS_PER_DAY } from './strategy-tests.service';
 import { StrategyTestStore } from './strategy-tests.store';
 import { StrategyVersionStore } from './strategy-versions.store';
+import { testStrategySecrets } from '../test/strategy-secrets';
 
 jest.setTimeout(30000);
 const url = process.env.PAPER_TEST_DATABASE_URL;
@@ -88,7 +89,11 @@ class FixtureData {
         );
       sandbox = await StrategySandbox.create();
       const db = drizzle(client, { schema });
-      versions = new StrategyVersionStore(db, sandbox);
+      versions = new StrategyVersionStore(
+        db,
+        sandbox,
+        await testStrategySecrets(db),
+      );
       store = new StrategyTestStore(db);
       data = new FixtureData();
       service = new StrategyTestService(

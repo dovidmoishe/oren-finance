@@ -192,7 +192,7 @@ export class StrategyDraftService {
     if (row.status !== 'gated' || !row.versionId) return base;
     const [card, version] = await Promise.all([
       this.versions.card(row.versionId, row.ownerId),
-      this.versions.getVersion(row.versionId),
+      this.versions.getVersionFor(row.versionId, row.ownerId),
     ]);
     const assets = version.gateReport?.assets.length
       ? version.gateReport.assets

@@ -10,6 +10,7 @@ import * as schema from '../database/schema';
 import { StrategySandbox } from './sandbox';
 import { StrategyRunStore } from './strategy-runs.store';
 import { StrategyVersionStore } from './strategy-versions.store';
+import { testStrategySecrets } from '../test/strategy-secrets';
 
 jest.setTimeout(30000);
 const url = process.env.PAPER_TEST_DATABASE_URL;
@@ -68,7 +69,11 @@ const CHAT_TABLES = `
       );
     sandbox = await StrategySandbox.create();
     const db = drizzle(client, { schema });
-    versions = new StrategyVersionStore(db, sandbox);
+    versions = new StrategyVersionStore(
+      db,
+      sandbox,
+      await testStrategySecrets(db),
+    );
     runs = new StrategyRunStore(db, versions);
     chat = new AgentRepository(db);
   });

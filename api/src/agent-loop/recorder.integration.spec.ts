@@ -1,3 +1,4 @@
+import { AuthorHistoryRepository } from '../strategies/secrets/author-history.repository';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -109,5 +110,32 @@ const url = process.env.PAPER_TEST_DATABASE_URL;
     await expect(
       client`update agent_runs set status = 'done', ended_at = null where id = ${r.runId}`,
     ).rejects.toThrow(/check/);
+  });
+
+  it('removes historical private author text and tool inputs while retaining costs and unrelated runs', async () => {
+    const repo = new AuthorHistoryRepository(drizzle(client, { schema }));
+    const marker = 'historical-private-marker';
+    for (const kind of ['strategy_author', 'other_test']) {
+      await client`insert into agent_runs(id,kind,owner_id,model,status,stop_reason,ended_at,meta,output,messages,usage)
+        values (${kind},${kind},'alice','fixture','done','output',now(),jsonb_build_object('thesis',${marker}::text),
+          jsonb_build_object('source',${marker}::text), jsonb_build_array(${marker}::text),'{"costUsd":0.5}')`;
+      await client`insert into agent_turns(run_id,turn,record) values (${kind},1,jsonb_build_object('text',${marker}::text,'tools',jsonb_build_array(${marker}::text),'ms',12))`;
+    }
+    expect(await repo.redactBatch(100, 30)).toBe(0);
+    await client`update agent_runs set started_at=now()-interval '32 days',ended_at=now()-interval '31 days' where id='strategy_author'`;
+    expect(await repo.redactBatch(100, 30)).toBe(1);
+    expect(await repo.redactBatch()).toBe(0);
+    const rows =
+      await client`select * from agent_runs join agent_turns on id=run_id where id='strategy_author'`;
+    expect(rows[0]).toMatchObject({
+      usage: { costUsd: 0.5 },
+      record: { ms: 12 },
+    });
+    expect(JSON.stringify(rows)).not.toContain(marker);
+    expect(
+      JSON.stringify(
+        await client`select * from agent_runs where id='other_test'`,
+      ),
+    ).toContain(marker);
   });
 });

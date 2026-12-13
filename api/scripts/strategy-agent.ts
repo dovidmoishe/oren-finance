@@ -12,10 +12,11 @@
  *   ... --theses theses.json   ([{ "thesis": "...", "assets": ["QQQ"], "expect": "strategy" }, ...])
  *
  * The key comes from CENCORI_API_KEY in the environment or api/.env and is
- * never printed or written. `--out` keeps every turn as JSON lines.
+ * never printed or written. `--out` keeps every turn as JSON lines, in full.
  * `--export dir` writes each strategy as a readable .js file.
- * `--save` (with POSTGRES_URL) records each agent run in agent_runs and saves
- * each passing strategy as a gated version owned by `--owner` (default
+ * `--save` (with POSTGRES_URL and STRATEGY_DATA_KEYS) records each agent run
+ * in agent_runs, as usage and timing without the transcript, and saves each
+ * passing strategy as a sealed, gated version owned by `--owner` (default
  * `bench`), ready for a paper run.
  */
 import { config } from 'dotenv';
@@ -34,6 +35,10 @@ import {
 } from '../src/agent-loop';
 import * as schema from '../src/database/schema';
 import { StrategyVersionStore } from '../src/strategies/strategy-versions.store';
+import { StrategyOwnerKeyRepository } from '../src/strategies/secrets/owner-keys.repository';
+import { StrategySecrets } from '../src/strategies/secrets';
+import { scriptStrategyKeyring } from '../src/strategies/secrets/script-keyring';
+import { authorAudit } from '../src/strategies/author-audit';
 import {
   authorAndSave,
   runStrategyAgent,
@@ -107,10 +112,24 @@ async function main() {
     ? postgres(process.env.POSTGRES_URL!, { max: 2, onnotice: () => {} })
     : null;
   const db = client ? drizzle(client, { schema }) : null;
-  const store = db ? new StrategyVersionStore(db, sandbox) : null;
+  // Saved strategies are sealed like the API seals them, with the same keys.
+  // Saving requires STRATEGY_DATA_KEYS: the development key must never seal
+  // rows in a shared database.
+  const store = db
+    ? new StrategyVersionStore(
+        db,
+        sandbox,
+        new StrategySecrets(new StrategyOwnerKeyRepository(db), {
+          STRATEGY_KEYRING: scriptStrategyKeyring(process.env),
+          STRATEGY_SECRETS_REQUIRE_SEALED: false,
+        }),
+      )
+    : null;
+  // The file is the benchmark transcript and keeps every turn. The saved
+  // strategy is sealed, so its run history in Postgres keeps no transcript.
   const sinks: RunSink[] = [
     ...(out ? [new JsonlRunSink(out)] : []),
-    ...(db ? [new PostgresRunSink(db)] : []),
+    ...(db ? [authorAudit(new PostgresRunSink(db))] : []),
   ];
   const sink: RunSink | undefined = sinks.length
     ? {

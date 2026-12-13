@@ -16,6 +16,7 @@ import {
 } from './strategy-drafts.store';
 import type { StrategyDraftWorker } from './strategy-drafts.worker';
 import { StrategyVersionStore } from './strategy-versions.store';
+import { testStrategySecrets } from '../test/strategy-secrets';
 
 jest.setTimeout(30000);
 const url = process.env.PAPER_TEST_DATABASE_URL;
@@ -74,8 +75,12 @@ const migration = (name: string) =>
       await client.unsafe(migration('0057_agent_names.sql'));
       sandbox = await StrategySandbox.create();
       const db = drizzle(client, { schema });
-      versions = new StrategyVersionStore(db, sandbox);
-      drafts = new StrategyDraftStore(db);
+      versions = new StrategyVersionStore(
+        db,
+        sandbox,
+        await testStrategySecrets(db),
+      );
+      drafts = new StrategyDraftStore(db, await testStrategySecrets(db));
       historyDir = mkdtempSync(join(tmpdir(), 'oren-history-'));
       writeFileSync(
         join(historyDir, 'tiingo-QQQ-1998-01-01-2026-11-28.json'),

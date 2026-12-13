@@ -126,7 +126,7 @@ export class StrategyWatcher {
     if (!fresh.length) return;
 
     const [version, card] = await Promise.all([
-      this.versions.getVersion(run.versionId),
+      this.versions.getVersionFor(run.versionId, run.ownerId),
       this.versions.card(run.versionId, run.ownerId),
     ]);
     const proposalRun = {
