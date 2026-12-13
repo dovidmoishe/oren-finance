@@ -10,6 +10,7 @@ const groups: { title: string; links: FooterLink[] }[] = [
     { label: "Portfolio", href: "/app/portfolio" },
     { label: "Explore", href: "/app/explore" },
     { label: "Autonomous (waitlist)", href: "/autonomous" },
+    { label: "Oren Bench", href: "/bench" },
     { label: "Crypto Wrapped", href: "/wrapped/crypto" },
     { label: "Stocks Wrapped", href: "/wrapped/stocks" },
   ] },
