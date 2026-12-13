@@ -1,3 +1,7 @@
+import { saveDesignRound } from './design-output';
+import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { ModelError } from '../../agent-loop/errors';
 import { emptyUsage } from '../../agent-loop/types';
 import {
@@ -131,4 +135,42 @@ describe('batch files', () => {
       }).success,
     ).toBe(false);
   });
+});
+
+it('reserves both output paths before spending and preserves aborted evidence on retry', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'oren-design-'));
+  const path = join(dir, 'batch.json');
+  let paid = 0;
+  const generate = () => Promise.resolve({ body: { round: ++paid } });
+  try {
+    await saveDesignRound(path, async () => {
+      await expect(saveDesignRound(path, generate)).rejects.toMatchObject({
+        code: 'EEXIST',
+      });
+      return generate();
+    });
+    await expect(saveDesignRound(path, generate)).rejects.toMatchObject({
+      code: 'EEXIST',
+    });
+    expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ round: 1 });
+    const next = join(dir, 'next.json');
+    await expect(
+      saveDesignRound(next, () =>
+        Promise.resolve({
+          body: { round: ++paid },
+          failure: new Error('stopped'),
+        }),
+      ),
+    ).rejects.toThrow('stopped');
+    await expect(saveDesignRound(next, generate)).rejects.toMatchObject({
+      code: 'EEXIST',
+    });
+    expect(existsSync(next)).toBe(false);
+    expect(JSON.parse(readFileSync(next + '.aborted.json', 'utf8'))).toEqual({
+      round: 2,
+    });
+    expect(paid).toBe(2);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

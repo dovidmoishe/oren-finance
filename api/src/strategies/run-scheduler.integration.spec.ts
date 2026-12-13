@@ -404,6 +404,25 @@ const rising = (n: number, from = 400) =>
       expect(await types(due)).toEqual(['created', 'decision', 'fill']);
     });
 
+    it.each(['expired', 'threw'])(
+      'keeps revised rules running when the obsolete last attempt %s',
+      async (path) => {
+        const id = await start();
+        await jobs.enqueueDue(T);
+        await jobs.claim('first', T);
+        await jobs.claim('second', at(16));
+        const [last] = await jobs.claim('last', at(32));
+        await store.setParams(id, 'alice', { check: 'monthly' });
+        if (path === 'expired') await jobs.claim('replacement', at(48));
+        else await jobs.retry(last.lease, 'Error', at(33));
+        expect(await jobs.schedule(id, 'alice')).toMatchObject({
+          status: 'superseded',
+          outcome: 'rules_changed',
+        });
+        expect((await store.getRun(id, 'alice')).status).toBe('running');
+      },
+    );
+
     it('fails a job whose worker vanished on its last attempt', async () => {
       const id = await start();
       await jobs.enqueueDue(T);

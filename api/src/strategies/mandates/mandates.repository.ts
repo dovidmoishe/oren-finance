@@ -20,7 +20,6 @@ import {
   strategyMandateJobs,
   strategyMandates,
   strategyMandateVersions,
-  type MandateJobRow,
   type MandateRow,
   type MandateVersionRow,
 } from './mandates.schema';
@@ -240,14 +239,18 @@ export class MandateRepository {
   }
 
   /** Today's jobs (UTC) of an owned mandate, newest first. */
-  async jobsToday(
-    ownerId: string,
-    mandateId: string,
-  ): Promise<{ now: Date; jobs: MandateJobRow[] }> {
+  async jobsToday(ownerId: string, mandateId: string) {
     await this.get(ownerId, mandateId);
     const now = await dbNow(this.db);
-    const jobs = await this.db
-      .select()
+    // Window aggregates see all matching jobs before LIMIT, in the same snapshot.
+    const j = strategyMandateJobs;
+    const rows = await this.db
+      .select({
+        job: j,
+        inference: sql<string>`(sum(coalesce(${j.costMicros},${j.reservedMicros})) over ())::text`,
+        loss: sql<string>`(sum(${j.lossMicros}) over ())::text`,
+        running: sql<number>`(count(*) filter (where ${j.status}='running') over ())::int`,
+      })
       .from(strategyMandateJobs)
       .where(
         and(
@@ -257,7 +260,12 @@ export class MandateRepository {
       )
       .orderBy(desc(strategyMandateJobs.startedAt))
       .limit(500);
-    return { now, jobs };
+    return {
+      jobs: rows.map((r) => r.job),
+      inference: BigInt(rows[0]?.inference ?? 0),
+      loss: BigInt(rows[0]?.loss ?? 0),
+      running: rows[0]?.running ?? 0,
+    };
   }
 
   /**

@@ -1,3 +1,4 @@
+import { publishedCurves } from './publication';
 import { scenarios, disposeScenarioSandbox } from '../bench/scenarios';
 import { digest } from '../bench/trial';
 import { candidates, evaluateCandidates } from './challengers';
@@ -88,4 +89,19 @@ it('keeps the third provider in a matched run and detects an omitted attempt', (
   expect(() => candidates(rows, 'fixed', ['one', 'two', 'two'])).toThrow(
     'distinct',
   );
+});
+
+it('publishes baseline-only panels but rejects conflicting survivor ledgers', () => {
+  const curve = (id: string) => ({
+    id,
+    runs: [{ summary: { ledgerSha256: id } }],
+  });
+  const references = ['rules', 'index', 'equal', 'cash'].map(curve);
+  expect(publishedCurves(references)).toEqual({
+    curves: references,
+    implementations: [],
+  });
+  expect(() =>
+    publishedCurves([...references, curve('one'), curve('two')]),
+  ).toThrow('No common ledger');
 });
