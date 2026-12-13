@@ -1,3 +1,5 @@
+import { ArenaController, ArenaWorker } from './arena/arena';
+import { ArenaRepository } from './arena/arena.repository';
 import { STRATEGY_SECRETS_PROVIDERS } from './secrets';
 import { StrategyRunScheduler } from './run-scheduler';
 import { StrategyRunJobStore } from './run-jobs.store';
@@ -51,12 +53,15 @@ import { StrategyWatcher } from './strategy-watcher';
     AgentModelsModule,
   ],
   controllers: [
+    ArenaController,
     StrategiesController,
     StrategyDraftsController,
     StrategyTestsController,
     StrategyFindingsController,
   ],
   providers: [
+    ArenaWorker,
+    ArenaRepository,
     ...STRATEGY_SECRETS_PROVIDERS,
     StrategyRunJobStore,
     StrategyRunScheduler,

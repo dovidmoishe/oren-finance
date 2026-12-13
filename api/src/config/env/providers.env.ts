@@ -22,6 +22,10 @@ export interface ProvidersEnv {
   OPENAI_API_KEY?: string;
   OPENAI_MODEL: string;
   ANTHROPIC_API_KEY?: string;
+  /** Optional direct provider credentials for synthetic Bench requests only. */
+  BENCH_XAI_KEY?: string;
+  BENCH_ARENA_ENABLED: boolean;
+  BENCH_GOOGLE_KEY?: string;
   /** Cencori project key (`csk_...`): model turns for Oren's own agent loop (`src/agent-loop`). */
   CENCORI_API_KEY?: string;
   CENCORI_BASE_URL: string;
@@ -95,6 +99,9 @@ export const providerFields = {
   OPENAI_API_KEY: text(),
   OPENAI_MODEL: text().transform((value) => value || 'gpt-5.4-mini'),
   ANTHROPIC_API_KEY: text(),
+  BENCH_XAI_KEY: text(),
+  BENCH_ARENA_ENABLED: flag(false),
+  BENCH_GOOGLE_KEY: text(),
   CENCORI_API_KEY: text(),
   CENCORI_BASE_URL: baseUrl('https://api.cencori.com/v1'),
   AGENT_MODELS: agentModels(),

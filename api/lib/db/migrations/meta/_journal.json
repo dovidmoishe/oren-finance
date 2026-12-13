@@ -463,6 +463,13 @@
       "when": 1797076846660,
       "tag": "0065_strategy_test_recovery",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1797099900000,
+      "tag": "0066_bench_arena",
+      "breakpoints": true
     }
   ]
 }
