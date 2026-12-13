@@ -32,7 +32,7 @@ The API role only reads reviewed classifications. A reviewer must record an addr
 
 Require all 40 ranks classified and at least ten investors for investor concentration. HHI normalizes over observed investor supply. Flow uses the change in each matched balance relative to its current balance times its current share of supply. Require at least ten matches and two complete rankings seven days apart. A ranking change cannot establish a trade. Review at least two weeks of data before expanding the tester audience.
 
-The stock card and agent are limited to STRATEGY_USERS even if strategies open more widely. Confirm account-specific storage and display rights and privacy review before public rollout. See [CoinGecko licensing](https://support.coingecko.com/articles/1043089972-what-are-the-differences-between-commercial-and-custom-licenses).
+Any signed-in user gets the public aggregates on the stock card and in the agent: holder count, 7- and 30-day growth, the supply split by rank and the daily count history. The wallet ranking, reviewed classes and investor concentration and flow stay limited to STRATEGY_USERS even if strategies open more widely. Confirm account-specific storage and display rights and privacy review before widening that. See [CoinGecko licensing](https://support.coingecko.com/articles/1043089972-what-are-the-differences-between-commercial-and-custom-licenses).
 
 ## Offline study
 

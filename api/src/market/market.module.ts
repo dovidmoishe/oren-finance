@@ -10,6 +10,7 @@ import { MarketsController } from './markets.controller';
 import { StocksController } from './stocks.controller';
 import { StockCoinGeckoController } from './stock-coingecko.controller';
 import { StockCoinGeckoService } from './stock-coingecko.service';
+import { TokenResearchService } from './token-research.service';
 import {
   MarketCalendarController,
   MarketHoursController,
@@ -39,6 +40,7 @@ import { UsEquityCalendarService } from './calendar/us-equity-calendar.service';
   providers: [
     MarketService,
     StockCoinGeckoService,
+    TokenResearchService,
     LandingMarketService,
     UsEquityCalendarService,
     MarketEventsRepository,
@@ -50,6 +52,7 @@ import { UsEquityCalendarService } from './calendar/us-equity-calendar.service';
   ],
   exports: [
     MarketService,
+    TokenResearchService,
     UsEquityCalendarService,
     MarketEventsRepository,
     MarketCalendarService,

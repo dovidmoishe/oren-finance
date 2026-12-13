@@ -59,14 +59,16 @@ export interface AgentToolFakes {
   marketCalendar?: unknown;
   marketDayRecap?: unknown;
   paidTools?: PaidProviderToolBudget;
+  /** CoinGecko token research for analyzeStock; off when omitted. */
+  tokenResearch?: unknown;
+  /** Holder data for any signed-in caller; testers also see investors. */
+  holders?: unknown;
   /** Strategy tools: the env that turns them on, and their stores. */
   strategies?: {
     env: unknown;
     drafts?: unknown;
     versions?: unknown;
     runs?: unknown;
-    /** With the strategy env, adds the tester-only holder tool. */
-    holders?: unknown;
     watch?: unknown;
     tests?: unknown;
   };
@@ -93,9 +95,11 @@ export function agentToolRegistryForTest(
   const when = (dependency: unknown, build: () => AgentTool[]) =>
     dependency ? build() : [];
   const holderTool = new GetHolderActivityTool(
-    new StrategyToolAccess(fake(fakes.strategies?.env)),
+    new StrategyToolAccess(
+      fake(fakes.strategies?.env ?? { STRATEGY_USERS: [] }),
+    ),
     stocks,
-    fake(fakes.strategies?.holders),
+    fake(fakes.holders ?? { configured: false }),
   );
   const tools: AgentTool[] = [
     new GetTradingSkillTool(),
@@ -106,11 +110,16 @@ export function agentToolRegistryForTest(
     new GetStockTool(stocks),
     new GetStockChartTool(stocks, fake(fakes.market)),
     new GetStockNewsTool(stocks, fake(fakes.news)),
-    new AnalyzeStockTool(stocks, intelligence, holderTool),
+    new AnalyzeStockTool(
+      stocks,
+      intelligence,
+      holderTool,
+      fake(fakes.tokenResearch ?? { configured: false }),
+    ),
     new SearchStocksTool(fake(fakes.market)),
     new FindOpportunitiesTool(intelligence),
     new GetSignalsTool(stocks, intelligence),
-    ...when(fakes.strategies?.holders, () => [holderTool]),
+    ...when(fakes.holders, () => [holderTool]),
     new GetSwapQuoteTool(execution),
     new ProposeLimitOrderTool(stocks, intelligence, execution),
     new GetLimitOrdersTool(execution),
