@@ -9,6 +9,7 @@ import Redis from 'ioredis';
 import { sql } from 'drizzle-orm';
 import { reportError } from '../common/error-reporting/error-reporting';
 import { PricePolling } from './alerts';
+import { LaneFailureReporter } from './lane-failures';
 import { MorningBrief } from './brief';
 import { NotificationDelivery } from './delivery';
 import { NotificationJobs, type Kind } from './jobs';
@@ -67,6 +68,7 @@ export class NotificationWorker
   private running?: Promise<void>;
   private lastMinute = -1;
   private readonly dispatchFailureLog = { at: 0, key: '' };
+  private readonly laneFailures = new LaneFailureReporter();
 
   constructor(
     private readonly jobs: NotificationJobs,
@@ -129,17 +131,19 @@ export class NotificationWorker
             if (lane === 'brief') await this.brief.build(job);
             else await this.delivery.send(job);
           } catch (error) {
-            // A failure after handoff leaves state "sending". This retry only
-            // touches running jobs; the sweeper handles uncertain sends.
-            await this.jobs.retry(job);
-            this.logger.warn(
-              `Notification job failed before completion: lane=${lane} error=${errorName(error)}`,
-            );
+            // Report before retrying: if the retry throws too, BullMQ's
+            // `failed` event reports that one and this one is not lost.
             reportError(error, {
               source: 'notification',
               tags: { lane },
               fingerprint: ['notification', lane, errorName(error)],
             });
+            this.logger.warn(
+              `Notification job failed before completion: lane=${lane} error=${errorName(error)}`,
+            );
+            // A failure after handoff leaves state "sending". This retry only
+            // touches running jobs; the sweeper handles uncertain sends.
+            await this.jobs.retry(job);
           }
         },
         { connection: consumer, concurrency: lanes[lane] },
@@ -147,7 +151,15 @@ export class NotificationWorker
       worker.on('error', () =>
         this.logger.warn(`Worker connection unavailable: ${lane}`),
       );
-      worker.on('failed', () => this.logger.warn(`Worker job failed: ${lane}`));
+      // Scans, claims and retries throw past the processor's catch; BullMQ
+      // swallows the rejection, so this is the only place that sees them.
+      worker.on('failed', (_item, error) => {
+        this.logger.warn(
+          `Worker job failed: lane=${lane} error=${errorName(error)}`,
+        );
+        this.laneFailures.failed(lane, error);
+      });
+      worker.on('completed', () => this.laneFailures.completed(lane));
       this.queues.set(lane, queue);
       this.workers.push(worker);
     }
