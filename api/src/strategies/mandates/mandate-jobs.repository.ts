@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, lt, max, sql } from 'drizzle-orm';
+import { and, eq, isNull, lt, max, sql } from 'drizzle-orm';
 import { requireTransition, transition } from '../../common/state/transition';
 import { DRIZZLE } from '../../config/constants';
 import type { Database } from '../../database/database.provider';
@@ -161,6 +161,8 @@ export class MandateJobRepository {
             ),
           )
           .returning();
+        if (!extended)
+          return { denied: new MandateDeniedError('lease_lost', mandateId) };
         return { denied: null, job: extended };
       },
     );
@@ -174,8 +176,7 @@ export class MandateJobRepository {
       const { mandateId } = await ownedJob(tx, input.ownerId, input.jobId);
       await lockMandate(tx, mandateId, input.ownerId);
       const job = await ownedJob(tx, input.ownerId, input.jobId);
-      if (job.status !== 'running')
-        throw new MandateConflictError('That job already ended');
+      if (job.status !== 'running') return this.settleStopped(tx, job, input);
       const now = await dbNow(tx);
       return this.end(tx, job.id, now, {
         to: input.outcome,
@@ -186,6 +187,35 @@ export class MandateJobRepository {
     });
   }
 
+  // A checkpoint or reaper can release a slot before the worker reports
+  // actuals. Keep the original terminal state, reason and accounting day.
+  private async settleStopped(
+    tx: Executor,
+    job: MandateJobRow,
+    input: FinishInput,
+  ) {
+    if (job.status === 'failed' || job.status === 'abandoned') {
+      if (
+        job.costMicros === input.costMicros &&
+        job.lossMicros === input.lossMicros
+      )
+        return job;
+      const [settled] = await tx
+        .update(strategyMandateJobs)
+        .set({ costMicros: input.costMicros, lossMicros: input.lossMicros })
+        .where(
+          and(
+            eq(strategyMandateJobs.id, job.id),
+            eq(strategyMandateJobs.status, job.status),
+            isNull(strategyMandateJobs.costMicros),
+          ),
+        )
+        .returning();
+      if (settled) return settled;
+    }
+    throw new MandateConflictError('That job already ended');
+  }
+
   /**
    * The recovery path for `running`: jobs whose lease lapsed become
    * `abandoned`, keep their reservation as their charge and free their slot.
@@ -194,7 +224,11 @@ export class MandateJobRepository {
   async abandonLapsedJobs(limit = 500): Promise<number> {
     const now = await dbNow(this.db);
     const lapsed = await this.db
-      .select({ id: strategyMandateJobs.id })
+      .select({
+        id: strategyMandateJobs.id,
+        mandateId: strategyMandateJobs.mandateId,
+        ownerId: strategyMandateJobs.ownerId,
+      })
       .from(strategyMandateJobs)
       .where(
         and(
@@ -204,8 +238,13 @@ export class MandateJobRepository {
       )
       .limit(limit);
     let moved = 0;
-    for (const { id } of lapsed)
-      if (await this.abandon(this.db, id, now)) moved += 1;
+    for (const { id, mandateId, ownerId } of lapsed) {
+      const abandoned = await this.db.transaction(async (tx) => {
+        if (!(await lockMandate(tx, mandateId, ownerId, true))) return null;
+        return this.abandon(tx, id, now);
+      });
+      if (abandoned) moved++;
+    }
     return moved;
   }
 

@@ -78,12 +78,15 @@ export class SealedFieldsRepository {
     field: SecretField,
     limit: number,
     ownerId?: string,
+    afterId?: string,
   ): Promise<StoredField[]> {
     const f = FIELDS[field];
     const mine =
       ownerId === undefined ? sql`` : sql`and ${f.owner} = ${ownerId}`;
+    const cursor = afterId === undefined ? sql`` : sql`where id > ${afterId}`;
     return this.rows(
-      sql`${f.select} and ${f.value} not like ${SEALED_LIKE} ${mine} limit ${limit}`,
+      sql`select * from (${f.select} and ${f.value} not like ${SEALED_LIKE} ${mine}) as pending
+          ${cursor} order by id limit ${limit}`,
     );
   }
 

@@ -6,8 +6,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { createHash, randomUUID } from 'node:crypto';
-import { and, desc, eq, isNull, max, sql } from 'drizzle-orm';
+import { and, eq, isNull, max } from 'drizzle-orm';
 import type {
   GateReport,
   RulesCard,
@@ -22,19 +21,20 @@ import { BUILTINS } from './builtin';
 import { type Params, resolveParams, StrategyError } from './contract';
 import { rulesCard } from './report';
 import type { StrategySandbox } from './sandbox';
-import { StrategySecrets, StrategySecretUnreadableError } from './secrets';
+import { StrategySecrets } from './secrets';
+import { listLatestStrategies } from './strategy-list.repository';
+import {
+  sha256,
+  StrategyVersionSecrets,
+  type SealedVersion,
+} from './strategy-version-secrets';
 import { versionStates } from './version-states';
 
+export { sha256 };
 export const STRATEGY_SANDBOX = Symbol('STRATEGY_SANDBOX');
 
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
 export type VersionRow = typeof strategyVersions.$inferSelect;
-type SealedVersion = {
-  id: string;
-  source: string;
-  authoring: VersionAuthoring;
-};
-
 /**
  * Strategies and their immutable versions in Postgres (app memory; the chain
  * stays the ledger): code, params schema, gate reports and the rules card.
@@ -44,8 +44,11 @@ export class StrategyVersionStore {
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
     @Inject(STRATEGY_SANDBOX) private readonly sandbox: StrategySandbox,
-    private readonly secrets: StrategySecrets,
-  ) {}
+    secrets: StrategySecrets,
+  ) {
+    this.fields = new StrategyVersionSecrets(secrets);
+  }
+  private readonly fields: StrategyVersionSecrets;
 
   /** The built-in's strategy and current version, created on first use. */
   async ensureBuiltin(slug: string): Promise<VersionRow> {
@@ -99,18 +102,7 @@ export class StrategyVersionStore {
   }): Promise<VersionRow> {
     this.compile(input.source);
     // Sealed before the transaction: sealing may create the owner's key.
-    const id = randomUUID();
-    const thesis = await this.secrets.sealNullable(
-      input.ownerId,
-      'strategy.thesis',
-      input.thesis,
-      id,
-    );
-    const sealed = await this.sealVersion(
-      input.ownerId,
-      input.source,
-      input.authoring,
-    );
+    const { id, thesis, sealed } = await this.fields.sealStrategy(input);
     return this.db.transaction(async (tx) => {
       const [s] = await tx
         .insert(strategies)
@@ -138,7 +130,7 @@ export class StrategyVersionStore {
     input: { source: string; changelog: string; authoring: VersionAuthoring },
   ): Promise<VersionRow> {
     this.compile(input.source);
-    const sealed = await this.sealVersion(
+    const sealed = await this.fields.sealVersion(
       ownerId,
       input.source,
       input.authoring,
@@ -189,7 +181,7 @@ export class StrategyVersionStore {
               .returning()
           )[0];
     if (!out) throw new ConflictException('already gated');
-    return this.reveal(out, await this.ownerOf(out.strategyId));
+    return this.fields.reveal(out, await this.ownerOf(out.strategyId));
   }
 
   /**
@@ -281,11 +273,11 @@ export class StrategyVersionStore {
       throw new NotFoundException('version not found');
     // Sharing executable rules never publishes the owner's authoring transcript.
     if (row.strategy.ownerId !== null && row.strategy.ownerId !== ownerId)
-      return this.reveal(
+      return this.fields.reveal(
         { ...row.version, authoring: null },
         row.strategy.ownerId,
       );
-    return this.reveal(row.version, row.strategy.ownerId);
+    return this.fields.reveal(row.version, row.strategy.ownerId);
   }
 
   /** A version with its code and thesis opened. Callers check access first. */
@@ -296,7 +288,7 @@ export class StrategyVersionStore {
       .innerJoin(strategies, eq(strategies.id, strategyVersions.strategyId))
       .where(eq(strategyVersions.id, versionId));
     if (!row) throw new NotFoundException('version not found');
-    return this.reveal(row.version, row.ownerId);
+    return this.fields.reveal(row.version, row.ownerId);
   }
 
   /** A built-in with its shipped gate report recorded, so it can start a paper run. */
@@ -313,51 +305,7 @@ export class StrategyVersionStore {
   /** Oren's built-ins and the owner's own strategies, each with its latest version. */
   async listStrategies(ownerId: string) {
     for (const slug of Object.keys(BUILTINS)) await this.publishBuiltin(slug);
-    const rows = await this.db
-      .select({ strategy: strategies, version: strategyVersions })
-      .from(strategies)
-      .innerJoin(
-        strategyVersions,
-        eq(strategyVersions.strategyId, strategies.id),
-      )
-      .where(
-        sql`(${strategies.ownerId} = ${ownerId} or ${strategies.authorKind} = 'oren')`,
-      )
-      .orderBy(desc(strategies.createdAt), desc(strategyVersions.version));
-    const latest = new Map<string, (typeof rows)[number]>();
-    for (const r of rows)
-      if (!latest.has(r.strategy.id)) latest.set(r.strategy.id, r);
-    const listed = [...latest.values()];
-    const theses = await Promise.all(
-      listed.map(({ strategy }) =>
-        strategy.ownerId === null
-          ? Promise.resolve(strategy.thesis)
-          : this.secrets.openNullable(
-              strategy.ownerId,
-              'strategy.thesis',
-              strategy.thesis,
-              strategy.id,
-            ),
-      ),
-    );
-    return listed.map(({ strategy, version }, i) => ({
-      id: strategy.id,
-      slug: strategy.slug,
-      name: strategy.name,
-      summary: strategy.summary,
-      authorKind: strategy.authorKind,
-      thesis: theses[i],
-      versionId: version.id,
-      version: version.version,
-      status: version.status,
-      model: version.authoring?.model ?? null,
-      changes: version.authoring?.changes ?? [],
-      costPctPerYear: version.gateReport?.costPctPerYear ?? null,
-      defaultAssets: strategy.slug
-        ? (BUILTINS[strategy.slug]?.assets ?? version.gateReport?.assets ?? [])
-        : (version.gateReport?.assets ?? []),
-      createdAt: version.createdAt,
-    }));
+    return listLatestStrategies(this.db, this.fields, ownerId);
   }
 
   /** A version as the user sees it: its card, its code and what it runs on. */
@@ -393,64 +341,6 @@ export class StrategyVersionStore {
       if (e instanceof StrategyError) throw new BadRequestException(e.message);
       throw e;
     }
-  }
-
-  /** The stored forms of an owner's code and authoring thesis. */
-  private async sealVersion(
-    ownerId: string,
-    source: string,
-    authoring: VersionAuthoring,
-  ): Promise<SealedVersion> {
-    const id = randomUUID();
-    return {
-      id,
-      source: await this.secrets.seal(
-        ownerId,
-        'strategy_version.source',
-        source,
-        id,
-      ),
-      authoring: {
-        ...authoring,
-        thesis: await this.secrets.sealNullable(
-          ownerId,
-          'strategy_version.authoring_thesis',
-          authoring.thesis,
-          id,
-        ),
-      },
-    };
-  }
-
-  /** A stored version with its owner's code and thesis opened. Built-ins are stored open. */
-  private async reveal(
-    v: VersionRow,
-    ownerId: string | null,
-  ): Promise<VersionRow> {
-    if (ownerId === null) return v;
-    const source = await this.secrets.open(
-      ownerId,
-      'strategy_version.source',
-      v.source,
-      v.id,
-    );
-    // Even valid ciphertext from the same owner must match the approved version.
-    if (sha256(source) !== v.sha256)
-      throw new StrategySecretUnreadableError('authentication_failed');
-    const thesis = v.authoring?.thesis ?? null;
-    return {
-      ...v,
-      source,
-      authoring: v.authoring && {
-        ...v.authoring,
-        thesis: await this.secrets.openNullable(
-          ownerId,
-          'strategy_version.authoring_thesis',
-          thesis,
-          v.id,
-        ),
-      },
-    };
   }
 
   private async ownerOf(strategyId: string): Promise<string | null> {
@@ -507,6 +397,3 @@ export class StrategyVersionStore {
     return { ...v, source, authoring: input.authoring };
   }
 }
-
-export const sha256 = (text: string) =>
-  createHash('sha256').update(text).digest('hex');
