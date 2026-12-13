@@ -61,6 +61,7 @@ it("ranks blind multi-attempt strategies across dimensions and opens the public 
     name: "Code & replay",
   });
   expect(inspectButtons.length).toBeGreaterThan(0);
+  inspectButtons[0].focus();
   fireEvent.click(inspectButtons[0]);
 
   const dialog = screen.getByRole("dialog");
@@ -68,8 +69,13 @@ it("ranks blind multi-attempt strategies across dimensions and opens the public 
   expect(
     within(dialog).getByText("Strategy equity across all 4 hidden regimes"),
   ).toBeInTheDocument();
-  fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+  const close = within(dialog).getByRole("button", { name: "Close" });
+  expect(close).toHaveFocus();
+  expect(inspectButtons[0].closest("[inert]")).not.toBeNull();
+  fireEvent.keyDown(close, { key: "Escape" });
   expect(screen.queryByRole("dialog")).toBeNull();
+  expect(inspectButtons[0]).toHaveFocus();
+  expect(inspectButtons[0].closest("[inert]")).toBeNull();
 });
 
 it("filters fixed tasks and compares two models inside the Fixed Tasks tab", () => {

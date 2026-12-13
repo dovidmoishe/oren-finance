@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useDialog } from "@/components/wrapped/use-dialog";
+import { useRef, useState } from "react";
 import { Check, CheckCircle2, Code2, Copy, X, XCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Dot, money, useLabel } from "./portfolio-chart";
@@ -82,13 +83,23 @@ export function StrategyInspector({
   item: StrategyInspection | null;
   onClose: () => void;
 }) {
+  return item ? <OpenInspector item={item} onClose={onClose} /> : null;
+}
+
+function OpenInspector({
+  item,
+  onClose,
+}: {
+  item: StrategyInspection;
+  onClose: () => void;
+}) {
+  const dialog = useRef<HTMLDivElement>(null);
+  useDialog(dialog, onClose);
   const t = useTranslations("bench");
   const label = useLabel();
   const [copied, setCopied] = useState(false);
-  if (!item) return null;
 
   async function handleCopy() {
-    if (!item) return;
     try {
       await navigator.clipboard.writeText(item.code);
       setCopied(true);
@@ -100,6 +111,7 @@ export function StrategyInspector({
 
   return (
     <div
+      ref={dialog}
       role="dialog"
       aria-modal="true"
       aria-label={item.title}
@@ -130,6 +142,7 @@ export function StrategyInspector({
           </div>
           <button
             type="button"
+            data-autofocus
             onClick={onClose}
             aria-label={t("close")}
             className="shrink-0 cursor-pointer rounded-full p-2 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
