@@ -8,7 +8,7 @@ import {
   Logger,
   Optional,
 } from '@nestjs/common';
-import { createHash } from 'node:crypto';
+import { optionalModel } from './optional-commentary';
 import type { Params, StrategyTestView } from '../../types/strategies';
 import {
   AGENT_MODELS,
@@ -42,7 +42,7 @@ import {
 
 /** Tests a user may start in any 24 hours. */
 export const TESTS_PER_DAY = 10;
-/** A test still running after this long lost its worker; it is marked failed. */
+/** After this interval a lost worker gets one recovery attempt. */
 export const STALE_AFTER_MS = 10 * 60_000;
 export const DEFAULT_STARTING_USD = 10_000;
 
@@ -65,7 +65,7 @@ export interface StartTestInput {
 /**
  * Starts strategy tests and runs them in the background: load CoinGecko
  * closes, replay the version over the chosen window, then summarise. The
- * client polls the row; a test whose worker died is marked failed.
+ * client polls the row; a lost worker gets one deterministic replay.
  */
 @Injectable()
 export class StrategyTestService {
@@ -154,28 +154,59 @@ export class StrategyTestService {
       sessions,
       model: input.model,
       now,
-    }).catch(async (e: unknown) => {
-      this.log.error({
-        msg: 'Strategy test failed',
-        testId: row.id,
-        error: e instanceof Error ? e.name : 'NonError',
-      });
-      await this.store
-        .fail(
-          row.id,
-          e instanceof TestDataError
-            ? e.message
-            : 'The test could not finish. Try again later.',
-        )
-        .catch((failed: unknown) =>
-          this.log.error({
-            msg: 'Strategy test failure could not be recorded',
-            testId: row.id,
-            error: failed instanceof Error ? failed.name : 'NonError',
-          }),
-        );
-    });
+    }).catch((e: unknown) => this.recordFailure(row, e));
     return { test: testView(row), done };
+  }
+
+  /** Recheck access and replay the exact saved window without repeating any AI charge. */
+  async recover(now = new Date()) {
+    const before = new Date(+now - STALE_AFTER_MS);
+    await this.store.failStale(before);
+    const row = await this.store.claimRecovery(before);
+    if (!row) return;
+    try {
+      const version = await this.versions.getVersionFor(
+        row.versionId,
+        row.ownerId,
+      );
+      const card = await this.versions.card(row.versionId, row.ownerId);
+      const sessions = testWindow(+now, {
+        from: row.windowStart,
+        to: row.windowEnd,
+      });
+      await this.execute(row, {
+        source: version.source,
+        name: card.name,
+        summary: card.summary,
+        sessions,
+        now,
+      });
+    } catch (e) {
+      await this.recordFailure(row, e);
+    }
+  }
+
+  private async recordFailure(row: TestRow, e: unknown) {
+    this.log.error({
+      msg: 'Strategy test failed',
+      testId: row.id,
+      error: e instanceof Error ? e.name : 'NonError',
+    });
+    await this.store
+      .fail(
+        row.id,
+        e instanceof TestDataError
+          ? e.message
+          : 'The test could not finish. Try again later.',
+        !!row.recoveredAt,
+      )
+      .catch((failed: unknown) =>
+        this.log.error({
+          msg: 'Strategy test failure could not be recorded',
+          testId: row.id,
+          error: failed instanceof Error ? failed.name : 'NonError',
+        }),
+      );
   }
 
   private async execute(
@@ -207,27 +238,23 @@ export class StrategyTestService {
       warnings: data.warnings,
     });
     const facts = testFacts(result, { name: v.name, summary: v.summary });
-    const model = this.models
-      ? this.models(v.model ?? DEFAULT_SUMMARY_MODEL)
-      : null;
-    const summary = await summarizeTest(facts, model, {
-      endUserId: createHash('sha256')
-        .update(row.ownerId)
-        .digest('hex')
-        .slice(0, 32),
-      traceId: `strategy-test-${row.id}`,
-    });
+    const model = row.recoveredAt
+      ? null
+      : await optionalModel(
+          () => this.models?.(v.model ?? DEFAULT_SUMMARY_MODEL) ?? null,
+        );
+    const summary = await summarizeTest(facts, model);
     if (summary.fallback && model)
       this.log.warn({
         msg: 'Strategy test summary used the template',
         testId: row.id,
-        why: summary.fallback,
       });
     await this.store.finish(row.id, {
       result,
       sources: data.sources,
       summary: summary.text,
       summaryModel: summary.model,
+      recovery: !!row.recoveredAt,
     });
   }
 

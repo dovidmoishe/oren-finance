@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { optionalModel } from './optional-commentary';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { AgentModelService } from '../agent/models/agent-models.service';
 import type { ChatModelSource } from '../agent/models/agent-models.service';
@@ -111,9 +111,11 @@ export class StrategyRetester {
     if (live?.status === 'dismissed') return;
 
     const card = await this.versions.card(run.versionId, run.ownerId);
-    const model = this.models
-      ? this.models.chatModel(await this.models.resolve(run.ownerId))
-      : null;
+    const model = await optionalModel(async () =>
+      this.models
+        ? this.models.chatModel(await this.models.resolve(run.ownerId))
+        : null,
+    );
     const note = await writeWatchNote(
       finding,
       {
@@ -127,13 +129,6 @@ export class StrategyRetester {
       },
       [],
       model,
-      {
-        endUserId: createHash('sha256')
-          .update(run.ownerId)
-          .digest('hex')
-          .slice(0, 32),
-        traceId: `retest-${run.id}`,
-      },
     );
     const written = { text: note.text, model: note.model };
     // Still drifting a month later: the new numbers, note, change and test link replace the old ones together.

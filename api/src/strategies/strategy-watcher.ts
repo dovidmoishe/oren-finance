@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { optionalModel } from './optional-commentary';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { AgentModelService } from '../agent/models/agent-models.service';
 import type { ChatModelSource } from '../agent/models/agent-models.service';
@@ -140,29 +140,23 @@ export class StrategyWatcher {
     };
     const latestChecks = (decisions[0]?.checks ?? []).map(checkLine);
     // The user's own pick from the chat model picker, or the default when they made none.
-    const model = this.models
-      ? this.models.chatModel(await this.models.resolve(run.ownerId))
-      : null;
+    const model = await optionalModel(async () =>
+      this.models
+        ? this.models.chatModel(await this.models.resolve(run.ownerId))
+        : null,
+    );
     for (const finding of fresh) {
       const note = await writeWatchNote(
         finding,
         proposalRun,
         latestChecks,
         model,
-        {
-          endUserId: createHash('sha256')
-            .update(run.ownerId)
-            .digest('hex')
-            .slice(0, 32),
-          traceId: `watch-${run.id}`,
-        },
       );
       if (note.fallback)
         this.log.log({
           msg: 'Strategy watch used the template note',
           runId,
           kind: finding.kind,
-          why: note.fallback,
         });
       await this.store.openFinding(
         runId,

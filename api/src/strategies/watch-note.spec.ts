@@ -66,6 +66,23 @@ function model(answers: Record<string, unknown>[]) {
 const none = { params: null, limits: null, reason: null };
 
 describe('writeWatchNote', () => {
+  it('sends only the finding and relevant controls without private run identifiers or descriptions', async () => {
+    const { m, requests } = model([{ ...none, note: finding.note }]);
+    await writeWatchNote(
+      finding,
+      {
+        ...run,
+        id: 'private-id',
+        name: 'private-name',
+        summary: 'private-thesis',
+      },
+      [],
+      m,
+    );
+    expect(JSON.stringify(requests)).not.toContain('private-');
+    expect(requests[0].messages[0].content).toContain('idle_cash');
+  });
+
   it('uses the template without a model', async () => {
     const out = await writeWatchNote(finding, run, [], null);
     expect(out).toMatchObject({

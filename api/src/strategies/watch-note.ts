@@ -1,3 +1,4 @@
+import { commentaryTurn } from './optional-commentary';
 import type { ParamSchema } from '../../types/strategies';
 import type { StrategyRunProposal } from '../../types/strategy-drafts';
 import type { AgentMessage, ChatModel, ToolSpec } from '../agent-loop/types';
@@ -22,13 +23,12 @@ import type { Finding } from './watch';
  * template note with no change. The agent never applies anything.
  */
 
-export const WATCH_PROMPT_VERSION = 'watch-note-v1';
+export const WATCH_PROMPT_VERSION = 'watch-note-v2';
 /** Hard cap per request, enforced by the gateway, enough for the largest model the user can pick. Two requests at most. */
 export const WATCH_MAX_COST_USD = 0.1;
 const MAX_NOTE_CHARS = 600;
 
 export interface WatchFacts {
-  strategy: { name: string; summary: string };
   finding: { kind: string; facts: Finding['facts']; templateNote: string };
   settings: {
     name: string;
@@ -120,7 +120,6 @@ export function watchFacts(
   latestChecks: string[],
 ): WatchFacts {
   return {
-    strategy: { name: run.name, summary: run.summary },
     finding: {
       kind: finding.kind,
       facts: finding.facts,
@@ -169,7 +168,6 @@ export async function writeWatchNote(
   run: ProposalRun & { summary: string },
   latestChecks: string[],
   model: ChatModel | null,
-  options: { endUserId?: string; traceId?: string } = {},
 ): Promise<WatchNote> {
   const template = (fallback: string): WatchNote => ({
     text: finding.note,
@@ -188,7 +186,7 @@ export async function writeWatchNote(
     let callId = '';
     let args = '';
     try {
-      const res = await model.turn({
+      const res = await commentaryTurn(model, {
         system: SYSTEM,
         messages,
         tools: [tool()],
@@ -196,8 +194,6 @@ export async function writeWatchNote(
         maxOutputTokens: 2000,
         reasoningEffort: 'low',
         maxCostUsd: WATCH_MAX_COST_USD,
-        endUserId: options.endUserId,
-        traceId: options.traceId,
       });
       const call = res.message.toolCalls?.find((c) => c.name === 'review_run');
       if (call) {

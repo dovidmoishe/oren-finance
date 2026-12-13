@@ -80,7 +80,11 @@ class FixtureData {
         connection: { search_path: namespace },
         onnotice: () => {},
       });
-      for (const file of ['0043_strategy_templates', '0046_strategy_tests'])
+      for (const file of [
+        '0043_strategy_templates',
+        '0046_strategy_tests',
+        '0065_strategy_test_recovery',
+      ])
         await client.unsafe(
           readFileSync(
             resolve(__dirname, `../../lib/db/migrations/${file}.sql`),
@@ -159,6 +163,31 @@ class FixtureData {
       });
       await expect(service.get(test.id, 'bob')).rejects.toThrow(/not found/);
       expect(await service.list('bob')).toEqual([]);
+    });
+
+    it('persists the identical replay if the model factory fails after computation', async () => {
+      const unavailable = new StrategyTestService(
+        store,
+        versions,
+        data as unknown as StrategyTestData,
+        sandbox,
+        () => {
+          throw new Error('private-provider-error');
+        },
+      );
+      const now = new Date('2026-11-20T23:00:00Z');
+      const baseline = await service.start('alice', versionId, {}, now);
+      await baseline.done;
+      const replay = await unavailable.start('alice', versionId, {}, now);
+      await replay.done;
+      const expected = await service.get(baseline.test.id, 'alice');
+      expect(expected.status).toBe('done');
+      expect(await service.get(replay.test.id, 'alice')).toMatchObject({
+        status: 'done',
+        result: expected.result,
+        summary: expected.summary,
+        summaryModel: 'template',
+      });
     });
 
     it('tests a stock in place of the default asset', async () => {
@@ -273,6 +302,51 @@ class FixtureData {
       const [{ n }] = await client<{ n: number }[]>`
       select count(*)::int as n from strategy_tests where owner_id = 'frank'`;
       expect(n).toBe(TESTS_PER_DAY);
+    });
+
+    it('recovers an abandoned replay once across two workers without calling the model or accepting late failures', async () => {
+      const baseline = await service.start('alice', versionId, {
+        period: '1m',
+      });
+      await baseline.done;
+      const expected = await service.get(baseline.test.id, 'alice');
+      const [row] = await client<{ id: string }[]>`
+        insert into strategy_tests(owner_id,version_id,assets,params,starting_usd,window_start,window_end,created_at)
+        select owner_id,version_id,assets,params,starting_usd,window_start,window_end,now()-interval '11 minutes'
+        from strategy_tests where id=${baseline.test.id} returning id`;
+      const model = jest.fn(() => {
+        throw new Error('unexpected inference');
+      });
+      const restarted = new StrategyTestService(
+        store,
+        versions,
+        data as unknown as StrategyTestData,
+        sandbox,
+        model,
+      );
+      const calls = data.calls.length;
+      await Promise.all([restarted.recover(), restarted.recover()]);
+      expect(data.calls.length - calls).toBe(1);
+      expect(model).not.toHaveBeenCalled();
+      expect(await service.get(row.id, 'alice')).toMatchObject({
+        status: 'done',
+        summaryModel: 'template',
+        result: expected.result,
+      });
+    });
+
+    it('fences an old worker and stops after the single recovery lease expires', async () => {
+      const [row] = await client<{ id: string }[]>`
+        insert into strategy_tests(owner_id,version_id,assets,params,starting_usd,window_start,window_end,created_at)
+        values ('alice',${versionId},'["QQQ"]','{}',10000,'2026-02-02','2026-02-24',now()-interval '11 minutes') returning id`;
+      await store.claimRecovery(new Date());
+      expect(await store.fail(row.id, 'late failure')).toBeNull();
+      await client`update strategy_tests set recovered_at=now()-interval '11 minutes' where id=${row.id}`;
+      await service.recover();
+      expect(await service.get(row.id, 'alice')).toMatchObject({
+        status: 'failed',
+      });
+      expect(await store.claimRecovery(new Date())).toBeNull();
     });
 
     it('marks a test whose worker died as failed when it is read', async () => {

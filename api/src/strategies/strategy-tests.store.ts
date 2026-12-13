@@ -1,5 +1,16 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, count, desc, eq, gte, lt, sql } from 'drizzle-orm';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gte,
+  isNotNull,
+  isNull,
+  lt,
+  or,
+  sql,
+} from 'drizzle-orm';
 import type {
   Params,
   StrategyTestResult,
@@ -105,6 +116,7 @@ export class StrategyTestStore {
       sources: TestAssetSource[];
       summary: string;
       summaryModel: string;
+      recovery?: boolean;
     },
   ) {
     return transition(this.db, {
@@ -115,11 +127,23 @@ export class StrategyTestStore {
       stateKey: 'status',
       id,
       to: 'done',
-      set: { ...out, finishedAt: new Date(), updatedAt: new Date() },
+      where: [
+        out.recovery
+          ? isNotNull(strategyTests.recoveredAt)
+          : isNull(strategyTests.recoveredAt),
+      ],
+      set: {
+        result: out.result,
+        sources: out.sources,
+        summary: out.summary,
+        summaryModel: out.summaryModel,
+        finishedAt: new Date(),
+        updatedAt: new Date(),
+      },
     });
   }
 
-  async fail(id: string, error: string) {
+  async fail(id: string, error: string, recovery = false) {
     return transition(this.db, {
       table: strategyTests,
       machine: testStates,
@@ -128,6 +152,11 @@ export class StrategyTestStore {
       stateKey: 'status',
       id,
       to: 'failed',
+      where: [
+        recovery
+          ? isNotNull(strategyTests.recoveredAt)
+          : isNull(strategyTests.recoveredAt),
+      ],
       set: {
         error: error.slice(0, 500),
         finishedAt: new Date(),
@@ -136,20 +165,62 @@ export class StrategyTestStore {
     });
   }
 
-  /** Marks tests still running since before `before` as failed: their worker died. Returns how many. */
-  async failStale(before: Date): Promise<number> {
+  /** The conditional update fences late writes by the original process. */
+  async claimRecovery(before: Date) {
+    const t = strategyTests;
+    return this.db.transaction(async (tx) => {
+      const [candidate] = await tx
+        .select({ id: t.id })
+        .from(t)
+        .where(
+          and(
+            eq(t.status, 'running'),
+            lt(t.createdAt, before),
+            isNull(t.recoveredAt),
+            isNotNull(t.windowStart),
+            isNotNull(t.windowEnd),
+          ),
+        )
+        .orderBy(t.createdAt)
+        .limit(1)
+        .for('update', { skipLocked: true });
+      if (!candidate) return null;
+      const [row] = await tx
+        .update(t)
+        .set({ recoveredAt: sql`now()`, updatedAt: sql`now()` })
+        .where(eq(t.id, candidate.id))
+        .returning();
+      return row;
+    });
+  }
+
+  /** Only a second timeout or a legacy row without dates is terminal. */
+  async failStale(before: Date) {
+    const t = strategyTests;
     const stale = await this.db
-      .select({ id: strategyTests.id })
-      .from(strategyTests)
+      .select({ id: t.id, recoveredAt: t.recoveredAt })
+      .from(t)
       .where(
         and(
-          eq(strategyTests.status, 'running'),
-          lt(strategyTests.createdAt, before),
+          eq(t.status, 'running'),
+          lt(t.createdAt, before),
+          or(
+            lt(t.recoveredAt, before),
+            isNull(t.windowStart),
+            isNull(t.windowEnd),
+          ),
         ),
       );
     let n = 0;
-    for (const { id } of stale)
-      if (await this.fail(id, 'The test stopped before it finished')) n++;
+    for (const row of stale)
+      if (
+        await this.fail(
+          row.id,
+          'The test stopped before it finished',
+          !!row.recoveredAt,
+        )
+      )
+        n++;
     return n;
   }
 

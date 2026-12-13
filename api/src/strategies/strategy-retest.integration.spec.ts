@@ -83,6 +83,7 @@ class FixtureData {
     for (const file of [
       '0043_strategy_templates',
       '0046_strategy_tests',
+      '0065_strategy_test_recovery',
       '0055_strategy_watch',
       '0056_strategy_retest',
       '0057_agent_names',
