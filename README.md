@@ -2,34 +2,29 @@
 
 # Oren
 
-Oren helps you research tokenized stocks, test an investing idea with paper money, and trade from your Solana wallet. Start with a company you know or a question about what you already own.
+**Oren is an AI trading agent for tokenized stocks on Solana, available on the web and on Solana Seeker.**
+
+Describe how you want to trade. Oren turns your idea into rules you can review, backtest and put to work. Once you start the agent, it checks the market and makes paper trades on its own. You can close the app and come back to see what it did and why.
 
 **[Open Oren](https://oren.finance/app)** · [Explore markets](https://oren.finance/app/markets) · [Connect an AI assistant](https://oren.finance/agents) · [What’s new](https://oren.finance/changelog)
 
-## One ticker, two prices
+## Give your agent a rule
 
-Imagine checking NVIDIA on a Sunday. The US stock market is closed, but a token that tracks NVIDIA can still trade on Solana. Which price are you looking at?
+> Buy NVIDIA when it closes above its 20-day average. Move back to cash when it closes below it.
 
-Open **NVDA** in Oren. The chart shows the stock. Under **Token vs stock**, you can see the token’s symbol, its issuer, the price CoinGecko reports and the gap to the stock reference. Check the trading volume and pool liquidity before you decide what that gap means.
+**Review the playbook.** Oren writes out what to trade, when to enter and exit, and how much to put into a position. Check the rules and set your limits before you start.
 
-You can also ask Oren in plain English.
+**Backtest the idea.** On the web, choose the stock price or the price of a specific token on CoinGecko. Pick a date range and a starting balance. Compare the result with buying and holding NVIDIA, then open any day to see which rule fired.
 
-> How does the NVIDIA token compare with the stock? Show me the recent buys and sells, and tell me when the data was updated.
+**Let the agent run.** Each trading day, Oren checks the latest completed daily prices against your rules. It can buy, sell or stay in cash without another prompt. Open the agent to see its positions, the checks behind its last decision and when it will check again.
 
-## Turn an idea into a paper agent
-
-> Follow NVIDIA. Hold it while it closes above its 20-day moving average. Otherwise, stay in cash.
-
-1. **Review the playbook.** Oren turns your idea into rules you can read. Check the assets, the conditions for buying and selling, and the limits.
-2. **Choose the price to follow.** Use the stock market feed or the token’s daily price from CoinGecko. The choice matters when the two move apart.
-3. **Try it on history.** Pick a period and an amount of paper money. Compare the result with buying and holding, then open a day to see what the agent would have done and why.
-4. **Start it on paper.** The agent checks completed daily prices during US market sessions. Ask it which close it used and what would change its next decision.
-
-Paper agents simulate trades. They never spend your wallet balance. Historical results don’t predict future returns.
+Autonomous trading currently uses **paper money**. You can trade real tokens separately from your Solana wallet. Backtests and paper results don’t predict future returns.
 
 ## Tokenized stocks in your pocket
 
-On Solana Seeker and other Android phones, follow your watchlist from the home screen. Tap a stock to explore its chart, compare the token with the stock, or turn the day’s move into a share card.
+On **Solana Seeker**, open Agents to choose a playbook, try it on past prices and start a paper agent. Tap **Why** to see how the agent reached its decision. You can check in from your phone without keeping the app open.
+
+Keep your watchlist on the Android home screen. Tap a ticker to open its chart, compare the token with the underlying stock and share the day’s move as a card.
 
 <p align="center">
   <img src="showcase/seeker-watchlist.jpg" width="29%" alt="Oren watchlist widget with three stocks and their daily charts" />
@@ -41,32 +36,37 @@ On Solana Seeker and other Android phones, follow your watchlist from the home s
 
 *Android screenshots captured on December 13, 2026. Prices reflect the time of capture.*
 
-## How Oren uses the CoinGecko API
+## What we built for [Long Tail](https://superteam.fun/earn/hackathon/long-tail)
 
-Oren looks up a stock’s token by its Solana mint address. Two tokens can share a ticker, so the address helps identify the asset behind a price.
+Oren already supported stock research, portfolio tracking and wallet trades. Since December 1, 2026, we’ve extended it in two ways.
 
-| In Oren | What CoinGecko provides |
+- **AI Agents.** You can replay a playbook, start an agent with the same CoinGecko token price series and inspect the prices behind its decisions. Oren also answers questions about token liquidity, trading activity and holders.
+- **Seeker Mobile.** We brought Oren to Android with playbooks, agent monitoring, Solana wallet support, a home screen watchlist and share cards.
+
+### How the agent uses CoinGecko
+
+A stock and its token can trade at different prices. If you want your agent to follow the token, Oren identifies it by its Solana address and saves the matching CoinGecko asset with the playbook run. If a required daily price is missing or out of date, the agent waits and checks again.
+
+| What you’re doing | Where the prices come from |
 | --- | --- |
-| Token vs stock | Token price, 24-hour change, volume and market cap when available. Oren compares the token price with a separate stock reference. |
-| Market research | Liquidity and recent buy and sell counts from Solana trading pools. These counts measure swaps, not unique people. |
-| Holder activity | Wallet counts, changes over 7 and 30 days, and the share of supply held by the largest wallets. Custodians can hold tokens for many people. |
-| Paper agents | Historical daily prices for token-based rules and the tokenized QQQ market benchmark. You can inspect the source and session behind a decision. |
+| Testing and running a token strategy | CoinGecko supplies daily token prices for the replay and ongoing paper decisions. On the web, open **Prices it read** to see the source, date and price. |
+| Following the underlying stock | Oren normally uses the Tokens stock feed. Some ETFs and the QQQ market benchmark use CoinGecko token prices. |
+| Checking a new strategy over a longer period | Oren uses historical stock prices from Tiingo to test the rules across periods that can predate the token. |
+| Reviewing a wallet trade | Jupiter quotes the swap for your trade size. The quote can differ from the chart price. |
 
-When you start a token-priced agent from a replay, Oren checks that the price sources still match. If a required close is missing or stale, the agent waits and checks again. It won’t silently switch to the stock price.
+You can also ask **“How many wallets hold the NVIDIA token, and how has that changed this month?”** Oren uses CoinGecko to show holder growth, the share held by the ten largest wallets, pool liquidity and recent buys and sells where available. One person can own several wallets, and a custodian can hold tokens for many people.
 
 [Data provided by CoinGecko](https://www.coingecko.com/en/api) · [Stock market data from Tokens](https://tokens.xyz)
 
-## How Oren uses Solana
+## Research and trade on Solana
+
+Search by company or ticker, read the news, set a price alert or ask Oren to explain a market signal. You can also explore public portfolios and review a proposed basket based on another trader’s holdings.
 
 Connect a wallet to see supported holdings, USDC, portfolio performance and transaction history. You can buy or sell a tokenized stock, review a basket, or set a limit order. For a swap, Oren requests a quote from Jupiter and shows the terms before you sign. The quoted trade price can differ from the market price on a chart.
 
 On Android, **Solana Mobile Wallet Adapter** lets you connect and sign in with a compatible wallet. When you review a trade, the wallet opens for your signature and then returns you to Oren. Embedded wallets are also supported.
 
 With [Oren connected to an AI assistant](https://oren.finance/agents), you can research holdings and request trades in conversation. Where quick trading is available, you can grant limited permission for eligible trades and revoke it later.
-
-## What’s new since December 1, 2026
-
-Oren already supported stock research, portfolio tracking and trading. In December we added the Android app for Seeker, the watchlist widget and share cards. We also added historical replays for agent playbooks, the choice of CoinGecko token prices for paper agents, and a record of the prices behind their decisions. Stock research now includes Solana pool activity and holder trends.
 
 <details>
 <summary><strong>Run Oren locally</strong></summary>
