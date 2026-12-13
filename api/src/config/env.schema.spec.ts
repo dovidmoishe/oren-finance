@@ -431,3 +431,19 @@ describe('validateEnv — X cards', () => {
     );
   });
 });
+
+describe('validateEnv — SENTRY_DSN', () => {
+  // A mistyped DSN must stop the boot, not leave production without reports.
+  it('accepts a Sentry DSN and refuses anything else without echoing it', () => {
+    const dsn = 'https://abc123@o42.ingest.sentry.io/4507';
+    expect(validateEnv({ ...required, SENTRY_DSN: dsn }).SENTRY_DSN).toBe(dsn);
+    expect(() =>
+      validateEnv({ ...required, SENTRY_DSN: 'http://leaky-key@sentry.io' }),
+    ).toThrow(/SENTRY_DSN/);
+    try {
+      validateEnv({ ...required, SENTRY_DSN: 'http://leaky-key@sentry.io' });
+    } catch (error) {
+      expect(String(error)).not.toContain('leaky-key');
+    }
+  });
+});

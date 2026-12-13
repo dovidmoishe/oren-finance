@@ -4,6 +4,10 @@ import {
   deploymentCapabilities,
 } from '../../config/deployment';
 import { processDeploymentSource } from '../../config/env/source';
+import {
+  isReportedFailureCount,
+  reportError,
+} from '../error-reporting/error-reporting';
 
 /**
  * The house pattern for in-process background work: one registry that owns every
@@ -157,6 +161,16 @@ export class ScheduledJob {
       this.logger.error(
         `Job failed: job=${this.name} durationMs=${this.lastDurationMs} error=${this.lastError} consecutiveFailures=${this.consecutiveFailures}`,
       );
+      if (isReportedFailureCount(this.consecutiveFailures)) {
+        reportError(error, {
+          source: 'job',
+          tags: {
+            job: this.name,
+            consecutiveFailures: this.consecutiveFailures,
+          },
+          fingerprint: ['job', this.name, this.lastError],
+        });
+      }
       return 'failed';
     } finally {
       this.running = false;

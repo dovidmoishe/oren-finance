@@ -27,6 +27,10 @@ import {
   privyFields,
   type PrivyEnv,
 } from './env/privy.env';
+import {
+  observabilityFields,
+  type ObservabilityEnv,
+} from './env/observability.env';
 import { paperFields, type PaperEnv } from './env/paper.env';
 import { providerFields, type ProvidersEnv } from './env/providers.env';
 import {
@@ -67,7 +71,8 @@ export interface AppEnv
     GrowthEnv,
     PaperEnv,
     XCardEnv,
-    AbuseEnv {}
+    AbuseEnv,
+    ObservabilityEnv {}
 
 /**
  * Raw environment fields. Cross-field rules and derived values are applied in
@@ -87,6 +92,7 @@ const appEnvFields = z.object({
   ...paperFields,
   ...xCardFields,
   ...abuseFields,
+  ...observabilityFields,
 });
 
 type AppEnvFields = z.output<typeof appEnvFields>;
