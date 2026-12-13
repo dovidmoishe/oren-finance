@@ -37,6 +37,7 @@ export async function lockMandate(
   tx: Executor,
   mandateId: string,
   ownerId: string,
+  skipLocked = false,
 ): Promise<MandateRow | null> {
   const [row] = await tx
     .select()
@@ -47,7 +48,7 @@ export async function lockMandate(
         eq(strategyMandates.ownerId, ownerId),
       ),
     )
-    .for('update');
+    .for('update', skipLocked ? { skipLocked: true } : {});
   return row ?? null;
 }
 
