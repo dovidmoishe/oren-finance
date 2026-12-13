@@ -1,3 +1,4 @@
+import type { StrategyRunJobStore } from './run-jobs.store';
 import { NotFoundException } from '@nestjs/common';
 import type { AppEnv } from '../config/env.schema';
 import { StrategiesController } from './strategies.controller';
@@ -16,6 +17,7 @@ describe('StrategiesController', () => {
     const controller = new StrategiesController(
       store as unknown as StrategyRunStore,
       {} as StrategyStepStore,
+      {} as StrategyRunJobStore,
       {} as StrategyVersionStore,
       market as unknown as TokensStrategyMarket,
       { STRATEGY_PAPER_ENABLED: true, STRATEGY_USERS: [] } as unknown as AppEnv,
@@ -43,6 +45,7 @@ describe('StrategiesController', () => {
     const controller = new StrategiesController(
       store as unknown as StrategyRunStore,
       {} as StrategyStepStore,
+      {} as StrategyRunJobStore,
       {} as StrategyVersionStore,
       {} as TokensStrategyMarket,
       {

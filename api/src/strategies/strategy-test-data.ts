@@ -8,7 +8,7 @@ import {
 import { coinForStock } from '../coingecko/stock-coins';
 import { TokensService } from '../tokens/tokens.service';
 import { TokensStrategyMarket } from './market';
-import { INDEX_REF } from './runner';
+import { INDEX_REF } from './strategy-market';
 import { TEST_HISTORY } from './strategy-test';
 
 /** A test cannot get prices for an asset; the message is safe to show. */

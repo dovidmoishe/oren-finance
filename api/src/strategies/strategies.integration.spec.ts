@@ -246,9 +246,8 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
       expect(await store.listRuns('erin')).toEqual([]);
       await store.endRun(run.id, 'dana');
       expect((await store.getRun(run.id, 'dana')).status).toBe('ended');
-      expect(await steps.claimDue(50)).not.toContainEqual(
-        expect.objectContaining({ id: run.id }),
-      );
+      // No next step: the scheduler never queues an ended run.
+      expect((await store.getRun(run.id, 'dana')).nextAt).toBeNull();
     });
 
     it('saves an agent-written strategy as a gated version with its declared changes', async () => {

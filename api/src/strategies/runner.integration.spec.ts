@@ -5,7 +5,12 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import type { GateReport } from '../../types/strategies';
 import * as schema from '../database/schema';
-import { INDEX_REF, StrategyRunner, type StrategyMarket } from './runner';
+import { StrategyRunner } from './runner';
+import {
+  INDEX_REF,
+  QuoteUnavailableError,
+  type StrategyMarket,
+} from './strategy-market';
 import { StrategySandbox } from './sandbox';
 import { StrategyRunStore } from './strategy-runs.store';
 import { StrategyStepStore } from './strategy-steps.store';
@@ -15,7 +20,6 @@ import { testStrategySecrets } from '../test/strategy-secrets';
 jest.setTimeout(60000);
 const url = process.env.PAPER_TEST_DATABASE_URL;
 const QQQ_MINT = 'QQQxMint';
-const DAY = 86_400_000;
 
 /** A market with one price per asset, quotes at that price less half the spread each way. */
 class FakeMarket implements StrategyMarket {
@@ -23,6 +27,8 @@ class FakeMarket implements StrategyMarket {
   down = false;
   /** Quotes fail, as on a Jupiter 429 or timeout. */
   quotesDown = false;
+  /** Quoting throws something other than an outage, as a bug would. */
+  quoteBug = false;
   spreadBps = 60;
   series: Record<string, number[]> = {};
   regular() {
@@ -36,7 +42,9 @@ class FakeMarket implements StrategyMarket {
     return this.series[assetId].at(-1)!;
   }
   quote(mint: string, side: 'buy' | 'sell', amountRaw: bigint) {
-    if (this.quotesDown) return Promise.reject(new Error('jupiter 429'));
+    if (this.quotesDown)
+      return Promise.reject(new QuoteUnavailableError('RateLimited', mint));
+    if (this.quoteBug) return Promise.reject(new TypeError('quote bug'));
     const p = this.price(mint === QQQ_MINT ? 'qqq' : mint);
     const keep = 1 - this.spreadBps / 2 / 10_000;
     const out =
@@ -104,13 +112,14 @@ const rising = (n: number, from = 400) =>
       store = new StrategyRunStore(db, versions);
       steps = new StrategyStepStore(db);
       market = new FakeMarket();
-      runner = new StrategyRunner(store, steps, versions, sandbox, market);
+      runner = new StrategyRunner(steps, versions, sandbox, market);
     });
 
     beforeEach(() => {
       market.open = true;
       market.down = false;
       market.quotesDown = false;
+      market.quoteBug = false;
       market.spreadBps = 60;
     });
 
@@ -260,75 +269,71 @@ const rising = (n: number, from = 400) =>
       ).toBe(30 * 60_000);
     });
 
-    it('trades on a retry when quotes failed after the day was decided', async () => {
+    it('holds while quotes are down after the day was decided, then trades by itself', async () => {
+      // Catches a quote outage escaping the step: the job's retries would run
+      // out and pause the run for the user, where it should wait it out.
       market.series = { qqq: rising(300), [INDEX_REF.assetId]: rising(300) };
       const id = await startSwitch();
       await step(id, '2026-12-01T15:00:00Z');
       const before = (await events(id)).length;
+      const cash = (await store.getRun(id)).book!.cashUsdcRaw;
 
       // The check flips, the decision is recorded, then pricing the sale fails.
       market.series.qqq = [...rising(299), 490];
       market.series[INDEX_REF.assetId] = market.series.qqq;
       market.quotesDown = true;
-      await expect(step(id, '2026-12-02T15:00:00Z')).rejects.toThrow(
-        /jupiter 429/,
-      );
+      await step(id, '2026-12-02T15:00:00Z');
+      let run = await store.getRun(id, 'alice');
+      expect(run.holdReasons).toEqual([
+        'Waiting for fresh prices: quotes unavailable since 15:00 UTC',
+      ]);
+      expect(run.nextAt!.toISOString()).toBe('2026-12-02T15:15:00.000Z');
+      // Nothing of the half-priced trade is saved.
+      expect(Object.keys(run.book!.positions)).toEqual(['QQQ']);
+      expect(run.book!.cashUsdcRaw).toBe(cash);
+      // Still down: the hold stays, without a release and a hold every step.
+      await step(id, '2026-12-02T15:15:00Z');
       expect((await events(id)).slice(before).map((e) => e[0])).toEqual([
         'summary',
         'decision',
-      ]);
-      expect(Object.keys((await store.getRun(id)).book!.positions)).toEqual([
-        'QQQ',
+        'hold',
       ]);
 
-      // The retry sells to the recorded decision without deciding again.
+      // Quotes are back: it sells to the recorded decision without deciding again.
       market.quotesDown = false;
-      await step(id, '2026-12-02T15:15:00Z');
+      await step(id, '2026-12-02T15:30:00Z');
       const log = (await events(id)).slice(before);
-      expect(log.map((e) => e[0])).toEqual(['summary', 'decision', 'fill']);
-      expect(log[2][1]).toMatch(/^Sold [\d.]+ QQQ/);
-      expect((await store.getRun(id)).book!.positions).toEqual({});
+      expect(log.map((e) => e[0])).toEqual([
+        'summary',
+        'decision',
+        'hold',
+        'release',
+        'fill',
+      ]);
+      expect(log[4][1]).toMatch(/^Sold [\d.]+ QQQ/);
+      run = await store.getRun(id, 'alice');
+      expect(run.status).toBe('running');
+      expect(run.book!.positions).toEqual({});
       // Applied once: a later step that day does not trade again.
-      await step(id, '2026-12-02T16:15:00Z');
+      await step(id, '2026-12-02T16:30:00Z');
       expect((await events(id)).slice(before)).toEqual(log);
     });
 
-    it('writes the day before once, even when the next step keeps failing', async () => {
+    it('writes the day before once, and throws a quote failure that is not an outage', async () => {
+      // Catches treating every quote error as an outage: a bug must reach
+      // the job's retries (and, in the end, the user) instead of waiting forever.
       market.series = { qqq: rising(300), [INDEX_REF.assetId]: rising(300) };
       const id = await startSwitch();
       await step(id, '2026-12-01T15:00:00Z');
-      market.quotesDown = true;
+      market.quoteBug = true;
       for (const at of ['2026-12-02T15:00:00Z', '2026-12-02T15:15:00Z'])
-        await expect(step(id, at)).rejects.toThrow(/jupiter 429/);
-      market.quotesDown = false;
+        await expect(step(id, at)).rejects.toBeInstanceOf(TypeError);
+      expect((await store.getRun(id, 'alice')).status).toBe('running');
+      market.quoteBug = false;
       await step(id, '2026-12-02T15:30:00Z');
       const summaries = (await events(id)).filter((e) => e[0] === 'summary');
       expect(summaries).toHaveLength(1);
       expect(summaries[0][1]).toMatch(/^2026-12-01: worth/);
-    });
-
-    it("keeps a failed step's saved work when the worker reschedules it", async () => {
-      market.series = { qqq: rising(300), [INDEX_REF.assetId]: rising(300) };
-      const id = await startSwitch();
-      await step(id, '2026-12-01T15:00:00Z');
-      const bought = (await store.getRun(id)).book!;
-      await steps.reschedule(id, new Date('2026-12-01T15:15:00Z'));
-      const run = await store.getRun(id);
-      expect(run.book).toEqual(bought);
-      expect(run.nextAt!.toISOString()).toBe('2026-12-01T15:15:00.000Z');
-    });
-
-    it('claims due runs once, so two workers never step the same run', async () => {
-      market.series = { qqq: rising(300), [INDEX_REF.assetId]: rising(300) };
-      await startSwitch();
-      const [a, b] = await Promise.all([
-        steps.claimDue(50),
-        steps.claimDue(50),
-      ]);
-      const ids = [...a, ...b].map((r) => r.id);
-      expect(new Set(ids).size).toBe(ids.length);
-      expect(ids.length).toBeGreaterThan(0);
-      void DAY;
     });
   },
 );

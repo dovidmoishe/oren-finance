@@ -1,3 +1,4 @@
+import { StrategyRunJobStore } from './run-jobs.store';
 import {
   Body,
   Controller,
@@ -43,6 +44,7 @@ export class StrategiesController {
   constructor(
     private readonly store: StrategyRunStore,
     private readonly steps: StrategyStepStore,
+    private readonly jobs: StrategyRunJobStore,
     private readonly versions: StrategyVersionStore,
     private readonly market: TokensStrategyMarket,
     @Inject(APP_ENV) private readonly env: AppEnv,
@@ -117,6 +119,16 @@ export class StrategiesController {
       name: body.name,
     });
     return { id: run.id };
+  }
+
+  @Get('strategy-runs/:id/schedule')
+  @Header('Cache-Control', 'private, no-store')
+  async schedule(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUserId() owner: string,
+  ) {
+    this.enabled(owner);
+    return { schedule: await this.jobs.schedule(id, owner) };
   }
 
   @Get('strategy-runs/:id')

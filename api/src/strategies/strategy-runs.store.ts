@@ -331,6 +331,7 @@ export class StrategyRunStore {
       .update(strategyRuns)
       .set({
         limits: next,
+        paramsRevision: run.paramsRevision + 1,
         holds,
         nextAt: lifted ? new Date() : run.nextAt,
         ...bump(run),
