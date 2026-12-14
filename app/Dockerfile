@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS base
+FROM node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS base
 WORKDIR /app
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
@@ -52,7 +52,7 @@ RUN --mount=type=cache,id=oren-app-next-cache,target=/app/.next/cache,sharing=lo
     node scripts/validate-mcp-signer-config.mjs && pnpm build \
     && mv .next/standalone/node_modules .next/standalone-node-modules
 
-FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS runtime
+FROM node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS runtime
 # ffmpeg encodes the Wrapped video (lib/wrapped-video.ts).
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg \
