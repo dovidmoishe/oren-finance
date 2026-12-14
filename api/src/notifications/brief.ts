@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { MarketNewsItem } from '../../types/news';
-import { sql } from 'drizzle-orm';
+import { BriefRepository } from './brief.repository';
 import { Temporal } from '@js-temporal/polyfill';
 import { AlchemyService } from '../alchemy/alchemy.service';
 import {
@@ -8,7 +8,7 @@ import {
   type OpenAIClient,
 } from '../agent/openai.provider';
 import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
-import { APP_ENV, USDC_MINT } from '../config/constants';
+import { APP_ENV } from '../config/constants';
 import type { AppEnv } from '../config/env.schema';
 import { NewsService } from '../news/news.service';
 import { toMarketEvent } from '../market/calendar/market-calendar.service';
@@ -16,21 +16,18 @@ import { MarketEventsRepository } from '../market/calendar/market-events.reposit
 import { PreferencesRepository } from '../preferences/preferences.repository';
 import { StockCatalogRepository } from '../tokens/stock-catalog.repository';
 import { TokensService } from '../tokens/tokens.service';
-import {
-  calculatePnl,
-  isPlainUsdcTransfer,
-  priceMoves,
-  walletDeltas,
-  type Valuation,
-} from './brief-math';
+import { calculatePnl, priceMoves, type Valuation } from './brief-math';
 import { NotificationJobs, type Job } from './jobs';
-import { valueBriefWallet, SnapshotBudgetExhausted } from './brief-valuation';
-import type { BriefMarketEvent } from './brief-email';
+import {
+  recoverBriefPrices,
+  valueBriefWallet,
+  SnapshotBudgetExhausted,
+} from './brief-valuation';
+import type { BriefEmailFacts, BriefMarketEvent } from './brief-email';
 import { BRIEF_GRACE_MS } from './schedule';
+import { briefCashFlows } from './brief-cash-flows';
 import { NotificationConfig } from './settings';
 
-const ACCOUNT_HISTORY_LIMIT = 80;
-const MAX_TRANSACTIONS = 150;
 const BRIEF_EVENT_HOURS = 48;
 const BRIEF_EVENT_LIMIT = 6;
 
@@ -49,6 +46,7 @@ export class MorningBrief {
     @InjectOpenAIClient() private readonly openai: OpenAIClient,
     @Inject(APP_ENV) private readonly env: AppEnv,
     private readonly config: NotificationConfig,
+    private readonly repository: BriefRepository,
     @Optional() private readonly marketEvents?: MarketEventsRepository,
   ) {}
 
@@ -82,17 +80,20 @@ export class MorningBrief {
     }
 
     let holdings: Valuation | undefined;
+    let pnlGap: BriefEmailFacts['pnlGap'];
     let usedHourlyClose = false;
     let pnl: number | null = null;
     let moves: ReturnType<typeof priceMoves> = [];
     if (wallet) {
       const replaced = prefs.brief_wallet !== wallet;
-      await this.jobs.db
-        .execute(sql`update user_preferences set brief_wallet = ${wallet}, brief_wallet_since = now()
-        where user_id = ${job.user_id} and brief_wallet is distinct from ${wallet}`);
+      await this.repository.trackWallet(job.user_id, wallet);
       // Store one immutable observed boundary per wallet/day. A crash after
       // capture can reuse it instead of moving the reporting window.
-      const existing = await this.boundary(job.user_id, wallet, date);
+      const existing = await this.repository.boundary(
+        job.user_id,
+        wallet,
+        date,
+      );
       if (!existing) {
         const observedAt = new Date();
         try {
@@ -103,10 +104,13 @@ export class MorningBrief {
             this.tokens,
             (scope) => this.jobs.budget(scope, config.tokensPerMinute),
           );
-          await this.jobs.db
-            .execute(sql`insert into brief_valuations (user_id, local_date, wallet, observed_at, value)
-            values (${job.user_id}, ${date}, ${wallet}, ${observedAt.toISOString()}, ${JSON.stringify(valuation)}::jsonb)
-            on conflict do nothing`);
+          await this.repository.saveBoundary(
+            job.user_id,
+            wallet,
+            date,
+            observedAt,
+            valuation,
+          );
         } catch (error) {
           if (error instanceof SnapshotBudgetExhausted)
             return this.jobs.defer(job);
@@ -114,7 +118,24 @@ export class MorningBrief {
         }
       }
       const current =
-        existing ?? (await this.boundary(job.user_id, wallet, date));
+        existing ?? (await this.repository.boundary(job.user_id, wallet, date));
+      const recover = (row: { value: Valuation; observed_at: Date | string }) =>
+        recoverBriefPrices(
+          row.value,
+          new Date(row.observed_at),
+          this.tokens,
+          (scope) => this.jobs.budget(scope, config.tokensPerMinute),
+        );
+      if (
+        current &&
+        !current.value.reliable &&
+        Object.keys(current.value.lots).length
+      ) {
+        // Give the provider time to publish the just-ended hour.
+        if (Date.now() - new Date(scheduled).getTime() < 2 * 60_000)
+          return this.jobs.defer(job);
+        current.value = await recover(current);
+      }
       holdings = current?.value;
       usedHourlyClose = !!holdings?.usedHourlyClose;
       const previousDate = Temporal.PlainDate.from(date)
@@ -122,36 +143,50 @@ export class MorningBrief {
         .toString();
       const previous = replaced
         ? undefined
-        : await this.boundary(job.user_id, wallet, previousDate);
-      if (
-        current?.value.reliable &&
-        previous?.value.reliable &&
-        prefs.brief_wallet_since &&
-        new Date(previous.observed_at) >= new Date(prefs.brief_wallet_since)
+        : await this.repository.boundary(job.user_id, wallet, previousDate);
+      if (!current?.value.reliable) {
+        pnlGap = 'current';
+      } else if (
+        !previous ||
+        !prefs.brief_wallet_since ||
+        !(new Date(previous.observed_at) >= new Date(prefs.brief_wallet_since))
       ) {
-        try {
-          const flows = await this.cashFlows(wallet, previous, current);
-          if (flows) {
-            pnl = calculatePnl(
-              previous.value,
-              current.value,
-              flows.changes,
-              flows.netUsdc,
+        pnlGap = 'baseline';
+      } else {
+        previous.value = await recover(previous);
+        if (!previous.value.reliable) pnlGap = 'previous';
+        else {
+          pnlGap = 'activity';
+          try {
+            const flows = await briefCashFlows(
+              this.alchemy,
+              this.repository,
+              wallet,
+              previous,
+              current,
             );
-            if (pnl !== null) {
-              usedHourlyClose ||= !!previous.value.usedHourlyClose;
-              moves = priceMoves(previous.value, current.value);
+            if (flows) {
+              pnl = calculatePnl(
+                previous.value,
+                current.value,
+                flows.changes,
+                flows.netUsdc,
+              );
+              if (pnl !== null) {
+                pnlGap = undefined;
+                usedHourlyClose ||= !!previous.value.usedHourlyClose;
+                moves = priceMoves(previous.value, current.value);
+              }
             }
+          } catch (error) {
+            // Unavailable history must never be interpreted as zero flows.
+            this.logger.warn(
+              `Brief cash flows unavailable: userId=${job.user_id} error=${error instanceof Error ? error.name : 'Error'}`,
+            );
           }
-        } catch (error) {
-          // Unavailable history must never be interpreted as zero flows.
-          this.logger.warn(
-            `Brief cash flows unavailable: userId=${job.user_id} error=${error instanceof Error ? error.name : 'Error'}`,
-          );
         }
       }
     }
-
     const assetIds = [
       ...new Set(
         Object.values(holdings?.lots ?? {})
@@ -242,6 +277,7 @@ export class MorningBrief {
       (): BriefMarketEvent[] => [],
     );
     const facts = {
+      pnlGap,
       usedHourlyClose,
       value: holdings?.value,
       valueVerified: holdings?.reliable ?? false,
@@ -353,104 +389,5 @@ export class MorningBrief {
         sourceUrl: event.sourceUrl,
         retrievedAt: event.retrievedAt,
       }));
-  }
-
-  private async boundary(userId: string, wallet: string, date: string) {
-    const [row] = await this.jobs.db.execute<{
-      observed_at: Date | string;
-      value: Valuation;
-    }>(sql`
-      select observed_at, value from brief_valuations
-      where user_id = ${userId} and wallet = ${wallet} and local_date = ${date}`);
-    return row;
-  }
-
-  private async cashFlows(
-    wallet: string,
-    open: { observed_at: Date | string; value: Valuation },
-    close: { observed_at: Date | string; value: Valuation },
-  ) {
-    const start = new Date(open.observed_at);
-    const end = new Date(close.observed_at);
-    if (end <= start) return null;
-    const duration = end.getTime() - start.getTime();
-    if (duration < 21 * 3_600_000 || duration > 27 * 3_600_000) return null;
-    const addresses = new Set([
-      wallet,
-      ...open.value.accounts,
-      ...close.value.accounts,
-    ]);
-    if (addresses.size > ACCOUNT_HISTORY_LIMIT) return null;
-    const deadline = Date.now() + 60_000;
-    const signatures = new Set<string>();
-    for (const address of addresses) {
-      let before: string | undefined;
-      let complete = false;
-      for (let page = 0; page < 5; page++) {
-        if (Date.now() > deadline) return null;
-        const entries = await this.alchemy.getTransactionHistory(address, {
-          limit: 100,
-          before,
-          finalized: true,
-        });
-        for (const entry of entries) {
-          if (!entry.signature || !entry.blockTime) return null;
-          if (entry.blockTime <= start) {
-            complete = true;
-            break;
-          }
-          if (entry.blockTime <= end && entry.status !== 'failed')
-            signatures.add(entry.signature);
-        }
-        if (complete || entries.length < 100) {
-          complete = true;
-          break;
-        }
-        const cursor = entries.at(-1)?.signature;
-        if (!cursor || cursor === before) return null;
-        before = cursor;
-      }
-      if (!complete || signatures.size > MAX_TRANSACTIONS) return null;
-    }
-    const changes = new Map<string, bigint>();
-    let netUsdc = 0n;
-    for (const signature of signatures) {
-      if (Date.now() > deadline) return null;
-      const tx = await this.alchemy.getParsedTransaction(signature);
-      if (!tx) return null;
-      const deltas = walletDeltas(tx, wallet);
-      if (!deltas) return null;
-      if (!deltas.size) continue;
-      const tracked = [...deltas.keys()].some(
-        (mint) =>
-          mint === USDC_MINT ||
-          mint in open.value.lots ||
-          mint in close.value.lots,
-      );
-      if (!tracked) continue;
-      const usdc = deltas.get(USDC_MINT);
-      if (
-        deltas.size === 1 &&
-        usdc !== undefined &&
-        isPlainUsdcTransfer(tx, wallet)
-      ) {
-        netUsdc += usdc;
-      } else {
-        const [trade] = await this.jobs.db
-          .execute(sql`select 1 from executions where wallet_address = ${wallet}
-          and transaction_signature = ${signature} and type in ('stock_purchase','stock_sale','basket_purchase','limit_buy','limit_sell')
-          and status = 'confirmed' limit 1`);
-        const amounts = [...deltas.values()];
-        if (
-          !trade ||
-          !amounts.some((n) => n > 0n) ||
-          !amounts.some((n) => n < 0n)
-        )
-          return null;
-      }
-      for (const [mint, delta] of deltas)
-        changes.set(mint, (changes.get(mint) ?? 0n) + delta);
-    }
-    return { changes, netUsdc };
   }
 }

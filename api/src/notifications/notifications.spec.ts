@@ -496,6 +496,7 @@ describe('notification rules', () => {
       null,
       { OPENAI_MODEL: 'gpt-5-mini' } as never,
       new NotificationConfig(notificationEnv),
+      {} as never,
     );
     await brief.build({
       id: 'c1bdb5a5-22d1-43ac-b125-c30466655829',

@@ -1,6 +1,6 @@
 import { renderBriefEmail } from './brief-email';
 import { calculatePnl } from './brief-math';
-import { priceBriefLots } from './brief-valuation';
+import { priceBriefLots, recoverBriefPrices } from './brief-valuation';
 
 const observed = new Date('2026-12-12T07:03:00Z');
 const bar = {
@@ -85,4 +85,54 @@ it.each([
   );
   expect(priced.value).toBe(240);
   expect(priced.reliable).toBe(false);
+});
+
+it('reconciles a delayed close at the original hour without repricing verified holdings', async () => {
+  const saved = {
+    accounts: ['account'],
+    reliable: false,
+    lots: {
+      live: { ...lot, price: 123, verifiedPrice: true },
+      missing: { ...lot, price: 999 },
+    },
+  };
+  const history = {
+    getOHLCV: (_asset: string, params?: { mint?: string; start?: Date }) =>
+      Promise.resolve(
+        params?.mint === 'missing' && Number(params.start) === +bar.timestamp
+          ? [bar]
+          : [],
+      ),
+  };
+  const open = await recoverBriefPrices(saved, observed, history, () =>
+    Promise.resolve(true),
+  );
+  const close = { ...open, value: 500 };
+  expect(calculatePnl(open, close, new Map(), 0n)).toBe(4);
+  expect(calculatePnl(saved, close, new Map(), 0n)).toBeNull();
+  const unavailable = await recoverBriefPrices(saved, observed, history, () =>
+    Promise.resolve(false),
+  );
+  expect(calculatePnl(unavailable, close, new Map(), 0n)).toBeNull();
+});
+
+it('explains a missing opening value once even without a wallet total', () => {
+  const mail = renderBriefEmail(
+    {
+      date: '2026-12-12',
+      moves: [],
+      stories: [{ headline: 'News', url: 'https://example.com/news' }],
+      hasHoldings: true,
+      pnl: null,
+      pnlGap: 'previous',
+      narrative: 'holdings-news',
+    },
+    'https://example.com/settings',
+    'https://example.com/stop',
+  );
+  for (const body of [mail.text, mail.html]) {
+    expect(body).toContain('yesterday');
+    expect(body).not.toContain('still waiting');
+    expect(body.match(/Daily P(?:&amp;|&)L/g)).toHaveLength(1);
+  }
 });
