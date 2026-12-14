@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { statement, checkAssociation, publishedLinks } from './android-identity.mjs';
 
@@ -30,4 +31,13 @@ test('rejects redirects, missing files and HTML even if the body contains the ex
   }
   await assert.rejects(publishedLinks(new Response(JSON.stringify([release]))), /application\/json/);
   assert.deepEqual(await publishedLinks(Response.json([release])), [release]);
+});
+
+// Public SHA-256 of the certificate used to sign the first release APK.
+// A key change must be deliberate, even when the replacement is a valid certificate.
+test('the public site associates the app only with its reviewed release certificate', () => {
+  const file = new URL('../../app/public/.well-known/assetlinks.json', import.meta.url);
+  const digest = '16815e0cc46cf0de5feb85e8bc0272b2d40a686d68e3dbad5d4a522a1adb90d5';
+  const expected = statement(apk, 'Signer #1 certificate SHA-256 digest: ' + digest);
+  checkAssociation(JSON.parse(readFileSync(file, 'utf8')), expected);
 });

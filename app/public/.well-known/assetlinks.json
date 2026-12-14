@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "finance.oren.mobile",
+      "sha256_cert_fingerprints": [
+        "16:81:5E:0C:C4:6C:F0:DE:5F:EB:85:E8:BC:02:72:B2:D4:0A:68:6D:68:E3:DB:AD:5D:4A:52:2A:1A:DB:90:D5"
+      ]
+    }
+  }
+]
