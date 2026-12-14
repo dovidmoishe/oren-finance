@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { MarketNewsItem } from '../../types/news';
-import { sql } from 'drizzle-orm';
+import { BriefRepository } from './brief.repository';
 import { Temporal } from '@js-temporal/polyfill';
 import { AlchemyService } from '../alchemy/alchemy.service';
 import {
@@ -46,6 +46,7 @@ export class MorningBrief {
     @InjectOpenAIClient() private readonly openai: OpenAIClient,
     @Inject(APP_ENV) private readonly env: AppEnv,
     private readonly config: NotificationConfig,
+    private readonly repository: BriefRepository,
     @Optional() private readonly marketEvents?: MarketEventsRepository,
   ) {}
 
@@ -85,12 +86,14 @@ export class MorningBrief {
     let moves: ReturnType<typeof priceMoves> = [];
     if (wallet) {
       const replaced = prefs.brief_wallet !== wallet;
-      await this.jobs.db
-        .execute(sql`update user_preferences set brief_wallet = ${wallet}, brief_wallet_since = now()
-        where user_id = ${job.user_id} and brief_wallet is distinct from ${wallet}`);
+      await this.repository.trackWallet(job.user_id, wallet);
       // Store one immutable observed boundary per wallet/day. A crash after
       // capture can reuse it instead of moving the reporting window.
-      const existing = await this.boundary(job.user_id, wallet, date);
+      const existing = await this.repository.boundary(
+        job.user_id,
+        wallet,
+        date,
+      );
       if (!existing) {
         const observedAt = new Date();
         try {
@@ -101,10 +104,13 @@ export class MorningBrief {
             this.tokens,
             (scope) => this.jobs.budget(scope, config.tokensPerMinute),
           );
-          await this.jobs.db
-            .execute(sql`insert into brief_valuations (user_id, local_date, wallet, observed_at, value)
-            values (${job.user_id}, ${date}, ${wallet}, ${observedAt.toISOString()}, ${JSON.stringify(valuation)}::jsonb)
-            on conflict do nothing`);
+          await this.repository.saveBoundary(
+            job.user_id,
+            wallet,
+            date,
+            observedAt,
+            valuation,
+          );
         } catch (error) {
           if (error instanceof SnapshotBudgetExhausted)
             return this.jobs.defer(job);
@@ -112,7 +118,7 @@ export class MorningBrief {
         }
       }
       const current =
-        existing ?? (await this.boundary(job.user_id, wallet, date));
+        existing ?? (await this.repository.boundary(job.user_id, wallet, date));
       const recover = (row: { value: Valuation; observed_at: Date | string }) =>
         recoverBriefPrices(
           row.value,
@@ -137,7 +143,7 @@ export class MorningBrief {
         .toString();
       const previous = replaced
         ? undefined
-        : await this.boundary(job.user_id, wallet, previousDate);
+        : await this.repository.boundary(job.user_id, wallet, previousDate);
       if (!current?.value.reliable) {
         pnlGap = 'current';
       } else if (
@@ -154,7 +160,7 @@ export class MorningBrief {
           try {
             const flows = await briefCashFlows(
               this.alchemy,
-              this.jobs,
+              this.repository,
               wallet,
               previous,
               current,
@@ -383,15 +389,5 @@ export class MorningBrief {
         sourceUrl: event.sourceUrl,
         retrievedAt: event.retrievedAt,
       }));
-  }
-
-  private async boundary(userId: string, wallet: string, date: string) {
-    const [row] = await this.jobs.db.execute<{
-      observed_at: Date | string;
-      value: Valuation;
-    }>(sql`
-      select observed_at, value from brief_valuations
-      where user_id = ${userId} and wallet = ${wallet} and local_date = ${date}`);
-    return row;
   }
 }

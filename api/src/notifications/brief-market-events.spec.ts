@@ -245,6 +245,7 @@ describe('morning brief official US data', () => {
       null,
       { OPENAI_MODEL: 'gpt-5-mini' } as never,
       config,
+      {} as never,
       { listRange } as never,
     );
     try {

@@ -1,7 +1,6 @@
-import { sql } from 'drizzle-orm';
 import type { AlchemyService } from '../alchemy/alchemy.service';
 import { USDC_MINT } from '../config/constants';
-import type { NotificationJobs } from './jobs';
+import type { BriefRepository } from './brief.repository';
 import {
   isPlainUsdcTransfer,
   walletDeltas,
@@ -13,7 +12,7 @@ const MAX_TRANSACTIONS = 150;
 
 export async function briefCashFlows(
   alchemy: AlchemyService,
-  jobs: NotificationJobs,
+  repository: Pick<BriefRepository, 'hasConfirmedTrade'>,
   wallet: string,
   open: { observed_at: Date | string; value: Valuation },
   close: { observed_at: Date | string; value: Valuation },
@@ -84,10 +83,7 @@ export async function briefCashFlows(
     ) {
       netUsdc += usdc;
     } else {
-      const [trade] = await jobs.db
-        .execute(sql`select 1 from executions where wallet_address = ${wallet}
-          and transaction_signature = ${signature} and type in ('stock_purchase','stock_sale','basket_purchase','limit_buy','limit_sell')
-          and status = 'confirmed' limit 1`);
+      const trade = await repository.hasConfirmedTrade(wallet, signature);
       const amounts = [...deltas.values()];
       if (
         !trade ||

@@ -9,6 +9,7 @@ import { NewsModule } from '../news/news.module';
 import { PreferencesModule } from '../preferences/preferences.module';
 import { TokensModule } from '../tokens/tokens.module';
 import { PricePolling } from './alerts';
+import { BriefRepository } from './brief.repository';
 import { MorningBrief } from './brief';
 import { NotificationsModule } from './notifications.module';
 import { ReleaseReminderScan } from './reminders';
@@ -29,6 +30,7 @@ import { NotificationWorker } from './worker';
     openAiClientProvider,
     // Read-only: the brief shows official releases the API's refresh stored.
     MarketEventsRepository,
+    BriefRepository,
     MorningBrief,
     PricePolling,
     ReleaseReminderScan,

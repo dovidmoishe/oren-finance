@@ -6,6 +6,7 @@ import type { PrivyWalletAuth } from '../auth/privy-wallet-auth';
 import { VolumeRepository } from '../analytics/volume.repository';
 import { SenviokEmailService } from '../senviok/senviok.service';
 import { NotificationDelivery, unsubscribeToken } from './delivery';
+import { BriefRepository } from './brief.repository';
 import { NotificationJobs, type Job } from './jobs';
 import { NotificationConfig, type NotificationEnv } from './settings';
 
@@ -120,6 +121,22 @@ run('trade receipts on a fully migrated database', () => {
     if (!job) throw new Error('receipt job was not claimable');
     return job;
   }
+
+  it('counts only confirmed stock trades matching both the brief wallet and signature', async () => {
+    const brief = new BriefRepository(drizzle(client) as never);
+    const sig = randomUUID();
+    const pending = randomUUID();
+    const cancellation = randomUUID();
+    await client`insert into executions (wallet_address, type, status, transaction_signature)
+      values (${wallet}, 'stock_purchase', 'submitted', ${pending}),
+             (${wallet}, 'limit_cancel', 'confirmed', ${cancellation}),
+             (${wallet}, 'stock_purchase', 'confirmed', ${sig})`;
+    expect(await brief.hasConfirmedTrade(wallet, pending)).toBe(false);
+    expect(await brief.hasConfirmedTrade(wallet, cancellation)).toBe(false);
+    expect(await brief.hasConfirmedTrade(wallet, sig)).toBe(true);
+    expect(await brief.hasConfirmedTrade('another-wallet', sig)).toBe(false);
+    expect(await brief.hasConfirmedTrade(wallet, randomUUID())).toBe(false);
+  });
 
   it('queues one receipt per confirmed fill, only for the opted-in owner', async () => {
     await optIn('owner', [wallet]);
