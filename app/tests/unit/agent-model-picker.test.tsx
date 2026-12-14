@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AgentComposerView, type AgentModelPickerProps } from "@/components/agent/agent-composer-view";
@@ -18,10 +18,10 @@ vi.mock("@/services/agent-service", () => ({
 }));
 
 const models: AgentModelPickerProps["models"] = [
-  { id: "fast", label: "Fast", provider: "openai", weight: 1, canAuthor: false },
-  { id: "gpt-5.5", label: "GPT-5.5", provider: "openai", weight: 6, canAuthor: true },
-  { id: "claude-sonnet", label: "Claude Sonnet", provider: "anthropic", weight: 3, canAuthor: false },
-  { id: "claude-opus", label: "Claude Opus", provider: "anthropic", weight: 6, canAuthor: true },
+  { id: "fast", label: "Fast", provider: "openai", providerName: "OpenAI", weight: 1, canAuthor: false },
+  { id: "gpt-5.5", label: "GPT-5.5", provider: "openai", providerName: "OpenAI", weight: 6, canAuthor: true },
+  { id: "claude-sonnet", label: "Claude Sonnet", provider: "anthropic", providerName: "Anthropic", weight: 3, canAuthor: false },
+  { id: "claude-opus", label: "Claude Opus", provider: "anthropic", providerName: "Anthropic", weight: 6, canAuthor: true },
 ];
 
 beforeAll(() => {
@@ -67,6 +67,25 @@ describe("composer model picker", () => {
 
     await user.click(screen.getByRole("button", { name: /^Claude Opus/, hidden: true }));
     expect(onSelect).toHaveBeenCalledWith("claude-opus");
+  });
+
+  it("lets a touch user swipe through the list, and selects only on a tap", () => {
+    const onSelect = vi.fn();
+    renderWithProviders(<Composer modelPicker={{ models, selected: "fast", onSelect }} />);
+    const opus = screen.getByRole("button", { name: /^Claude Opus/, hidden: true });
+    const touch = (x: number, y: number) => ({ pointerType: "touch", clientX: x, clientY: y });
+
+    // A swipe that starts on a row scrolls; it must not pick that row.
+    fireEvent.pointerDown(opus, touch(20, 200));
+    fireEvent.pointerUp(opus, touch(20, 140));
+    fireEvent.pointerDown(opus, touch(20, 200));
+    fireEvent.pointerCancel(opus);
+    fireEvent.pointerUp(opus, touch(20, 200));
+    expect(onSelect).not.toHaveBeenCalled();
+
+    fireEvent.pointerDown(opus, touch(20, 200));
+    fireEvent.pointerUp(opus, touch(22, 203));
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith("claude-opus");
   });
 
   it("opens from the keyboard as a native popover of native buttons", async () => {

@@ -1186,10 +1186,7 @@
       "remaining": "Sisa {remaining} dari {limit} hari ini",
       "saveError": "Pilihan model tidak bisa disimpan.",
       "models": {
-        "fast": "Cepat",
-        "gpt55": "GPT-5.5",
-        "claudeSonnet": "Claude Sonnet",
-        "claudeOpus": "Claude Opus"
+        "fast": "Cepat"
       }
     }
   },

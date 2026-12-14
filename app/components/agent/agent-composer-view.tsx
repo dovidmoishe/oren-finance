@@ -10,6 +10,7 @@ import {
 
 import { Button, cn } from '@/components/ui';
 import { useAnchoredPopover } from '@/hooks/use-anchored-popover';
+import { useTouchTap } from '@/hooks/use-touch-tap';
 import { useT } from "@/i18n/i18n";
 import type { AgentModelOption } from '@/types';
 import type { AgentMention } from '@/hooks/use-agent-mention';
@@ -39,6 +40,7 @@ export function AgentModelPicker({ models, selected, onSelect, onOpen, allowance
   const id = useId();
   const { trigger, menu, onBeforeToggle, onToggle } = useAnchoredPopover();
   const label = useAgentModelLabel();
+  const touchTap = useTouchTap(choose);
   const current = models.find((model) => model.id === selected) ?? models[0];
   if (models.length < 2 || !current) return null;
 
@@ -78,36 +80,35 @@ export function AgentModelPicker({ models, selected, onSelect, onOpen, allowance
           className="oren-account-menu-surface w-60 overflow-hidden rounded-2xl border border-border bg-panel p-1.5 text-foreground shadow-xl"
           role="group"
         >
-          {models.map((model) => {
-            const isSelected = model.id === current.id;
-            return (
-              <button
-                aria-pressed={isSelected}
-                className={cn(
-                  "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start hover:bg-panel-subtle focus-visible:outline-2 focus-visible:outline-focus",
-                  isSelected ? "text-foreground" : "text-muted",
-                )}
-                key={model.id}
-                onClick={() => choose(model.id)}
-                onPointerDown={(event) => {
-                  // Safari can light-dismiss a native popover before dispatching a touch click.
-                  if (event.pointerType !== "touch") return;
-                  event.preventDefault();
-                  choose(model.id);
-                }}
-                type="button"
-              >
-                <ModelMark className="size-4" provider={model.provider} />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium">{label(model)}</span>
-                  <span className="block text-[11px] leading-4 text-muted tabular-nums">
-                    {t("agent.modelPicker.weight", { weight: model.weight })}
+          {/* The server can offer a dozen models: the list scrolls, the allowance stays put. */}
+          <div className="max-h-[min(26rem,60dvh)] overflow-y-auto">
+            {models.map((model) => {
+              const isSelected = model.id === current.id;
+              return (
+                <button
+                  aria-pressed={isSelected}
+                  className={cn(
+                    "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start hover:bg-panel-subtle focus-visible:outline-2 focus-visible:outline-focus",
+                    isSelected ? "text-foreground" : "text-muted",
+                  )}
+                  key={model.id}
+                  onClick={() => choose(model.id)}
+                  {...touchTap(model.id)}
+                  type="button"
+                >
+                  <ModelMark className="size-4" provider={model.provider} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium">{label(model)}</span>
+                    <span className="sr-only">{model.providerName}</span>
+                    <span className="block text-[11px] leading-4 text-muted tabular-nums">
+                      {t("agent.modelPicker.weight", { weight: model.weight })}
+                    </span>
                   </span>
-                </span>
-                {isSelected ? <CheckIcon aria-hidden="true" size={16} strokeWidth={2} /> : null}
-              </button>
-            );
-          })}
+                  {isSelected ? <CheckIcon aria-hidden="true" size={16} strokeWidth={2} /> : null}
+                </button>
+              );
+            })}
+          </div>
           {allowance ? (
             <p className="border-t border-border px-3 pb-1 pt-2 text-[11px] leading-4 text-muted tabular-nums">
               {t("agent.modelPicker.remaining", { remaining: allowance.remaining, limit: allowance.limit })}

@@ -3,13 +3,20 @@
  * No imports, so Metro can load it from this watched folder (mobile/metro.config.js).
  */
 
-/** One chat model the server offers. `weight` is the allowance each message spends. */
-export type AgentModelProvider = "openai" | "anthropic";
+/**
+ * The company behind a model, such as "openai", "anthropic", "google" or "xai".
+ * Open, so the server can add a provider without a client release; clients
+ * show a generic mark for one they have no logo for.
+ */
+export type AgentModelProvider = string;
 
+/** One chat model the server offers. `weight` is the allowance each message spends. */
 export interface AgentModelOption {
   id: string;
   label: string;
   provider: AgentModelProvider;
+  /** The provider's display name, such as "Google". */
+  providerName: string;
   weight: number;
   canAuthor: boolean;
 }
@@ -29,12 +36,21 @@ function parseOption(v: unknown): AgentModelOption {
     !isRecord(v) ||
     typeof v.id !== "string" ||
     typeof v.label !== "string" ||
-    (v.provider !== "openai" && v.provider !== "anthropic") ||
+    typeof v.provider !== "string" ||
+    !v.provider ||
+    typeof v.providerName !== "string" ||
     !isCount(v.weight) ||
     typeof v.canAuthor !== "boolean"
   )
     throw new Error("Unexpected chat model");
-  return { id: v.id, label: v.label, provider: v.provider, weight: v.weight, canAuthor: v.canAuthor };
+  return {
+    id: v.id,
+    label: v.label,
+    provider: v.provider,
+    providerName: v.providerName,
+    weight: v.weight,
+    canAuthor: v.canAuthor,
+  };
 }
 
 function parseAllowance(v: unknown): AgentModelsResponse["allowance"] {

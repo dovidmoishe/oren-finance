@@ -1186,10 +1186,7 @@
       "remaining": "{remaining} de {limit} restantes hoje",
       "saveError": "Não foi possível salvar sua escolha de modelo.",
       "models": {
-        "fast": "Rápido",
-        "gpt55": "GPT-5.5",
-        "claudeSonnet": "Claude Sonnet",
-        "claudeOpus": "Claude Opus"
+        "fast": "Rápido"
       }
     }
   },
