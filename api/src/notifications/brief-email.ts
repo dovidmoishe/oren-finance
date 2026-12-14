@@ -43,6 +43,7 @@ export type BriefEmailFacts = {
   value?: number;
   valueVerified?: boolean;
   usedHourlyClose?: boolean;
+  pnlGap?: 'baseline' | 'current' | 'previous' | 'activity';
   pnl?: number | null;
   narrative?: string | null;
   hasHoldings?: boolean;
@@ -165,9 +166,7 @@ export function renderBriefEmail(
         : 'I pulled a few headlines from the sectors you follow.';
   const performanceRead =
     pnl == null
-      ? facts.hasHoldings
-        ? 'I’m still waiting on the data I need to verify your daily performance.'
-        : ''
+      ? ''
       : pnl === 0
         ? 'Your tracked portfolio was flat after accounting for deposits and withdrawals.'
         : `Your tracked portfolio was ${pnl > 0 ? 'up' : 'down'} ${money(Math.abs(pnl))} after accounting for deposits and withdrawals.`;
@@ -208,13 +207,25 @@ export function renderBriefEmail(
           },
         ]),
   ];
+  const reasons = {
+    baseline:
+      'Daily P&L needs two consecutive morning snapshots for this wallet.',
+    current:
+      'Daily P&L is missing because we couldn’t verify this morning’s wallet value.',
+    previous:
+      'Daily P&L is missing because we couldn’t verify yesterday’s wallet value.',
+    activity:
+      'Daily P&L is missing because we couldn’t reconcile wallet activity between snapshots.',
+  };
   const snapshotDetail = [
     value == null ? '' : 'Includes tracked stocks and USDC.',
     facts.usedHourlyClose && value != null
       ? 'Where live prices were unavailable, we used the last completed hourly close for the same token.'
       : '',
     pnl == null && (facts.hasHoldings || value != null)
-      ? 'Daily P&L is unavailable.'
+      ? facts.pnlGap
+        ? reasons[facts.pnlGap]
+        : 'We couldn’t verify daily P&L for this wallet.'
       : '',
   ]
     .filter(Boolean)
@@ -226,7 +237,7 @@ export function renderBriefEmail(
     date,
     'Good morning,',
     note,
-    snapshot.length
+    snapshot.length || snapshotDetail
       ? [
           ...snapshot.map(({ label, amount }) => label + ' — ' + amount),
           snapshotDetail,

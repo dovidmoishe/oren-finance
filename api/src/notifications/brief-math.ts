@@ -10,6 +10,7 @@ export type BriefLot = {
   units: string;
   amount: number;
   price?: number;
+  verifiedPrice?: boolean;
 };
 export type Valuation = {
   value?: number;

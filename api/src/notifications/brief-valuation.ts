@@ -85,7 +85,7 @@ export async function valueBriefWallet(
 // Only the last fully elapsed UTC hour for this token qualifies. A stock
 // chart or a different issuer's token can have a different unit price.
 async function hourlyClose(
-  tokens: Prices,
+  tokens: Pick<Prices, 'getOHLCV'>,
   mint: string,
   assetId: string,
   observedAt: Date,
@@ -141,9 +141,11 @@ export async function priceBriefLots(
     const snapshots = await tokens.getMarketSnapshots(equities);
     const byMint = new Map(snapshots.map((q) => [q.mint, q]));
     for (const mint of equities) {
+      lots[mint].verifiedPrice = false;
       const quote = byMint.get(mint);
       const live = quote && providerQuote(quote, new Date(), 30 * 60_000);
       if (live) {
+        lots[mint].verifiedPrice = true;
         lots[mint].price = live.price;
         continue;
       }
@@ -152,6 +154,7 @@ export async function priceBriefLots(
           ? await hourlyClose(tokens, mint, lots[mint].assetId, observedAt)
           : undefined;
       if (close !== undefined) {
+        lots[mint].verifiedPrice = true;
         lots[mint].price = close;
         usedHourlyClose = true;
         continue;
@@ -170,6 +173,39 @@ export async function priceBriefLots(
         lots[mint].price = quote.price;
     }
   }
+  return total(lots, usedHourlyClose, reliable);
+}
+
+// Revisit delayed candles without moving the balance observation or applying
+// today's live prices to yesterday. Legacy estimates lack per-lot provenance.
+export async function recoverBriefPrices(
+  saved: Valuation,
+  observedAt: Date,
+  tokens: Pick<Prices, 'getOHLCV'>,
+  reserve: Reserve,
+): Promise<Valuation> {
+  if (saved.reliable) return saved;
+  const missing = Object.entries(saved.lots).filter(
+    ([mint, lot]) => mint !== USDC_MINT && !lot.verifiedPrice,
+  );
+  if (!missing.length) return saved;
+  const lots = { ...saved.lots };
+  const deadline = Date.now() + 30_000;
+  for (const [mint, lot] of missing) {
+    if (Date.now() >= deadline || !(await reserve('tokens-brief-history')))
+      return saved;
+    const price = await hourlyClose(tokens, mint, lot.assetId, observedAt);
+    if (price === undefined) return saved;
+    lots[mint] = { ...lot, price, verifiedPrice: true };
+  }
+  return { ...saved, ...total(lots, true, true) };
+}
+
+function total(
+  lots: Valuation['lots'],
+  usedHourlyClose: boolean,
+  reliable: boolean,
+) {
   const positions = Object.values(lots);
   const value = positions.reduce(
     (sum, lot) => sum + lot.amount * (lot.price ?? NaN),
