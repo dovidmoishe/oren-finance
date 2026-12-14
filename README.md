@@ -6,7 +6,7 @@
 
 Describe how you want to trade. Oren turns your idea into rules you can review, backtest and put to work. Once you start the agent, it checks the market and makes paper trades on its own. You can close the app and come back to see what it did and why.
 
-**[Open Oren](https://oren.finance/app)** · [Explore markets](https://oren.finance/app/markets) · [Connect an AI assistant](https://oren.finance/agents) · [What’s new](https://oren.finance/changelog)
+**[Open Oren](https://oren.finance/app)** · [Get the Android app](https://oren.finance/android) · [Explore markets](https://oren.finance/app/markets) · [Connect an AI assistant](https://oren.finance/agents) · [What’s new](https://oren.finance/changelog)
 
 ## Give your agent a rule
 
@@ -35,6 +35,8 @@ Keep your watchlist on the Android home screen. Tap a ticker to open its chart, 
 </p>
 
 *Android screenshots captured on December 13, 2026. Prices reflect the time of capture.*
+
+**[Download Oren for Android](https://oren.finance/android)** to install the APK on Seeker or another Android phone. The [release page](https://github.com/dovidmoishe/oren-finance/releases/tag/android-1) lists its SHA-256 checksum.
 
 ## What we built for [Long Tail](https://superteam.fun/earn/hackathon/long-tail)
 

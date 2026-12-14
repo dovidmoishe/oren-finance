@@ -1,5 +1,5 @@
 
-import { ArrowUpRight as ArrowUpRightIcon } from "lucide-react";
+import { ArrowUpRight as ArrowUpRightIcon, Download as DownloadIcon } from "lucide-react";
 
 import Link from "next/link";
 import { LaunchArrow } from "@/components/landing/launch-arrow";
@@ -67,6 +67,7 @@ export default async function Home() {
                   Launch Oren <LaunchArrow />
                 </ButtonLink>
                 <Link className="landing-market-link" href="/app/markets">Explore markets <span aria-hidden><ArrowUpRightIcon size={16} strokeWidth={1.5} color="currentColor" aria-hidden="true" focusable="false" className="inline-block shrink-0 align-middle" /></span></Link>
+                <a className="landing-market-link" href="/android">Get the Android app <span aria-hidden><DownloadIcon size={16} strokeWidth={1.5} color="currentColor" aria-hidden="true" focusable="false" className="inline-block shrink-0 align-middle" /></span></a>
               </div>
             </div>
           </div>

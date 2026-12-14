@@ -2,7 +2,8 @@ import Link from "next/link";
 import { OrenLogo } from "@/components/brand/oren-logo";
 import { CookieSettingsButton } from "@/components/consent/cookie-consent";
 
-type FooterLink = { label: string; href: string; external?: boolean };
+/** `file` links go to a download, so they skip client-side navigation and prefetch. */
+type FooterLink = { label: string; href: string; external?: boolean; file?: boolean };
 
 const groups: { title: string; links: FooterLink[] }[] = [
   { title: "Product", links: [
@@ -19,6 +20,7 @@ const groups: { title: string; links: FooterLink[] }[] = [
     { label: "How it works", href: "/#how-it-works" },
     { label: "FAQ", href: "/#faq" },
     { label: "Launch Oren", href: "/app" },
+    { label: "Android app", href: "/android", file: true },
   ] },
   { title: "Project", links: [
     { label: "Roadmap", href: "/roadmap" },
@@ -52,7 +54,9 @@ export function LandingFooter() {
               {group.links.map((link) => <li key={link.label}>
                 {link.external
                   ? <a className={linkClass} href={link.href} rel="noopener noreferrer" target="_blank">{link.label}<span className="sr-only"> (opens in a new tab)</span></a>
-                  : <Link className={linkClass} href={link.href}>{link.label}</Link>}
+                  : link.file
+                    ? <a className={linkClass} href={link.href}>{link.label}</a>
+                    : <Link className={linkClass} href={link.href}>{link.label}</Link>}
               </li>)}
             </ul>
           </div>)}
