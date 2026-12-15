@@ -25,13 +25,5 @@
       "label": "Connect Grok Bot",
       "href": "/agents"
     }
-  ],
-  "video": {
-    "src": "/videos/oren-grok-bot-15s-solana.mp4",
-    "poster": "/videos/oren-grok-bot-15s-poster.jpg",
-    "label": "Connecting Oren to Grok Bot, a 15-second demo",
-    "caption": "The NVIDIA research and $10 buy are illustrative. In-chat execution requires trading limits approved in Oren.",
-    "width": 1920,
-    "height": 1080
-  }
+  ]
 }

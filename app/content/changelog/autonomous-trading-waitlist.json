@@ -29,13 +29,5 @@
       "label": "Join the waitlist",
       "href": "/autonomous"
     }
-  ],
-  "video": {
-    "src": "/videos/oren-set-the-rules-v4.mp4",
-    "poster": "/videos/oren-set-the-rules-v4-poster.jpg",
-    "label": "Set the rules: a 25-second film about autonomous trading on Oren",
-    "caption": "Autonomous trading is in development. The rule, limits and notifications shown are examples.",
-    "width": 1920,
-    "height": 1080
-  }
+  ]
 }

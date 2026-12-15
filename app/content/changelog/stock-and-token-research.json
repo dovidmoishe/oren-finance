@@ -1,0 +1,33 @@
+{
+  "slug": "stock-and-token-research",
+  "date": "2026-12-14",
+  "status": "published",
+  "title": "Compare a stock with its Solana token",
+  "summary": "Open a stock page to see the token’s CoinGecko price alongside the stock price and check the gap between them when both prices are available.",
+  "sections": [
+    {
+      "heading": "Added",
+      "items": [
+        {
+          "title": "Ask Oren about prices",
+          "description": "Ask which price feed a comparison uses or look back at recorded closing prices."
+        }
+      ]
+    },
+    {
+      "heading": "Improved",
+      "items": [
+        {
+          "title": "Morning Brief",
+          "description": "When a closing price arrives late, Oren now checks saved hourly prices to fill gaps in your daily gain or loss."
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": "Explore markets",
+      "href": "/app/markets"
+    }
+  ]
+}

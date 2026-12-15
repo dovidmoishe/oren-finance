@@ -37,9 +37,9 @@ function Pagination({ page, pageCount }: { page: number; pageCount: number }) {
   const step = 'inline-flex h-[40px] items-center gap-[8px] rounded-[10px] px-[14px] text-[13.5px] font-medium';
   const live = `${step} bg-white text-paper-800 shadow-ring transition-shadow hover:shadow-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`;
   const dead = `${step} text-paper-400`;
-  return <nav aria-label="Changelog pages" className="mt-[56px] flex items-center justify-between gap-[12px] at-most-767:mt-[40px]">
+  return <nav aria-label="Changelog pages" className="mt-[56px] flex items-center justify-between gap-[12px] at-most-767:mt-[40px] max-sm:flex-wrap">
     {page > 1 ? <Link className={live} href={changelogPageHref(page - 1)} rel="prev"><ArrowLeft aria-hidden size={15} />Newer</Link> : <span aria-hidden className={dead}><ArrowLeft size={15} />Newer</span>}
-    <ol className="flex items-center gap-[4px]">
+    <ol className="flex items-center gap-[4px] max-sm:order-first max-sm:w-full max-sm:justify-center">
       {Array.from({ length: pageCount }, (_, index) => index + 1).map(number => <li key={number}>
         <Link aria-current={number === page ? 'page' : undefined} aria-label={`Page ${number}`} className={`grid size-[40px] place-items-center rounded-full font-money text-[13.5px] tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${number === page ? 'bg-valley-ink text-white' : 'text-paper-600 hover:bg-white hover:text-valley-ink hover:shadow-ring'}`} href={changelogPageHref(number)}>{number}</Link>
       </li>)}

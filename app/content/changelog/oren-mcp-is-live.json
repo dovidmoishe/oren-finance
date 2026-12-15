@@ -29,13 +29,5 @@
       "label": "Connect your agent",
       "href": "/agents"
     }
-  ],
-  "video": {
-    "src": "/videos/oren-mcp-launch-v8-1080p.mp4",
-    "poster": "/videos/oren-mcp-launch-v8-poster.jpg",
-    "label": "Oren MCP: research and buy inside Claude, a 30-second launch film",
-    "caption": "Illustrative balances and trades. Claude supplies web research; in-chat execution requires limits approved in Oren.",
-    "width": 1920,
-    "height": 1080
-  }
+  ]
 }

@@ -5,7 +5,7 @@ import { pageMetadata } from '@/lib/seo';
 
 export const metadata: Metadata = pageMetadata({
   title: 'Changelog',
-  description: 'The latest releases, improvements, and films from Oren.',
+  description: 'New features, improvements, and fixes in Oren.',
   path: '/changelog',
   ...(previewDrafts ? { robots: { index: false, follow: false } } : {}),
 });

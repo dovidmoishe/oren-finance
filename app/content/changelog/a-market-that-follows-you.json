@@ -26,13 +26,5 @@
   "links": [
     { "label": "Explore Markets", "href": "/app/markets" },
     { "label": "Choose your interests", "href": "/app/settings/preferences" }
-  ],
-  "video": {
-    "src": "/videos/oren-morning-brief-v8-1080p.mp4",
-    "poster": "/videos/oren-morning-brief-v8-poster.png",
-    "label": "Personalized Markets and the upcoming Morning Brief, a 24-second Oren film",
-    "caption": "A look at personalized Markets and the upcoming Morning Brief. The film shows sample portfolio figures; email delivery is still in rollout.",
-    "width": 1920,
-    "height": 1080
-  }
+  ]
 }
