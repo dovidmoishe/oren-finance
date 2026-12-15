@@ -150,7 +150,7 @@ export function RidgelineHero() {
 
   return (
     <div className="ridge" data-ready={ready ? "true" : "false"}>
-      <div className="ridge-window" ref={windowRef}>
+      <div className="ridge-window" data-motion="hero-frame" ref={windowRef}>
         <div className="ridge-scene" ref={sceneRef}>
           <Image
             alt=""
@@ -217,7 +217,7 @@ export function RidgelineHero() {
       </div>
 
       {status !== "error" ? (
-        <div className="ridge-caption">
+        <div className="ridge-caption" data-motion="hero-fade">
           <div className="min-w-0">
             <p className="text-[15px] leading-[1.45] tracking-[-.01em] text-paper-800 at-most-767:text-[14px]">
               {ready ? <>The ridge is <span className="font-medium text-valley-ink">{stock.name}</span>, {ridgePeriod(target.from, target.to)}.</> : "Drawing the ridge from real closes…"}

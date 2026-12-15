@@ -199,25 +199,24 @@ export function AgentChatDemo() {
   const activeStep = Math.min(chapter, firstOpen);
   const walletOpen = shown === "sheet" || shown === "signing" || shown === "submitted" || shown === "confirmed";
   const mood = view.thinking ? "thinking" : shown === "confirmed" || shown === "done" ? "success" : "idle";
-  const retrieved = stock && !stock.sample ? formatRelativeTime(stock.retrievedAt, "en") : "Sample data";
+  // Fallback prices are never shown as live ones: the chart caption is the one place that says so.
+  const retrieved = stock && !stock.sample ? formatRelativeTime(stock.retrievedAt, "en") : null;
   const down = (stock?.change24h ?? 0) < 0;
   const limit = stock?.offer.kind === "limit" ? stock.offer : null;
 
   return (
     <section aria-labelledby="chat-heading" className="chat-section" id="product" data-still={still ? "true" : "false"} ref={sectionRef}>
+      <span id="how-it-works" aria-hidden className="absolute top-0 size-px" />
       <div className="chat-sticky">
         <div className="chat-intro">
-          <h2 className="text-[clamp(2rem,3.4vw,3.1rem)] font-medium leading-[1.02] tracking-[-.05em] text-balance" id="chat-heading">
+          <h2 className="text-[clamp(2rem,3.4vw,3.1rem)] font-medium leading-[1.02] tracking-[-.05em] text-balance" data-motion="heading" id="chat-heading">
             From a question<span className="block text-valley-muted">to a trade.</span>
           </h2>
-          <p className="mt-4 max-w-[32ch] text-sm leading-relaxed text-valley-muted at-most-767:hidden">
-            Follow a connected agent trading within your limits, or try signing the order yourself.
-          </p>
           <ol aria-label="How it works" className="chat-steps">
             {STEPS.map((item, index) => (
               <li data-state={stepDone(index) ? "done" : index === activeStep ? "active" : "next"} key={item.title}>
                 <button onClick={() => jumpTo(index)} type="button">
-                  <span aria-hidden className="chat-step-mark">{stepDone(index) ? <Check className="size-[12px]" strokeWidth={2.6} /> : index + 1}</span>
+                  <span aria-hidden className="chat-step-mark">{stepDone(index) ? <Check className="size-[12px]" strokeWidth={2.6} /> : String(index + 1).padStart(2, "0")}</span>
                   <span className="min-w-0">
                     <strong>{index === 3 && !automatic ? "Approve" : item.title}</strong>
                     <span className="chat-step-text">{index === 3 && !automatic ? "Review the draft in your wallet." : item.text}</span>
@@ -229,13 +228,13 @@ export function AgentChatDemo() {
           </ol>
         </div>
 
-        <div className="chat-frame">
-          <Image alt="" className="object-cover object-center" fill sizes="(max-width: 767px) 100vw, 780px" src="/landing/valley-watergate.webp" />
+        <div className="chat-frame" data-motion="frame">
+          <Image alt="" className="object-cover object-center" data-motion-art fill sizes="(max-width: 767px) 100vw, 780px" src="/landing/valley-watergate.webp" />
           <div className="chat-panel">
             <div className="chat-head">
               <OrenLogo className="size-[28px]!" size={28} state={mood} />
               <strong>Oren</strong>
-              <div aria-label="Demo trading mode" role="group" className="ml-auto flex gap-0.5 rounded-full border border-valley-line bg-valley-ground p-0.5">
+              <div aria-label="Trading mode" role="group" className="ml-auto flex gap-0.5 rounded-full border border-valley-line bg-valley-ground p-0.5">
                 {["Agent grant", "Wallet review"].map((label, index) => (
                   <button aria-pressed={automatic === (index === 0)} className="rounded-full px-2.5 py-1.5 text-[11px] font-medium text-valley-muted aria-pressed:bg-white aria-pressed:text-valley-ink aria-pressed:shadow-sm focus-visible:outline-brand" key={label}
                     onClick={() => { if (automatic !== (index === 0)) { choose(selected); setAutomatic(index === 0); } }} type="button">{label}</button>
@@ -248,7 +247,7 @@ export function AgentChatDemo() {
                 <div className="chat-welcome chat-in">
                   <OrenLogo className="size-[52px]!" interactive size={52} />
                   <p className="mt-[12px] text-[16px] font-medium tracking-[-.02em] text-valley-ink">{GREETING}</p>
-                  <p className="mt-1 text-xs text-valley-muted">{automatic ? "Demo grant · $25 per buy · expires in 1 hour" : "Demo wallet · you sign each order"}</p>
+                  <p className="mt-1 text-xs text-valley-muted">{automatic ? "Agent grant · $25 per buy · expires in 1 hour" : "You sign each order"}</p>
                   <div aria-label="Pick a stock" className="mt-[14px] flex flex-wrap justify-center gap-[6px]" role="group">
                     {STOCKS.map((meta) => {
                       const data = stocks?.find((item) => item.id === meta.id);
@@ -269,11 +268,11 @@ export function AgentChatDemo() {
               {view.asked && stock && view.receipts[0].shown ? (
                 view.receiptsFolded && !receiptsOpen ? (
                   <button className="chat-receipts-fold" onClick={() => setReceiptsOpen(true)} type="button">
-                    <Check aria-hidden className="size-[12px]" strokeWidth={2.6} />2 checks · {retrieved}<ChevronDown aria-hidden className="size-[13px]" strokeWidth={2} />
+                    <Check aria-hidden className="size-[12px]" strokeWidth={2.6} />2 checks{retrieved ? ` · ${retrieved}` : ""}<ChevronDown aria-hidden className="size-[13px]" strokeWidth={2} />
                   </button>
                 ) : (
                   <ul className="chat-receipts">
-                    <Receipt done={view.receipts[0].done} label={`Read ${stock.closes.length} daily closes${stock.sample ? " · Sample" : ""}`} />
+                    <Receipt done={view.receipts[0].done} label={`Read ${stock.closes.length} daily closes`} />
                     {view.receipts[1].shown ? <Receipt done={view.receipts[1].done} label="Checked trend, momentum and volatility" /> : null}
                   </ul>
                 )
@@ -293,7 +292,7 @@ export function AgentChatDemo() {
                       <svg aria-label={`${stock.name} daily closes`} className="mt-[8px] h-[50px] w-full" preserveAspectRatio="none" role="img" viewBox="0 0 240 64">
                         <path className="chat-spark" d={sparkline(stock.closes)} />
                       </svg>
-                      <p className="mt-[4px] text-[10.5px] text-paper-400">Daily closes · {retrieved}</p>
+                      <p className="mt-[4px] text-[10.5px] text-paper-400">Daily closes · {retrieved ?? "Sample data"}</p>
                     </div>
                   ) : null}
                   {view.chips ? (
@@ -309,7 +308,7 @@ export function AgentChatDemo() {
 
               {automatic && stock && view.draft ? (
                 <div className="chat-card chat-in" aria-live="polite">
-                  <div className="flex items-center gap-2 text-xs text-brand-text"><ShieldCheck aria-hidden size={16} />Demo · active agent grant</div>
+                  <div className="flex items-center gap-2 text-xs text-brand-text"><ShieldCheck aria-hidden size={16} />Active agent grant</div>
                   <div className="my-3 flex items-center gap-2">
                     <Image alt="" className="rounded-full" height={24} width={24} src={logoFor(stock.id)} />
                     <strong className="font-medium">{executed ? "Bought" : "Buying"} $25 of {stock.ticker}</strong>
@@ -319,7 +318,7 @@ export function AgentChatDemo() {
                     <div className="flex justify-between"><dt>Route</dt><dd>Jupiter · Solana</dd></div>
                     <div className="flex justify-between"><dt>Grant expires</dt><dd>In 1 hour</dd></div>
                   </dl>
-                  <p className="mt-2 flex items-center gap-1.5 text-xs text-brand-text"><Check aria-hidden size={14} />{executed ? "Simulated trade confirmed" : "Within your grant limits"}</p>
+                  <p className="mt-2 flex items-center gap-1.5 text-xs text-brand-text"><Check aria-hidden size={14} />{executed ? "Trade confirmed" : "Within your grant limits"}</p>
                 </div>
               ) : null}
               {!automatic && stock && order && view.draft ? (
@@ -350,7 +349,7 @@ export function AgentChatDemo() {
                   </dl>
                   {shown === "waiting" || shown === "rejected" ? (
                     <>
-                      <p className="mt-[10px] text-[11.5px] text-paper-500">{shown === "rejected" ? "Rejected. Nothing moved." : "Review this draft in the demo wallet."}</p>
+                      <p className="mt-[10px] text-[11.5px] text-paper-500">{shown === "rejected" ? "Rejected. Nothing moved." : "Review this draft in your wallet."}</p>
                       <button className="chat-approve" disabled={shown === "rejected"} onClick={() => setApproval("sheet")} type="button">
                         <Wallet aria-hidden className="size-[14px]" strokeWidth={1.5} />Approve in wallet
                       </button>
@@ -360,7 +359,7 @@ export function AgentChatDemo() {
               ) : null}
 
               {!automatic && shown === "done" && stock ? (
-                <p className="chat-oren chat-in">{limit ? "Your order is set. It only fills at your price." : "Your demo buy is confirmed."}</p>
+                <p className="chat-oren chat-in">{limit ? "Your order is set. It only fills at your price." : "Your buy is confirmed."}</p>
               ) : null}
 
               {view.drafting ? <p className="chat-status"><span aria-hidden className="chat-status-dot" />Drafting the trade</p> : null}
@@ -370,7 +369,6 @@ export function AgentChatDemo() {
               <div aria-hidden={!walletOpen} className="chat-wallet" data-open={walletOpen ? "true" : "false"} inert={!walletOpen}>
                 <div className="flex items-center gap-[8px] text-[13px] font-medium text-valley-ink">
                   <Wallet aria-hidden className="size-[16px]" strokeWidth={1.5} />Your wallet
-                  <span className="ml-auto text-[11px] font-normal text-paper-500">Demo · nothing is sent</span>
                 </div>
                 <dl className="mt-[12px] grid gap-[6px] text-[12.5px]">
                   <div className="flex justify-between"><dt className="text-paper-500">{limit ? "Sets aside" : "You pay"}</dt><dd className="font-money tabular-nums">{amount} USDC</dd></div>

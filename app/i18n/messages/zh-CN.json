@@ -2541,6 +2541,18 @@
     "reviewsHeading": "大家如何评价 Oren",
     "reviewsTitle": "FairScale 上的 Oren 评价",
     "androidApp": "下载 Android 应用",
+    "tools": "智能体交易工具",
+    "budgetTitle": "给你的智能体设定预算",
+    "budgetText": "设置每笔交易和每天的上限，随时可撤销。",
+    "marketsTitle": "读懂市场",
+    "marketsText": "Oren 先读图表和信号，再给出回答。",
+    "limitTitle": "设定你的价格",
+    "limitText": "在最近收盘价下方挂限价单。",
+    "portfolioTitle": "掌握你的持仓",
+    "portfolioText": "所有持仓及其占比，一屏看清。",
+    "clientsTitle": "接入你自己的智能体",
+    "clientsText": "在 Claude、Cursor、Codex 或 Grok Bot 中使用 Oren。",
+    "open": "打开",
     "androidAppFooter": "Android 应用"
   }
 }

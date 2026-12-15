@@ -41,7 +41,7 @@ const linkClass = "inline-flex min-h-[32px] items-center text-[14.5px] text-vall
 /** Plain footer: brand and one line on the left, three link columns, then a quiet bottom row. */
 export async function LandingFooter() {
   const t = await getTranslations("landing");
-  return <footer className="border-t border-valley-line bg-paper-50" id="footer">
+  return <footer className="bg-paper-50" id="footer">
     <div className="mx-auto max-w-[1280px] px-[48px] pb-[36px] pt-[56px] at-most-1023:px-[32px] at-most-700:px-[20px] at-most-700:pt-[44px]">
       <div className="grid grid-cols-[1fr_1.45fr] gap-[64px] pb-[44px] at-most-1023:grid-cols-[.8fr_1.4fr] at-most-1023:gap-[40px] at-most-700:grid-cols-1 at-most-700:gap-[36px] at-most-700:pb-[32px]">
         <div>
@@ -58,7 +58,7 @@ export async function LandingFooter() {
               {group.links.map((link) => <li key={link.label}>
                 {link.external
                   ? <a className={linkClass} href={link.href} rel="noopener noreferrer" target="_blank">{link.label}<span className="sr-only"> (opens in a new tab)</span></a>
-                  : link.file
+                  : link.file || link.href.startsWith("/#")
                     ? <a className={linkClass} href={link.href}>{link.label}</a>
                     : <Link className={linkClass} href={link.href}>{link.label}</Link>}
               </li>)}

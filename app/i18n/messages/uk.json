@@ -2541,6 +2541,18 @@
     "reviewsHeading": "Що люди кажуть про Oren.",
     "reviewsTitle": "Відгуки про Oren на FairScale",
     "androidApp": "Завантажити застосунок для Android",
+    "tools": "Торгові інструменти для агентів",
+    "budgetTitle": "Дайте агенту бюджет",
+    "budgetText": "Встановіть ліміт на угоду та на день. Скасуйте будь-коли.",
+    "marketsTitle": "Читайте ринок",
+    "marketsText": "Oren читає графік і його сигнали, перш ніж відповісти.",
+    "limitTitle": "Назвіть свою ціну",
+    "limitText": "Розмістіть лімітний ордер нижче останнього закриття.",
+    "portfolioTitle": "Стежте за своїми активами",
+    "portfolioText": "Кожен актив і його частка в одному вікні.",
+    "clientsTitle": "Підключіть свого агента",
+    "clientsText": "Використовуйте Oren з Claude, Cursor, Codex або Grok Bot.",
+    "open": "Відкрити",
     "androidAppFooter": "Застосунок для Android"
   }
 }

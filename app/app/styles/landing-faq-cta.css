@@ -1,29 +1,3 @@
-/* FAQ */
-.faq-ask {
-  box-shadow: 0 0 0 1px rgb(40 30 60 / .08), 0 10px 24px -16px rgb(70 50 90 / .5);
-}
-
-.faq-ask:hover {
-  box-shadow: 0 0 0 1px var(--brand-line), 0 14px 30px -16px rgb(70 50 90 / .55);
-}
-
-.faq-item {
-  box-shadow: 0 0 0 1px rgb(40 30 60 / .06);
-}
-
-.faq-item:hover {
-  background: rgb(255 255 255 / .6);
-}
-
-.faq-item[data-open="true"] {
-  background: #fff;
-  box-shadow: 0 0 0 1px rgb(40 30 60 / .08), 0 24px 50px -36px rgb(70 50 90 / .5);
-}
-
-.faq-item:not([data-open="true"]) .faq-plus {
-  background: rgb(18 15 11 / .05);
-}
-
 /* Closing: the painting keeps its own proportions so the mascot stays on the cliff. */
 .closing {
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / .45), 0 34px 80px -44px rgb(90 55 40 / .45);

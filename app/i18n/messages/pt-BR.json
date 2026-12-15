@@ -2541,6 +2541,18 @@
     "reviewsHeading": "O que as pessoas dizem sobre a Oren.",
     "reviewsTitle": "Avaliações da Oren no FairScale",
     "androidApp": "Baixe o app para Android",
+    "tools": "Ferramentas de negociação para agentes",
+    "budgetTitle": "Dê um orçamento ao seu agente",
+    "budgetText": "Defina um limite por operação e por dia. Revogue quando quiser.",
+    "marketsTitle": "Leia o mercado",
+    "marketsText": "O Oren lê o gráfico e seus sinais antes de responder.",
+    "limitTitle": "Defina seu preço",
+    "limitText": "Coloque uma ordem limitada abaixo do último fechamento.",
+    "portfolioTitle": "Acompanhe o que você tem",
+    "portfolioText": "Cada posição e seu peso em uma só visão.",
+    "clientsTitle": "Traga seu próprio agente",
+    "clientsText": "Use o Oren no Claude, Cursor, Codex ou Grok Bot.",
+    "open": "Abrir",
     "androidAppFooter": "App para Android"
   }
 }

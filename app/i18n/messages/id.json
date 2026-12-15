@@ -2541,6 +2541,18 @@
     "reviewsHeading": "Kata mereka tentang Oren.",
     "reviewsTitle": "Ulasan Oren di FairScale",
     "androidApp": "Unduh aplikasi Android",
+    "tools": "Alat trading untuk agen",
+    "budgetTitle": "Beri agen Anda anggaran",
+    "budgetText": "Tetapkan batas per transaksi dan per hari. Cabut kapan saja.",
+    "marketsTitle": "Baca pasar",
+    "marketsText": "Oren membaca grafik dan sinyalnya sebelum menjawab.",
+    "limitTitle": "Tentukan harga Anda",
+    "limitText": "Pasang limit order di bawah harga penutupan terakhir.",
+    "portfolioTitle": "Pantau aset Anda",
+    "portfolioText": "Setiap aset dan bobotnya dalam satu tampilan.",
+    "clientsTitle": "Bawa agen Anda sendiri",
+    "clientsText": "Gunakan Oren dari Claude, Cursor, Codex, atau Grok Bot.",
+    "open": "Buka",
     "androidAppFooter": "Aplikasi Android"
   }
 }
