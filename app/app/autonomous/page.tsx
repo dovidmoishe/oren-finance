@@ -1,14 +1,11 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
-import { AgentClientLinks } from "../agents/agent-clients";
 import { OrenLogo } from "@/components/brand/oren-logo";
 import { LandingFooter } from "@/components/landing/landing-footer";
-import { LandingHeader } from "@/components/landing/landing-header";
+import { SiteNav } from "@/components/landing/site-nav";
 import { WaitlistForm } from "@/components/landing/waitlist-form";
 import { JsonLd } from "@/components/seo/json-ld";
 import { AUTONOMOUS_DESCRIPTION, AUTONOMOUS_TITLE, pageMetadata, withSiteName } from "@/lib/seo";
-import { NavAccountButton } from "@/components/landing/nav-account-button";
 import { AUTONOMOUS_PATH, autonomousJsonLd } from "./autonomous-content";
 import { FaqSection, HowItWorksSection, LimitsSection, ResearchSection, WaitlistCtaSection } from "./autonomous-sections";
 
@@ -30,25 +27,7 @@ export default async function AutonomousPage({ searchParams }: { searchParams: P
 
   return <div id="top" className="relative min-h-screen overflow-x-clip bg-[#f9f9f7] text-[#111110]">
     {Object.entries(autonomousJsonLd()).map(([key, data]) => <JsonLd data={data} key={key} />)}
-    <LandingHeader>
-      <nav aria-label="Main navigation" className="agents-nav">
-        <Link aria-label="Oren home" className="flex items-center gap-2.5" href="/">
-          <OrenLogo className="h-7 w-7" size={28} />
-          <span className="text-[15px] font-semibold tracking-[0.16em]">OREN</span>
-        </Link>
-        <div className="agents-nav-links">
-          <Link className="transition-colors hover:text-[#111110]" href="/app/markets">Markets</Link>
-          <Link className="transition-colors hover:text-[#111110]" href="/agents">Agents</Link>
-          <Link aria-current="page" className="transition-colors hover:text-[#111110]" href="/autonomous">Autonomous</Link>
-          <Link className="transition-colors hover:text-[#111110]" href="/roadmap">Roadmap</Link>
-          <Link className="transition-colors hover:text-[#111110]" href="/changelog">Changelog</Link>
-        </div>
-        <div className="agents-nav-right">
-          <AgentClientLinks />
-          <NavAccountButton />
-        </div>
-      </nav>
-    </LandingHeader>
+    <SiteNav />
 
     <main>
       <section aria-labelledby="autonomous-heading" className="mx-auto max-w-[1280px] px-[48px] pt-[24px] at-most-1023:px-[32px] at-most-767:px-[16px]" id="join">

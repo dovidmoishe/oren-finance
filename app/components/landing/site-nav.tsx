@@ -1,7 +1,5 @@
 import Link from "next/link";
-import { AgentClientLinks } from "@/app/agents/agent-clients";
 import { OrenLogo } from "@/components/brand/oren-logo";
-import { WrappedButton } from "@/components/wrapped/wrapped-button";
 import { LandingHeader } from "./landing-header";
 import { NavAccountButton } from "./nav-account-button";
 
@@ -24,10 +22,11 @@ export function SiteNav({ current }: { current?: (typeof LINKS)[number]["href"] 
       </Link>
       <div className="agents-nav-links">
         {LINKS.map((link) => <Link aria-current={current === link.href ? "page" : undefined} className="transition-colors hover:text-valley-ink" href={link.href} key={link.href}>{link.label}</Link>)}
+        {/* A full page load on purpose: /wrapped runs its own sign-in. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a className="transition-colors hover:text-valley-ink" href="/wrapped">Wrapped</a>
       </div>
       <div className="agents-nav-right">
-        <WrappedButton className="text-valley-ink at-most-640:me-1.5 at-most-640:px-3" phoneLabel="Wrapped" />
-        <AgentClientLinks />
         <NavAccountButton />
       </div>
     </nav>
