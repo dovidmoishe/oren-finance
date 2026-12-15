@@ -43,6 +43,7 @@
     "askPrompt": "解釋這篇報導與我的持倉有何關係：「{headline}」（{url}）。使用工具核實報導、引用來源，並區分事實與解讀。"
   },
   "settings": {
+    "reviewOren": "在 FairScale 上評價 Oren",
     "intro": "在同一處管理帳戶、偏好設定及已連結的代理。",
     "account": "帳戶",
     "accountDetail": "管理登入資訊、錢包及語言。",
@@ -2536,6 +2537,7 @@
     "scoreRange": "{low} 至 {high}"
   },
   "landing": {
+    "reviewsLink": "FairScale 評論",
     "reviewsHeading": "大家如何評價 Oren",
     "reviewsTitle": "FairScale 上的 Oren 評論",
     "androidApp": "下載 Android App",

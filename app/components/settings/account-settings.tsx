@@ -3,6 +3,7 @@
 import { useOrenAuth } from "@/components/auth/auth-context";
 import { RestoreActions, restoreBlocked } from "@/components/auth/restore-actions";
 import { CookieSettingsButton } from "@/components/consent/cookie-consent";
+import { ReviewOrenLink } from "@/components/review-oren-link";
 import { LanguageMenu } from "@/components/language/language-menu";
 import { Button } from "@/components/ui";
 import { useI18n } from "@/i18n/i18n";
@@ -63,6 +64,7 @@ export function AccountSettings() {
             {t("cookies.change")}
           </CookieSettingsButton>
         </div>
+        <div className="border-t border-border px-5 py-3"><ReviewOrenLink /></div>
       </div>
       {auth.authenticated && <Button disabled={auth.busy} onClick={() => void auth.signOut()} type="button" variant="secondary">{t("account.signOut")}</Button>}
       {auth.error && <p className="text-sm text-negative" role="alert">{auth.error}</p>}

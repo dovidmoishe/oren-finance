@@ -4,7 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { formatCurrency, formatNumber } from "@/components/ui";
 import { formatQuotedRoute, routeVenueLabel } from "@/services/route-label";
 import type { BasketExecutionProgress, BasketResponse, LimitOrderProposal, QuoteResponse } from "@/types";
+import { useWalletStore } from "@/store/wallet-store";
 import { renderWithProviders } from "./support/render";
+
+const activity = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/queries/portfolio", () => ({ usePortfolioActivityQuery: activity }));
 
 const review = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 vi.mock("@/hooks/use-approval-review", () => ({ useApprovalReview: () => review.current }));
@@ -45,6 +49,7 @@ function openQuoteReview(reviewed: QuoteResponse, extra: Partial<Parameters<type
 }
 
 beforeEach(() => {
+  activity.mockReturnValue({ isSuccess: false });
   review.current = { loading: false, expired: false, secondsLeft: 0, prepare() {} };
 });
 
@@ -89,6 +94,37 @@ describe("quote review", () => {
   it("shows the server's net minimum, not one worked out from slippage", () => {
     openQuoteReview(quote({ platformFee: fee(50, "1"), minimumOutputAmount: 0.98 }));
     expect(screen.getByText("Minimum received").nextSibling).toHaveTextContent(`${formatNumber(0.98, "en", 6)} TSLAx`);
+  });
+
+  it("offers a review only for a matching first confirmed trade with complete history", () => {
+    const receipt = { executionId: "first", quoteId: "quote-1", wallet: "wallet", signature: "sig", status: "submitted", trackingStatus: "pending" } as const;
+    const trade = { id: "first", type: "trade", signature: "sig", status: "confirmed" };
+    const link = () => screen.queryByRole("link", { name: /review oren/i });
+    useWalletStore.setState({ address: receipt.wallet });
+    try {
+      activity.mockReturnValue({ isSuccess: true, data: [trade, { type: "transfer" }] });
+      for (const status of ["submitted", "failed"] as const) {
+        const view = openQuoteReview(quote(), { status, confirmation: receipt });
+        expect(link()).toBeNull();
+        view.unmount();
+      }
+      const first = openQuoteReview(quote(), { status: "confirmed", confirmation: receipt });
+      expect(link()).toHaveAttribute("href", "https://fairscale.xyz/business/orenfinance?tab=reviews");
+      expect(link()).toHaveAttribute("rel", "noopener noreferrer");
+      first.unmount();
+      for (const data of [
+        [{ ...trade, signature: "different" }],
+        [trade, { ...trade, id: "earlier" }],
+        [trade, ...Array.from({ length: 49 }, () => ({ type: "lock" }))],
+      ]) {
+        activity.mockReturnValue({ isSuccess: true, data });
+        const view = openQuoteReview(quote(), { status: "confirmed", confirmation: receipt });
+        expect(link()).toBeNull();
+        view.unmount();
+      }
+    } finally {
+      useWalletStore.getState().reset();
+    }
   });
 
   it("names the prepared route on the receipt, never the raw provider id", () => {

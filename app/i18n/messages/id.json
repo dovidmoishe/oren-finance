@@ -43,6 +43,7 @@
     "askPrompt": "Jelaskan kaitan berita ini dengan kepemilikan saya: “{headline}” ({url}). Verifikasi laporan dengan alat Anda, kutip sumber, dan bedakan fakta dari interpretasi."
   },
   "settings": {
+    "reviewOren": "Beri ulasan Oren di FairScale",
     "intro": "Akun, preferensi, dan agen terhubung Anda di satu tempat.",
     "account": "Akun",
     "accountDetail": "Kelola detail masuk, dompet, dan bahasa Anda.",
@@ -2536,6 +2537,7 @@
     "scoreRange": "{low} hingga {high}"
   },
   "landing": {
+    "reviewsLink": "Ulasan FairScale",
     "reviewsHeading": "Kata mereka tentang Oren.",
     "reviewsTitle": "Ulasan Oren di FairScale",
     "androidApp": "Unduh aplikasi Android",

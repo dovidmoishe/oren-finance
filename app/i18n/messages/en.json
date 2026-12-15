@@ -43,6 +43,7 @@
     "askPrompt": "Explain how this story relates to my holdings: “{headline}” ({url}). Verify the reporting with your tools, cite sources, and distinguish facts from interpretation."
   },
   "settings": {
+    "reviewOren": "Review Oren on FairScale",
     "intro": "Your account, preferences, and connected agents in one place.",
     "account": "Account",
     "accountDetail": "Manage your sign-in details, wallet, and language.",
@@ -2536,6 +2537,7 @@
     "scoreRange": "{low} to {high}"
   },
   "landing": {
+    "reviewsLink": "FairScale reviews",
     "reviewsHeading": "What people say about Oren.",
     "reviewsTitle": "Oren reviews on FairScale",
     "androidApp": "Get the Android app",
