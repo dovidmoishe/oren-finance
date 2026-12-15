@@ -78,12 +78,16 @@ export async function signAndSendPreparedTransaction(transactionBase64: string) 
   return getBase58Decoder().decode(signature)
 }
 
+/** Seeker Connect codes for the user backing out; its own dialog has already said so. */
+const SEEKER_CANCEL_CODES = new Set(['cancelled', 'authorization-declined', 'request-declined'])
+
 export function isWalletCancellation(error: unknown) {
   const text = error instanceof Error ? `${error.name} ${error.message}` : String(error)
   const code = typeof error === 'object' && error && 'code' in error ? String(error.code) : ''
   return (
     code === 'ERROR_ASSOCIATION_CANCELLED' ||
     code === 'ERROR_AUTHORIZATION_FAILED' ||
+    SEEKER_CANCEL_CODES.has(code) ||
     text.includes('CancellationException') ||
     text.includes('cancelled by user') ||
     text.includes('declined')

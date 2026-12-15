@@ -2,7 +2,8 @@ import { Platform, View, useWindowDimensions } from 'react-native'
 import { useRouter } from 'expo-router'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Mail, Wallet } from 'lucide-react-native'
+import { Mail } from 'lucide-react-native'
+import { WalletSignInButton } from '@/components/auth/wallet-sign-in-button'
 import { AppleMark, GoogleMark } from '@/components/onboarding/brand-marks'
 import { Scene, SceneGlass, SCENES } from '@/components/onboarding/scene'
 import { Button } from '@/components/ui/button'
@@ -76,15 +77,11 @@ export default function WelcomeScreen() {
               Continue with Apple
             </Button>
           ) : (
-            // Seeker and other Android wallets sign in over Mobile Wallet Adapter.
-            <Button
-              icon={<Wallet size={19} color={colors.inkForeground} />}
+            <WalletSignInButton
               loading={pending === 'wallet'}
               disabled={busy}
               onPress={() => void signInWithWallet()}
-            >
-              Connect Seeker wallet
-            </Button>
+            />
           )}
           <Button
             variant="secondary"
