@@ -47,7 +47,7 @@ export default async function EntryPage({ params }: Props) {
       <ChangelogEntry detail entry={entry} />
       {(newer || older) && <nav aria-label="More updates" className="mt-[24px] grid grid-cols-2 gap-[12px] at-most-640:grid-cols-1">
         {[{ item: older, direction: 'Older' as const }, { item: newer, direction: 'Newer' as const }].map(({ item, direction }) => item
-          ? <Link className={`group flex min-h-[96px] flex-col justify-between rounded-[20px] bg-white p-[18px] shadow-ring transition-shadow hover:shadow-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${direction === 'Newer' ? 'items-end text-right' : ''}`} href={`/changelog/${item.slug}`} key={direction} rel={direction === 'Newer' ? 'next' : 'prev'}>
+          ? <Link className={`group flex min-h-[96px] flex-col justify-between border-t border-valley-line py-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${direction === 'Newer' ? 'items-end text-right' : ''}`} href={`/changelog/${item.slug}`} key={direction} rel={direction === 'Newer' ? 'next' : 'prev'}>
             <span className="flex items-center gap-[6px] text-[12.5px] text-paper-500">{direction === 'Older' && <ArrowLeftIcon aria-hidden size={14} />}{direction} · <time dateTime={item.date}>{formatReleaseDate(item.date)}</time>{direction === 'Newer' && <ArrowRightIcon aria-hidden size={14} />}</span>
             <span className="mt-[10px] text-balance text-[16px] font-medium tracking-[-.02em] transition-colors group-hover:text-brand-text">{item.title}</span>
           </Link>
