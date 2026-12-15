@@ -31,7 +31,7 @@ in LiteSVM. Change it only together with the deploy steps below.
 The IDL is generated with `anchor-lang-idl`, the library behind
 `anchor idl build`, through `tools/idl`, so no Anchor CLI is needed. CI fails
 if the committed IDL differs from the source, and
-`api/src/vault/vault-idl-contract.spec.ts` checks the API's hand-built
+`apps/api/src/vault/vault-idl-contract.spec.ts` checks the API's hand-built
 instructions (discriminators, account order, signer and writable flags, PDA
 seeds, argument layout) against it.
 

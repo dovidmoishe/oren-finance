@@ -1,5 +1,6 @@
 const SHA = /^[a-f0-9]{40}$/;
 const DIGEST = /^sha256:[a-f0-9]{64}$/;
+const API_PATH = ['apps', 'api'];
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 function recent(date, now) {
@@ -17,9 +18,15 @@ function deploymentDigest(description) {
 
 async function apiTree(github, repo, sha) {
   const {data: commit} = await github.rest.git.getCommit({...repo, commit_sha: sha});
-  const {data: root} = await github.rest.git.getTree({...repo, tree_sha: commit.tree.sha});
-  if (root.truncated) return null;
-  return root.tree.find(item => item.path === 'api' && item.type === 'tree')?.sha ?? null;
+  let tree = commit.tree.sha;
+  // Walk one level at a time; a commit from before the apps/ move has no match.
+  for (const name of API_PATH) {
+    const {data} = await github.rest.git.getTree({...repo, tree_sha: tree});
+    if (data.truncated) return null;
+    tree = data.tree.find(item => item.path === name && item.type === 'tree')?.sha;
+    if (!tree) return null;
+  }
+  return tree;
 }
 
 async function candidates(github, repo, environment, pr, now) {

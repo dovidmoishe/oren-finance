@@ -13,5 +13,5 @@ export async function publishRelease({ github, context, core, env = process.env 
   const { data: notes } = await github.rest.repos.generateReleaseNotes({ ...context.repo, tag_name: tag, target_commitish: sha });
   const rollback = context.payload.inputs?.image_tag ? 'Manual deployment / rollback' : 'Automatic production deployment';
   await github.rest.repos.createRelease({ ...context.repo, tag_name: tag, target_commitish: sha, name: tag,
-    body: `${rollback}\n\nCommit: ${sha}\nAPI image: ${env.API_DIGEST}\nApp image: ${env.APP_DIGEST}\nMigration sources: https://github.com/${context.repo.owner}/${context.repo.repo}/tree/${sha}/api/lib/db/migrations\nWorkflow: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}\n\nDatabase migrations are not automatically reversed by rollback.\n\n${notes.body}` });
+    body: `${rollback}\n\nCommit: ${sha}\nAPI image: ${env.API_DIGEST}\nApp image: ${env.APP_DIGEST}\nMigration sources: https://github.com/${context.repo.owner}/${context.repo.repo}/tree/${sha}/apps/api/lib/db/migrations\nWorkflow: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}\n\nDatabase migrations are not automatically reversed by rollback.\n\n${notes.body}` });
 }

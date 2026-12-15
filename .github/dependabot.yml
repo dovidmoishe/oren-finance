@@ -18,7 +18,7 @@ updates:
       actions: {patterns: ['*']}
 
   - package-ecosystem: docker
-    directories: [/api, /app, /admin, /docs-site]
+    directories: [/apps/api, /apps/web, /apps/admin, /apps/docs]
     schedule: {interval: weekly, day: monday}
     commit-message: {prefix: build, include: scope}
     ignore:
@@ -28,7 +28,7 @@ updates:
       base-images: {patterns: ['*']}
 
   - package-ecosystem: docker-compose
-    directories: [/, /admin, /docs-site, /infra/preview]
+    directories: [/, /apps/admin, /apps/docs, /infra/preview]
     schedule: {interval: weekly, day: monday}
     commit-message: {prefix: build, include: scope}
     ignore:
@@ -38,7 +38,7 @@ updates:
       compose-images: {patterns: ['*']}
 
   - package-ecosystem: npm
-    directories: [/api, /app, /admin, /docs-site, /cli]
+    directories: [/apps/api, /apps/web, /apps/admin, /apps/docs, /apps/cli]
     schedule: {interval: weekly, day: monday}
     commit-message: {prefix: chore, include: scope}
     ignore:

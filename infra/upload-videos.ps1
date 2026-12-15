@@ -21,7 +21,7 @@ $entries = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'videos.sha256') | 
   }
   $digest = $Matches[1]
   $fileName = $Matches[2]
-  $localPath = Join-Path $repoRoot "app/public/videos/$fileName"
+  $localPath = Join-Path $repoRoot "apps/web/public/videos/$fileName"
   if ((Get-FileHash -LiteralPath $localPath -Algorithm SHA256).Hash.ToLowerInvariant() -ne $digest) {
     throw "Checksum mismatch for $fileName; update and review the manifest before uploading"
   }

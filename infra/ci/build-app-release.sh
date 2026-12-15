@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Builds the production web app on the release runner and stages the context
-# for app/release.Dockerfile. Building here reuses the runner's pnpm cache
+# for apps/web/release.Dockerfile. Building here reuses the runner's pnpm cache
 # instead of restoring a ~35s dependency layer from the Actions cache.
-# Previews and local images still build with app/Dockerfile.
+# Previews and local images still build with apps/web/Dockerfile.
 set -euo pipefail
 
 out=${1:?usage: build-app-release.sh <staging-dir>}
-cd "$(dirname "$0")/../../app"
+cd "$(dirname "$0")/../../apps/web"
 
 pnpm install --frozen-lockfile
 node scripts/validate-mcp-signer-config.mjs
@@ -22,5 +22,5 @@ find "$out/node_modules" -exec touch -h -d @0 {} +
 cp -a .next/standalone "$out/standalone"
 cp -a .next/static "$out/static"
 cp -a public "$out/public"
-# Served from separately uploaded media, as app/.dockerignore keeps them out.
+# Served from separately uploaded media, as apps/web/.dockerignore keeps them out.
 rm -rf "$out/public/videos"

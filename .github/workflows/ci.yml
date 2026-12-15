@@ -140,7 +140,7 @@ jobs:
           --health-retries 10
     defaults:
       run:
-        working-directory: api
+        working-directory: apps/api
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -162,14 +162,14 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: api/pnpm-lock.yaml
+          cache-dependency-path: apps/api/pnpm-lock.yaml
       # setup-node caches the package store only. This directory holds the
       # full-metadata mirror and lockfile-verified.jsonl, which skips the
       # registry when the lockfile is unchanged.
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/pnpm
-          key: pnpm-metadata-api-${{ runner.os }}-11.22-${{ hashFiles('api/pnpm-lock.yaml') }}
+          key: pnpm-metadata-api-${{ runner.os }}-11.22-${{ hashFiles('apps/api/pnpm-lock.yaml') }}
           restore-keys: |
             pnpm-metadata-api-${{ runner.os }}-11.22-
       - name: Install dependencies
@@ -179,7 +179,7 @@ jobs:
         run: pnpm run db:check
       - run: pnpm test --runInBand --json --outputFile="$RUNNER_TEMP/api-tests.json"
       - name: Check each test file stays within its time budget
-        run: node ../infra/ci/test-time-budget.mjs "$RUNNER_TEMP/api-tests.json"
+        run: node ../../infra/ci/test-time-budget.mjs "$RUNNER_TEMP/api-tests.json"
       - run: pnpm run test:mcp:guard
       - run: pnpm run test:withdrawals
       - run: pnpm run test:approval:crypto
@@ -193,7 +193,7 @@ jobs:
           docker exec -i -e PGPASSWORD=oren_test "$TEST_DB_CONTAINER" \
             psql -U oren_test -d oren_mcp_test \
             -v api_password=api_test_password \
-            -v gate_password=gate_test_password < ../infra/signer-gate/roles.sql
+            -v gate_password=gate_test_password < ../../infra/signer-gate/roles.sql
           node scripts/test-signer-gate-roles.mjs
 
   # Typecheck and lint need no database, so they run beside the API tests
@@ -204,7 +204,7 @@ jobs:
     timeout-minutes: 20
     defaults:
       run:
-        working-directory: api
+        working-directory: apps/api
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -217,14 +217,14 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: api/pnpm-lock.yaml
+          cache-dependency-path: apps/api/pnpm-lock.yaml
       # setup-node caches the package store only. This directory holds the
       # full-metadata mirror and lockfile-verified.jsonl, which skips the
       # registry when the lockfile is unchanged.
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/pnpm
-          key: pnpm-metadata-api-${{ runner.os }}-11.22-${{ hashFiles('api/pnpm-lock.yaml') }}
+          key: pnpm-metadata-api-${{ runner.os }}-11.22-${{ hashFiles('apps/api/pnpm-lock.yaml') }}
           restore-keys: |
             pnpm-metadata-api-${{ runner.os }}-11.22-
       - name: Install dependencies
@@ -241,7 +241,7 @@ jobs:
     timeout-minutes: 20
     defaults:
       run:
-        working-directory: api
+        working-directory: apps/api
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -253,7 +253,7 @@ jobs:
           docker build -t "oren-api-ci:$GITHUB_SHA" .
           docker run --rm -i --read-only --network none --cap-drop ALL --security-opt no-new-privileges \
             --memory 512m --entrypoint node "oren-api-ci:$GITHUB_SHA" \
-            --input-type=module - < ../infra/ci/runtime-readable.mjs
+            --input-type=module - < ../../infra/ci/runtime-readable.mjs
 
   app-check:
     name: App ${{ matrix.check }}
@@ -265,7 +265,7 @@ jobs:
         check: [test, lint, typecheck, build]
     defaults:
       run:
-        working-directory: app
+        working-directory: apps/web
     env:
       # Match the same-origin path used by PR preview images; this catches
       # prerender failures that an absolute CI URL would miss.
@@ -282,14 +282,14 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: app/pnpm-lock.yaml
+          cache-dependency-path: apps/web/pnpm-lock.yaml
       # setup-node caches the package store only. This directory holds the
       # full-metadata mirror and lockfile-verified.jsonl, which skips the
       # registry when the lockfile is unchanged.
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/pnpm
-          key: pnpm-metadata-app-${{ runner.os }}-11.22-${{ hashFiles('app/pnpm-lock.yaml') }}
+          key: pnpm-metadata-app-${{ runner.os }}-11.22-${{ hashFiles('apps/web/pnpm-lock.yaml') }}
           restore-keys: |
             pnpm-metadata-app-${{ runner.os }}-11.22-
       - name: Install dependencies
@@ -302,10 +302,10 @@ jobs:
         if: matrix.check == 'lint'
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: app/.eslintcache
-          key: eslint-app-${{ runner.os }}-${{ hashFiles('app/pnpm-lock.yaml', 'app/eslint.config.mjs') }}-${{ github.sha }}
+          path: apps/web/.eslintcache
+          key: eslint-app-${{ runner.os }}-${{ hashFiles('apps/web/pnpm-lock.yaml', 'apps/web/eslint.config.mjs') }}-${{ github.sha }}
           restore-keys: |
-            eslint-app-${{ runner.os }}-${{ hashFiles('app/pnpm-lock.yaml', 'app/eslint.config.mjs') }}-
+            eslint-app-${{ runner.os }}-${{ hashFiles('apps/web/pnpm-lock.yaml', 'apps/web/eslint.config.mjs') }}-
       - name: Run check
         env:
           CHECK: ${{ matrix.check }}
@@ -316,7 +316,7 @@ jobs:
             pnpm exec eslint --cache --cache-location .eslintcache --cache-strategy content .
           elif [ "$CHECK" = test ]; then
             pnpm exec vitest run --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/app-tests.json"
-            node ../infra/ci/test-time-budget.mjs "$RUNNER_TEMP/app-tests.json"
+            node ../../infra/ci/test-time-budget.mjs "$RUNNER_TEMP/app-tests.json"
           else
             pnpm run "$CHECK"
           fi
@@ -329,7 +329,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: admin
+        working-directory: apps/admin
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -342,7 +342,7 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: admin/pnpm-lock.yaml
+          cache-dependency-path: apps/admin/pnpm-lock.yaml
       - name: Install dependencies
         timeout-minutes: 8
         run: pnpm install --frozen-lockfile
@@ -350,7 +350,7 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
-  # Terminal CLI (cli/): typecheck, build and test. The tests run the built
+  # Terminal CLI (apps/cli/): typecheck, build and test. The tests run the built
   # dist/main.js and the packed npm bin, so a broken package fails here.
   cli:
     name: CLI typecheck, build and test
@@ -358,7 +358,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: cli
+        working-directory: apps/cli
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -368,7 +368,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: cli/package-lock.json
+          cache-dependency-path: apps/cli/package-lock.json
       - name: Install dependencies
         timeout-minutes: 8
         run: npm ci --ignore-scripts

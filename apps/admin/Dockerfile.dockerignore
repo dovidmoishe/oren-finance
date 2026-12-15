@@ -1,0 +1,12 @@
+**
+!apps/admin/package.json
+!apps/admin/pnpm-lock.yaml
+!apps/admin/pnpm-workspace.yaml
+!apps/admin/index.html
+!apps/admin/tsconfig.json
+!apps/admin/vite.config.ts
+!apps/admin/postcss.config.mjs
+!apps/admin/src/**
+!apps/admin/public/**
+!apps/admin/Caddyfile
+!apps/web/components/shell/AnimatedIcons/**

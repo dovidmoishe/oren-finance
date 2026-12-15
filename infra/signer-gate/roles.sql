@@ -74,7 +74,7 @@ GRANT UPDATE (status, idempotency_key, execution_error) ON mcp_trade_intents
 GRANT INSERT ON mcp_audit_events TO oren_signer_gate;
 
 -- Out-of-band signing halt (migration 0036): both roles read it, neither can
--- change it. Only the admin role flips it (api/lib/db/signing-control.mjs).
+-- change it. Only the admin role flips it (apps/api/lib/db/signing-control.mjs).
 REVOKE ALL ON signing_controls FROM PUBLIC, oren_api_runtime, oren_signer_gate;
 GRANT SELECT ON signing_controls TO oren_api_runtime, oren_signer_gate;
 -- The API's on-chain-verified failures: append-only for the API, hidden from the gate.

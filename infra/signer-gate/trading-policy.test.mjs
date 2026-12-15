@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { buildTradingPolicy, samePolicySemantics, tradingPolicyIdl } from './trading-policy.mjs';
 import { readFileSync } from 'node:fs';
-const { normalizePolicySemantics } = createRequire(import.meta.url)(fileURLToPath(new URL('../../api/src/signer-gate/policy-semantics.cjs', import.meta.url)));
+const { normalizePolicySemantics } = createRequire(import.meta.url)(fileURLToPath(new URL('../../apps/api/src/signer-gate/policy-semantics.cjs', import.meta.url)));
 function legacyFingerprint(policy) {
   const normalized = {
     owner_id: policy.owner_id, chain_type: policy.chain_type, version: policy.version,
@@ -111,7 +111,7 @@ test('fails closed on invalid route identity, empty mints and excessive policy l
 });
 
 test('complete instruction decoders fit a verified 100-mint list; broader lists fail closed', () => {
-  const productionIdl = JSON.parse(readFileSync(new URL('../../api/src/mcp-auth/jupiter-shared-route.idl.json', import.meta.url)));
+  const productionIdl = JSON.parse(readFileSync(new URL('../../apps/api/src/mcp-auth/jupiter-shared-route.idl.json', import.meta.url)));
   const alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
   const mints = Array.from({length:403},(_,i)=>stock.slice(0,-3)+alphabet[Math.floor(i/3364)]+alphabet[Math.floor(i/58)%58]+alphabet[i%58]);
   const p = buildTradingPolicy({...input,idl:productionIdl,stockMints:mints.slice(0,100)});
@@ -139,7 +139,7 @@ test('readback ignores object-key order and provider IDs but rejects changed pol
 });
 
 test('builder order is a fixed point of the fingerprint pinned on 12 Nov 2026', () => {
-  const productionIdl = JSON.parse(readFileSync(new URL('../../api/src/mcp-auth/jupiter-shared-route.idl.json', import.meta.url)));
+  const productionIdl = JSON.parse(readFileSync(new URL('../../apps/api/src/mcp-auth/jupiter-shared-route.idl.json', import.meta.url)));
   const second = 'BSLAqBbv4CNCnzWFeB7LmydAyEiNMJtve7DYKLpdK4S';
   const variants = [
     {},

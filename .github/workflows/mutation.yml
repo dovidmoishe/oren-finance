@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 90
     defaults:
       run:
-        working-directory: api
+        working-directory: apps/api
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -36,7 +36,7 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: api/pnpm-lock.yaml
+          cache-dependency-path: apps/api/pnpm-lock.yaml
       - name: Install dependencies
         timeout-minutes: 8
         run: pnpm install --frozen-lockfile
@@ -45,5 +45,5 @@ jobs:
         if: always()
         with:
           name: api-mutation-report
-          path: api/reports/mutation/
+          path: apps/api/reports/mutation/
           retention-days: 30

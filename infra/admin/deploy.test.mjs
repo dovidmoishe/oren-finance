@@ -11,7 +11,7 @@ const posix = (value) => value.replaceAll('\\', '/').replace(/^([A-Za-z]):/, (_,
 const sha = 'a'.repeat(40), oldSha = 'b'.repeat(40), digest = `sha256:${'c'.repeat(64)}`;
 const source = fs.readFileSync(new URL('./deploy.sh', import.meta.url), 'utf8');
 const route = fs.readFileSync(new URL('./admin.caddy', import.meta.url), 'utf8');
-const composeFile = fs.readFileSync(new URL('../../admin/compose.yml', import.meta.url), 'utf8');
+const composeFile = fs.readFileSync(new URL('../../apps/admin/compose.yml', import.meta.url), 'utf8');
 // Production's hand-run dashboard: Compose project oren-admin, container oren-admin-dashboard.
 const handRunRoute = 'admin.oren.finance {\n  reverse_proxy oren-admin-dashboard:8080\n}\n';
 const ours = 'oren-admin-release/admin';

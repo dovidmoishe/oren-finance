@@ -4,7 +4,7 @@ The one guide for Oren's look: the paintings, the colors, the type, the two post
 
 This file lives at `.agents/skills/brand-graphics/brand.md`, because root `docs/` is local build-board material. How to fill and render a post is in [SKILL.md](SKILL.md).
 
-The public version is the brand kit page at [oren.finance/brand](https://oren.finance/brand) (`app/app/brand/`), linked from the site footer. It shows the mascot downloads, every color with copyable hex, type, buttons, surfaces, paintings and voice. When a rule or value changes here, change it there too: colors live in `app/app/brand/brand-data.ts`.
+The public version is the brand kit page at [oren.finance/brand](https://oren.finance/brand) (`apps/web/app/brand/`), linked from the site footer. It shows the mascot downloads, every color with copyable hex, type, buttons, surfaces, paintings and voice. When a rule or value changes here, change it there too: colors live in `apps/web/app/brand/brand-data.ts`.
 
 ## The idea
 
@@ -14,7 +14,7 @@ This replaces the November 14 style, which used flat ivory, a sage second line a
 
 ## The world
 
-These paintings in `app/public` are the brand world. They are one place, painted the same way.
+These paintings in `apps/web/public` are the brand world. They are one place, painted the same way.
 
 | Scene | File | Used on |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ Don't name an animation studio or another artist in the prompt. Describe the loo
 
 ## Color
 
-All values below are tokens in `app/app/styles/theme.css`, with Tailwind utilities such as `bg-valley-mist`, `text-brand-text` and `border-brand-line`.
+All values below are tokens in `apps/web/app/styles/theme.css`, with Tailwind utilities such as `bg-valley-mist`, `text-brand-text` and `border-brand-line`.
 
 ### From the paintings
 
@@ -103,7 +103,7 @@ Two ramps on even OKLCH lightness steps. Pick a step by its role, not by eye.
 
 ## UI pieces
 
-The `<Button>` in `app/components/ui/button.tsx` is the only button. It is quiet and tactile: a hairline ring, a soft top-to-bottom shade, a small press.
+The `<Button>` in `apps/web/components/ui/button.tsx` is the only button. It is quiet and tactile: a hairline ring, a soft top-to-bottom shade, a small press.
 
 - `primary`: black, one per view, the main action.
 - `secondary`: white, for everything else that matters.
@@ -136,7 +136,7 @@ Marketing pages lead with the headline. Keep words to the minimum the page needs
 
 ## Type
 
-- Words: **Onest Variable** (`@fontsource-variable/onest`). Tokens `--font-oren-sans`, `--font-sans` and `--font-display` in `app/app/globals.css`.
+- Words: **Onest Variable** (`@fontsource-variable/onest`). Tokens `--font-oren-sans`, `--font-sans` and `--font-display` in `apps/web/app/globals.css`.
 - Numbers: **Geist Variable** (`--font-money`), with tabular figures for prices and amounts.
 - Headlines are medium (500) with tight tracking, about `-0.05em`. The wordmark is semibold with `0.16em` tracking.
 - In graphics, the headline's first line is ink and the second line is muted. The body line is regular, in `#474139`.
@@ -157,10 +157,10 @@ Every post has the same parts, in the same places:
 
 ## Email
 
-Every Oren email is built from the shared layout in `api/src/notifications/email-layout.ts`. Don't hand-write a new email shell.
+Every Oren email is built from the shared layout in `apps/api/src/notifications/email-layout.ts`. Don't hand-write a new email shell.
 
 - The OREN lockup sits on the paper ground above a white card.
-- The card opens on a painting from `app/public/email/` (valley, lake or garden) that fades into white mist.
+- The card opens on a painting from `apps/web/public/email/` (valley, lake or garden) that fades into white mist.
 - The headline is the same two lines as a post: the statement in ink, the payoff in muted grey.
 - Figures use Geist with tabular numbers. Green and red only for price moves.
 - One black button, with at most one text link beside it.
@@ -195,10 +195,10 @@ Keep out:
 
 The official artwork is the black blob with two pale pill eyes and a cyan-to-violet rim. Use it as drawn.
 
-- Vector, source of truth: `app/public/oren-mark.svg`
-- Same drawing: `app/app/icon.svg` and `docs-site/public/oren-logo.svg`
-- React component with states and eye movement: `app/components/brand/oren-logo.tsx`
-- Raster for tools that need a bitmap: `app/public/oren-email-mark.png` (120×120)
+- Vector, source of truth: `apps/web/public/oren-mark.svg`
+- Same drawing: `apps/web/app/icon.svg` and `apps/docs/public/oren-logo.svg`
+- React component with states and eye movement: `apps/web/components/brand/oren-logo.tsx`
+- Raster for tools that need a bitmap: `apps/web/public/oren-email-mark.png` (120×120)
 
 Face `#07070c`. Rim `#38bdf8` to `#f8fbff` to `#a855f7`. Eyes `#eef6ff` with glow `#dbeafe`. These belong to the mascot only. Don't use them as UI colors.
 

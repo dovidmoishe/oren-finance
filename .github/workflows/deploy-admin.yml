@@ -7,8 +7,8 @@ on:
   push:
     branches: [master]
     paths:
-      - 'admin/**'
-      - 'app/components/shell/AnimatedIcons/**'
+      - 'apps/admin/**'
+      - 'apps/web/components/shell/AnimatedIcons/**'
       - 'infra/admin/**'
       - '.github/workflows/deploy-admin.yml'
   workflow_dispatch:
@@ -46,9 +46,9 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: admin/pnpm-lock.yaml
+          cache-dependency-path: apps/admin/pnpm-lock.yaml
       - name: Test the dashboard
-        working-directory: admin
+        working-directory: apps/admin
         run: |
           pnpm install --frozen-lockfile
           pnpm test
@@ -66,7 +66,7 @@ jobs:
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
-          file: ./admin/Dockerfile
+          file: ./apps/admin/Dockerfile
           load: true
           tags: ${{ env.ADMIN_IMAGE }}
           labels: |
@@ -93,7 +93,7 @@ jobs:
           [[ "$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/api/other")" == 404 ]]
       - name: Validate production Compose and Caddy configuration
         run: |
-          ADMIN_RELEASE_SHA="$IMAGE_TAG" docker compose -f admin/compose.yml config --quiet
+          ADMIN_RELEASE_SHA="$IMAGE_TAG" docker compose -f apps/admin/compose.yml config --quiet
           mkdir -p "$RUNNER_TEMP/caddy-previews"
           cp infra/admin/admin.caddy "$RUNNER_TEMP/caddy-previews/production-admin.caddy"
           docker run --rm -e DOMAIN=production.example.com -e API_DOMAIN=api.production.example.com \
@@ -200,7 +200,7 @@ jobs:
           ssh -p "${VPS_PORT:-22}" -o StrictHostKeyChecking=yes "$VPS_USER@$VPS_HOST" \
             'install -d -m 750 /opt/oren/admin-release/incoming'
           scp -P "${VPS_PORT:-22}" -o StrictHostKeyChecking=yes \
-            infra/admin/deploy.sh infra/admin/admin.caddy admin/compose.yml \
+            infra/admin/deploy.sh infra/admin/admin.caddy apps/admin/compose.yml \
             "$VPS_USER@$VPS_HOST:/opt/oren/admin-release/incoming/"
       - name: Activate and verify admin release
         env:
