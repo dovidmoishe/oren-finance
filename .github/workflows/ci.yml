@@ -248,9 +248,9 @@ jobs:
           persist-credentials: false
       - name: Verify migration readability from a restrictive checkout
         run: |
-          chmod -R go-rwx lib/db
+          chmod -R go-rwx lib/db ../../packages/contracts
           chmod go-rwx package.json
-          docker build -t "oren-api-ci:$GITHUB_SHA" .
+          docker build -t "oren-api-ci:$GITHUB_SHA" -f Dockerfile ../..
           docker run --rm -i --read-only --network none --cap-drop ALL --security-opt no-new-privileges \
             --memory 512m --entrypoint node "oren-api-ci:$GITHUB_SHA" \
             --input-type=module - < ../../infra/ci/runtime-readable.mjs

@@ -1,0 +1,25 @@
+# The app image builds from the repository root: only apps/web and the
+# packages/contracts it installs are sent.
+**
+!apps/web/**
+!packages/contracts/**
+apps/web/node_modules
+apps/web/.pnpm-cache
+apps/web/.next
+apps/web/coverage
+apps/web/.env
+apps/web/.env.*
+apps/web/*.log
+apps/web/tests
+apps/web/README.md
+apps/web/public/videos
+# Not read by the build; keeps edits here from invalidating COPY apps/web ./
+apps/web/Dockerfile
+apps/web/Dockerfile.dockerignore
+apps/web/.gitignore
+apps/web/eslint.config.mjs
+apps/web/AGENTS.md
+apps/web/CLAUDE.md
+apps/web/*.tsbuildinfo
+packages/contracts/node_modules
+packages/contracts/dist
