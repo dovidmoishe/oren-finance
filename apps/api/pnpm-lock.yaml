@@ -60,8 +60,8 @@ importers:
         specifier: ^6.0.0
         version: 6.0.0
       bullmq:
-        specifier: ^6.7.13
-        version: 6.7.13(ioredis@6.1.1(supports-color@8.1.1))
+        specifier: ^6.7.14
+        version: 6.7.14(ioredis@6.1.1(supports-color@8.1.1))
       class-transformer:
         specifier: ^0.5.1
         version: 0.5.1
@@ -93,8 +93,8 @@ importers:
         specifier: ^9.16.1
         version: 9.16.1(supports-color@8.1.1)
       openai:
-        specifier: ^7.72.0
-        version: 7.72.0(ws@7.5.14(bufferutil@4.2.0)(utf-8-validate@6.1.0))(zod@4.6.7)
+        specifier: ^7.74.0
+        version: 7.74.0(ws@7.5.14(bufferutil@4.2.0)(utf-8-validate@6.1.0))(zod@4.6.7)
       pino:
         specifier: ^10.4.0
         version: 10.4.0
@@ -3116,8 +3116,8 @@ packages:
     resolution: {integrity: sha512-gyy58jET9kst2IGyBKb96a4Y2bPGTHXGyCd0/1eqIV3hr1Sz3VxtA8n7bXh8fLIuE2K6Z0Upax5a5Msx+HU1IQ==}
     engines: {node: '>=6.14.2'}
 
-  bullmq@6.7.13:
-    resolution: {integrity: sha512-j+aacyKNmR0LJReD/IKgsWWTeM74oI40rj/fwhloKPWqaXwp/yO4DePlMiV7UuewqCf8rLO70ymdbaGpoh14fw==}
+  bullmq@6.7.14:
+    resolution: {integrity: sha512-2K39D958zVZhtV1L+1HO1EpRxuLd+isCedyas3vf0jRrjcodm0Q3TozPndz6OEK7yzrUaIHkJQV5kSVt5/Qa8Q==}
     engines: {node: '>=14.18.0'}
     peerDependencies:
       bullmq-otel: '>=2.0.0'
@@ -4657,8 +4657,8 @@ packages:
     resolution: {integrity: sha512-kbpaSSGJTWdAY5KPVeMOKXSrPtr8C8C7wodJbcsd51jRnmD+GZu8Y0VoU6Dm5Z4vWr0Ig/1NKuWRKf7j5aaYSg==}
     engines: {node: '>=6'}
 
-  openai@7.72.0:
-    resolution: {integrity: sha512-/izgOUJSZyWCQSiQ5rQRVDC2MUUm7cb7+nONaInzetMQ6/XObIXceVcbNUNFqsdCY4rMYqfkpffrfgo8sZv1jg==}
+  openai@7.74.0:
+    resolution: {integrity: sha512-oXCaHYpjeG8YjWS6IwO885iX3895x+b7Dfbo2McTyuhMVjPJVvhy8ptjk3jlVYjRE8Pw6Z19UoDhtLfimzrQww==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
       '@aws-sdk/credential-provider-node': '>=3.972.0 <4'
@@ -8680,7 +8680,7 @@ snapshots:
       node-gyp-build: 4.8.4
     optional: true
 
-  bullmq@6.7.13(ioredis@6.1.1(supports-color@8.1.1)):
+  bullmq@6.7.14(ioredis@6.1.1(supports-color@8.1.1)):
     dependencies:
       cron-parser: 5.10.7
       msgpackr: 2.1.4
@@ -10368,7 +10368,7 @@ snapshots:
     dependencies:
       mimic-fn: 2.1.0
 
-  openai@7.72.0(ws@7.5.14(bufferutil@4.2.0)(utf-8-validate@6.1.0))(zod@4.6.7):
+  openai@7.74.0(ws@7.5.14(bufferutil@4.2.0)(utf-8-validate@6.1.0))(zod@4.6.7):
     optionalDependencies:
       ws: 7.5.14(bufferutil@4.2.0)(utf-8-validate@6.1.0)
       zod: 4.6.7
