@@ -4,8 +4,8 @@ import { fairWidgetUrl } from "@/lib/fairwidget";
 export async function FairScaleReviews() {
   const t = await getTranslations("landing");
   return (
-    <section id="fairwidget" aria-labelledby="reviews-heading" className="scroll-mt-32 px-3 pb-16 text-center md:pb-24">
-      <h2 id="reviews-heading" className="mb-7 text-balance text-[clamp(1.75rem,3vw,2.5rem)] font-medium leading-[1.15] tracking-[-.045em] text-valley-ink">
+    <section id="fairwidget" aria-labelledby="reviews-heading" className="mx-auto grid max-w-[1280px] scroll-mt-32 grid-cols-[.8fr_1.4fr] items-center gap-[80px] px-[48px] py-[110px] at-most-1023:gap-[44px] at-most-1023:px-[32px] at-most-1023:py-[80px] at-most-700:block at-most-700:px-[20px] at-most-700:py-[65px]">
+      <h2 id="reviews-heading" data-motion="heading" className="text-balance text-[clamp(2rem,3.4vw,3.1rem)] font-medium leading-[1.02] tracking-[-.05em] text-valley-ink at-most-700:mb-[26px] at-most-767:text-[28px]">
         {t("reviewsHeading")}
       </h2>
       <iframe
