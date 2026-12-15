@@ -4,8 +4,7 @@ Scripts that operate a running host. The production deploy copies this
 directory to the VPS with `infra/` (`deploy-production.yml`, *Copy release
 configuration*), so each script here is at `/opt/oren/scripts/ops/` after a
 deploy. Host config the scripts install (systemd units, env files) stays in
-`infra/`. Why each script exists and how to undo it is in
-[`infra/runbooks/README.md`](../../infra/runbooks/README.md).
+`infra/`.
 
 ## `cleanup-images.sh`
 
@@ -50,8 +49,7 @@ Fetches daily price history from Tiingo for the stocks Oren lists, into
 `/opt/oren/strategy-history`, where the strategy gates read it. Each run fetches
 at most `MAX_REQUESTS` stale tickers, so it runs hourly from
 `oren-strategy-history.timer`. It exits 0 without a token at
-`/opt/oren/secrets/tiingo-token`. See
-[the runbook](../../infra/runbooks/README.md#strategy-price-history).
+`/opt/oren/secrets/tiingo-token`.
 
 | Variable | Default | Meaning |
 |----------|---------|---------|

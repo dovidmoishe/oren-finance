@@ -18,7 +18,7 @@ $env:ADMIN_API_TARGET='http://127.0.0.1:3001'
 pnpm dev
 ```
 
-Open `http://127.0.0.1:3070`. All browser API calls use `/api/admin` on the same origin. The Vite proxy forwards only that prefix. No browser bearer, Privy login, localStorage token, or build-time secret is used. Bootstrap a real local admin with the existing offline command in `infra/growth/operations.md`; there is no default account or public signup.
+Open `http://127.0.0.1:3070`. All browser API calls use `/api/admin` on the same origin. The Vite proxy forwards only that prefix. No browser bearer, Privy login, localStorage token, or build-time secret is used. Bootstrap a real local admin offline with `node dist/src/admin/reporting/growth-cli.js admin bootstrap --manual --email you@example.com` (add `--apply` to print a one-time temporary password); there is no default account or public signup.
 
 For the first master to also read reports and operational screens, explicitly add `--permissions reports.read,dashboard.access` to the offline **bootstrap** command. Omitting it preserves #87's management-only master. The flag rejects unknown permissions, creates the account and permission rows in one transaction, and does not apply to recovery. Nothing in this app grants those permissions automatically.
 

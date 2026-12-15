@@ -127,7 +127,7 @@ Write code a reviewer can trust without working it out again. These rules came o
 
 ## Current focus (update as you go)
 
-See **Active phase** at the top of [`docs/api-build-board.md`](docs/api-build-board.md). As of the last sync: **Phase 16 — Vault UI** is active. **Phase 18 — Agent Technical Analysis** and **Phase 19 — Jupiter Limit Orders** are completed (Trigger V1 propose/sign flow; market quotes auto-refresh on expiry). Growth reporting for this checkout is documented in [`infra/growth/architecture.md`](infra/growth/architecture.md). Root `docs/` stays untracked.
+See **Active phase** at the top of [`docs/api-build-board.md`](docs/api-build-board.md). As of the last sync: **Phase 16 — Vault UI** is active. **Phase 18 — Agent Technical Analysis** and **Phase 19 — Jupiter Limit Orders** are completed (Trigger V1 propose/sign flow; market quotes auto-refresh on expiry). Root `docs/` stays untracked.
 
 ## App-specific notes
 

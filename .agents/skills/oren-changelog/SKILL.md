@@ -31,7 +31,7 @@ Write concise product copy, not commit messages. Avoid internal IDs, speculative
 2. For drafts, set `OREN_CHANGELOG_PREVIEW=1` in the local development server environment. It only works with `NODE_ENV=development`; never use `NEXT_PUBLIC_` for this setting. Restart the server after content edits if necessary. Do not deploy draft preview.
 3. Open `/changelog` and `/changelog/<slug>` at desktop and phone widths. Check copy, dates, links, keyboard focus, posters and playback. Entry pages have sharing metadata. Check the normal preview with draft mode off too.
 4. Reuse existing reviewed media whenever possible. Do not generate a film merely because an entry supports video. New creative work requires its own user request and appropriate media workflow.
-5. Videos remain ignored under `app/public/videos/` locally. Read `infra/VIDEO_ASSETS.md`; update `infra/videos.sha256` for new reviewed assets and use `infra/upload-videos.ps1 -DryRun` before an authorized upload. Use verified deployment credentials; do not invent a host or print secrets. Upload and verify media before deploying references to it, use new filenames for revisions, and retain assets needed by earlier releases. Screenshots can be optimized web images in `app/public/changelog/`.
+5. Videos remain ignored under `app/public/videos/` locally. Update `infra/videos.sha256` for new reviewed assets and use `infra/upload-videos.ps1 -DryRun` before an authorized upload. Use verified deployment credentials; do not invent a host or print secrets. Upload and verify media before deploying references to it, use new filenames for revisions, and retain assets needed by earlier releases. Screenshots can be optimized web images in `app/public/changelog/`.
 
 ## Prepare publication
 
