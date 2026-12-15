@@ -32,6 +32,7 @@ Do not leave completed work marked `pending` on the board.
 | `apps/mobile/` | Android app (Solana Seeker) |
 | `apps/docs/` | Public documentation site (docs.oren.finance) |
 | `apps/cli/` | `oren-finance` command-line package |
+| `packages/contracts/` | `@oren/contracts`: request and response shapes shared by the API, web and mobile |
 | `program/` | Anchor timelock / vault program |
 | `infra/` | Deployment, CI and host configuration |
 | `docs/` | Shared agent docs including the build board (not `apps/docs/`) |
@@ -77,7 +78,9 @@ Write code a reviewer can trust without working it out again. These rules came o
 ### Boundaries and types
 
 - **Parse, don't validate.** Every request body has a DTO or zod schema; `@Body() body: unknown` is not allowed. The web app parses API responses before trusting them; don't add new `as T` casts on network data.
-- **One source for wire types.** Request and response shapes should have one definition that the API and the web app share. A shared contracts package is planned; until it lands, don't add new hand-copied types between `apps/api/` and `apps/web/`.
+- **One source for wire types.** A request or response shape that crosses between the API, web and mobile apps is defined once, in `packages/contracts` (`@oren/contracts`), and each app imports it from there. Never hand-copy one into an app; when an app needs a different shape (a `Date` the JSON carries as a string, fields an older API omits), derive it from the contract and say why. Parsing stays: a zod schema that parses a contract type is pinned to it with a type-level check. The package holds plain TypeScript with no dependencies.
+  - **Wiring.** Each app depends on it from its own lockfile: the API with `link:`, web with `file:` (pnpm copies it in; `pnpm install` or any `pnpm run` refreshes the copy), mobile with `file:` (npm links it). Web and mobile compile the source (`transpilePackages`, Metro `watchFolders`); the API's `build` and `start` scripts first compile it to `packages/contracts/dist`, which Node loads at runtime. `apps/api/types/` re-exports the moved modules, so API code keeps its imports.
+  - **Deploys.** The API and web images build from the repository root with `apps/*/Dockerfile.dockerignore`, and the preview API image is reused only when both `apps/api` and `packages/contracts` are unchanged. A new contract module needs no deploy change.
 - **Config fails at boot.** Read environment variables only through the validated config (`APP_ENV`). Add every new variable to the schema. Feature code never reads `process.env`.
 - **Strict TypeScript.** No `any` and no `@ts-ignore`. Each `as` cast and `!` assertion needs a reason the reader can see; otherwise remove it.
 

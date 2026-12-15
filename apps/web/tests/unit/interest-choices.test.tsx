@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { SectorChoices } from "@/components/settings/preference-fields";
 import { interestIds, interestLabelKey, sectorIds, sectorThemes, themeIds } from "@/services/preferences-service";
-import * as taxonomy from "../../../api/types/sectors";
+import * as taxonomy from "@oren/contracts/sectors";
 import { renderWithProviders } from "./support/render";
 
 const apiRequest = vi.hoisted(() => vi.fn());

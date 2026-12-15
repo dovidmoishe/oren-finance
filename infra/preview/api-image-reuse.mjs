@@ -1,6 +1,7 @@
 const SHA = /^[a-f0-9]{40}$/;
 const DIGEST = /^sha256:[a-f0-9]{64}$/;
-const API_PATH = ['apps', 'api'];
+// Every source folder the API image builds from (apps/api/Dockerfile).
+const API_SOURCES = [['apps', 'api'], ['packages', 'contracts']];
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 function recent(date, now) {
@@ -16,17 +17,28 @@ function deploymentDigest(description) {
   return /^api (sha256:[a-f0-9]{64})$/.exec(description ?? '')?.[1];
 }
 
-async function apiTree(github, repo, sha) {
-  const {data: commit} = await github.rest.git.getCommit({...repo, commit_sha: sha});
-  let tree = commit.tree.sha;
-  // Walk one level at a time; a commit from before the apps/ move has no match.
-  for (const name of API_PATH) {
+async function subtree(github, repo, root, path) {
+  let tree = root;
+  // Walk one level at a time; a commit from before a folder existed has no match.
+  for (const name of path) {
     const {data} = await github.rest.git.getTree({...repo, tree_sha: tree});
     if (data.truncated) return null;
     tree = data.tree.find(item => item.path === name && item.type === 'tree')?.sha;
     if (!tree) return null;
   }
   return tree;
+}
+
+/** The tree of each API source folder at a commit, or null when one is missing. */
+async function apiTree(github, repo, sha) {
+  const {data: commit} = await github.rest.git.getCommit({...repo, commit_sha: sha});
+  const trees = [];
+  for (const path of API_SOURCES) {
+    const tree = await subtree(github, repo, commit.tree.sha, path);
+    if (!tree) return null;
+    trees.push(tree);
+  }
+  return trees.join(' ');
 }
 
 async function candidates(github, repo, environment, pr, now) {

@@ -42,6 +42,8 @@ const skipBuildTypecheck = process.env.OREN_SKIP_BUILD_TYPECHECK === "1";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // The shared wire types ship as TypeScript source (packages/contracts).
+  transpilePackages: ["@oren/contracts"],
   turbopack: {
     resolveAlias: Object.fromEntries(Object.entries(hasherWasm).map(([name, file]) => [name, fromRoot(file)])),
   },

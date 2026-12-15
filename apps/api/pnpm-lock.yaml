@@ -38,6 +38,9 @@ importers:
       '@nestjs/platform-express':
         specifier: ^11.2.12
         version: 11.2.12(@nestjs/common@11.2.12(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.2.12)(supports-color@8.1.1)
+      '@oren/contracts':
+        specifier: link:../../packages/contracts
+        version: link:../../packages/contracts
       '@privy-io/node':
         specifier: ^0.36.0
         version: 0.36.0(@solana/kit@8.6.0(bufferutil@4.2.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)(utf-8-validate@6.1.0))

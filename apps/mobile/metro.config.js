@@ -12,6 +12,8 @@ config.watchFolders = [
   path.resolve(__dirname, '../web/components/agent'),
   // The button's shared description (variants, radius, press, shading).
   path.resolve(__dirname, '../web/components/ui'),
+  // The wire types shared with the API (@oren/contracts, linked into node_modules).
+  path.resolve(__dirname, '../../packages/contracts'),
 ]
 
 // Privy: `jose` must resolve to its browser build (its node build needs zlib), and

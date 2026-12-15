@@ -1,11 +1,11 @@
-// Mobile imports the API types without installing Zod. Emit the inferred wire
-// types alone so all three builds can run from their own dependency trees.
+// The contracts package carries no Zod, so the API and mobile need none. Emit
+// the inferred wire types alone into packages/contracts.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const source = fileURLToPath(new URL("../lib/strategy-prices.ts", import.meta.url));
-const target = new URL("../../api/types/strategy-prices.ts", import.meta.url);
+const target = new URL("../../../packages/contracts/src/strategy-prices.ts", import.meta.url);
 const program = ts.createProgram([source], {
   strict: true,
   skipLibCheck: true,
@@ -30,7 +30,7 @@ for (const node of program.getSourceFile(source).statements) {
 const generated = ts.createSourceFile("strategy-prices.ts", lines.join("\n"), ts.ScriptTarget.ES2022);
 const output = ts.createPrinter({ newLine: ts.NewLineKind.LineFeed }).printFile(generated);
 if (process.argv.includes("--check")) {
-  if (readFileSync(target, "utf8") !== output) throw new Error("Run pnpm generate:prices in apps/web/ to update the API contract.");
+  if (readFileSync(target, "utf8") !== output) throw new Error("Run pnpm generate:prices in apps/web/ to update packages/contracts.");
 } else {
   writeFileSync(target, output);
 }

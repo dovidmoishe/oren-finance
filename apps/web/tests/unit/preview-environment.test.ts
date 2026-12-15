@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadNextConfig } from "./support/next-config";
 
@@ -47,11 +46,4 @@ describe("development API proxy", () => {
       expect(await (await loadNextConfig(env)).rewrites!()).toEqual([manifestRewrite]);
     }
   });
-});
-
-it("keeps the app and API copies of the public capability contract identical", () => {
-  // The app and API build in separate Docker contexts, so each holds a copy.
-  const app = readFileSync(new URL("../../types/environment.ts", import.meta.url), "utf8");
-  const api = readFileSync(new URL("../../../api/types/environment.ts", import.meta.url), "utf8");
-  expect(app).toBe(api);
 });

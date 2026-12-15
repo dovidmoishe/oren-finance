@@ -22,5 +22,5 @@ find "$out/node_modules" -exec touch -h -d @0 {} +
 cp -a .next/standalone "$out/standalone"
 cp -a .next/static "$out/static"
 cp -a public "$out/public"
-# Served from separately uploaded media, as apps/web/.dockerignore keeps them out.
+# Served from separately uploaded media, as apps/web/Dockerfile.dockerignore keeps them out.
 rm -rf "$out/public/videos"

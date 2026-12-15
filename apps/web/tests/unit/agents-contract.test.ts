@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { AgentTag as ApiAgentTag } from "../../../api/types/agent";
-import type { StrategyRunSummary, StrategyRunView } from "../../../api/types/strategies";
+import type { AgentTag as ApiAgentTag, StrategyRunSummary, StrategyRunView } from "@oren/contracts/strategies";
 import type { AgentTag, RunSummary } from "@/lib/agents";
 import type { RunView } from "@/lib/strategies";
 
 /**
- * The app image builds from `apps/web/` alone, so its schemas in `lib/agents.ts`
- * and `lib/strategy-schemas.ts` are its own definitions of these wire types.
- * This pins them to the API's: if either side changes, `tsc` fails here.
+ * The app parses these wire types with its own schemas in `lib/agents.ts` and
+ * `lib/strategy-schemas.ts`. This pins the schemas to the contract: if either
+ * side changes, `tsc` fails here instead of a parse failing at runtime.
  */
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 /**
