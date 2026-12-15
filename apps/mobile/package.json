@@ -36,6 +36,7 @@
     "@expo/metro-runtime": "~58.0.15",
     "@expo/vector-icons": "^15.0.2",
     "@legendapp/list": "^3.9.2",
+    "@oren/contracts": "file:../../packages/contracts",
     "@privy-io/expo": "^0.81.0",
     "@privy-io/expo-native-extensions": "^0.0.13",
     "@solana-mobile/mobile-wallet-adapter-protocol-kit": "^3.0.2",
@@ -115,7 +116,8 @@
       "<rootDir>/node_modules"
     ],
     "moduleNameMapper": {
-      "^@/(.*)$": "<rootDir>/src/$1"
+      "^@/(.*)$": "<rootDir>/src/$1",
+      "^@oren/contracts/(.*)$": "<rootDir>/../../packages/contracts/src/$1"
     },
     "testPathIgnorePatterns": [
       "/node_modules/",
