@@ -1,8 +1,8 @@
 import type { RulesCard, RunLimits } from "./strategies";
 
 /**
- * Strategy drafts from chat. A copy of `api/types/strategy-drafts.ts`, since
- * the app image builds without `api/`; `tests/unit/strategy-drafts-contract.test.ts`
+ * Strategy drafts from chat. A copy of `apps/api/types/strategy-drafts.ts`, since
+ * the app image builds without `apps/api/`; `tests/unit/strategy-drafts-contract.test.ts`
  * fails the typecheck if the two ever differ.
  */
 

@@ -8,7 +8,7 @@ type UnknownRecord = Record<string, unknown>
 /**
  * The agent sends API shapes (`Equity.id`, `price`, `logo`); cards read the app's
  * shapes (`assetId`, `priceUsd`, `logoUrl`). Every event and message passes through here
- * before it reaches the store. Mirrors `app/services/agent-service.ts`.
+ * before it reaches the store. Mirrors `apps/web/services/agent-service.ts`.
  */
 export function normalizeEvent(event: AgentStreamEvent): AgentStreamEvent {
   if (event.type === 'tool_completed' && event.artifact) {

@@ -9,7 +9,10 @@ import { config as dotenv } from 'dotenv';
 /** Fills unset variables from `.env` files, as the API always has, and returns process.env. */
 export function loadDotenv(): NodeJS.ProcessEnv {
   dotenv({
-    path: [join(process.cwd(), '.env'), join(process.cwd(), 'api', '.env')],
+    path: [
+      join(process.cwd(), '.env'),
+      join(process.cwd(), 'apps', 'api', '.env'),
+    ],
     quiet: true,
   });
   return process.env;

@@ -1,5 +1,5 @@
 /**
- * Who is asking, for the API's abuse limits only (`api/src/abuse`): a random device id this
+ * Who is asking, for the API's abuse limits only (`apps/api/src/abuse`): a random device id this
  * browser keeps, and a hash of stable browser settings. The server HMACs both before using
  * them as limit keys. Neither is an account, and neither goes to analytics or logs here.
  */

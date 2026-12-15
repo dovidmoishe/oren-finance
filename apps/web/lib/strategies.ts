@@ -15,8 +15,8 @@ import type {
 } from "./strategy-schemas";
 
 /**
- * Strategy templates and paper runs. Mirrors `api/types/strategies.ts` and the
- * routes in `api/src/strategies/strategies.controller.ts`.
+ * Strategy templates and paper runs. Mirrors `apps/api/types/strategies.ts` and the
+ * routes in `apps/api/src/strategies/strategies.controller.ts`.
  */
 
 /** The pull request whose preview shows strategies before the flag is on. */
@@ -133,7 +133,7 @@ export const EVENT_LABEL: Record<RunEventType, MessageKey> = {
   ended: "strategies.event.ended",
 };
 
-/** Two-week tests on paper money. Mirrors the test types in `api/types/strategies.ts`. */
+/** Two-week tests on paper money. Mirrors the test types in `apps/api/types/strategies.ts`. */
 export type StrategyTestStatus = "running" | "done" | "failed";
 
 export type TestPlayKind = "buy" | "sell" | "skip" | "hold" | "error";

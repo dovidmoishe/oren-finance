@@ -76,7 +76,7 @@ test('the terminal package publishes under the name npm accepts, with a bin npm 
 });
 
 test('every npx invocation uses the published package name', () => {
-  const root = new URL('../..', import.meta.url);
+  const root = new URL('../../..', import.meta.url);
   const problems = sourceFiles(root.pathname).flatMap((file) =>
     npxInvocationProblems(PACKAGE_NAME, file, readFileSync(file, 'utf8')),
   );

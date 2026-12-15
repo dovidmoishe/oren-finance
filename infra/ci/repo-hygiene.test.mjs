@@ -16,18 +16,18 @@ test('rejects the internal notes removed in #314 and #315', () => {
     'infra/runbooks/README.md',
     'infra/signer-gate/gas-sponsorship.md',
     'showcase/README.md',
-    'api/src/holders/README.md',
-    'api/src/strategies/PRIVACY.md',
-    'app/assets/wrapped-prompts/scenes/intro.prompt.txt',
+    'apps/api/src/holders/README.md',
+    'apps/api/src/strategies/PRIVACY.md',
+    'apps/web/assets/wrapped-prompts/scenes/intro.prompt.txt',
   ];
   assert.deepEqual(rejected(removed), removed.map((path) => [path, 'document']));
 });
 
 test('rejects files in a public folder that are not web assets, such as an image prompt', () => {
-  assert.deepEqual(rejected(['app/public/landing/lost-trail.prompt.txt', 'app/public/notes', 'admin/public/plan.yaml']), [
-    ['app/public/landing/lost-trail.prompt.txt', 'document'],
-    ['app/public/notes', 'public'],
-    ['admin/public/plan.yaml', 'public'],
+  assert.deepEqual(rejected(['apps/web/public/landing/lost-trail.prompt.txt', 'apps/web/public/notes', 'apps/admin/public/plan.yaml']), [
+    ['apps/web/public/landing/lost-trail.prompt.txt', 'document'],
+    ['apps/web/public/notes', 'public'],
+    ['apps/admin/public/plan.yaml', 'public'],
   ]);
 });
 
@@ -35,26 +35,26 @@ test('keeps package docs, skills, changelog, licences and public assets', () => 
   assert.deepEqual(
     rejected([
       'README.md',
-      'app/AGENTS.md',
-      'api/README.md',
-      'api/src/paper/README.md',
+      'apps/web/AGENTS.md',
+      'apps/api/README.md',
+      'apps/api/src/paper/README.md',
       '.agents/skills/oren-changelog/SKILL.md',
-      'mobile/.agents/skills/solana-dev/references/kit/react.md',
-      'app/content/changelog/2026-12.mdx',
-      'docs-site/content/docs/mcp/index.mdx',
-      'app/app/agents/opengraph-image.alt.txt',
-      'app/public/licenses/geist-OFL.txt',
-      'admin/public/fonts/instrument-sans-LICENSE.txt',
-      'app/public/.well-known/ory-verify.txt',
-      'app/public/landing/lost-trail.webp',
-      'app/public/wrapped/golden-hour.mp3',
-      'admin/public/theme.js',
-      'api/src/paper/paper.service.ts',
+      'apps/mobile/.agents/skills/solana-dev/references/kit/react.md',
+      'apps/web/content/changelog/2026-12.mdx',
+      'apps/docs/content/docs/mcp/index.mdx',
+      'apps/web/app/agents/opengraph-image.alt.txt',
+      'apps/web/public/licenses/geist-OFL.txt',
+      'apps/admin/public/fonts/instrument-sans-LICENSE.txt',
+      'apps/web/public/.well-known/ory-verify.txt',
+      'apps/web/public/landing/lost-trail.webp',
+      'apps/web/public/wrapped/golden-hour.mp3',
+      'apps/admin/public/theme.js',
+      'apps/api/src/paper/paper.service.ts',
     ]),
     [],
   );
 });
 
 test('a README deeper in a package must be listed, so a notes file named README is caught', () => {
-  assert.deepEqual(rejected(['api/src/new-module/README.md']), [['api/src/new-module/README.md', 'document']]);
+  assert.deepEqual(rejected(['apps/api/src/new-module/README.md']), [['apps/api/src/new-module/README.md', 'document']]);
 });

@@ -2,7 +2,7 @@ import type { MarketSession } from './market-session'
 
 /**
  * US equity cash-session hours (NYSE schedule) and official US macro
- * releases, mirrored from `api/types/market-calendar.ts`. This is the US
+ * releases, mirrored from `apps/api/types/market-calendar.ts`. This is the US
  * cash market, not on-chain token availability: tokenized stocks can trade on
  * Solana while this session is closed.
  */

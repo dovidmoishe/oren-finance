@@ -40,7 +40,7 @@ test('production publishers use release cache scopes and immutable image pins', 
   const build=job(production,'build-images');
   assert.match(build, /cache-from: type=gha,scope=oren-api-release/);
   assert.match(build, /bash infra\/ci\/build-app-release\.sh "\$RUNNER_TEMP\/app-release"/);
-  assert.match(build, /file: \.\/app\/release\.Dockerfile/);
+  assert.match(build, /file: \.\/apps\/web\/release\.Dockerfile/);
   assert.doesNotMatch(build, /keep-state|\/home\/oren-ci-release/);
   assert.match(build, /api_digest: \$\{\{ steps\.api\.outputs\.digest \}\}/);
   assert.match(build, /app_digest: \$\{\{ steps\.app\.outputs\.digest \}\}/);
@@ -52,7 +52,7 @@ test('production publishers use release cache scopes and immutable image pins', 
   assert.match(provision,/oren-ci-admission.service/);
   assert.match(provision,/oren-ci-release/);
   assert.match(provision,/mask=0022/);
-  const docker=readFileSync(new URL('../../api/Dockerfile',import.meta.url),'utf8');
+  const docker=readFileSync(new URL('../../apps/api/Dockerfile',import.meta.url),'utf8');
   assert.match(docker,/chmod -R a\+rX lib\/db/);
 });
 
@@ -119,7 +119,7 @@ test('test fixtures override paths while deployed preview defaults remain intact
 });
 
 test('the runner-built release app gets every build argument the app Dockerfile declares', () => {
-  const dockerfile = readFileSync(new URL('../../app/Dockerfile', import.meta.url), 'utf8');
+  const dockerfile = readFileSync(new URL('../../apps/web/Dockerfile', import.meta.url), 'utf8');
   const declared = [...dockerfile.matchAll(/^ARG (NEXT_PUBLIC_[A-Z0-9_]+)/gm)].map(m => m[1]);
   assert.ok(declared.length >= 5);
   const build = job(workflow('deploy-production'), 'build-images');

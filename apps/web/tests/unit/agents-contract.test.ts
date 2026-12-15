@@ -5,7 +5,7 @@ import type { AgentTag, RunSummary } from "@/lib/agents";
 import type { RunView } from "@/lib/strategies";
 
 /**
- * The app image builds from `app/` alone, so its schemas in `lib/agents.ts`
+ * The app image builds from `apps/web/` alone, so its schemas in `lib/agents.ts`
  * and `lib/strategy-schemas.ts` are its own definitions of these wire types.
  * This pins them to the API's: if either side changes, `tsc` fails here.
  */

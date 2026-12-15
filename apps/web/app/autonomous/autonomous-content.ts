@@ -2,7 +2,7 @@ import { AUTONOMOUS_DESCRIPTION, AUTONOMOUS_TITLE, SITE_NAME, SITE_URL, absolute
 
 export const AUTONOMOUS_PATH = "/autonomous";
 
-/** The limits a trading grant enforces in api/src/mcp-auth/trade-budget.ts and api-trade-request.ts. Add one here only when the API checks it. */
+/** The limits a trading grant enforces in apps/api/src/mcp-auth/trade-budget.ts and api-trade-request.ts. Add one here only when the API checks it. */
 export const LIMITS = [
   { title: "Per-trade limit", copy: "The most one trade can spend, in dollars." },
   { title: "24-hour limit", copy: "The most the agent can spend across all trades in any 24 hours." },

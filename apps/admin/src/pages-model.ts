@@ -1,5 +1,5 @@
 // The page report from GET /api/admin/reports/pages, parsed before use.
-// It mirrors api/src/admin/reporting/growth-pages.service.ts.
+// It mirrors apps/api/src/admin/reporting/growth-pages.service.ts.
 
 export const PAGE_CHANNELS = [
   "search",

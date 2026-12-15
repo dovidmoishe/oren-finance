@@ -7,7 +7,7 @@
  *   npx ts-node --transpile-only scripts/agent-smoke.ts \
  *     [--models gpt-5.5,claude-opus-5-5,gemini-3.1-pro-preview] [--no-stream] [--out smoke.jsonl]
  *
- * The key comes from CENCORI_API_KEY in the environment or api/.env and is
+ * The key comes from CENCORI_API_KEY in the environment or apps/api/.env and is
  * never printed or written.
  */
 import { config } from 'dotenv';
@@ -66,7 +66,7 @@ interface Row {
 
 async function main() {
   const apiKey = process.env.CENCORI_API_KEY ?? '';
-  if (!apiKey) throw new Error('Set CENCORI_API_KEY in api/.env');
+  if (!apiKey) throw new Error('Set CENCORI_API_KEY in apps/api/.env');
   const models = (
     arg('models') ?? 'gpt-5.5,claude-opus-5-5,gemini-3.1-pro-preview'
   )

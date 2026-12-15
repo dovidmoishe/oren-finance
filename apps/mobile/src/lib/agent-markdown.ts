@@ -9,5 +9,5 @@ export {
   type AgentInline,
   type AgentListItem,
   type TableAlign,
-} from '../../../app/components/agent/agent-markdown'
-export { inlineText } from '../../../app/components/agent/agent-inline'
+} from '../../../web/components/agent/agent-markdown'
+export { inlineText } from '../../../web/components/agent/agent-inline'

@@ -12,8 +12,8 @@ importers:
         specifier: 5.3.1
         version: 5.3.1
       '@oren/animated-icons':
-        specifier: file:../app/components/shell/AnimatedIcons
-        version: file:../app/components/shell/AnimatedIcons(lucide-react@1.90.0(@types/react@19.3.3)(react@19.3.1))(motion@14.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        specifier: file:../web/components/shell/AnimatedIcons
+        version: file:../web/components/shell/AnimatedIcons(lucide-react@1.90.0(@types/react@19.3.3)(react@19.3.1))(motion@14.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@tanstack/react-query':
         specifier: ^5.108.7
         version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
@@ -328,8 +328,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@oren/animated-icons@file:../app/components/shell/AnimatedIcons':
-    resolution: {directory: ../app/components/shell/AnimatedIcons, type: directory}
+  '@oren/animated-icons@file:../web/components/shell/AnimatedIcons':
+    resolution: {directory: ../web/components/shell/AnimatedIcons, type: directory}
     peerDependencies:
       lucide-react: ^1.72.0
       motion: ^14.13.0
@@ -1373,7 +1373,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@oren/animated-icons@file:../app/components/shell/AnimatedIcons(lucide-react@1.90.0(@types/react@19.3.3)(react@19.3.1))(motion@14.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
+  '@oren/animated-icons@file:../web/components/shell/AnimatedIcons(lucide-react@1.90.0(@types/react@19.3.3)(react@19.3.1))(motion@14.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
     dependencies:
       lucide-react: 1.90.0(@types/react@19.3.3)(react@19.3.1)
       motion: 14.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

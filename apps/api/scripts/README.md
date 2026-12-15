@@ -1,6 +1,6 @@
 # API scripts
 
-Run every script from `api/`. Scripts that read configuration load `api/.env`.
+Run every script from `apps/api/`. Scripts that read configuration load `apps/api/.env`.
 
 ## Tests run by CI
 
@@ -37,7 +37,7 @@ Command-line tools for the paper lab (`src/paper`) and strategy templates (`src/
 
 ## Operations (`ops/`)
 
-Signer policy tooling. Both write to `api/.proof/`, which git ignores.
+Signer policy tooling. Both write to `apps/api/.proof/`, which git ignores.
 
 | Script | What it does |
 |--------|--------------|

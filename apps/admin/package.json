@@ -1,7 +1,7 @@
 {
   "name": "@oren/admin",
   "version": "0.1.0",
-  "license": "SEE LICENSE IN ../LICENSE",
+  "license": "SEE LICENSE IN ../../LICENSE",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.22.0",
@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.1",
-    "@oren/animated-icons": "file:../app/components/shell/AnimatedIcons",
+    "@oren/animated-icons": "file:../web/components/shell/AnimatedIcons",
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-router": "^1.171.0",
     "country-flag-emoji-polyfill": "0.1.10",

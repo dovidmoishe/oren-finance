@@ -4,7 +4,7 @@
 @import 'heroui-native/styles';
 @source '../node_modules/heroui-native/lib';
 
-/* Oren tokens, mirrored from app/app/styles/theme.css. Light is the default. */
+/* Oren tokens, mirrored from apps/web/app/styles/theme.css. Light is the default. */
 @theme inline static {
   /* Familjen Grotesk for text, Cabinet Grotesk for headings, Geist for money figures as on the web. Linked by the expo-font plugin in app.json. */
   --font-sans: 'Familjen Grotesk';

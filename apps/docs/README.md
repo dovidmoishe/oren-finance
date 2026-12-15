@@ -1,13 +1,13 @@
 # Oren documentation
 
-Independent Fumadocs / Next.js app for `https://docs.oren.finance`. Public guides live in `content/docs/`; the repository's existing `../docs/` remains internal engineering documentation.
+Independent Fumadocs / Next.js app for `https://docs.oren.finance`. Public guides live in `content/docs/`; the repository's root `docs/` remains internal engineering documentation.
 
 ## Local development
 
 Use Node 22+ and pnpm 11.22.0:
 
 ```sh
-cd docs-site
+cd apps/docs
 pnpm install --frozen-lockfile
 pnpm dev
 ```
@@ -29,13 +29,13 @@ Add MDX under `content/docs/` with `title` and `description` frontmatter. Add it
 
 Use Hugeicons for interface controls. The Webpack alias in `next.config.mjs` maps Fumadocs' built-in icon imports to `components/fumadocs-icons.tsx`, keeping search, navigation, code-copy and theme controls on the same icon set. When upgrading Fumadocs, extend that adapter for any new icon imports. Keep the `--webpack` build/dev flags.
 
-`components/brand/oren-logo.tsx` replicates the web app's component with only its `cn` import adapted to this app. Its companion CSS copies the web logo's styles and reduced-motion rules from `app/app/globals.css`. Preserve the gradient shell, dark face, eye geometry and animation behavior when syncing changes. The favicon at `public/oren-logo.svg` is copied directly from `app/public/oren-mark.svg`. Typography uses self-hosted Instrument Sans Variable.
+`components/brand/oren-logo.tsx` replicates the web app's component with only its `cn` import adapted to this app. Its companion CSS copies the web logo's styles and reduced-motion rules from `apps/web/app/globals.css`. Preserve the gradient shell, dark face, eye geometry and animation behavior when syncing changes. The favicon at `public/oren-logo.svg` is copied directly from `apps/web/public/oren-mark.svg`. Typography uses self-hosted Instrument Sans Variable.
 
 Search is local to the docs through `/api/search`; no external search service is required. `/llms.txt`, `/llms-full.txt` and `/llms.mdx/docs/<slug>/content.md` provide agent-readable content. The product MCP server remains `https://api.oren.finance/mcp`; this app does not host a trading MCP server.
 
 ## Production deployment
 
-The **Deploy documentation** workflow in `.github/workflows/deploy-docs.yml` publishes changes to `docs-site/`, `infra/docs/`, the shared Caddyfile or its own workflow when they reach `master`. PRs run validation only; documentation-only changes do not create application previews. Ordinary docs-only pushes also skip the API/web deployment workflow. Shared Caddy changes retain the normal API/web release behavior.
+The **Deploy documentation** workflow in `.github/workflows/deploy-docs.yml` publishes changes to `apps/docs/`, `infra/docs/`, the shared Caddyfile or its own workflow when they reach `master`. PRs run validation only; documentation-only changes do not create application previews. Ordinary docs-only pushes also skip the API/web deployment workflow. Shared Caddy changes retain the normal API/web release behavior.
 
 The production workflow:
 

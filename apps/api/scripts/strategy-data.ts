@@ -1,5 +1,5 @@
 /**
- * The gates' cached daily history for scripts, read from `api/.cache`. The
+ * The gates' cached daily history for scripts, read from `apps/api/.cache`. The
  * loader lives in `src/strategies/history-cache.ts`, shared with the draft
  * worker.
  */

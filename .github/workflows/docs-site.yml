@@ -2,10 +2,10 @@ name: Documentation
 on:
   pull_request:
     branches: [master]
-    paths: ['docs-site/**', 'infra/docs/**', 'Caddyfile', 'api/src/mcp-auth/mcp-resource.ts', '.github/workflows/docs-site.yml', '.github/workflows/deploy-docs.yml']
+    paths: ['apps/docs/**', 'infra/docs/**', 'Caddyfile', 'apps/api/src/mcp-auth/mcp-resource.ts', '.github/workflows/docs-site.yml', '.github/workflows/deploy-docs.yml']
   push:
     branches: [master]
-    paths: ['docs-site/**', 'infra/docs/**', 'Caddyfile', 'api/src/mcp-auth/mcp-resource.ts', '.github/workflows/docs-site.yml', '.github/workflows/deploy-docs.yml']
+    paths: ['apps/docs/**', 'infra/docs/**', 'Caddyfile', 'apps/api/src/mcp-auth/mcp-resource.ts', '.github/workflows/docs-site.yml', '.github/workflows/deploy-docs.yml']
 permissions:
   contents: read
 concurrency:
@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: docs-site
+        working-directory: apps/docs
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -26,14 +26,14 @@ jobs:
       - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
         with:
           version: 11.22.0
-          package_json_file: docs-site/package.json
+          package_json_file: apps/docs/package.json
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: docs-site/pnpm-lock.yaml
+          cache-dependency-path: apps/docs/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: bash -n ../infra/docs/deploy.sh && node --test ../infra/docs/*.test.mjs
+      - run: bash -n ../../infra/docs/deploy.sh && node --test ../../infra/docs/*.test.mjs
       - run: node scripts/validate-content.mjs
       - run: pnpm build
       - run: pnpm types:check

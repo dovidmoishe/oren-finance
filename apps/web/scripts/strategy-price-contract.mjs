@@ -17,7 +17,7 @@ const program = ts.createProgram([source], {
 const diagnostics = ts.getPreEmitDiagnostics(program);
 if (diagnostics.length) throw new Error(ts.flattenDiagnosticMessageText(diagnostics[0].messageText, "\n"));
 const checker = program.getTypeChecker();
-const lines = ["// Generated from app/lib/strategy-prices.ts by pnpm generate:prices in app/.\n"];
+const lines = ["// Generated from apps/web/lib/strategy-prices.ts by pnpm generate:prices in apps/web/.\n"];
 for (const node of program.getSourceFile(source).statements) {
   if (ts.isTypeAliasDeclaration(node)) {
     const type = checker.getTypeAtLocation(node);
@@ -30,7 +30,7 @@ for (const node of program.getSourceFile(source).statements) {
 const generated = ts.createSourceFile("strategy-prices.ts", lines.join("\n"), ts.ScriptTarget.ES2022);
 const output = ts.createPrinter({ newLine: ts.NewLineKind.LineFeed }).printFile(generated);
 if (process.argv.includes("--check")) {
-  if (readFileSync(target, "utf8") !== output) throw new Error("Run pnpm generate:prices in app/ to update the API contract.");
+  if (readFileSync(target, "utf8") !== output) throw new Error("Run pnpm generate:prices in apps/web/ to update the API contract.");
 } else {
   writeFileSync(target, output);
 }

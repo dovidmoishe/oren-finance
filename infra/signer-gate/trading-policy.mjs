@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 const require = createRequire(import.meta.url);
 const semanticsPath = [
-  fileURLToPath(new URL('../../api/src/signer-gate/policy-semantics.cjs', import.meta.url)),
+  fileURLToPath(new URL('../../apps/api/src/signer-gate/policy-semantics.cjs', import.meta.url)),
   '/app/dist/src/signer-gate/policy-semantics.cjs',
 ].find((candidate) => existsSync(candidate));
 if (!semanticsPath) throw new Error('Missing reviewed policy semantics');

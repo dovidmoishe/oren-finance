@@ -1,4 +1,4 @@
-// Generated from app/lib/strategy-prices.ts by pnpm generate:prices in app/.
+// Generated from apps/web/lib/strategy-prices.ts by pnpm generate:prices in apps/web/.
 export const PRICE_MODES = ["stock", "coingecko_token"] as const;
 export type PriceMode = "stock" | "coingecko_token";
 export type PriceSourceKind = "coingecko_token" | "coingecko_etf" | "stock_feed";

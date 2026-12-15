@@ -14,7 +14,7 @@ import type {
   VersionStatus,
 } from '@/types/strategies'
 
-/** Display copy for strategies, worded as on the web (`app/i18n/messages/en.json`, `strategies.*`). */
+/** Display copy for strategies, worded as on the web (`apps/web/i18n/messages/en.json`, `strategies.*`). */
 export const RUN_STATUS_LABEL: Record<RunStatus, string> = { running: 'Running', held: 'Stopped', ended: 'Ended' }
 
 export const AUTHOR_LABEL: Record<StrategyAuthorKind, string> = {
@@ -108,7 +108,7 @@ export function paramErrors(schema: ParamSchema, params: Params) {
   return out
 }
 
-/** The bounds `api/src/strategies/limits.ts` enforces, so a bad value is caught before sending. */
+/** The bounds `apps/api/src/strategies/limits.ts` enforces, so a bad value is caught before sending. */
 export const LIMIT_BOUNDS = {
   maxDrawdownPct: { min: 2, max: 90 },
   maxDailyLossPct: { min: 1, max: 50 },

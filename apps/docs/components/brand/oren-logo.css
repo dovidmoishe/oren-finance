@@ -1,4 +1,4 @@
-/* Copied from app/app/globals.css: Oren logo and reduced-motion rules. */
+/* Copied from apps/web/app/globals.css: Oren logo and reduced-motion rules. */
 
 .oren-logo {
   @apply inline-flex shrink-0 [contain:layout_style];

@@ -33,7 +33,7 @@ program, documentation, designs, images, video, audio, brand names and logos
    2(f) still apply to those releases.
 
 4. Third-party components. Files that carry their own license notice, such as
-   app/components/shell/AnimatedIcons/LICENSE, are licensed under those terms
+   apps/web/components/shell/AnimatedIcons/LICENSE, are licensed under those terms
    and not under this license. Dependencies are licensed by their own authors.
 
 5. Trademarks. "Oren" and the Oren logos are trademarks of Oren. This license

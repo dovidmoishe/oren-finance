@@ -23,7 +23,7 @@ Posts are built from [templates/post.html](templates/post.html), not generated w
    - `scene` for launches and big news, with a painting behind.
    - `plain` for everyday updates and tips, on warm mist.
 3. Replace the headline, the second line inside the headline's `<span>`, and the body line. Change nothing else.
-4. For a scene post, keep the default valley painting or point `--scene` at another painting in `app/public`. Adjust `--scene-position` so the mist area sits behind the text.
+4. For a scene post, keep the default valley painting or point `--scene` at another painting in `apps/web/public`. Adjust `--scene-position` so the mist area sits behind the text.
 5. Open the file in a browser with a 1600×900 viewport and screenshot the `.frame` element. Any headless browser works. Wait for fonts to load first, because Onest comes from Google Fonts.
 6. Export JPEG or PNG at 1600×900.
 
@@ -41,7 +41,7 @@ This scene: [WHAT IS IN IT, for example "a small wooden bridge over a stream" or
 Keep the lower third or the left side calm, fading into warm white mist, so text can sit there. Include at least one pine or cypress. No people, no text, no logos, no characters.
 ```
 
-Attach `app/public/oren-editorial-landscape-hero.webp` as the style reference. Never ask the model to paint the mascot. It is added on top from the SVG.
+Attach `apps/web/public/oren-editorial-landscape-hero.webp` as the style reference. Never ask the model to paint the mascot. It is added on top from the SVG.
 
 ## Before you hand a draft to Dave
 

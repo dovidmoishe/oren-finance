@@ -4,7 +4,7 @@ import type { ChartRange, Point } from './oren.ts';
 type Rect = Frame['rect'];
 type Hex = `#${string}`;
 
-/** Oren's dark dashboard, from app/app/styles/theme.css: warm ink, one lavender accent. */
+/** Oren's dark dashboard, from apps/web/app/styles/theme.css: warm ink, one lavender accent. */
 export const C = {
   bg: '#0d0d0d',
   raised: '#151413',

@@ -4,7 +4,7 @@ on:
   push:
     branches: [master]
     paths:
-      - 'docs-site/**'
+      - 'apps/docs/**'
       - 'infra/docs/**'
       - 'Caddyfile'
       - '.github/workflows/deploy-docs.yml'
@@ -40,7 +40,7 @@ jobs:
           node-version: 22
       - name: Check documentation and deployment tooling
         run: |
-          node docs-site/scripts/validate-content.mjs
+          node apps/docs/scripts/validate-content.mjs
           bash -n infra/docs/deploy.sh
           node --test infra/docs/*.test.mjs
       - name: Set registry image name
@@ -52,8 +52,8 @@ jobs:
       - name: Build the production image
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
-          context: ./docs-site
-          file: ./docs-site/Dockerfile
+          context: ./apps/docs
+          file: ./apps/docs/Dockerfile
           load: true
           tags: ${{ env.DOCS_IMAGE }}
           labels: |
@@ -70,7 +70,7 @@ jobs:
         env:
           DOCS_RELEASE_SHA: ${{ github.sha }}
         run: |
-          docker compose -f docs-site/compose.yml config --quiet
+          docker compose -f apps/docs/compose.yml config --quiet
           mkdir -p "$RUNNER_TEMP/caddy-previews"
           docker run --rm -e DOMAIN=production.example.com -e API_DOMAIN=api.production.example.com \
             -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" \
@@ -151,7 +151,7 @@ jobs:
           ssh -p "${VPS_PORT:-22}" -o StrictHostKeyChecking=yes "$VPS_USER@$VPS_HOST" \
             'install -d -m 750 /opt/oren/docs/incoming'
           scp -P "${VPS_PORT:-22}" -o StrictHostKeyChecking=yes \
-            infra/docs/deploy.sh infra/docs/smoke.mjs infra/docs/docs.caddy docs-site/compose.yml \
+            infra/docs/deploy.sh infra/docs/smoke.mjs infra/docs/docs.caddy apps/docs/compose.yml \
             "$VPS_USER@$VPS_HOST:/opt/oren/docs/incoming/"
       - name: Activate and verify docs release
         env:

@@ -1,17 +1,17 @@
 # syntax=docker/dockerfile:1
 FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS build
-WORKDIR /repo/admin
+WORKDIR /repo/apps/admin
 RUN corepack enable
 # A file: dependency that pnpm copies into node_modules at install time, so it
 # must be present before the install.
-COPY app/components/shell/AnimatedIcons /repo/app/components/shell/AnimatedIcons
-COPY admin/package.json admin/pnpm-lock.yaml admin/pnpm-workspace.yaml ./
+COPY apps/web/components/shell/AnimatedIcons /repo/apps/web/components/shell/AnimatedIcons
+COPY apps/admin/package.json apps/admin/pnpm-lock.yaml apps/admin/pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=oren-admin-pnpm,target=/pnpm/store,sharing=locked \
     pnpm install --frozen-lockfile --store-dir=/pnpm/store
 # Least-frequently changed first; src changes on most commits.
-COPY admin/index.html admin/tsconfig.json admin/vite.config.ts admin/postcss.config.mjs ./
-COPY admin/public ./public
-COPY admin/src ./src
+COPY apps/admin/index.html apps/admin/tsconfig.json apps/admin/vite.config.ts apps/admin/postcss.config.mjs ./
+COPY apps/admin/public ./public
+COPY apps/admin/src ./src
 RUN pnpm build
 
 FROM caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 AS runtime
@@ -23,7 +23,7 @@ RUN setcap -r /usr/bin/caddy \
  && addgroup -S -g 10001 caddy \
  && adduser -S -D -H -u 10001 -G caddy caddy \
  && chown -R caddy:caddy /config /data
-COPY admin/Caddyfile /etc/caddy/Caddyfile
-COPY --from=build /repo/admin/dist /srv
+COPY apps/admin/Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /repo/apps/admin/dist /srv
 USER caddy
 EXPOSE 8080

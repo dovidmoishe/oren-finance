@@ -108,8 +108,8 @@
     "preset": "jest-expo",
     "roots": [
       "<rootDir>",
-      "<rootDir>/../app/components/agent",
-      "<rootDir>/../app/components/ui"
+      "<rootDir>/../web/components/agent",
+      "<rootDir>/../web/components/ui"
     ],
     "modulePaths": [
       "<rootDir>/node_modules"

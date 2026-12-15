@@ -81,7 +81,7 @@ describe('runtime table grants', () => {
       }
     }
     const roles = readFileSync(
-      resolve(process.cwd(), '../infra/signer-gate/roles.sql'),
+      resolve(process.cwd(), '../../infra/signer-gate/roles.sql'),
       'utf8',
     );
     expect(roles).toContain(

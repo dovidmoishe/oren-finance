@@ -64,7 +64,10 @@ type IdlInstruction = z.infer<typeof idlSchema>['instructions'][number];
 
 const idl = idlSchema.parse(
   JSON.parse(
-    readFileSync(join(__dirname, '../../../program/idl/program.json'), 'utf8'),
+    readFileSync(
+      join(__dirname, '../../../../program/idl/program.json'),
+      'utf8',
+    ),
   ),
 );
 

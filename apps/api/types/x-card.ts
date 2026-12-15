@@ -1,4 +1,4 @@
-/** X card wire types. Mirrored in `app/types/x-card.ts`; a test keeps the two identical below this line. */
+/** X card wire types. Mirrored in `apps/web/types/x-card.ts`; a test keeps the two identical below this line. */
 import type { BasketResponse } from './execution';
 
 /** One stock on an X card. */

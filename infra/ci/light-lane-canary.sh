@@ -18,14 +18,14 @@ print(json.load(open(sys.argv[1]))['lightMaxMiB'] * 1024 * 1024)
 PY
 ) ))
 app=${APP_DIR:-/home/oren-ci-light/runner-light/_work}
-if [[ ! -f $app/app/scripts/lint-bounded.mjs && -n ${CANARY_APP:-} ]]; then
+if [[ ! -f $app/apps/web/scripts/lint-bounded.mjs && -n ${CANARY_APP:-} ]]; then
   app=$CANARY_APP
 fi
-[[ -f $app/app/scripts/lint-bounded.mjs || -f $app/scripts/lint-bounded.mjs ]]
+[[ -f $app/apps/web/scripts/lint-bounded.mjs || -f $app/scripts/lint-bounded.mjs ]]
 if [[ -f $app/scripts/lint-bounded.mjs ]]; then
   work=$app
 else
-  work=$app/app
+  work=$app/apps/web
 fi
 peak=0
 sample() {

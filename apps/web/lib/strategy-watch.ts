@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * The Watcher's findings on a paper run (`api/types/strategy-watch.ts`),
+ * The Watcher's findings on a paper run (`apps/api/types/strategy-watch.ts`),
  * parsed before the page trusts them. A finding may carry a change the user
  * applies with a tap; the server checks it again when it is applied.
  */

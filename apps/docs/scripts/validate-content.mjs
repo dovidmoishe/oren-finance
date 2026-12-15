@@ -45,7 +45,7 @@ const tools = registered.map((variable) => {
   if (!name) errors.push(`Cannot read the MCP tool name for ${variable}`);
   return name;
 }).filter(Boolean);
-if (tools.length === 0) errors.push('No MCP tools found in api/src/mcp-auth/tools/index.ts');
+if (tools.length === 0) errors.push('No MCP tools found in apps/api/src/mcp-auth/tools/index.ts');
 const documented = [...readFileSync(path.join(root, 'mcp/tools.mdx'), 'utf8').matchAll(/^### `([^`]+)`/gm)].map((match) => match[1]);
 for (const name of new Set([...tools, ...documented])) {
   if (!tools.includes(name) || !documented.includes(name)) errors.push(`Tool reference differs from implementation: ${name}`);

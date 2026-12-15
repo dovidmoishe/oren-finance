@@ -3,7 +3,7 @@ import type { StrategyDraftView as ApiDraftView } from "../../../api/types/strat
 import type { StrategyDraftView } from "@/lib/strategy-drafts";
 
 /**
- * The app image builds from `app/` alone, so it keeps its own copy of the
+ * The app image builds from `apps/web/` alone, so it keeps its own copy of the
  * draft wire type. This pins that copy to the API's: if either side changes,
  * `tsc` fails here instead of the card breaking at runtime.
  */

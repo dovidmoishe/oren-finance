@@ -4,7 +4,7 @@ on:
   push:
     branches: [master]
     paths-ignore:
-      - 'docs-site/**'
+      - 'apps/docs/**'
       - 'infra/docs/**'
       - '.github/workflows/docs-site.yml'
       - '.github/workflows/deploy-docs.yml'
@@ -81,8 +81,8 @@ jobs:
       - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         id: api
         with:
-          context: ./api
-          file: ./api/Dockerfile
+          context: ./apps/api
+          file: ./apps/api/Dockerfile
           push: true
           tags: ghcr.io/${{ github.repository_owner }}/oren-api:${{ github.sha }}
           cache-from: type=gha,scope=oren-api-release
@@ -98,7 +98,7 @@ jobs:
       # The web app builds on the runner with the pnpm store that master CI
       # caches. Restoring the dependency layer inside Docker took ~35s and
       # saving the layer cache ~15s. Every NEXT_PUBLIC_ build argument in
-      # app/Dockerfile must be set here too (infra/ci/routing.test.mjs).
+      # apps/web/Dockerfile must be set here too (infra/ci/routing.test.mjs).
       - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
         with:
           version: 11.22.0
@@ -107,11 +107,11 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: app/pnpm-lock.yaml
+          cache-dependency-path: apps/web/pnpm-lock.yaml
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/pnpm
-          key: pnpm-metadata-app-${{ runner.os }}-11.22-${{ hashFiles('app/pnpm-lock.yaml') }}
+          key: pnpm-metadata-app-${{ runner.os }}-11.22-${{ hashFiles('apps/web/pnpm-lock.yaml') }}
           restore-keys: |
             pnpm-metadata-app-${{ runner.os }}-11.22-
       - name: Build the web app
@@ -129,7 +129,7 @@ jobs:
         id: app
         with:
           context: ${{ runner.temp }}/app-release
-          file: ./app/release.Dockerfile
+          file: ./apps/web/release.Dockerfile
           push: true
           tags: ghcr.io/${{ github.repository_owner }}/oren-app:${{ github.sha }}
 

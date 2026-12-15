@@ -12,7 +12,7 @@
  *     theses.json: [{ "thesis": "...", "assets": ["QQQ", "TSLA"] }, ...]
  *
  * The key comes from STRATEGY_MODEL_API_KEY (or OPENAI_API_KEY) in the
- * environment or api/.env, and is never printed or written.
+ * environment or apps/api/.env, and is never printed or written.
  */
 import { config } from 'dotenv';
 import { readFileSync, writeFileSync } from 'node:fs';

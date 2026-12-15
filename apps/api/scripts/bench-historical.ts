@@ -266,8 +266,8 @@ async function main() {
     };
     writeFileSync(
       annual
-        ? '../app/content/bench/year.json'
-        : '../app/content/bench/history.json',
+        ? '../web/content/bench/year.json'
+        : '../web/content/bench/history.json',
       JSON.stringify(result) + '\n',
     );
   } finally {

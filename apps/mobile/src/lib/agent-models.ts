@@ -1,7 +1,7 @@
 import type { AgentModelOption, AgentModelsResponse } from '@/types'
 
 // The web app's parser, so both clients accept exactly the same responses.
-export { parseAgentModels } from '../../../app/components/agent/agent-models-wire'
+export { parseAgentModels } from '../../../web/components/agent/agent-models-wire'
 
 /**
  * The model the composer shows: this session's pick while the server still offers it,

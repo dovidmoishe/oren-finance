@@ -1,4 +1,4 @@
-# Production services build from api/ and app/ independently. Keep this for
+# Production services build from apps/api/ and apps/web/ independently. Keep this for
 # tooling and any future root-level Docker build.
 .git
 .github

@@ -7,12 +7,15 @@ const target = 'a'.repeat(40);
 const previous = 'b'.repeat(40);
 const digest = `sha256:${'c'.repeat(64)}`;
 
-function fixture({sameTree = true, ageDays = 1, state = 'success'} = {}) {
+function fixture({sameTree = true, preMove = false, ageDays = 1, state = 'success'} = {}) {
   const calls = [];
   const github = {rest:{
     git:{
       getCommit: async ({commit_sha}) => ({data:{tree:{sha: commit_sha}}}),
-      getTree: async ({tree_sha}) => ({data:{tree:[{path:'api',type:'tree',sha: tree_sha === target || sameTree ? 'shared' : 'changed'}]}}),
+      // Root tree -> apps/ -> api/. A pre-move commit keeps api/ at the root.
+      getTree: async ({tree_sha}) => tree_sha.startsWith('apps-')
+        ? ({data:{tree:[{path:'api',type:'tree',sha: tree_sha === `apps-${target}` || sameTree ? 'shared' : 'changed'}]}})
+        : ({data:{tree:[tree_sha === target || !preMove ? {path:'apps',type:'tree',sha:`apps-${tree_sha}`} : {path:'api',type:'tree',sha:'shared'}]}}),
     },
     repos:{
       listReleases: async () => ({data:[{tag_name:'prod-20261031-123',target_commitish:previous,body:`API image: ${digest}`,published_at:new Date(now-ageDays*86400000).toISOString()}]}),
@@ -23,10 +26,10 @@ function fixture({sameTree = true, ageDays = 1, state = 'success'} = {}) {
   return {github,calls};
 }
 
-test('production reuses only a recent verified digest with the same API tree', async () => {
+test('production reuses only a recent verified digest with the same apps/api tree', async () => {
   const {github} = fixture();
   assert.equal(await findReusableApiImage({github,repo:{owner:'o',repo:'r'},sha:target,environment:'production',now}), digest);
-  for (const options of [{sameTree:false},{ageDays:8}]) {
+  for (const options of [{sameTree:false},{ageDays:8},{preMove:true}]) {
     assert.equal(await findReusableApiImage({github:fixture(options).github,repo:{owner:'o',repo:'r'},sha:target,environment:'production',now}), null);
   }
 });

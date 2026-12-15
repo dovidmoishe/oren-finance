@@ -88,7 +88,7 @@ export type AgentArtifact =
   | { type: "strategy_draft"; data: StrategyDraftArtifact }
   | { type: "strategy_run_proposal"; data: StrategyRunProposal };
 
-/** A strategy draft in chat; the card polls the draft for the rest. Mirrors `api/types/strategy-drafts.ts`. */
+/** A strategy draft in chat; the card polls the draft for the rest. Mirrors `apps/api/types/strategy-drafts.ts`. */
 export interface StrategyDraftArtifact {
   draftId: string;
   status: "drafting" | "gated" | "declined" | "failed";

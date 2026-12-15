@@ -5,8 +5,8 @@ import { z } from "zod";
  * Wire schemas for an agent's run view (`GET /me/strategy-runs/:id`), the
  * single app-side definition of these shapes; the types in
  * `lib/strategies.ts` are inferred from them. The app image builds without
- * `api/`, so `tests/unit/agents-contract.test.ts` pins them to
- * `StrategyRunView` in `api/types/strategies.ts`.
+ * `apps/api/`, so `tests/unit/agents-contract.test.ts` pins them to
+ * `StrategyRunView` in `apps/api/types/strategies.ts`.
  */
 
 export const paramValueSchema = z.union([z.number(), z.string()]);

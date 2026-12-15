@@ -1,6 +1,6 @@
 import { apiRequest } from "./api-client";
 
-/** A release reminder that is still on. Mirrors `api/types/release-reminder.ts`. */
+/** A release reminder that is still on. Mirrors `apps/api/types/release-reminder.ts`. */
 export interface ReleaseReminder {
   id: string;
   /** `MarketEvent.id` of the release. */

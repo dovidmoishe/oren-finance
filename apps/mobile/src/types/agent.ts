@@ -112,12 +112,12 @@ export interface AgentRequest {
   model?: string
 }
 
-// One definition with the web app; see app/components/agent/agent-models-wire.ts.
+// One definition with the web app; see apps/web/components/agent/agent-models-wire.ts.
 export type {
   AgentModelOption,
   AgentModelProvider,
   AgentModelsResponse,
-} from '../../../app/components/agent/agent-models-wire'
+} from '../../../web/components/agent/agent-models-wire'
 
 export interface AgentResponse {
   threadId: string

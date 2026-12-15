@@ -1,4 +1,4 @@
-/** Shapes the mobile client owns. Shared API shapes stay in the files copied from app/types. */
+/** Shapes the mobile client owns. Shared API shapes stay in the files copied from apps/web/types. */
 
 export type ThemePreference = 'light' | 'dark' | 'system'
 

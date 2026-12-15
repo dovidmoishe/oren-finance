@@ -186,7 +186,7 @@ let loaded: AppEnv | undefined;
 
 /**
  * The API's validated environment, parsed once per process. Loads `.env`
- * from the working directory (or `api/.env` from the repo root) first; set
+ * from the working directory (or `apps/api/.env` from the repo root) first; set
  * variables win over the file. Provided to Nest as APP_ENV.
  */
 export function loadAppEnv(): AppEnv {

@@ -9,9 +9,9 @@ const config = getDefaultConfig(__dirname)
 // read the agent's replies the same way. Metro only sees files in folders it watches.
 config.watchFolders = [
   ...(config.watchFolders ?? []),
-  path.resolve(__dirname, '../app/components/agent'),
+  path.resolve(__dirname, '../web/components/agent'),
   // The button's shared description (variants, radius, press, shading).
-  path.resolve(__dirname, '../app/components/ui'),
+  path.resolve(__dirname, '../web/components/ui'),
 ]
 
 // Privy: `jose` must resolve to its browser build (its node build needs zlib), and

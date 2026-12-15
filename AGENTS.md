@@ -1,6 +1,6 @@
 # AGENTS.md — Oren (project-wide)
 
-This file is the **global agent contract** for the Oren monorepo (`api/`, `app/`, `program/`). Codex, Cursor, and any other coding agent working in this repo **must** follow it.
+This file is the **global agent contract** for the Oren monorepo (`apps/api/`, `apps/web/`, `program/`). Codex, Cursor, and any other coding agent working in this repo **must** follow it.
 
 ## Always read first
 
@@ -26,10 +26,15 @@ Do not leave completed work marked `pending` on the board.
 
 | Path | Role |
 |------|------|
-| `api/` | NestJS backend — portfolio, market, execution, intelligence, (news/agent/vault next) |
-| `app/` | Next.js web client |
+| `apps/api/` | NestJS backend — portfolio, market, execution, intelligence, (news/agent/vault next) |
+| `apps/web/` | Next.js web client |
+| `apps/admin/` | Vite admin dashboard |
+| `apps/mobile/` | Android app (Solana Seeker) |
+| `apps/docs/` | Public documentation site (docs.oren.finance) |
+| `apps/cli/` | `oren-finance` command-line package |
 | `program/` | Anchor timelock / vault program |
-| `docs/` | Shared agent docs including the build board |
+| `infra/` | Deployment, CI and host configuration |
+| `docs/` | Shared agent docs including the build board (not `apps/docs/`) |
 
 ## Working rules
 
@@ -38,7 +43,7 @@ Do not leave completed work marked `pending` on the board.
 - Intelligence scores are **deterministic**; LLMs explain, they do not invent indicators.
 - Money moves: **propose → prepare → authorize → sign → broadcast**. Authorization is either the user's review and signature for this exact trade, or an explicit, revocable Privy signer grant for bounded quick trades. A delegated trade must be bound to the authenticated user and embedded wallet, allowed asset and route, spend and slippage limits, grant expiry, and an idempotent prepared intent. Enforce these limits server-side immediately before signing; never let an LLM supply a wallet or arbitrary transaction to sign. No signing or broadcast without a valid authorization path.
 - Private balance (Gloam on Solana): **the key never leaves the user's browser.**
-  - A private account's key is derived from the wallet's signature over one fixed text and held in the private balance Web Worker (`app/workers/`). Never send it, the signature, or anything derived from them to a server, a log, or storage.
+  - A private account's key is derived from the wallet's signature over one fixed text and held in the private balance Web Worker (`apps/web/workers/`). Never send it, the signature, or anything derived from them to a server, a log, or storage.
   - The page asks a wallet to sign that fixed text and nothing else for this purpose (`signPrivateAccountMessage`), and the worker accepts only its fixed set of requests. Do not add a "sign this message" or "send to this address" request.
   - Adding money is a reviewed approval (`private_add`): the server builds the deposit to the user's linked private account and the user authorizes that exact transaction. The client never supplies a transaction or a destination.
   - Cashing out is user-present only and pays the wallet the account was opened with. The server and the agent cannot spend a private balance.
@@ -47,12 +52,12 @@ Do not leave completed work marked `pending` on the board.
   - **Rules first.** The agent turns what the user wants into explicit, versioned rules (assets, entry and exit conditions, market switch, position size, spend and loss limits), and the user approves them before anything runs.
   - **The agent executes.** Under the user's signer grant, it watches the market, prepares and places orders, and manages stops, partial exits and retries without asking for clicks. It skips fills the rules forbid, such as a spread above the cap or a closed market.
   - **Every action is explained.** Each order and each skipped one comes with what happened, which rule triggered it and what would change it next, for example "Sold QQQ: it closed the month below its 200-day average; it buys back after a monthly close above it." Build explanations from recorded rule state and quotes, not from model recall.
-  - **Rules decide entries and exits.** The model may propose rule changes for the user to approve and may run as a paper-lab challenger (`api/src/paper`). It earns a say in live decisions only by beating the rules out of sample, with outliers capped and its best month removed.
-  - **Strategies are code; limits are data.** A strategy is sandboxed code with a declared params schema: users change params only within its bounds, and it returns target weights plus the checks behind them. Built-ins and agent-written strategies share one contract (`api/src/strategies`), and the same code runs in backtests, on paper and live. Strategies never see wallets, limits or orders; limits stay a declarative document the server enforces. A new version passes the gates in [`docs/strategy-templates.md`](docs/strategy-templates.md) before a user can approve it.
+  - **Rules decide entries and exits.** The model may propose rule changes for the user to approve and may run as a paper-lab challenger (`apps/api/src/paper`). It earns a say in live decisions only by beating the rules out of sample, with outliers capped and its best month removed.
+  - **Strategies are code; limits are data.** A strategy is sandboxed code with a declared params schema: users change params only within its bounds, and it returns target weights plus the checks behind them. Built-ins and agent-written strategies share one contract (`apps/api/src/strategies`), and the same code runs in backtests, on paper and live. Strategies never see wallets, limits or orders; limits stay a declarative document the server enforces. A new version passes the gates in [`docs/strategy-templates.md`](docs/strategy-templates.md) before a user can approve it.
   - **No promised returns.** Product copy describes the rules and their trade-offs, such as a crash switch that lags in strong rallies, and makes no return or performance claims.
 - The main checkout stays on `master`. Never check out or switch to another branch there; build every branch in its own worktree under `.worktrees/<name>`.
-- Prefer extending existing Nest modules under `api/src/` and types under `api/types/`.
-- Do not commit secrets (`.env`). Use `api/.env.example` as the template.
+- Prefer extending existing Nest modules under `apps/api/src/` and types under `apps/api/types/`.
+- Do not commit secrets (`.env`). Use `apps/api/.env.example` as the template.
 - Do not commit `node_modules/`, `dist/`, `target/`, or `.env`.
 
 ## Engineering standards
@@ -72,13 +77,13 @@ Write code a reviewer can trust without working it out again. These rules came o
 ### Boundaries and types
 
 - **Parse, don't validate.** Every request body has a DTO or zod schema; `@Body() body: unknown` is not allowed. The web app parses API responses before trusting them; don't add new `as T` casts on network data.
-- **One source for wire types.** Request and response shapes should have one definition that the API and the web app share. A shared contracts package is planned; until it lands, don't add new hand-copied types between `api/` and `app/`.
+- **One source for wire types.** Request and response shapes should have one definition that the API and the web app share. A shared contracts package is planned; until it lands, don't add new hand-copied types between `apps/api/` and `apps/web/`.
 - **Config fails at boot.** Read environment variables only through the validated config (`APP_ENV`). Add every new variable to the schema. Feature code never reads `process.env`.
 - **Strict TypeScript.** No `any` and no `@ts-ignore`. Each `as` cast and `!` assertion needs a reason the reader can see; otherwise remove it.
 
 ### Money and state
 
-- **Amounts are exact.** On-chain amounts are `bigint` base units, converted only through `api/src/common/amount.ts`. Never write `Math.round(x * 10 ** decimals)` or `Number(rawAmount)`. Floats are for display only.
+- **Amounts are exact.** On-chain amounts are `bigint` base units, converted only through `apps/api/src/common/amount.ts`. Never write `Math.round(x * 10 ** decimals)` or `Number(rawAmount)`. Floats are for display only.
 - **The server owns money values.** The UI shows the minimum received, fees and slippage the server calculated. It never works them out again.
 - **Unknown is not zero.** A missing or failed amount shows as "—", never as `$0.00`.
 - **State changes are explicit transitions.** Statuses are database-constrained values, and they change only through the module's transition helper. That helper updates a row only if its current state is one of the allowed sources.
@@ -94,7 +99,7 @@ Write code a reviewer can trust without working it out again. These rules came o
 
 - **No silent catch.** Every `catch` either rethrows a typed error, returns a documented fallback, or logs with context.
 - **Typed errors.** Each distinct failure is its own error class. Alerts and logs keep the class name and a sanitized message, so one failure never hides another.
-- **Structured logs.** In the API, log through the Nest logger with ids as fields. Never log secrets, keys or signed transaction bytes. No `console.*` in `api/src`.
+- **Structured logs.** In the API, log through the Nest logger with ids as fields. Never log secrets, keys or signed transaction bytes. No `console.*` in `apps/api/src`.
 
 ### Web app
 
@@ -138,10 +143,10 @@ See **Active phase** at the top of [`docs/api-build-board.md`](docs/api-build-bo
 
 - Use named icons from `lucide-react` for interface icons across the website, including arrows, controls, status indicators, and social links. Use Lucide React instead of Hugeicons for new or updated interface icons. Sidebar icons use the shared `AnimatedIcons` components with `motion/react`, hover and keyboard-focus feedback, and reduced-motion support. Preserve original brand logos, product illustrations and data charts as their own visuals.
 
-- For release notes and changelog publishing, use [the Oren changelog skill](.agents/skills/oren-changelog/SKILL.md). Entries live in `app/content/changelog/`; films follow the existing separately deployed media workflow.
+- For release notes and changelog publishing, use [the Oren changelog skill](.agents/skills/oren-changelog/SKILL.md). Entries live in `apps/web/content/changelog/`; films follow the existing separately deployed media workflow.
 
 - For product launch films and motion design in the Oren Drip style, use [the Continuous Product Motion skill](.agents/skills/continuous-product-motion/SKILL.md). It includes camera, UI, pacing, audio and delivery guidance plus a bundled visual benchmark.
 
 - For social graphics and Codex image prompts in the approved Oren style, use [the brand graphics skill](.agents/skills/brand-graphics/SKILL.md). The style guide is [brand.md](.agents/skills/brand-graphics/brand.md), with the approved example beside it.
 
-- Next.js rules for `app/` may also appear in [`app/AGENTS.md`](app/AGENTS.md). Follow both: root board + app Next guidance.
+- Next.js rules for `apps/web/` may also appear in [`apps/web/AGENTS.md`](apps/web/AGENTS.md). Follow both: root board + app Next guidance.

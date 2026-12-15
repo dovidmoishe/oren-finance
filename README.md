@@ -77,7 +77,7 @@ For developers with permission under the [license](LICENSE). You’ll need Node.
 
 **1. Start the API**
 
-From the repository root, run `cd api` and copy [api/.env.example](api/.env.example) to `.env`. Set `PORT=3001`, `POSTGRES_URL`, `TOKENS_API_KEY`, `ALCHEMY_API_KEY` and `COINGECKO_API_KEY`. Use the CoinGecko base URL for your plan. Keep provider keys on the server.
+From the repository root, run `cd apps/api` and copy [apps/api/.env.example](apps/api/.env.example) to `.env`. Set `PORT=3001`, `POSTGRES_URL`, `TOKENS_API_KEY`, `ALCHEMY_API_KEY` and `COINGECKO_API_KEY`. Use the CoinGecko base URL for your plan. Keep provider keys on the server.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -88,7 +88,7 @@ pnpm start:dev
 
 **2. Open the web app**
 
-In another terminal, run `cd app` from the repository root. Copy [app/.env.example](app/.env.example) to `.env.local` and set `NEXT_PUBLIC_OREN_API_URL=http://localhost:3001/api`.
+In another terminal, run `cd apps/web` from the repository root. Copy [apps/web/.env.example](apps/web/.env.example) to `.env.local` and set `NEXT_PUBLIC_OREN_API_URL=http://localhost:3001/api`.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -100,7 +100,7 @@ Visit [localhost:3000/app](http://localhost:3000/app). For sign-in, configure Pr
 **3. Optional features**
 
 - For paper agents, set `STRATEGY_PAPER_ENABLED=true` in the API and `NEXT_PUBLIC_STRATEGIES_ENABLED=true` in the web app. Drafting new playbooks also needs `CENCORI_API_KEY` and daily stock history in `STRATEGY_HISTORY_DIR`. Restart both services after changing settings.
-- For Android, follow the [mobile setup guide](mobile/README.md) using [mobile/.env.example](mobile/.env.example). The local demo uses sample data and Solana devnet.
+- For Android, follow the [mobile setup guide](apps/mobile/README.md) using [apps/mobile/.env.example](apps/mobile/.env.example). The local demo uses sample data and Solana devnet.
 
 </details>
 

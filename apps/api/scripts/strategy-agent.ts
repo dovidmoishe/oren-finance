@@ -11,7 +11,7 @@
  *
  *   ... --theses theses.json   ([{ "thesis": "...", "assets": ["QQQ"], "expect": "strategy" }, ...])
  *
- * The key comes from CENCORI_API_KEY in the environment or api/.env and is
+ * The key comes from CENCORI_API_KEY in the environment or apps/api/.env and is
  * never printed or written. `--out` keeps every turn as JSON lines, in full.
  * `--export dir` writes each strategy as a readable .js file.
  * `--save` (with POSTGRES_URL and STRATEGY_DATA_KEYS) records each agent run
@@ -69,7 +69,7 @@ type Run = AgentResult<StrategyAgentOutput> & {
 
 async function main() {
   const apiKey = process.env.CENCORI_API_KEY ?? '';
-  if (!apiKey) throw new Error('Set CENCORI_API_KEY in api/.env');
+  if (!apiKey) throw new Error('Set CENCORI_API_KEY in apps/api/.env');
   const models = (arg('models') ?? arg('model', 'gpt-5.5')!)
     .split(',')
     .map((m) => m.trim())

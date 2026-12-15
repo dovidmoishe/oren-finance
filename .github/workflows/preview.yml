@@ -148,7 +148,7 @@ jobs:
         if: steps.retag.outcome != 'success'
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
-          context: ./source/api
+          context: ./source/apps/api
           push: true
           tags: ghcr.io/${{ needs.resolve.outputs.owner }}/oren-api:pr-${{ needs.resolve.outputs.pr }}-${{ needs.resolve.outputs.sha }}
           # workflow_run on the default branch gets a read-only Actions cache token.
@@ -198,7 +198,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
-          context: ./app
+          context: ./apps/web
           push: true
           build-args: |
             NEXT_PUBLIC_OREN_API_URL=/api

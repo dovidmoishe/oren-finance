@@ -139,7 +139,7 @@ export function nowSentences(
 }
 
 // ---------------------------------------------------------------------------------------------
-// Needs you: the Watcher's and Re-tester's findings (`api/types/strategy-watch.ts`)
+// Needs you: the Watcher's and Re-tester's findings (`apps/api/types/strategy-watch.ts`)
 
 /** The change a finding proposes, as far as the app shows it; the server rebuilds it on apply. */
 export interface FindingProposal {

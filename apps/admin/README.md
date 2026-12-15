@@ -11,7 +11,7 @@ Referrers show a brand logo for common sites (X, Google, Gmail, YouTube, Telegra
 Use Node 22.12+ and the pinned pnpm version.
 
 ```powershell
-cd admin
+cd apps/admin
 pnpm install --frozen-lockfile
 # Run the Nest API on port 3001 with DEPLOYMENT_ENV=development.
 $env:ADMIN_API_TARGET='http://127.0.0.1:3001'
@@ -25,12 +25,12 @@ For the first master to also read reports and operational screens, explicitly ad
 For a **disposable visual fixture**, start these in two terminals:
 
 ```powershell
-cd admin
+cd apps/admin
 node tests/fixture-server.mjs --local-fixture
 ```
 
 ```powershell
-cd admin
+cd apps/admin
 $env:ADMIN_API_TARGET='http://127.0.0.1:3072'
 pnpm dev
 ```
@@ -66,21 +66,21 @@ pnpm build
 
 `build` runs TypeScript then produces `dist/`. `.github/workflows/admin.yml` validates admin-only changes independently. API changes remain covered by existing API CI. The existing main web CI may still run for an admin-only PR; consolidating repository-wide path filters belongs to the CI rollout, not this app.
 
-New HTTP authorization/lifecycle coverage lives in `api/src/admin/dashboard/dashboard-access.spec.ts`. It uses an isolated Nest test app. With MCP_TEST_POSTGRES_URL set to the disposable local oren_mcp_test database, admin.integration.spec.ts also exercises migrations, concurrent login, report reads, and daily rollups against PostgreSQL.
+New HTTP authorization/lifecycle coverage lives in `apps/api/src/admin/dashboard/dashboard-access.spec.ts`. It uses an isolated Nest test app. With MCP_TEST_POSTGRES_URL set to the disposable local oren_mcp_test database, admin.integration.spec.ts also exercises migrations, concurrent login, report reads, and daily rollups against PostgreSQL.
 
 ## Independent container
 
 Build from the repository root so Docker can include the shared icons.
 
 ```powershell
-docker build -f admin/Dockerfile -t oren-admin:local .
+docker build -f apps/admin/Dockerfile -t oren-admin:local .
 ```
 
 The runtime is static Caddy on port 8080, with `ADMIN_API_UPSTREAM` defaulting to the pinned production API container name `oren-api-1:3000`. Put it on the appropriate API network and publish it through the existing TLS edge on the chosen admin host. The runtime proxies only `/api/admin/*`; other `/api/*` paths return 404. SPA routes fall back to `index.html`; hashed assets are immutable and HTML revalidates. CSP blocks third-party scripts and framing.
 
 ## Deployment
 
-Production deploys itself. `.github/workflows/deploy-admin.yml` runs on every master change to `admin/`, the shared icons or `infra/admin/`:
+Production deploys itself. `.github/workflows/deploy-admin.yml` runs on every master change to `apps/admin/`, the shared icons or `infra/admin/`:
 
 1. **Build.** Runs the dashboard tests and `infra/admin` tests, builds `ghcr.io/<owner>/oren-admin:<sha>`, checks the real container (page, headers, cached assets, SPA routes, `/api/*` 404), validates `compose.yml` and the edge route against the production Caddyfile, then publishes the image.
 2. **Gate.** Waits for the production release of the same commit (`deploy-production.yml`) to succeed, so the dashboard never ships ahead of the API it calls.

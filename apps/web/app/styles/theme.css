@@ -76,7 +76,7 @@
   --chart-up: #21c978;
   --chart-down: #ff4d4d;
 
-  /* Valley: the brand world. Measured from the paintings in app/public, and the same in light and dark.
+  /* Valley: the brand world. Measured from the paintings in apps/web/public, and the same in light and dark.
      Use them for art, graphics and marketing surfaces. In the product UI, green still only means a price went up. */
   --valley-mist: #fefbf5;
   --valley-sky: #fdcda2;

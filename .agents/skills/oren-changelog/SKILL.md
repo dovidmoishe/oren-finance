@@ -9,13 +9,13 @@ The editor is this workflow: versioned JSON content, local visual preview, and t
 
 ## Establish the release
 
-- Read root `AGENTS.md`, both `docs/api-build-board` files, and `app/AGENTS.md`. Inspect the relevant commits and product pages; distinguish deployed work from local work and planned functionality.
+- Read root `AGENTS.md`, both `docs/api-build-board` files, and `apps/web/AGENTS.md`. Inspect the relevant commits and product pages; distinguish deployed work from local work and planned functionality.
 - Use the user's intended release date, in Africa/Lagos when deriving “today.” Never turn an entire build-board history into an announcement. Describe what users can actually do; label features still in development.
 - Preserve unrelated work. Follow the repository's branch and Conventional Commit rules.
 
 ## Author an entry
 
-Create one JSON file under `app/content/changelog/`, named after its permanent slug. Start from the existing token entry. The schema and validation are in `model.mjs` in that directory:
+Create one JSON file under `apps/web/content/changelog/`, named after its permanent slug. Start from the existing token entry. The schema and validation are in `model.mjs` in that directory:
 
 - Required: `slug` (lowercase words separated by hyphens), `date` (`YYYY-MM-DD`), `status` (`draft` or `published`), `title`, `summary`.
 - Optional `sections`: objects with `heading` (`Added`, `Improved`, or `Fixed`) and nonempty `items` arrays. Each item is either plain text or `{title, description}` with both fields nonempty plain text; prefer short titled items when they make an update easier to scan. Use each heading at most once.
@@ -27,11 +27,11 @@ Write concise product copy, not commit messages. Avoid internal IDs, speculative
 
 ## Preview and media
 
-1. Run `pnpm --dir app validate:changelog` and frontend tests. The production build also validates every entry, including drafts.
+1. Run `pnpm --dir apps/web validate:changelog` and frontend tests. The production build also validates every entry, including drafts.
 2. For drafts, set `OREN_CHANGELOG_PREVIEW=1` in the local development server environment. It only works with `NODE_ENV=development`; never use `NEXT_PUBLIC_` for this setting. Restart the server after content edits if necessary. Do not deploy draft preview.
 3. Open `/changelog` and `/changelog/<slug>` at desktop and phone widths. Check copy, dates, links, keyboard focus, posters and playback. Entry pages have sharing metadata. Check the normal preview with draft mode off too.
 4. Reuse existing reviewed media whenever possible. Do not generate a film merely because an entry supports video. New creative work requires its own user request and appropriate media workflow.
-5. Videos remain ignored under `app/public/videos/` locally. Update `infra/videos.sha256` for new reviewed assets and use `infra/upload-videos.ps1 -DryRun` before an authorized upload. Use verified deployment credentials; do not invent a host or print secrets. Upload and verify media before deploying references to it, use new filenames for revisions, and retain assets needed by earlier releases. Screenshots can be optimized web images in `app/public/changelog/`.
+5. Videos remain ignored under `apps/web/public/videos/` locally. Update `infra/videos.sha256` for new reviewed assets and use `infra/upload-videos.ps1 -DryRun` before an authorized upload. Use verified deployment credentials; do not invent a host or print secrets. Upload and verify media before deploying references to it, use new filenames for revisions, and retain assets needed by earlier releases. Screenshots can be optimized web images in `apps/web/public/changelog/`.
 
 ## Prepare publication
 
