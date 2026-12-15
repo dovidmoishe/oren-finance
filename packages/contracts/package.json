@@ -1,0 +1,16 @@
+{
+  "name": "@oren/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "description": "Request and response shapes shared by the API, the web app and the mobile app.",
+  "files": ["src"],
+  "exports": {
+    "./*": {
+      "types": "./src/*.ts",
+      "import": "./src/*.ts",
+      "require": "./dist/*.js",
+      "default": "./src/*.ts"
+    }
+  }
+}
