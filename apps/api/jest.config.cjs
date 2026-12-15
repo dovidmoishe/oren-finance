@@ -5,11 +5,17 @@
 // Plain `jest` (and `pnpm test -- <path>`) runs only unit, as before. The
 // real-library suites run when named: `jest --selectProjects mcp-guard`.
 const transform = { '^.+\\.(t|j)s$': 'ts-jest' };
+// Tests read the shared contracts from source; only the built API needs the
+// package's compiled dist/. The path goes through node_modules so a Stryker
+// sandbox, which links node_modules, resolves it too.
+const contracts = {
+  '^@oren/contracts/(.*)$': '<rootDir>/../node_modules/@oren/contracts/src/$1',
+};
 const realLibraries = {
   rootDir: 'src',
   testEnvironment: 'node',
   transform,
-  moduleNameMapper: { '^uuid$': '<rootDir>/test/uuid.mock.ts' },
+  moduleNameMapper: { ...contracts, '^uuid$': '<rootDir>/test/uuid.mock.ts' },
 };
 
 const unit = {
@@ -20,6 +26,7 @@ const unit = {
   testEnvironment: 'node',
   transform,
   moduleNameMapper: {
+    ...contracts,
     '^@solana/web3\\.js$': '<rootDir>/test/solana-web3.mock.ts',
     '^@solana/spl-token$': '<rootDir>/test/solana-spl-token.mock.ts',
   },

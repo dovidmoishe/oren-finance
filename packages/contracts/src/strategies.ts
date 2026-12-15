@@ -441,6 +441,13 @@ export interface StrategyVersionView {
   defaultLimits: RunLimitsDoc;
 }
 
+/** One of the user's agents (a paper run), as chat shows it. */
+export interface AgentTag {
+  /** The run id. */
+  id: string;
+  name: string;
+}
+
 /** One run in `GET /me/strategy-runs`: an agent in the app. */
 export interface StrategyRunSummary {
   id: string;
