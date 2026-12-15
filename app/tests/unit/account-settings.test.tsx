@@ -51,6 +51,15 @@ describe("account settings", () => {
     expect(screen.queryByRole("button", { name: "Reconnect wallet" })).not.toBeInTheDocument();
   });
 
+  it("opens Oren reviews without including account details in the URL or referrer", () => {
+    signedIn({ email: "owner@example.test" });
+    renderWithProviders(<AccountSettings />);
+    const reviews = screen.getByRole("link", { name: /review oren/i });
+    expect(reviews).toHaveAttribute("href", "https://fairscale.xyz/business/orenfinance?tab=reviews");
+    expect(reviews).toHaveAttribute("rel", "noopener noreferrer");
+    expect(reviews).toHaveAttribute("target", "_blank");
+  });
+
   it("offers an explicit selector when the account has several wallets", async () => {
     const user = userEvent.setup();
     const current = signedIn({

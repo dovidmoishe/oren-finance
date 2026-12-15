@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { Metadata } from "next";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeAll, expect, it, vi } from "vitest";
 import { LANDING_FAQ } from "@/components/landing/landing-faq-data";
 import { OREN_MINT, TokenAddress } from "@/app/token/token-address";
@@ -106,8 +106,12 @@ it("the home FAQ answer does not call Oren a trading platform, and the FAQ struc
 
   const { LandingFaqCta } = await import("@/components/landing/landing-faq-cta");
   render(<LandingFaqCta />);
-  expect(screen.getByRole("button", { name: /What is Oren Finance/ })).toBeInTheDocument();
-  expect(screen.getByText(answer)).toBeInTheDocument();
+  const first = screen.getByRole("button", { name: /What is Oren Finance/ });
+  expect(first).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(first);
+  expect(screen.getByRole("region", { name: /What is Oren Finance/ })).toHaveTextContent(answer);
+  fireEvent.click(screen.getByRole("button", { name: /What can I trade/ }));
+  expect(first).toHaveAttribute("aria-expanded", "false");
 });
 
 it("the token page shows the official mint and what holding $OREN does", async () => {

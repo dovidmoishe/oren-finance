@@ -37,8 +37,8 @@ test('missing signals are left out, and broken data is not usable', () => {
   expect(chat.usable({ ...base, price: 0 })).toBe(false);
   expect(chat.usable({ ...base, closes: [1, Number.NaN] })).toBe(false);
   const sample = chat.chatStock(chat.SAMPLE_STOCK, true);
-  expect(sample.answer).toMatch(/^In this sample, NVIDIA is up/);
-  expect(sample.chips[0]).toBe('Sample data');
+  expect(sample.sample).toBe(true);
+  expect(sample.answer).toMatch(/^NVIDIA is up/);
 });
 
 test('the wallet review timeline stops at the draft', () => {

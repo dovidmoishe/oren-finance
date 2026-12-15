@@ -43,6 +43,7 @@
     "askPrompt": "Explique le lien entre cet article et mes positions : « {headline} » ({url}). Vérifie les informations avec tes outils, cite les sources et distingue les faits de leur interprétation."
   },
   "settings": {
+    "reviewOren": "Donner un avis sur Oren sur FairScale",
     "intro": "Votre compte, vos préférences et vos agents connectés au même endroit.",
     "account": "Compte",
     "accountDetail": "Gérez vos informations de connexion, votre portefeuille et votre langue.",
@@ -2536,7 +2537,22 @@
     "scoreRange": "{low} à {high}"
   },
   "landing": {
+    "reviewsLink": "Avis sur FairScale",
+    "reviewsHeading": "Ce que les gens pensent d’Oren.",
+    "reviewsTitle": "Avis sur Oren sur FairScale",
     "androidApp": "Télécharger l’app Android",
+    "tools": "Outils de trading pour agents",
+    "budgetTitle": "Donnez un budget à votre agent",
+    "budgetText": "Fixez une limite par trade et par jour. Révocable à tout moment.",
+    "marketsTitle": "Lire le marché",
+    "marketsText": "Oren lit le graphique et ses signaux avant de répondre.",
+    "limitTitle": "Fixez votre prix",
+    "limitText": "Placez un ordre à cours limité sous la dernière clôture.",
+    "portfolioTitle": "Suivez ce que vous détenez",
+    "portfolioText": "Chaque position et son poids, en une seule vue.",
+    "clientsTitle": "Utilisez votre propre agent",
+    "clientsText": "Utilisez Oren depuis Claude, Cursor, Codex ou Grok Bot.",
+    "open": "Ouvrir",
     "androidAppFooter": "App Android"
   }
 }

@@ -43,6 +43,7 @@
     "askPrompt": "Explain how this story relates to my holdings: “{headline}” ({url}). Verify the reporting with your tools, cite sources, and distinguish facts from interpretation."
   },
   "settings": {
+    "reviewOren": "Review Oren on FairScale",
     "intro": "Your account, preferences, and connected agents in one place.",
     "account": "Account",
     "accountDetail": "Manage your sign-in details, wallet, and language.",
@@ -2536,7 +2537,22 @@
     "scoreRange": "{low} to {high}"
   },
   "landing": {
+    "reviewsLink": "FairScale reviews",
+    "reviewsHeading": "What people say about Oren.",
+    "reviewsTitle": "Oren reviews on FairScale",
     "androidApp": "Get the Android app",
+    "tools": "Agent trading tools",
+    "budgetTitle": "Give your agent a budget",
+    "budgetText": "Set a limit per trade and per day. Revoke it any time.",
+    "marketsTitle": "Read the market",
+    "marketsText": "Oren reads the chart and its signals before it answers.",
+    "limitTitle": "Name your price",
+    "limitText": "Place a limit order below the last close.",
+    "portfolioTitle": "Track what you own",
+    "portfolioText": "Every holding and its weight in one view.",
+    "clientsTitle": "Bring your own agent",
+    "clientsText": "Use Oren from Claude, Cursor, Codex or Grok Bot.",
+    "open": "Open",
     "androidAppFooter": "Android app"
   }
 }
