@@ -2534,5 +2534,9 @@
     "fillsAndFees": "{fills} 筆成交 · 手續費 {fees}",
     "monthsAheadOfEqual": "{count} 個月勝過等權重",
     "scoreRange": "{low} 至 {high}"
+  },
+  "landing": {
+    "androidApp": "下載 Android App",
+    "androidAppFooter": "Android App"
   }
 }

@@ -2534,5 +2534,9 @@
     "fillsAndFees": "{fills} Ausführungen · {fees} Gebühren",
     "monthsAheadOfEqual": "{count} vor der Gleichgewichtung",
     "scoreRange": "{low} bis {high}"
+  },
+  "landing": {
+    "androidApp": "Android-App herunterladen",
+    "androidAppFooter": "Android-App"
   }
 }

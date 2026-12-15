@@ -2534,5 +2534,9 @@
     "fillsAndFees": "{fills} 笔成交 · 费用 {fees}",
     "monthsAheadOfEqual": "{count} 个月跑赢等权",
     "scoreRange": "{low} 至 {high}"
+  },
+  "landing": {
+    "androidApp": "下载 Android 应用",
+    "androidAppFooter": "Android 应用"
   }
 }

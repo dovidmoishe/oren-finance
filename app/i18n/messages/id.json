@@ -2534,5 +2534,9 @@
     "fillsAndFees": "{fills} eksekusi · {fees} biaya",
     "monthsAheadOfEqual": "{count} unggul dari bobot setara",
     "scoreRange": "{low} hingga {high}"
+  },
+  "landing": {
+    "androidApp": "Unduh aplikasi Android",
+    "androidAppFooter": "Aplikasi Android"
   }
 }

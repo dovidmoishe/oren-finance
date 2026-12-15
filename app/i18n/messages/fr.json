@@ -2534,5 +2534,9 @@
     "fillsAndFees": "{fills} exécutions · {fees} de frais",
     "monthsAheadOfEqual": "{count} en avance sur l’équipondéré",
     "scoreRange": "{low} à {high}"
+  },
+  "landing": {
+    "androidApp": "Télécharger l’app Android",
+    "androidAppFooter": "App Android"
   }
 }
