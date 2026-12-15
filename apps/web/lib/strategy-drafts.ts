@@ -1,54 +1,9 @@
-import type { RulesCard, RunLimits } from "./strategies";
+import type { StrategyDraftProgress, StrategyDraftView } from "@oren/contracts/strategy-drafts";
 
-/**
- * Strategy drafts from chat. A copy of `apps/api/types/strategy-drafts.ts`, since
- * the app image builds without `apps/api/`; `tests/unit/strategy-drafts-contract.test.ts`
- * fails the typecheck if the two ever differ.
- */
+/** Strategy drafts from chat. The wire types are defined in packages/contracts. */
 
-export type DraftStatus = "drafting" | "gated" | "declined" | "failed";
-
-/** A strategy's or buy-and-hold's numbers over one window. */
-export interface WindowStats {
-  returnPct: number;
-  cagrPct: number;
-  maxDrawdownPct: number;
-  investedPct: number;
-  changesPerYear?: number;
-}
-
-export interface DraftPeriod {
-  label: string;
-  from: string;
-  to: string;
-  strategy: WindowStats | null;
-  buyAndHold: WindowStats | null;
-}
-
-export type DraftStep = "queued" | "writing" | "testing" | "fixing" | "saving" | "done";
-
-export interface StrategyDraftView {
-  id: string;
-  status: DraftStatus;
-  thesis: string;
-  assets: string[];
-  cadence: string | null;
-  revisesVersionId: string | null;
-  reason: string | null;
-  progress: { step: DraftStep; draft: number; turn: number; label: string; updatedAt: string } | null;
-  versionId: string | null;
-  authorModel: string;
-  discarded: boolean;
-  createdAt: string;
-  updatedAt: string;
-  result: {
-    card: RulesCard;
-    periods: DraftPeriod[];
-    stressYears: DraftPeriod[];
-    defaultLimits: RunLimits;
-    limitLines: string[];
-  } | null;
-}
+export type { StrategyDraftView };
+export type DraftStep = StrategyDraftProgress["step"];
 
 const STATUSES: readonly string[] = ["drafting", "gated", "declined", "failed"];
 

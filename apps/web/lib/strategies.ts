@@ -1,7 +1,20 @@
-import { testAssetSourceSchema, type TestAssetSource } from "./strategy-prices";
+import { testAssetSourceSchema } from "./strategy-prices";
 export type { PriceMode, PriceSourceKind, RunPriceSource, DecisionPriceInput, TestAssetSource } from "./strategy-prices";
 import type { z } from "zod";
 import type { MessageKey, Translate } from "@/i18n/i18n";
+import type {
+  StrategiesResponse as ContractStrategiesResponse,
+  StrategySummary,
+  StrategyTestResult as ContractTestResult,
+  StrategyTestStatus,
+  StrategyTestView as ContractTestView,
+  TestDay,
+  TestPeriodOption,
+  TestPeriods,
+  TestPlay,
+  TestPlayKind,
+  VersionStatus,
+} from "@oren/contracts/strategies";
 import type {
   checkSchema,
   paperRunBookSchema,
@@ -15,8 +28,10 @@ import type {
 } from "./strategy-schemas";
 
 /**
- * Strategy templates and paper runs. Mirrors `apps/api/types/strategies.ts` and the
- * routes in `apps/api/src/strategies/strategies.controller.ts`.
+ * Strategy templates and paper runs, for the routes in
+ * `apps/api/src/strategies/strategies.controller.ts`. Plain wire types come
+ * from packages/contracts; what the app parses itself is typed from its
+ * schemas.
  */
 
 /** The pull request whose preview shows strategies before the flag is on. */
@@ -37,30 +52,11 @@ export type Check = z.infer<typeof checkSchema>;
 export type RulesCard = z.infer<typeof rulesCardSchema>;
 export type RunLimits = z.infer<typeof runLimitsSchema>;
 
-export type VersionStatus = "draft" | "gated" | "paper" | "approved" | "live" | "retired";
 export type RunStatus = z.infer<typeof runStatusSchema>;
+export type { StrategySummary, StrategyTestStatus, TestDay, TestPeriodOption, TestPeriods, TestPlay, TestPlayKind, VersionStatus };
 
-export interface StrategySummary {
-  id: string;
-  slug: string | null;
-  name: string;
-  summary: string;
-  authorKind: "oren" | "user" | "agent";
-  thesis: string | null;
-  versionId: string;
-  version: number;
-  status: VersionStatus;
-  model: string | null;
-  changes: string[];
-  costPctPerYear: number | null;
-  defaultAssets: string[];
-  createdAt: string;
-}
-
-export interface StrategiesResponse {
-  strategies: StrategySummary[];
-  limitLabels: Record<Exclude<keyof RunLimits, "version">, string>;
-  maxCostBudgetPct: number;
+/** `GET /strategies`; `parseTestPeriods` turns missing test periods (an older API) into null. */
+export interface StrategiesResponse extends Omit<ContractStrategiesResponse, "testPeriods"> {
   testPeriods: TestPeriods | null;
 }
 
@@ -133,91 +129,19 @@ export const EVENT_LABEL: Record<RunEventType, MessageKey> = {
   ended: "strategies.event.ended",
 };
 
-/** Two-week tests on paper money. Mirrors the test types in `apps/api/types/strategies.ts`. */
-export type StrategyTestStatus = "running" | "done" | "failed";
-
-export type TestPlayKind = "buy" | "sell" | "skip" | "hold" | "error";
-
-export interface TestPlay {
-  kind: TestPlayKind;
-  asset: string | null;
-  usd: number | null;
-  shares: number | null;
-  price: number | null;
-  costUsd: number | null;
-  reason: string | null;
-  explanation: string;
+/** Tests saved before `stop` and `endWeights` existed have neither, so the app accepts them missing. */
+export interface StrategyTestResult extends Omit<ContractTestResult, "stop" | "endWeights"> {
+  stop?: ContractTestResult["stop"];
+  endWeights?: ContractTestResult["endWeights"];
 }
 
-export interface TestDay {
-  session: string;
-  at: string;
-  closes: Record<string, number>;
-  targets: Record<string, number>;
-  checks: Check[];
-  plays: TestPlay[];
-  equityUsd: number;
-  cashUsd: number;
-  buyAndHoldUsd: number;
-}
-
-export interface StrategyTestResult {
-  window: { from: string; to: string; sessions: number };
-  startingUsd: number;
-  assets: string[];
-  params: Record<string, ParamValue>;
-  limits: RunLimits;
-  roundTripBps: Record<string, number>;
-  feeUsd: number;
-  sources: TestAssetSource[];
-  indexSource: TestAssetSource;
-  days: TestDay[];
-  endUsd: number;
-  buyAndHoldEndUsd: number;
-  costUsd: number;
-  fills: number;
-  skips: number;
-  /** Set when a loss limit stopped the test; tests from before this field have none. */
-  stop?: { session: string; cause: string } | null;
-  endWeights?: Record<string, number>;
-  warnings: string[];
-}
-
-export interface StrategyTestView {
-  id: string;
-  versionId: string;
-  status: StrategyTestStatus;
-  assets: string[];
-  params: Record<string, ParamValue>;
-  startingUsd: number;
-  windowStart: string | null;
-  windowEnd: string | null;
-  sources: TestAssetSource[];
+export interface StrategyTestView extends Omit<ContractTestView, "result"> {
   result: StrategyTestResult | null;
-  endUsd: number | null;
-  buyAndHoldEndUsd: number | null;
-  summary: string | null;
-  summaryModel: string | null;
-  error: string | null;
-  createdAt: string;
-  finishedAt: string | null;
 }
 
 /** Paper money a test may start with, in USD. */
 export const TEST_FUNDS = { min: 100, max: 100_000, default: 10_000 } as const;
 
-/** A preset test window, as the API serves it with the strategies. */
-export interface TestPeriodOption {
-  id: string;
-  unit: "week" | "month" | "year";
-  count: number;
-  sessions: number;
-}
-export interface TestPeriods {
-  periods: TestPeriodOption[];
-  defaultPeriod: string;
-  customSessions: { min: number; max: number };
-}
 /** The picker's own choice for custom dates; never sent as a period. */
 export const CUSTOM_PERIOD = "custom";
 export interface TestWindow {

@@ -1,15 +1,2 @@
-export type UsMarketSessionState =
-  | "regular"
-  | "pre_market"
-  | "after_hours"
-  | "overnight"
-  | "closed"
-  | "early_close";
-
-export interface MarketSession {
-  state: UsMarketSessionState;
-  regular: boolean;
-  summary: string;
-  observedAt: string;
-  thinBook?: boolean;
-}
+/** US cash-session state for a quote or order. Defined in packages/contracts. */
+export type * from "@oren/contracts/market-session";
