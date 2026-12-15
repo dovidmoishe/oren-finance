@@ -1180,6 +1180,7 @@
     "preparing": "Menyiapkan…",
     "reviewFirst": "Tinjau saham pertama",
     "modelPicker": {
+      "author": "Menulis kode strategi",
       "writtenBy": "Ditulis oleh {model}",
       "label": "Model",
       "change": "Model chat: {model}",

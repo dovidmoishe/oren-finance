@@ -33,7 +33,7 @@ export function AgentHeader(props: AgentHeaderProps) {
   return (
     <section className="rounded-2xl border border-border bg-panel p-4 sm:p-5">
       <div className="flex flex-wrap items-start gap-3">
-        <AgentAvatar name={name} size="lg" state={state} />
+        <AgentAvatar seed={props.runId} size="lg" state={state} />
         <div className="min-w-0 flex-1">
           <AgentName runId={props.runId} name={name} canRename={!ended} />
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">

@@ -1180,6 +1180,7 @@
     "preparing": "Підготовка…",
     "reviewFirst": "Перевірити першу акцію",
     "modelPicker": {
+      "author": "Пише код стратегій",
       "writtenBy": "Написано моделлю {model}",
       "label": "Модель",
       "change": "Модель чату: {model}",

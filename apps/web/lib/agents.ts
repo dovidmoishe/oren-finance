@@ -79,12 +79,6 @@ export const AGENT_STATE_LABEL: Record<AgentState, MessageKey> = {
   ended: "agents.state.ended",
 };
 
-/** The first letter of a name, for the avatar; "?" when it has none. */
-export function monogram(name: string) {
-  const first = Array.from(name.trim())[0];
-  return first ? first.toLocaleUpperCase() : "?";
-}
-
 /** True when a hold reason says the user paused the agent (the API writes "Paused …"). */
 export const isPaused = (holdReasons: string[]) => holdReasons.some((r) => r.startsWith("Paused"));
 

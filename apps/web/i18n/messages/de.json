@@ -1180,6 +1180,7 @@
     "preparing": "Wird vorbereitet…",
     "reviewFirst": "Erste Aktie prüfen",
     "modelPicker": {
+      "author": "Schreibt Strategiecode",
       "writtenBy": "Geschrieben von {model}",
       "label": "Modell",
       "change": "Chat-Modell: {model}",
