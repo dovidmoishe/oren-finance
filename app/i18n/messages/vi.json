@@ -2542,6 +2542,17 @@
     "reviewsTitle": "Đánh giá về Oren trên FairScale",
     "androidApp": "Tải ứng dụng Android",
     "tools": "Công cụ giao dịch cho tác nhân",
+    "budgetTitle": "Cấp ngân sách cho agent",
+    "budgetText": "Đặt giới hạn cho mỗi giao dịch và mỗi ngày. Thu hồi bất cứ lúc nào.",
+    "marketsTitle": "Đọc thị trường",
+    "marketsText": "Oren đọc biểu đồ và các tín hiệu trước khi trả lời.",
+    "limitTitle": "Đặt giá của bạn",
+    "limitText": "Đặt lệnh giới hạn dưới giá đóng cửa gần nhất.",
+    "portfolioTitle": "Theo dõi tài sản của bạn",
+    "portfolioText": "Mọi khoản nắm giữ và tỷ trọng trong một màn hình.",
+    "clientsTitle": "Dùng agent của riêng bạn",
+    "clientsText": "Dùng Oren từ Claude, Cursor, Codex hoặc Grok Bot.",
+    "open": "Mở",
     "androidAppFooter": "Ứng dụng Android"
   }
 }

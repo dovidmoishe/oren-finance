@@ -80,7 +80,17 @@ export default async function Home() {
         <hr className="lab-rule" />
         <AgentChatDemo />
         <hr className="lab-rule" />
-        <ProductFoundations heading={t("tools")} />
+        <ProductFoundations
+          heading={t("tools")}
+          open={t("open")}
+          copy={{
+            budget: { title: t("budgetTitle"), text: t("budgetText") },
+            markets: { title: t("marketsTitle"), text: t("marketsText") },
+            limit: { title: t("limitTitle"), text: t("limitText") },
+            portfolio: { title: t("portfolioTitle"), text: t("portfolioText") },
+            clients: { title: t("clientsTitle"), text: t("clientsText") },
+          }}
+        />
         <hr className="lab-rule" />
         <FairScaleReviews />
         <hr className="lab-rule" />

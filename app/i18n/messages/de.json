@@ -2542,6 +2542,17 @@
     "reviewsTitle": "Oren-Bewertungen auf FairScale",
     "androidApp": "Android-App herunterladen",
     "tools": "Handelstools für Agenten",
+    "budgetTitle": "Gib deinem Agenten ein Budget",
+    "budgetText": "Lege ein Limit pro Trade und pro Tag fest. Du kannst es jederzeit widerrufen.",
+    "marketsTitle": "Den Markt lesen",
+    "marketsText": "Oren liest den Chart und seine Signale, bevor er antwortet.",
+    "limitTitle": "Nenne deinen Preis",
+    "limitText": "Platziere eine Limit-Order unter dem letzten Schlusskurs.",
+    "portfolioTitle": "Behalte deine Positionen im Blick",
+    "portfolioText": "Jede Position und ihre Gewichtung in einer Ansicht.",
+    "clientsTitle": "Bring deinen eigenen Agenten mit",
+    "clientsText": "Nutze Oren aus Claude, Cursor, Codex oder Grok Bot.",
+    "open": "Öffnen",
     "androidAppFooter": "Android-App"
   }
 }

@@ -300,7 +300,11 @@ function ClientsTile() {
 
 const NO_CLOSES: LandingCloses = {};
 
-export function ProductFoundations({ heading }: { heading: string }) {
+type FeatureId = "budget" | "markets" | "limit" | "portfolio" | "clients";
+export type FeatureCopy = Record<FeatureId, { title: string; text: string }>;
+
+/** Copy comes translated from the server page: the landing's client bundle carries no catalog. */
+export function ProductFoundations({ heading, open, copy }: { heading: string; open: string; copy: FeatureCopy }) {
   const root = useRef<HTMLElement>(null);
   const landing = useLandingCloses();
   const closes = landing.data ?? NO_CLOSES;
@@ -327,11 +331,11 @@ export function ProductFoundations({ heading }: { heading: string }) {
   const [paused, setPaused] = useState(false);
   const [pinned, setPinned] = useState(false);
   const features = [
-    { title: "Give your agent a budget", text: "Set a limit per trade and per day. Revoke it any time.", href: "/agents", visual: <BudgetTile /> },
-    { title: "Read the market", text: "Oren reads the chart and its signals before it answers.", href: "/app/markets", visual: <MarketsTile closes={closes} status={status} selected={selected} onSelect={setSelected} /> },
-    { title: "Name your price", text: "Place a limit order below the last close.", href: "/app/markets", visual: <LimitTile closes={closes} status={status} selected={selected} /> },
-    { title: "Track what you own", text: "Every holding and its weight in one view.", href: "/app/portfolio", visual: <PortfolioTile /> },
-    { title: "Bring your own agent", text: "Use Oren from Claude, Cursor, Codex or Grok Bot.", href: "/agents", visual: <ClientsTile /> },
+    { ...copy.budget, href: "/agents", visual: <BudgetTile /> },
+    { ...copy.markets, href: "/app/markets", visual: <MarketsTile closes={closes} status={status} selected={selected} onSelect={setSelected} /> },
+    { ...copy.limit, href: "/app/markets", visual: <LimitTile closes={closes} status={status} selected={selected} /> },
+    { ...copy.portfolio, href: "/app/portfolio", visual: <PortfolioTile /> },
+    { ...copy.clients, href: "/agents", visual: <ClientsTile /> },
   ];
 
   return <section className="foundations-section" ref={root} data-animate="false" aria-labelledby="foundations-heading" id="features">
@@ -344,7 +348,7 @@ export function ProductFoundations({ heading }: { heading: string }) {
             <span className="foundations-title">{feature.title}</span>
           </button>
           {index === active && !pinned ? <span aria-hidden className="foundations-progress" onAnimationEnd={() => setActive((index + 1) % features.length)} /> : null}
-          {index === active ? <p className="foundations-text">{feature.text} <Link className="foundations-open" href={feature.href}>Open<ArrowUpRight aria-hidden size={14} strokeWidth={1.5} /></Link></p> : null}
+          {index === active ? <p className="foundations-text">{feature.text} <Link className="foundations-open" href={feature.href}>{open}<ArrowUpRight aria-hidden size={14} strokeWidth={1.5} /></Link></p> : null}
         </li>)}
       </ol>
       <div className="foundations-stage" data-motion="frame" id="foundations-stage"><div className="foundations-visual" key={active}>{features[active].visual}</div></div>
