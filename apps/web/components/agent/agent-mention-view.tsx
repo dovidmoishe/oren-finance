@@ -35,7 +35,7 @@ export function AgentMentionPicker({ mention }: { mention: AgentMention }) {
           }}
           role="option"
         >
-          <AgentAvatar name={agent.name} size="sm" />
+          <AgentAvatar seed={agent.id} size="sm" />
           <span className="min-w-0 flex-1 truncate font-medium">{agent.name}</span>
         </li>
       ))}
@@ -50,6 +50,7 @@ export function AgentMentionChip({ mention, disabled }: { mention: AgentMention;
   const { name } = mention.selected;
   return (
     <span className="inline-flex max-w-full items-center gap-1 self-start rounded-full bg-accent-lavender/35 py-0.5 pl-2 pr-0.5 text-xs font-medium">
+      <AgentAvatar seed={mention.selected.id} size="sm" />
       <span className="truncate">{`@${name}`}</span>
       <button
         aria-label={t("agents.mention.remove", { name })}

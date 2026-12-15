@@ -78,7 +78,7 @@ export function AgentMessage({
     <article aria-label={speaker ? t("agents.chat.replyFrom", { name: speaker.name }) : undefined} className="min-w-0 max-w-full">
       {speaker ? (
         <p className="mb-2 flex min-w-0 items-center gap-2">
-          <AgentAvatar name={speaker.name} size="sm" />
+          <AgentAvatar seed={speaker.id} size="sm" />
           <span className="truncate text-sm font-medium">{speaker.name}</span>
           <span className="shrink-0 text-[11px] text-muted">{t("agents.chat.agentLabel")}</span>
         </p>
