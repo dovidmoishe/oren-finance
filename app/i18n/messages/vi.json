@@ -2536,6 +2536,8 @@
     "scoreRange": "{low} đến {high}"
   },
   "landing": {
+    "reviewsHeading": "Mọi người nói gì về Oren?",
+    "reviewsTitle": "Đánh giá về Oren trên FairScale",
     "androidApp": "Tải ứng dụng Android",
     "androidAppFooter": "Ứng dụng Android"
   }

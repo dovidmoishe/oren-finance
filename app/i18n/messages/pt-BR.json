@@ -2536,6 +2536,8 @@
     "scoreRange": "{low} a {high}"
   },
   "landing": {
+    "reviewsHeading": "O que as pessoas dizem sobre a Oren.",
+    "reviewsTitle": "Avaliações da Oren no FairScale",
     "androidApp": "Baixe o app para Android",
     "androidAppFooter": "App para Android"
   }

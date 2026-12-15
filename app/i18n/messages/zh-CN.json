@@ -2536,6 +2536,8 @@
     "scoreRange": "{low} 至 {high}"
   },
   "landing": {
+    "reviewsHeading": "大家如何评价 Oren",
+    "reviewsTitle": "FairScale 上的 Oren 评价",
     "androidApp": "下载 Android 应用",
     "androidAppFooter": "Android 应用"
   }

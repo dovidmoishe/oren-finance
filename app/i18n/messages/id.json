@@ -2536,6 +2536,8 @@
     "scoreRange": "{low} hingga {high}"
   },
   "landing": {
+    "reviewsHeading": "Kata mereka tentang Oren.",
+    "reviewsTitle": "Ulasan Oren di FairScale",
     "androidApp": "Unduh aplikasi Android",
     "androidAppFooter": "Aplikasi Android"
   }

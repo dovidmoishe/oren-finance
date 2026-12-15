@@ -9,6 +9,7 @@ import { ProductFoundations } from "@/components/landing/product-foundations";
 import { RidgelineHero } from "@/components/landing/ridgeline-hero";
 import { AgentChatDemo } from "@/components/landing/agent-chat-demo";
 import { TradePath } from "@/components/landing/trade-path";
+import { FairScaleReviews } from "@/components/landing/fairscale-reviews";
 import { LandingFaqCta } from "@/components/landing/landing-faq-cta";
 import { LANDING_FAQ } from "@/components/landing/landing-faq-data";
 import { LandingFooter } from "@/components/landing/landing-footer";
@@ -78,6 +79,7 @@ export default async function Home() {
         <AgentChatDemo />
         <ProductFoundations />
         <TradePath />
+        <FairScaleReviews />
         <LandingFaqCta />
         <PopularStocks />
       </main>

@@ -2536,6 +2536,8 @@
     "scoreRange": "{low} bis {high}"
   },
   "landing": {
+    "reviewsHeading": "Was andere über Oren sagen.",
+    "reviewsTitle": "Oren-Bewertungen auf FairScale",
     "androidApp": "Android-App herunterladen",
     "androidAppFooter": "Android-App"
   }
