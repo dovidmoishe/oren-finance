@@ -7,9 +7,9 @@ Run every script from `api/`. Scripts that read configuration load `api/.env`.
 | Script | Run with | What it checks |
 |--------|----------|----------------|
 | `test-approval-crypto.mjs` | `pnpm run test:approval:crypto` | External approval signatures cover the exact stored transaction, through the real Privy SDK |
-| `test-native-ata-sponsorship.mjs` | `pnpm run test:approval:crypto` | Native gas sponsorship keeps captured Jupiter routes and rewrites only the ATA rent payer (see `infra/signer-gate/gas-sponsorship.md`) |
+| `test-native-ata-sponsorship.mjs` | `pnpm run test:approval:crypto` | Native gas sponsorship keeps captured Jupiter routes and rewrites only the ATA rent payer |
 | `test-signer-gate-lifecycle.mjs` | `pnpm run test:mcp:gate` | Signer gate timeouts, rejections and persist-before-broadcast ordering |
-| `test-signer-gate-roles.mjs` | CI, after the restricted roles are applied | The signer gate's restricted Postgres role (see `infra/signer-gate/README.md`) |
+| `test-signer-gate-roles.mjs` | CI, after the restricted roles are applied | The signer gate's restricted Postgres role |
 | `test-mcp-oauth-registration.mjs` | `pnpm run test:mcp:registration` | MCP OAuth dynamic client registration |
 
 ## Manual live checks

@@ -1,4 +1,4 @@
-[![Oren — AI-powered tokenized stock trading on Solana](showcase/oren-header-solana-1500x500.png)](https://oren.finance)
+[![Oren — AI-powered tokenized stock trading on Solana](.github/readme/oren-header-solana-1500x500.png)](https://oren.finance)
 
 # Oren
 
@@ -27,11 +27,11 @@ On **Solana Seeker**, open Agents to choose a playbook, try it on past prices an
 Keep your watchlist on the Android home screen. Tap a ticker to open its chart, compare the token with the underlying stock and share the day’s move as a card.
 
 <p align="center">
-  <img src="showcase/seeker-watchlist.jpg" width="29%" alt="Oren watchlist widget with three stocks and their daily charts" />
+  <img src=".github/readme/seeker-watchlist.jpg" width="29%" alt="Oren watchlist widget with three stocks and their daily charts" />
   &nbsp;
-  <img src="showcase/seeker-comparison.jpg" width="29%" alt="NVIDIA token price, gap to the stock, volume and liquidity in Oren" />
+  <img src=".github/readme/seeker-comparison.jpg" width="29%" alt="NVIDIA token price, gap to the stock, volume and liquidity in Oren" />
   &nbsp;
-  <img src="showcase/seeker-card.jpg" width="29%" alt="NVIDIA share card with a chart and a choice of illustrated backgrounds" />
+  <img src=".github/readme/seeker-card.jpg" width="29%" alt="NVIDIA share card with a chart and a choice of illustrated backgrounds" />
 </p>
 
 *Android screenshots captured on December 13, 2026. Prices reflect the time of capture.*
