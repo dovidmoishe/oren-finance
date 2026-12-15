@@ -1,5 +1,6 @@
 
-import { MessageSquareText, ArrowUpRight as ArrowUpRightIcon, Download as DownloadIcon } from "lucide-react";
+import { FairScaleMark } from "@/components/brand/fairscale-mark";
+import { ArrowUpRight as ArrowUpRightIcon, Download as DownloadIcon } from "lucide-react";
 
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -70,8 +71,8 @@ export default async function Home() {
                 </ButtonLink>
                 <Link className="landing-market-link" href="/app/markets">Explore markets <span aria-hidden><ArrowUpRightIcon size={16} strokeWidth={1.5} color="currentColor" aria-hidden="true" focusable="false" className="inline-block shrink-0 align-middle" /></span></Link>
                 <a className="landing-market-link" href="/android">{t("androidApp")} <span aria-hidden><DownloadIcon size={16} strokeWidth={1.5} color="currentColor" aria-hidden="true" focusable="false" className="inline-block shrink-0 align-middle" /></span></a>
-                <a href="#fairwidget" className="inline-flex items-center gap-1.5 text-sm text-paper-600 hover:text-valley-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-4">
-                  <MessageSquareText aria-hidden size={15} /> {t("reviewsLink")}
+                <a href="#fairwidget" className="inline-flex items-center gap-2 text-sm font-medium text-valley-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-4">
+                  <FairScaleMark /> {t("reviewsLink")}
                 </a>
               </div>
             </div>

@@ -64,7 +64,7 @@ export function AccountSettings() {
             {t("cookies.change")}
           </CookieSettingsButton>
         </div>
-        <div className="border-t border-border px-5 py-3"><ReviewOrenLink /></div>
+        <ReviewOrenLink row />
       </div>
       {auth.authenticated && <Button disabled={auth.busy} onClick={() => void auth.signOut()} type="button" variant="secondary">{t("account.signOut")}</Button>}
       {auth.error && <p className="text-sm text-negative" role="alert">{auth.error}</p>}
