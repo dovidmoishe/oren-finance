@@ -1,4 +1,4 @@
-/** Oren Wrapped: a wallet's year in tokenized stocks or crypto. Mirrored in `apps/web/types/wrapped.ts`. */
+/** Oren Wrapped: a wallet's year in tokenized stocks or crypto. */
 
 export type WrappedSide = 'buy' | 'sell';
 
