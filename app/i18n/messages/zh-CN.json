@@ -212,7 +212,7 @@
     "agents": "智能体",
     "agentsBody": "在你设定的限额内，通过 Claude、Cursor、Codex 或 Grok Bot 研究和交易。",
     "changelog": "更新日志",
-    "changelogBody": "Oren 最新的版本、改进和视频。",
+    "changelogBody": "Oren 的新功能、改进和问题修复。",
     "roadmap": "路线图",
     "roadmapBody": "Oren 接下来的计划，从自主交易到移动应用。"
   },

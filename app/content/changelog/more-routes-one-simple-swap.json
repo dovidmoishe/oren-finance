@@ -3,7 +3,7 @@
   "date": "2026-10-31",
   "status": "published",
   "title": "More routes. One simple swap.",
-  "summary": "Titan joins Oren’s swap router, adding another way to find routes for tokenized stocks on Solana. Watch the idea in ten seconds.",
+  "summary": "Titan joins Oren’s swap router, adding another way to find routes for tokenized stocks on Solana.",
   "sections": [
     {
       "heading": "Added",
@@ -23,13 +23,5 @@
       ]
     }
   ],
-  "video": {
-    "src": "/videos/oren-powered-by-titan-lift.mp4",
-    "poster": "/videos/oren-powered-by-titan-lift-poster.jpg",
-    "label": "Oren powered by Titan, a ten-second route comparison film",
-    "caption": "Titan routing is available where enabled. Sample quote shown; prices can change.",
-    "width": 1920,
-    "height": 1080
-  },
   "sequence": 2
 }

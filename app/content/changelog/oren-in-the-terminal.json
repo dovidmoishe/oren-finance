@@ -1,0 +1,28 @@
+{
+  "slug": "oren-in-the-terminal",
+  "date": "2026-12-07",
+  "status": "published",
+  "title": "Oren in your terminal",
+  "summary": "Run npx oren-finance with Node.js 24 or later to open your portfolio and chat with Oren from the command line.",
+  "sections": [
+    {
+      "heading": "Added",
+      "items": [
+        {
+          "title": "Look up a stock",
+          "description": "Try npx oren-finance NVDA to see NVIDIA’s chart and signals before connecting an account."
+        },
+        {
+          "title": "Review trades on your phone",
+          "description": "Start a trade in the terminal, then review and sign it on your phone or in your browser."
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": "View on npm",
+      "href": "https://www.npmjs.com/package/oren-finance"
+    }
+  ]
+}

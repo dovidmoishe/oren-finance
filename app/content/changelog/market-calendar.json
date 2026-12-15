@@ -25,13 +25,5 @@
   ],
   "links": [
     { "label": "Open Calendar", "href": "/app/calendar" }
-  ],
-  "video": {
-    "src": "/videos/oren-calendar-v1.mp4",
-    "poster": "/videos/oren-calendar-v1-poster.png",
-    "label": "Oren Calendar feature walkthrough",
-    "caption": "Follow a November CPI release into the day’s market recap, then set a reminder for the December Fed decision.",
-    "width": 1920,
-    "height": 1080
-  }
+  ]
 }

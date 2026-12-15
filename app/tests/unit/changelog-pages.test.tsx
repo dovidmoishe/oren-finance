@@ -97,6 +97,15 @@ describe("changelog permalink route", () => {
   });
 });
 
+it("keeps the oldest page and both adjacent pages reachable in a five-page feed", async () => {
+  const { ChangelogFeed } = await import("@/components/changelog/changelog-feed");
+  const entries = Array.from({ length: 21 }, (_, index) => textOnly(`release-${index}`));
+  render(<ChangelogFeed all={entries} page={paginateEntries(entries, 2, 5)!} />);
+  expect(screen.getByRole("link", { name: "Newer" })).toHaveAttribute("href", "/changelog");
+  expect(screen.getByRole("link", { name: "Older" })).toHaveAttribute("href", "/changelog/page/3");
+  expect(screen.getByRole("link", { name: "Page 5" })).toHaveAttribute("href", "/changelog/page/5");
+});
+
 describe("changelog feed films", () => {
   async function renderFeed(entries: Entry[]) {
     const { ChangelogFeed } = await import("@/components/changelog/changelog-feed");

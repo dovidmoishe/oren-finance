@@ -1,0 +1,13 @@
+{
+  "slug": "wrapped-by-address",
+  "date": "2026-12-10",
+  "status": "published",
+  "title": "Look up a Solana address in Wrapped",
+  "summary": "Paste a public Solana address to see its year in review without connecting a wallet. You can now check a second wallet without switching accounts.",
+  "links": [
+    {
+      "label": "Look up an address",
+      "href": "/wrapped"
+    }
+  ]
+}

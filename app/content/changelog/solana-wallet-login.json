@@ -28,13 +28,5 @@
       "label": "Manage your account",
       "href": "/app/settings"
     }
-  ],
-  "video": {
-    "src": "/videos/oren-wallet-login-v3.mp4",
-    "poster": "/videos/oren-wallet-login-v3-poster.jpg",
-    "label": "Solana wallet sign-in on Oren, a nine-second feature film",
-    "caption": "Continue with a Solana wallet and sign in to Oren. Illustrated sign-in flow.",
-    "width": 1920,
-    "height": 1080
-  }
+  ]
 }

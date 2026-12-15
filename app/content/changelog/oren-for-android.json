@@ -1,0 +1,28 @@
+{
+  "slug": "oren-for-android",
+  "date": "2026-12-15",
+  "status": "published",
+  "title": "Oren comes to Android",
+  "summary": "Download the Android app to follow stocks and chat with Oren on your phone. On certified Solana Seeker devices, use Seeker Connect to sign in and sign transactions.",
+  "sections": [
+    {
+      "heading": "Added",
+      "items": [
+        {
+          "title": "Voice input",
+          "description": "Record a question, then edit the transcript before sending it to Oren."
+        },
+        {
+          "title": "Model picker",
+          "description": "Choose a model in chat and check your remaining daily allowance in the same menu."
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": "Download the Android APK",
+      "href": "/android"
+    }
+  ]
+}

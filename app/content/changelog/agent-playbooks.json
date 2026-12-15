@@ -1,0 +1,32 @@
+{
+  "slug": "agent-playbooks",
+  "date": "2026-12-12",
+  "status": "published",
+  "title": "Test an agent’s rules on past prices",
+  "summary": "People with early access can describe a strategy in chat and review the playbook Oren drafts. Try it on historical prices without placing a trade.",
+  "sections": [
+    {
+      "heading": "Added",
+      "items": [
+        {
+          "title": "Review the rules",
+          "description": "Check which assets the agent follows and what would make it buy or sell. Ask for a revision in chat to change the rules."
+        },
+        {
+          "title": "Run on paper",
+          "description": "Let the agent track simulated positions while you’re away. Open it later to see what it did and which rule it followed."
+        },
+        {
+          "title": "Ask about a test",
+          "description": "Tag the agent with @ in chat to ask why it acted or sat out during a past test."
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": "Open Agents",
+      "href": "/app/agents"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "slug": "x-stock-cards",
+  "date": "2026-12-11",
+  "status": "published",
+  "title": "Three stocks from your X timeline",
+  "summary": "Enter an X username and Oren turns recent posts into a shareable card with three related stocks. The picks are for fun and say nothing about what the account owns.",
+  "sections": [
+    {
+      "heading": "Added",
+      "items": [
+        {
+          "title": "Share a card",
+          "description": "Download the image or post it directly to X from the card page."
+        },
+        {
+          "title": "Explore the basket",
+          "description": "Open the three stocks together in Oren to review the basket before deciding whether to buy."
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": "Make a card",
+      "href": "/card"
+    }
+  ]
+}

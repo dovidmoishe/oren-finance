@@ -1,0 +1,13 @@
+{
+  "slug": "solana-wrapped",
+  "date": "2026-12-04",
+  "status": "published",
+  "title": "Your year on Solana",
+  "summary": "See how much you traded across crypto and tokenized stocks. At the end of your Wrapped story, save your favorite cards or download the whole set.",
+  "links": [
+    {
+      "label": "Open Wrapped",
+      "href": "/wrapped"
+    }
+  ]
+}

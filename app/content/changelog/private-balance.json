@@ -18,7 +18,7 @@
         },
         {
           "title": "Add and cash out",
-          "description": "Move USDC in from your Oren wallet, or cash out back to it. Gloam covers the network fee on cash-outs."
+          "description": "Add USDC from your Oren wallet or cash out to the same wallet. Both transfers are public on Solana. Gloam covers the network fee on cash-outs."
         }
       ]
     }
@@ -26,13 +26,5 @@
   "links": [
     { "label": "Open Portfolio", "href": "/app/portfolio" },
     { "label": "About Gloam", "href": "https://gloam.trade" }
-  ],
-  "video": {
-    "src": "/videos/oren-private-balance-v1.mp4",
-    "poster": "/videos/oren-private-balance-v1-poster.png",
-    "label": "Private balance walkthrough",
-    "caption": "Unlock the private balance with your wallet and see it decrypt on your device. The balances shown are sample figures.",
-    "width": 1920,
-    "height": 1080
-  }
+  ]
 }
