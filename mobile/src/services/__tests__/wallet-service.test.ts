@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals'
-import { detachedSignature } from '../wallet-service'
+import { detachedSignature, isWalletCancellation } from '../wallet-service'
 
 const message = new TextEncoder().encode('oren.finance wants you to sign in with your Solana account')
 const signature = Uint8Array.from({ length: 64 }, (_, index) => index + 1)
@@ -19,5 +19,15 @@ describe('detachedSignature', () => {
     const payload = new Uint8Array([...other.slice(0, message.length), ...signature])
     expect(() => detachedSignature(message, payload)).toThrow('cannot read')
     expect(() => detachedSignature(message, signature.slice(0, 32))).toThrow('cannot read')
+  })
+})
+
+describe('isWalletCancellation', () => {
+  it('treats a Seeker Connect cancel or decline as the user backing out, not a failure', () => {
+    const seekerError = (code: string) => Object.assign(new Error('wallet'), { name: 'SeekerConnectError', code })
+    expect(isWalletCancellation(seekerError('cancelled'))).toBe(true)
+    expect(isWalletCancellation(seekerError('authorization-declined'))).toBe(true)
+    expect(isWalletCancellation(seekerError('request-declined'))).toBe(true)
+    expect(isWalletCancellation(seekerError('association-failed'))).toBe(false)
   })
 })

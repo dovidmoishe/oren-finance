@@ -39,6 +39,7 @@
     "@privy-io/expo": "^0.81.0",
     "@privy-io/expo-native-extensions": "^0.0.13",
     "@solana-mobile/mobile-wallet-adapter-protocol-kit": "^3.0.2",
+    "@solana-mobile/seeker-connect-react-native": "^0.2.0",
     "@solana-mobile/skr-domain": "^1.1.1",
     "@solana-mobile/skr-genesis-token": "^1.0.1",
     "@solana-program/memo": "^0.15.0",
