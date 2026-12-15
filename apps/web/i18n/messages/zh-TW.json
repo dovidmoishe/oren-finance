@@ -1180,6 +1180,7 @@
     "preparing": "準備中…",
     "reviewFirst": "檢視第一檔股票",
     "modelPicker": {
+      "author": "撰寫策略程式碼",
       "writtenBy": "由 {model} 撰寫",
       "label": "模型",
       "change": "聊天模型：{model}",

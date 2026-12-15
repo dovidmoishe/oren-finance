@@ -1180,6 +1180,7 @@
     "preparing": "Đang chuẩn bị…",
     "reviewFirst": "Xem xét cổ phiếu đầu tiên",
     "modelPicker": {
+      "author": "Viết mã chiến lược",
       "writtenBy": "Được viết bởi {model}",
       "label": "Mô hình",
       "change": "Mô hình trò chuyện: {model}",

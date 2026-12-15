@@ -1180,6 +1180,7 @@
     "preparing": "Preparing…",
     "reviewFirst": "Review first stock",
     "modelPicker": {
+      "author": "Writes strategy code",
       "writtenBy": "Written by {model}",
       "label": "Model",
       "change": "Chat model: {model}",

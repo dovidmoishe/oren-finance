@@ -1180,6 +1180,7 @@
     "preparing": "Préparation…",
     "reviewFirst": "Examiner la première action",
     "modelPicker": {
+      "author": "Écrit le code des stratégies",
       "writtenBy": "Rédigé par {model}",
       "label": "Modèle",
       "change": "Modèle de chat : {model}",

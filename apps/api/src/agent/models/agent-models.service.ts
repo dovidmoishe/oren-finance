@@ -71,7 +71,7 @@ export class AgentModelService implements ChatModelSource {
     private readonly cencoriModels?: AgentModels,
   ) {
     this.catalog = buildCatalog({
-      models: env.AGENT_MODELS ?? ['fast'],
+      models: env.AGENT_MODELS ?? [],
       gateway: env.AGENT_CHAT_GATEWAY ?? 'openai',
       fastModel: env.OPENAI_MODEL || 'gpt-5-mini',
       hasOpenAIKey: Boolean(env.OPENAI_API_KEY?.trim()),

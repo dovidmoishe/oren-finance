@@ -44,6 +44,13 @@ export function AgentModelPicker({ models, selected, onSelect, onOpen, allowance
   const current = models.find((model) => model.id === selected) ?? models[0];
   if (models.length < 2 || !current) return null;
 
+  const providers = new Map<string, AgentModelOption[]>();
+  for (const model of models) {
+    const options = providers.get(model.provider);
+    if (options) options.push(model);
+    else providers.set(model.provider, [model]);
+  }
+
   function choose(modelId: string) {
     onSelect(modelId);
     menu.current?.hidePopover();
@@ -77,37 +84,44 @@ export function AgentModelPicker({ models, selected, onSelect, onOpen, allowance
       >
         <div
           aria-label={t("agent.modelPicker.label")}
-          className="oren-account-menu-surface w-60 overflow-hidden rounded-2xl border border-border bg-panel p-1.5 text-foreground shadow-xl"
+          className="oren-account-menu-surface w-72 max-w-full overflow-hidden rounded-2xl border border-border bg-panel p-1.5 text-foreground shadow-xl"
           role="group"
         >
           {/* The server can offer a dozen models: the list scrolls, the allowance stays put. */}
           <div className="max-h-[min(26rem,60dvh)] overflow-y-auto">
-            {models.map((model) => {
-              const isSelected = model.id === current.id;
-              return (
-                <button
-                  aria-pressed={isSelected}
-                  className={cn(
-                    "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start hover:bg-panel-subtle focus-visible:outline-2 focus-visible:outline-focus",
-                    isSelected ? "text-foreground" : "text-muted",
-                  )}
-                  key={model.id}
-                  onClick={() => choose(model.id)}
-                  {...touchTap(model.id)}
-                  type="button"
-                >
-                  <ModelMark className="size-4" provider={model.provider} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium">{label(model)}</span>
-                    <span className="sr-only">{model.providerName}</span>
-                    <span className="block text-[11px] leading-4 text-muted tabular-nums">
-                      {t("agent.modelPicker.weight", { weight: model.weight })}
-                    </span>
-                  </span>
-                  {isSelected ? <CheckIcon aria-hidden="true" size={16} strokeWidth={2} /> : null}
-                </button>
-              );
-            })}
+            {Array.from(providers, ([provider, options]) => (
+              <div key={provider} role="group" aria-label={options[0].providerName}>
+                <p className="px-3 pt-2 pb-1 text-xs font-medium text-muted">{options[0].providerName}</p>
+                {options.map((model) => {
+                  const isSelected = model.id === current.id;
+                  return (
+                    <button
+                      aria-pressed={isSelected}
+                      className={cn(
+                        "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start hover:bg-panel-subtle focus-visible:outline-2 focus-visible:outline-focus",
+                        isSelected ? "text-foreground" : "text-muted",
+                      )}
+                      key={model.id}
+                      onClick={() => choose(model.id)}
+                      {...touchTap(model.id)}
+                      type="button"
+                    >
+                      <ModelMark className="size-4" provider={model.provider} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium">{label(model)}</span>
+                        <span className="block text-[11px] leading-4 text-muted tabular-nums">
+                          {t("agent.modelPicker.weight", { weight: model.weight })}
+                        </span>
+                        {model.canAuthor ? (
+                          <span className="block text-[11px] leading-4 text-muted">{t("agent.modelPicker.author")}</span>
+                        ) : null}
+                      </span>
+                      {isSelected ? <CheckIcon aria-hidden="true" size={16} strokeWidth={2} /> : null}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
           </div>
           {allowance ? (
             <p className="border-t border-border px-3 pb-1 pt-2 text-[11px] leading-4 text-muted tabular-nums">

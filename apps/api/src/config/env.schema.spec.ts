@@ -376,9 +376,9 @@ describe('validateEnv — client limiter secret', () => {
 });
 
 describe('validateEnv — chat models', () => {
-  it('defaults to fast on OpenAI with a $1 message cap', () => {
+  it('leaves model selection to the default OpenAI gateway with a $1 message cap', () => {
     const env = validateEnv(required);
-    expect(env.AGENT_MODELS).toEqual(['fast']);
+    expect(env.AGENT_MODELS).toEqual([]);
     expect(env.AGENT_CHAT_GATEWAY).toBe('openai');
     expect(env.AGENT_MESSAGE_MAX_USD).toBe(1);
   });
