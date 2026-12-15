@@ -2534,5 +2534,9 @@
     "fillsAndFees": "{fills} lệnh khớp · {fees} phí",
     "monthsAheadOfEqual": "{count} tháng vượt tỷ trọng đều",
     "scoreRange": "{low} đến {high}"
+  },
+  "landing": {
+    "androidApp": "Tải ứng dụng Android",
+    "androidAppFooter": "Ứng dụng Android"
   }
 }

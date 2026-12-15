@@ -2534,5 +2534,9 @@
     "fillsAndFees": "{fills} виконань · {fees} комісій",
     "monthsAheadOfEqual": "Місяців попереду рівних ваг: {count}",
     "scoreRange": "від {low} до {high}"
+  },
+  "landing": {
+    "androidApp": "Завантажити застосунок для Android",
+    "androidAppFooter": "Застосунок для Android"
   }
 }

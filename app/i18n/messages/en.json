@@ -2534,5 +2534,9 @@
     "fillsAndFees": "{fills} fills · {fees} fees",
     "monthsAheadOfEqual": "{count} ahead of equal weight",
     "scoreRange": "{low} to {high}"
+  },
+  "landing": {
+    "androidApp": "Get the Android app",
+    "androidAppFooter": "Android app"
   }
 }

@@ -2534,5 +2534,9 @@
     "fillsAndFees": "{fills} execuções · {fees} em taxas",
     "monthsAheadOfEqual": "{count} à frente dos pesos iguais",
     "scoreRange": "{low} a {high}"
+  },
+  "landing": {
+    "androidApp": "Baixe o app para Android",
+    "androidAppFooter": "App para Android"
   }
 }

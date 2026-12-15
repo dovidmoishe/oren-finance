@@ -2,6 +2,7 @@
 import { ArrowUpRight as ArrowUpRightIcon, Download as DownloadIcon } from "lucide-react";
 
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { LaunchArrow } from "@/components/landing/launch-arrow";
 import { ButtonLink } from "@/components/ui";
 import { ProductFoundations } from "@/components/landing/product-foundations";
@@ -39,7 +40,7 @@ function CommunityLine({ count }: { count: number }) {
 }
 
 export default async function Home() {
-  const community = await getCommunityCount();
+  const [community, t] = await Promise.all([getCommunityCount(), getTranslations("landing")]);
   return (
     <div id="top" className="relative min-h-screen overflow-x-clip bg-paper-50 text-paper-900">
       <JsonLd data={siteJsonLd()} />
@@ -67,7 +68,7 @@ export default async function Home() {
                   Launch Oren <LaunchArrow />
                 </ButtonLink>
                 <Link className="landing-market-link" href="/app/markets">Explore markets <span aria-hidden><ArrowUpRightIcon size={16} strokeWidth={1.5} color="currentColor" aria-hidden="true" focusable="false" className="inline-block shrink-0 align-middle" /></span></Link>
-                <a className="landing-market-link" href="/android">Get the Android app <span aria-hidden><DownloadIcon size={16} strokeWidth={1.5} color="currentColor" aria-hidden="true" focusable="false" className="inline-block shrink-0 align-middle" /></span></a>
+                <a className="landing-market-link" href="/android">{t("androidApp")} <span aria-hidden><DownloadIcon size={16} strokeWidth={1.5} color="currentColor" aria-hidden="true" focusable="false" className="inline-block shrink-0 align-middle" /></span></a>
               </div>
             </div>
           </div>
