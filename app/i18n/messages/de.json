@@ -43,6 +43,7 @@
     "askPrompt": "Erkläre den Zusammenhang dieser Nachricht mit meinen Positionen: „{headline}“ ({url}). Prüfe die Berichte mit deinen Tools, nenne Quellen und trenne Fakten von Interpretation."
   },
   "settings": {
+    "reviewOren": "Oren auf FairScale bewerten",
     "intro": "Dein Konto, deine Einstellungen und verbundenen Agenten an einem Ort.",
     "account": "Konto",
     "accountDetail": "Verwalte deine Anmeldedaten, Wallet und Sprache.",
@@ -2536,6 +2537,9 @@
     "scoreRange": "{low} bis {high}"
   },
   "landing": {
+    "reviewsLink": "FairScale-Bewertungen",
+    "reviewsHeading": "Was andere über Oren sagen.",
+    "reviewsTitle": "Oren-Bewertungen auf FairScale",
     "androidApp": "Android-App herunterladen",
     "androidAppFooter": "Android-App"
   }

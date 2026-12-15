@@ -43,6 +43,7 @@
     "askPrompt": "Поясни зв’язок цієї новини з моїми позиціями: «{headline}» ({url}). Перевір інформацію своїми інструментами, наведи джерела та відокрем факти від тлумачень."
   },
   "settings": {
+    "reviewOren": "Оцінити Oren на FairScale",
     "intro": "Ваш обліковий запис, налаштування та підключені агенти в одному місці.",
     "account": "Обліковий запис",
     "accountDetail": "Керуйте даними входу, гаманцем і мовою.",
@@ -2536,6 +2537,9 @@
     "scoreRange": "від {low} до {high}"
   },
   "landing": {
+    "reviewsLink": "Відгуки на FairScale",
+    "reviewsHeading": "Що люди кажуть про Oren.",
+    "reviewsTitle": "Відгуки про Oren на FairScale",
     "androidApp": "Завантажити застосунок для Android",
     "androidAppFooter": "Застосунок для Android"
   }

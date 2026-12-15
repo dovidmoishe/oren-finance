@@ -1,3 +1,5 @@
+import { fairWidgetUrl } from "./fairwidget";
+
 const isDev = process.env.NODE_ENV !== "production";
 
 /** Origin of NEXT_PUBLIC_OREN_API_URL; previews use a relative path, already covered by 'self'. */
@@ -44,7 +46,7 @@ export const contentSecurityPolicy = (nonce?: string) => [
   ["font-src", "'self'", "data:"],
   ["media-src", "'self'", "blob:"],
   ["connect-src", "'self'", ...[apiOrigin()].filter((origin): origin is string => Boolean(origin)), ...privyConnect, ...rpc, ...privateBalance, ...(isDev ? ["ws:"] : [])],
-  ["frame-src", ...privy, turnstile],
+  ["frame-src", ...privy, turnstile, fairWidgetUrl],
   ["child-src", ...privy],
   ["worker-src", "'self'", "blob:"],
   ["manifest-src", "'self'"],

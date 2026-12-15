@@ -15,6 +15,7 @@ import { useState } from "react";
 import { Button, Modal, Toast, formatCurrency, formatNumber } from "@/components/ui";
 import type { ExecutionStatus, QuoteResponse } from "@/types";
 import { useApprovalReview } from "@/hooks/use-approval-review";
+import { FirstTradeReview } from "./first-trade-review";
 import { MarketSessionNotice } from "./market-session-notice";
 import { PriceMovedReview } from "./price-moved-review";
 import { formatMinimumReceived } from "./quote-terms";
@@ -162,6 +163,10 @@ export function QuoteReviewModal({
               </div>
             </div>
           ) : null}
+
+          {open && confirmed && confirmation && confirmation.quoteId === quote.id && (
+            <FirstTradeReview receipt={confirmation} />
+          )}
 
           {refreshFailed && onRefreshQuote ? (
             <Button className="w-full" size="xl" onClick={onRefreshQuote} variant="secondary">

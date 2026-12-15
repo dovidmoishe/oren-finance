@@ -43,6 +43,7 @@
     "askPrompt": "Giải thích tin này liên quan thế nào đến cổ phiếu tôi nắm giữ: “{headline}” ({url}). Xác minh bằng công cụ, trích nguồn và phân biệt sự thật với diễn giải."
   },
   "settings": {
+    "reviewOren": "Đánh giá Oren trên FairScale",
     "intro": "Tài khoản, tùy chọn và các tác nhân đã kết nối ở cùng một nơi.",
     "account": "Tài khoản",
     "accountDetail": "Quản lý thông tin đăng nhập, ví và ngôn ngữ của bạn.",
@@ -2536,6 +2537,9 @@
     "scoreRange": "{low} đến {high}"
   },
   "landing": {
+    "reviewsLink": "Đánh giá trên FairScale",
+    "reviewsHeading": "Mọi người nói gì về Oren?",
+    "reviewsTitle": "Đánh giá về Oren trên FairScale",
     "androidApp": "Tải ứng dụng Android",
     "androidAppFooter": "Ứng dụng Android"
   }

@@ -1,4 +1,5 @@
 
+import { FairScaleMark } from "@/components/brand/fairscale-mark";
 import { ArrowUpRight as ArrowUpRightIcon, Download as DownloadIcon } from "lucide-react";
 
 import Link from "next/link";
@@ -9,6 +10,7 @@ import { ProductFoundations } from "@/components/landing/product-foundations";
 import { RidgelineHero } from "@/components/landing/ridgeline-hero";
 import { AgentChatDemo } from "@/components/landing/agent-chat-demo";
 import { TradePath } from "@/components/landing/trade-path";
+import { FairScaleReviews } from "@/components/landing/fairscale-reviews";
 import { LandingFaqCta } from "@/components/landing/landing-faq-cta";
 import { LANDING_FAQ } from "@/components/landing/landing-faq-data";
 import { LandingFooter } from "@/components/landing/landing-footer";
@@ -69,6 +71,9 @@ export default async function Home() {
                 </ButtonLink>
                 <Link className="landing-market-link" href="/app/markets">Explore markets <span aria-hidden><ArrowUpRightIcon size={16} strokeWidth={1.5} color="currentColor" aria-hidden="true" focusable="false" className="inline-block shrink-0 align-middle" /></span></Link>
                 <a className="landing-market-link" href="/android">{t("androidApp")} <span aria-hidden><DownloadIcon size={16} strokeWidth={1.5} color="currentColor" aria-hidden="true" focusable="false" className="inline-block shrink-0 align-middle" /></span></a>
+                <a href="#fairwidget" className="inline-flex items-center gap-2 text-sm font-medium text-valley-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-4">
+                  <FairScaleMark /> {t("reviewsLink")}
+                </a>
               </div>
             </div>
           </div>
@@ -78,6 +83,7 @@ export default async function Home() {
         <AgentChatDemo />
         <ProductFoundations />
         <TradePath />
+        <FairScaleReviews />
         <LandingFaqCta />
         <PopularStocks />
       </main>

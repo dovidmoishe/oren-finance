@@ -43,6 +43,7 @@
     "askPrompt": "Explique le lien entre cet article et mes positions : « {headline} » ({url}). Vérifie les informations avec tes outils, cite les sources et distingue les faits de leur interprétation."
   },
   "settings": {
+    "reviewOren": "Donner un avis sur Oren sur FairScale",
     "intro": "Votre compte, vos préférences et vos agents connectés au même endroit.",
     "account": "Compte",
     "accountDetail": "Gérez vos informations de connexion, votre portefeuille et votre langue.",
@@ -2536,6 +2537,9 @@
     "scoreRange": "{low} à {high}"
   },
   "landing": {
+    "reviewsLink": "Avis sur FairScale",
+    "reviewsHeading": "Ce que les gens pensent d’Oren.",
+    "reviewsTitle": "Avis sur Oren sur FairScale",
     "androidApp": "Télécharger l’app Android",
     "androidAppFooter": "App Android"
   }
