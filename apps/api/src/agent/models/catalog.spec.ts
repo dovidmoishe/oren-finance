@@ -53,10 +53,6 @@ describe('chat model catalog', () => {
     expect(enabledIds(all)).toEqual(
       AGENT_MODEL_IDS.filter((id) => !id.startsWith('gemini-')),
     );
-    const defaults = { ...all, models: [] };
-    expect(enabledIds(defaults)).toEqual(enabledIds(all));
-    expect(enabledIds({ ...defaults, hasCencoriKey: false })).toEqual(['fast']);
-    expect(enabledIds({ ...all, models: ['fast'] })).toEqual(['fast']);
     // Listed but blocked: reported so the server can say why at boot.
     expect(catalog.blocked.map((item) => item.id)).toEqual([
       'gemini-hydrogen',

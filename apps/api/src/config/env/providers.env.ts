@@ -32,7 +32,7 @@ export interface ProvidersEnv {
   CENCORI_BASE_URL: string;
   /**
    * Chat models users may pick, by catalog id (`src/agent/models/catalog.ts`).
-   * An empty list lets the active gateway choose its defaults.
+   * Unset means `fast` only, which is OPENAI_MODEL.
    */
   AGENT_MODELS: AgentModelId[];
   /**
@@ -76,9 +76,10 @@ const secContactEmail = () =>
     value && value.length <= 254 && SEC_EMAIL.test(value) ? value : undefined,
   );
 
-/** Catalog ids; empty uses gateway defaults. An unknown id fails boot rather than quietly dropping a model. */
+/** Catalog ids; unset is `fast` only. An unknown id fails boot rather than quietly dropping a model. */
 const agentModels = () =>
   list().transform((ids, ctx): AgentModelId[] => {
+    if (!ids.length) return ['fast'];
     const unknown = ids.filter(
       (id) => !(AGENT_MODEL_IDS as readonly string[]).includes(id),
     );

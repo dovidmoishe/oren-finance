@@ -230,9 +230,7 @@ export function buildCatalog(config: CatalogConfig): AgentModelCatalog {
       : config.hasOpenAIKey
         ? 'openai'
         : null;
-  const listed = new Set(config.models);
-  const offerAll = !listed.size && gateway === 'cencori';
-  if (!listed.size && !offerAll) listed.add(DEFAULT_AGENT_MODEL);
+  const listed = new Set(config.models.length ? config.models : ['fast']);
   const blocked: AgentModelCatalog['blocked'] = [];
   const entries = AGENT_MODEL_IDS.map((id): AgentModelEntry => {
     const { blocked: reason, ...definition } = DEFINITIONS[id];
@@ -243,7 +241,7 @@ export function buildCatalog(config: CatalogConfig): AgentModelCatalog {
       weight: messageWeight(definition.prices),
       // Without any key `fast` stays listed, and the turn fails as before.
       enabled:
-        (offerAll || listed.has(id)) &&
+        listed.has(id) &&
         !reason &&
         (definition.provider === 'openai' || gateway === 'cencori'),
     };
