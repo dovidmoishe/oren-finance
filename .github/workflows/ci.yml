@@ -44,6 +44,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
+      - name: Reject internal documents and stray public files
+        run: node infra/ci/repo-hygiene.mjs
       - run: node --test infra/ci/*.test.mjs infra/preview/*.test.mjs infra/docs/*.test.mjs infra/admin/*.test.mjs
       - run: for script in infra/ci/*.sh infra/admin/*.sh; do bash -n "$script"; done
       - run: node --test infra/production/*.test.mjs scripts/ops/*.test.mjs && for script in infra/production/*.sh scripts/ops/*.sh infra/vps-bootstrap.sh; do bash -n "$script"; done

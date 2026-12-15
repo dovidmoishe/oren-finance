@@ -60,6 +60,12 @@ test-ledger/
 # Local agent/build board docs (keep untracked)
 /docs/
 
+# Internal notes and generation prompts belong in /docs/, not the repo
+*.prompt.txt
+*-ROLLOUT.md
+*-NOTES.md
+scratch/
+
 # Local git worktrees
 .worktrees/
 
