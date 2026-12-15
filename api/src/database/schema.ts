@@ -362,7 +362,7 @@ export const mcpDelegatedExecutions = pgTable(
   ],
 );
 
-/** Single-row out-of-band switch. Only the admin role writes it; see infra/runbooks. */
+/** Single-row out-of-band switch. Only the admin role writes it. */
 export const signingControls = pgTable('signing_controls', {
   id: smallint('id').primaryKey().default(1),
   delegatedSigningHalted: boolean('delegated_signing_halted')
