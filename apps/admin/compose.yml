@@ -13,7 +13,7 @@ services:
       ADMIN_API_UPSTREAM: oren-api-1:3000
       ADMIN_RELEASE_SHA: ${ADMIN_RELEASE_SHA:?set ADMIN_RELEASE_SHA to the release commit}
     read_only: true
-    # Images from admin/Dockerfile run Caddy as uid 10001 with no file
+    # Images from apps/admin/Dockerfile run Caddy as uid 10001 with no file
     # capabilities. cap_drop: [ALL] is left out until no rollback target is an
     # older root image, whose capability-flagged caddy binary would not start.
     security_opt: [no-new-privileges:true]

@@ -66,7 +66,7 @@ const PREVIEW_ROBOTS = { index: false, follow: false };
 
 /**
  * Preview images are built with NEXT_PUBLIC_DEPLOYMENT_ENV=preview. Production builds
- * default to "production" in app/Dockerfile, so only an explicit preview build is hidden.
+ * default to "production" in apps/web/Dockerfile, so only an explicit preview build is hidden.
  */
 export function isIndexable(deploymentEnv = process.env.NEXT_PUBLIC_DEPLOYMENT_ENV) {
   return deploymentEnv !== "preview";

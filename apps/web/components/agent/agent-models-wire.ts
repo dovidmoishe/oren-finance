@@ -1,6 +1,6 @@
 /**
  * The chat model wire types and their parser, shared by the web and mobile apps.
- * No imports, so Metro can load it from this watched folder (mobile/metro.config.js).
+ * No imports, so Metro can load it from this watched folder (apps/mobile/metro.config.js).
  */
 
 /**

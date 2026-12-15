@@ -1,6 +1,6 @@
 // Traces the landing painting's skyline into a mask: white sky above it, black land below.
 // The hero's stock ridge is drawn through this mask so it rises behind the painted mountains.
-// Run from app/: node scripts/generate-valley-skyline.mjs   (sharp is available through Next.js)
+// Run from apps/web/: node scripts/generate-valley-skyline.mjs   (sharp is available through Next.js)
 import sharp from "sharp";
 
 const SOURCE = "public/oren-editorial-landscape-hero.webp";
