@@ -15,7 +15,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { memo, useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useOrenAuth } from "@/components/auth/auth-context";
 import { useStrategyAccessQuery } from "@/hooks/queries/strategies";
 import { OrenLogo } from "@/components/brand/oren-logo";
@@ -45,6 +45,9 @@ function AgentPanelLoader({ open, controlsContainer }: { open: boolean; controls
   if (open && !opened) setOpened(true);
   return opened ? <AgentPanel controlsContainer={controlsContainer} /> : null;
 }
+
+// A detail route changes the pathname while the active sidebar section stays the same.
+const StableNavigationLink = memo(NavigationLink);
 
 const portfolio = { href: "/app", label: "nav.portfolio", icon: "portfolio" } as const;
 const markets = { href: "/app/markets", label: "nav.markets", icon: "markets" } as const;
@@ -153,9 +156,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const width = Math.min(copilotWidth, maxCopilotWidth);
   const docked = agentOpen && !agentExpanded;
 
+  const onNavigate = useCallback(() => {
+    mobileMenu.current?.hidePopover();
+    if (!window.matchMedia("(min-width: 1024px)").matches) setPanelOpen(false);
+  }, [setPanelOpen]);
+
   function navigationLink(item: NavigationItem, compact = false, highlightId?: string) {
     return (
-      <NavigationLink
+      <StableNavigationLink
         active={item.href === active?.href}
         compact={compact}
         highlightId={highlightId}
@@ -163,10 +171,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         icon={item.icon}
         key={item.href}
         label={t(item.label)}
-        onNavigate={() => {
-          mobileMenu.current?.hidePopover();
-          if (!window.matchMedia("(min-width: 1024px)").matches) setPanelOpen(false);
-        }}
+        onNavigate={onNavigate}
       />
     );
   }
