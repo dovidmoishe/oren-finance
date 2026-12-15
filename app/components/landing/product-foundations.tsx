@@ -10,7 +10,6 @@ import { cn, formatCurrency } from "@/components/ui";
 import { LANDING_STOCKS, useLandingCloses, type LandingCloses } from "./landing-closes";
 import { ridgeHeights, ridgePeriod } from "./ridgeline";
 import { stockLogos } from "./stock-logos";
-import { useLandingReveal } from "./use-landing-reveal";
 
 const integrations = [
   { name: "Solana", src: "/integrations/solana.svg", href: "https://solana.com" },
@@ -24,17 +23,8 @@ const integrations = [
 
 type Status = "loading" | "ready" | "error";
 
-const tileClass = "desk-tile reveal-rise relative isolate flex min-w-0 flex-col overflow-hidden rounded-[24px] bg-paper-50 at-most-700:rounded-[20px]";
 // The landing page is English, so prices use US formatting.
 const usd = (value: number) => formatCurrency(value, "en-US");
-
-function TileText({ title, copy, href, label, className }: { title: string; copy: string; href: string; label: string; className?: string }) {
-  return <div className={cn("px-[28px] at-most-700:px-[22px]", className)}>
-    <h3 className="text-[19px] font-medium leading-[1.3] tracking-[-.03em] text-valley-ink">{title}</h3>
-    <p className="mt-[8px] max-w-[400px] text-pretty text-[14px] leading-[1.6] text-valley-muted">{copy}</p>
-    <Link href={href} className="mt-[12px] inline-flex min-h-[32px] items-center gap-[4px] text-[13px] font-medium text-brand-text underline-offset-4 hover:underline focus-visible:rounded-[4px] focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--focus)">{label}<ArrowUpRight size={14} aria-hidden /></Link>
-  </div>;
-}
 
 /* Markets: four real stocks as a mountain range, one ridge behind the next. */
 
@@ -79,8 +69,7 @@ function MarketsTile({ closes, status, selected, onSelect }: { closes: LandingCl
     setScrub(Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)));
   };
 
-  return <article className={cn(tileClass, "col-span-7 min-h-[520px] at-most-1023:col-span-12 at-most-700:min-h-[500px]")} data-reveal="ready">
-    <TileText className="relative z-1 pt-[28px] at-most-700:pt-[24px]" title="Read the market." copy="Compare price history, market signals and the latest headlines for a stock before you trade it." href="/app/markets" label="Markets" />
+  return <div className="relative flex size-full min-h-0 flex-col justify-center">
     <div className="desk-sky absolute inset-x-0 bottom-0 h-[400px] cursor-crosshair touch-pan-y at-most-700:h-[340px]" onPointerLeave={() => setScrub(null)} onPointerMove={track}>
       <span aria-hidden className="pointer-events-none absolute right-[9%] top-[5%] size-[230px] rounded-full bg-[radial-gradient(closest-side,rgb(255_236_190/.95),rgb(253_215_147/.55)_38%,rgb(253_215_147/0))]" />
       {status !== "error" ? <svg
@@ -142,7 +131,7 @@ function MarketsTile({ closes, status, selected, onSelect }: { closes: LandingCl
         </div> : null}
       </div>
     </div>
-  </article>;
+  </div>;
 }
 
 /* Agent budget: drag the per-trade limit and see which example orders the agent may place alone. */
@@ -162,8 +151,7 @@ function BudgetTile() {
   const used = ORDERS.reduce((sum, order, index) => sum + (allowed[index] ? order.amount : 0), 0);
   const count = allowed.filter(Boolean).length;
 
-  return <article className={cn(tileClass, "col-span-5 min-h-[520px] at-most-1023:col-span-12 at-most-1023:min-h-0", "[--reveal-delay:90ms]")} data-reveal="ready">
-    <TileText className="pt-[28px] at-most-700:pt-[24px]" title="Give your agent a budget." copy="Set how much it can trade at once and over 24 hours. Revoke access anytime." href="/agents" label="Agents" />
+  return <div className="relative flex size-full min-h-0 flex-col justify-center">
     <div className="mt-auto px-[20px] pb-[20px] pt-[22px] at-most-700:px-[14px] at-most-700:pb-[14px]">
       <div className="rounded-[18px] bg-white p-[18px] shadow-lift at-most-700:p-[15px]" data-active={active}>
         <div className="flex items-center justify-between gap-[12px]">
@@ -200,7 +188,7 @@ function BudgetTile() {
       </div>
       <p className="mt-[12px] px-[8px] text-[12px] leading-[1.5] text-paper-500">{active ? `${count} of 3 example orders fit this limit.` : "With no grant, every order waits for your signature."} You choose the real limits when you approve a grant.</p>
     </div>
-  </article>;
+  </div>;
 }
 
 /* Limit orders: the highlighted stock's recent closes with a price level you can move. */
@@ -225,7 +213,7 @@ function LimitTile({ closes, status, selected }: { closes: LandingCloses; status
   const price = chart ? chart.last * (1 - below / 100) : 0;
   const top = (value: number) => `${(value / LIMIT_CHART.height) * 100}%`;
 
-  return <article className={cn(tileClass, "col-span-4 min-h-[420px] at-most-1023:col-span-6 at-most-700:col-span-12", "[--reveal-delay:120ms]")} data-reveal="ready">
+  return <div className="relative flex size-full min-h-0 flex-col justify-center">
     <div className="px-[20px] pt-[20px] at-most-700:px-[14px] at-most-700:pt-[14px]">
       <div className="rounded-[18px] bg-white px-[16px] pb-[14px] pt-[14px] shadow-lift">
         <div className="flex items-center justify-between gap-[10px] text-[12.5px]">
@@ -255,8 +243,7 @@ function LimitTile({ closes, status, selected }: { closes: LandingCloses; status
         </div>
       </div>
     </div>
-    <TileText className="mt-auto pb-[24px] pt-[22px]" title="Name your price." copy="Place a limit order through Jupiter. It waits until the stock reaches the price you set." href="/app/markets" label="Markets" />
-  </article>;
+  </div>;
 }
 
 /* Portfolio: a sample set of holdings by weight. */
@@ -269,7 +256,7 @@ const HOLDINGS = [
 
 function PortfolioTile() {
   const [focus, setFocus] = useState<number | null>(null);
-  return <article className={cn(tileClass, "col-span-4 min-h-[420px] at-most-1023:col-span-6 at-most-700:col-span-12", "[--reveal-delay:210ms]")} data-reveal="ready">
+  return <div className="relative flex size-full min-h-0 flex-col justify-center">
     <div className="px-[20px] pt-[20px] at-most-700:px-[14px] at-most-700:pt-[14px]">
       <div className="rounded-[18px] bg-white p-[16px] shadow-lift" onPointerLeave={() => setFocus(null)}>
         <p className="text-[12.5px] font-medium text-valley-muted">Sample portfolio</p>
@@ -286,8 +273,7 @@ function PortfolioTile() {
         </ul>
       </div>
     </div>
-    <TileText className="mt-auto pb-[24px] pt-[22px]" title="Track what you own." copy="See how much each stock weighs in your portfolio and how your holdings change." href="/app/portfolio" label="Portfolio" />
-  </article>;
+  </div>;
 }
 
 /* Bring your own agent: the apps Oren connects to. */
@@ -295,7 +281,7 @@ function PortfolioTile() {
 const CLIENT_SPOTS = [{ x: 19, y: 22 }, { x: 80, y: 18 }, { x: 20, y: 80 }, { x: 81, y: 78 }];
 
 function ClientsTile() {
-  return <article className={cn(tileClass, "col-span-4 min-h-[420px] at-most-1023:col-span-12 at-most-1023:min-h-[380px]", "[--reveal-delay:300ms]")} data-reveal="ready">
+  return <div className="relative flex size-full min-h-0 flex-col justify-center">
     <div aria-hidden className="relative mx-auto mt-[20px] h-[236px] w-full max-w-[400px]">
       <span className="absolute left-1/2 top-1/2 size-[230px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(233_228_251/.9),rgb(233_228_251/0))]" />
       <svg className="absolute inset-0 size-full" fill="none" preserveAspectRatio="none" viewBox="0 0 100 100">
@@ -309,13 +295,12 @@ function ClientsTile() {
       </span>)}
       <span className="absolute left-1/2 top-1/2 grid size-[96px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white shadow-lift"><OrenLogo className="size-[66px]!" size={66} /></span>
     </div>
-    <TileText className="mt-auto pb-[24px] pt-[14px]" title="Bring your own agent." copy="Connect Oren to Claude, Cursor, Codex or Grok and trade from the chat you already use." href="/agents" label="Connect an agent" />
-  </article>;
+  </div>;
 }
 
 const NO_CLOSES: LandingCloses = {};
 
-export function ProductFoundations() {
+export function ProductFoundations({ heading }: { heading: string }) {
   const root = useRef<HTMLElement>(null);
   const landing = useLandingCloses();
   const closes = landing.data ?? NO_CLOSES;
@@ -324,7 +309,6 @@ export function ProductFoundations() {
   // Until someone picks a stock, highlight the first one that has closes.
   const [picked, setSelected] = useState<number>();
   const selected = picked ?? Math.max(0, first);
-  useLandingReveal(root);
 
   useEffect(() => {
     const node = root.current;
@@ -338,33 +322,44 @@ export function ProductFoundations() {
   }, []);
 
 
-  return <section className="foundations-section reveal-group" ref={root} data-animate="false" aria-labelledby="foundations-heading" id="features">
-    <div className="foundations-integrations reveal-rise" data-reveal="ready" aria-label="Oren integrations">
-      <p className="mb-[25px] text-center text-[10px] uppercase tracking-[.16em] text-paper-500 at-most-640:mb-[18px] at-most-640:text-[9px]">Powered by</p>
-      <div className="foundations-marquee">
-        <div className="foundations-track foundations-animated">
-          {[0, 1].map((copy) => <ul className="foundations-logo-group" key={copy} aria-hidden={copy === 1 ? true : undefined} inert={copy === 1 ? true : undefined}>
-            {integrations.map((integration) => <li key={integration.name}>
-              <a href={integration.href} aria-label={integration.name} className="foundations-logo" target="_blank" rel="noreferrer">
-                {integration.src && <Image src={integration.src} alt={integration.wordmark ? integration.name : ""} width={integration.wordmark ? 140 : 28} height={28} className={integration.wordmark ? `foundations-wordmark ${integration.name === "Privy" ? "foundations-privy" : ""}` : "w-[25px] h-[25px] object-contain [filter:grayscale(1)] at-most-640:w-[23px] at-most-640:h-[23px]"} unoptimized />}
-                {!integration.wordmark && <span className={integration.name === "OpenAI" ? "foundations-openai" : undefined}>{integration.name}</span>}
-              </a>
-            </li>)}
-          </ul>)}
-        </div>
-      </div>
-    </div>
+  const [active, setActive] = useState(0);
+  // The list advances on its own while it is in view; hovering pauses it and a click stops it.
+  const [paused, setPaused] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const features = [
+    { title: "Give your agent a budget", text: "Set a limit per trade and per day. Revoke it any time.", href: "/agents", visual: <BudgetTile /> },
+    { title: "Read the market", text: "Oren reads the chart and its signals before it answers.", href: "/app/markets", visual: <MarketsTile closes={closes} status={status} selected={selected} onSelect={setSelected} /> },
+    { title: "Name your price", text: "Place a limit order below the last close.", href: "/app/markets", visual: <LimitTile closes={closes} status={status} selected={selected} /> },
+    { title: "Track what you own", text: "Every holding and its weight in one view.", href: "/app/portfolio", visual: <PortfolioTile /> },
+    { title: "Bring your own agent", text: "Use Oren from Claude, Cursor, Codex or Grok Bot.", href: "/agents", visual: <ClientsTile /> },
+  ];
 
-    <div className="flex items-end justify-between gap-[40px] at-most-700:block">
-      <h2 id="foundations-heading" className="foundations-statement reveal-focus" data-reveal="ready">Your stock desk.<br /><span>From research to holdings.</span></h2>
-      <p className="reveal-focus max-w-[300px] pb-[6px] text-pretty text-[14px] leading-[1.6] text-valley-muted at-most-700:mt-[14px] at-most-700:max-w-none [--reveal-delay:120ms]" data-reveal="ready">Each card works. Pick a stock, move a limit, set a budget.</p>
-    </div>
-    <div className="mt-[44px] grid grid-cols-12 gap-[16px] at-most-1023:mt-[36px] at-most-700:mt-[28px] at-most-700:gap-[12px]">
-      <MarketsTile closes={closes} status={status} selected={selected} onSelect={setSelected} />
-      <BudgetTile />
-      <LimitTile closes={closes} status={status} selected={selected} />
-      <PortfolioTile />
-      <ClientsTile />
+  return <section className="foundations-section" ref={root} data-animate="false" aria-labelledby="foundations-heading" id="features">
+    <h2 id="foundations-heading" className="foundations-statement" data-motion="heading">{heading}</h2>
+    <div className="foundations-layout" data-paused={paused} onBlur={() => setPaused(false)} onFocus={() => setPaused(true)} onPointerEnter={() => setPaused(true)} onPointerLeave={() => setPaused(false)}>
+      <ol className="foundations-list" aria-label={heading} data-motion="stagger">
+        {features.map((feature, index) => <li data-active={index === active} key={feature.title}>
+          <button aria-controls="foundations-stage" aria-expanded={index === active} onClick={() => { setActive(index); setPinned(true); }} onPointerEnter={() => setActive(index)} type="button">
+            <span aria-hidden className="foundations-index">{String(index + 1).padStart(2, "0")}</span>
+            <span className="foundations-title">{feature.title}</span>
+          </button>
+          {index === active && !pinned ? <span aria-hidden className="foundations-progress" onAnimationEnd={() => setActive((index + 1) % features.length)} /> : null}
+          {index === active ? <p className="foundations-text">{feature.text} <Link className="foundations-open" href={feature.href}>Open<ArrowUpRight aria-hidden size={14} strokeWidth={1.5} /></Link></p> : null}
+        </li>)}
+      </ol>
+      <div className="foundations-stage" data-motion="frame" id="foundations-stage"><div className="foundations-visual" key={active}>{features[active].visual}</div></div>
     </div>
   </section>;
+}
+
+/** Partners in one quiet row, under the hero. */
+export function IntegrationLogos() {
+  return <ul className="foundations-logos" aria-label="Built with" data-motion="stagger">
+    {integrations.map((integration) => <li key={integration.name}>
+      <a href={integration.href} aria-label={integration.name} className="foundations-logo" target="_blank" rel="noreferrer">
+        {integration.src && <Image src={integration.src} alt="" width={integration.wordmark ? 140 : 28} height={28} className={integration.wordmark ? `foundations-wordmark ${integration.name === "Privy" ? "foundations-privy" : ""}` : "size-[22px] object-contain"} unoptimized />}
+        {!integration.wordmark && <span className={integration.name === "OpenAI" ? "foundations-openai" : undefined}>{integration.name}</span>}
+      </a>
+    </li>)}
+  </ul>;
 }

@@ -137,7 +137,6 @@ export function chatStock(input: StockInput, sample = false): ChatStock {
     regime ? `Trend: ${regime === "range" ? "sideways" : regime.replace("trend", "")}` : null,
     finite(analysis?.momentum7d) ? `7-day momentum ${pct(analysis.momentum7d)}` : null,
   ].filter((chip): chip is string => Boolean(chip));
-  if (sample) chips.unshift("Sample data");
 
   const low = Math.min(...input.closes);
   const offer: Offer = regime === "downtrend" && input.closes.length >= 10 && low < input.price * 0.99
@@ -147,7 +146,7 @@ export function chatStock(input: StockInput, sample = false): ChatStock {
     ? `Want me to draft a limit buy at ${money(offer.price)}, its lowest close in ${offer.days} trading days? You'd review it first.`
     : `Want me to draft a $${DEFAULT_AMOUNT} buy for your review?`;
 
-  const answer = (sample ? `In this sample, ${parts.join(" ")}` : parts.join(" ")).trim();
+  const answer = parts.join(" ").trim();
   return { ...input, sample, question: `What's happening with ${input.name}?`, answer, offer, offerText, chips };
 }
 
@@ -157,7 +156,7 @@ export function orderPreview(stock: ChatStock, amount: number) {
   return { price, shares: amount / price, limit: stock.offer.kind === "limit" };
 }
 
-// Fixed sample values, labelled as a sample wherever they show.
+// Fixed fallback values, used only when live prices fail. The chart caption says "Sample data".
 export const SAMPLE_STOCK: StockInput = {
   id: "nvidia",
   ticker: "NVDA",

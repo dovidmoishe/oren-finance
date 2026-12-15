@@ -21,36 +21,42 @@
 }
 
 /* Steps: click to jump; a thin bar fills while that step plays. */
+/* Numbered rows on hairlines: the active row in ink, the rest quiet. */
 .chat-steps {
-  @apply mt-[30px] grid gap-[8px] at-most-767:mt-[12px] at-most-767:flex at-most-767:gap-[4px];
+  @apply mt-[34px] grid border-t border-valley-line at-most-767:mt-[12px] at-most-767:flex at-most-767:gap-[4px] at-most-767:border-t-0;
 }
 
 .chat-steps li {
-  @apply text-[var(--paper-400)] transition-colors duration-300 at-most-767:flex-1;
+  @apply relative border-b border-valley-line text-[var(--paper-400)] transition-colors duration-300 at-most-767:flex-1 at-most-767:border-b-0;
 }
 
 .chat-steps button {
-  @apply flex w-full items-start gap-[12px] rounded-[12px] p-[8px] text-left transition-colors hover:bg-black/[.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus) at-most-767:flex-col at-most-767:gap-[6px] at-most-767:p-[4px];
+  @apply flex w-full items-start gap-[14px] px-[2px] py-[14px] text-left transition-colors hover:text-[var(--paper-700)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus) at-most-767:flex-col at-most-767:gap-[6px] at-most-767:p-[4px];
 }
 
 .chat-steps strong {
-  @apply block text-[15px] font-medium at-most-767:text-[12px];
+  @apply block text-[17px] font-medium leading-[24px] tracking-[-.02em] at-most-767:text-[12px] at-most-767:leading-[16px];
+}
+
+.chat-steps li:not([data-state="active"]) .chat-step-text {
+  @apply sr-only;
 }
 
 .chat-step-text {
-  @apply mt-[2px] block text-[13px] leading-[1.45] at-most-767:hidden;
+  @apply mt-[4px] block text-[13.5px] leading-[1.5] text-[var(--paper-600)] at-most-767:hidden;
 }
 
+/* The active row's progress runs along its bottom hairline. */
 .chat-step-bar {
-  @apply mt-[8px] block h-[2px] w-[140px] overflow-hidden rounded-full bg-black/[.06] opacity-0 transition-opacity at-most-767:mt-[4px] at-most-767:w-full;
+  @apply absolute inset-x-0 -bottom-px block h-px overflow-hidden opacity-0 transition-opacity at-most-767:relative at-most-767:bottom-auto at-most-767:mt-[4px] at-most-767:h-[2px] at-most-767:rounded-full at-most-767:bg-black/[.06];
 }
 
 .chat-step-bar > span {
-  @apply block h-full rounded-full bg-brand;
+  @apply block h-full bg-brand;
 }
 
 .chat-step-mark {
-  @apply grid size-[24px] shrink-0 place-items-center rounded-full text-[11.5px] font-medium shadow-[0_0_0_1px_rgb(40_30_60_/_.12)] transition-colors duration-300 at-most-767:size-[20px] at-most-767:text-[10px];
+  @apply grid h-[24px] w-[18px] shrink-0 place-items-start pt-[1px] font-money text-[11px] font-medium tabular-nums tracking-[.04em] transition-colors duration-300 at-most-767:size-[20px] at-most-767:place-items-center at-most-767:rounded-full at-most-767:pt-0 at-most-767:text-[10px] at-most-767:shadow-[0_0_0_1px_rgb(40_30_60_/_.12)];
 }
 
 .chat-steps li[data-state="active"] {
@@ -62,7 +68,7 @@
 }
 
 .chat-steps li[data-state="active"] .chat-step-mark {
-  @apply bg-[var(--paper-900)] text-white shadow-none;
+  @apply text-brand-text at-most-767:bg-[var(--paper-900)] at-most-767:text-white at-most-767:shadow-none;
 }
 
 .chat-steps li[data-state="done"] {
@@ -70,10 +76,9 @@
 }
 
 .chat-steps li[data-state="done"] .chat-step-mark {
-  @apply bg-brand-soft text-brand-text shadow-[0_0_0_1px_var(--brand-line)];
+  @apply text-brand-text at-most-767:bg-brand-soft at-most-767:shadow-[0_0_0_1px_var(--brand-line)];
 }
 
-/* The painting frames a frosted paper panel. */
 .chat-frame {
   @apply relative isolate grid h-full max-h-[720px] min-h-0 place-items-center overflow-hidden rounded-[28px] bg-[var(--paper-100)] p-[34px] at-most-767:rounded-[22px] at-most-767:px-[10px] at-most-767:pt-9 at-most-767:pb-4;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / .5), 0 34px 80px -44px rgb(70 50 90 / .35);
