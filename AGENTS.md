@@ -123,6 +123,7 @@ Write code a reviewer can trust without working it out again. These rules came o
 - **Small, focused PRs.** Aim for under about 1,000 lines of non-test code. Keep refactors and features in separate PRs.
 - **Commit subjects** follow `type(scope): message`.
 - **No throwaway files.** Don't commit one-off patch scripts or temporary files. Keep operational scripts in `scripts/ops/` with a README entry.
+- **Notes stay local.** Rollout plans, runbooks, research and verification logs, benchmark evidence and image prompts go in the untracked root `docs/` folder, not the repo. A README in the repo only explains how to use the code next to it. CI rejects any other document, and any non-asset file in a public web folder (`infra/ci/repo-hygiene.json` lists what is allowed).
 - **Operational state lives in the repo.** Feature switches and service lists are declared in versioned config. A workflow that changes production must also update that config.
 
 ## Current focus (update as you go)
