@@ -1,72 +1,109 @@
+[![Oren — AI-powered tokenized stock trading on Solana](showcase/oren-header-solana-1500x500.png)](https://oren.finance)
+
 # Oren
 
-**Your intelligent investing agent for tokenized stocks on Solana.**
+**Oren is an AI trading agent for tokenized stocks on Solana, available on the web and on Solana Seeker.**
 
-Oren makes it easier to explore, buy, and manage tokenized stocks. You see familiar companies and tickers; Oren handles the token variants, market data, and trading routes behind the scenes.
+Describe how you want to trade. Oren turns your idea into rules you can review, backtest and put to work. Once you start the agent, it checks the market and makes paper trades on its own. You can close the app and come back to see what it did and why.
 
-Connect a Solana wallet to see your portfolio, research a stock, chat with the Oren agent, and review a trade before signing it yourself.
+**[Open Oren](https://oren.finance/app)** · [Get the Android app](https://oren.finance/android) · [Explore markets](https://oren.finance/app/markets) · [Connect an AI assistant](https://oren.finance/agents) · [What’s new](https://oren.finance/changelog)
 
-> You think in stocks. Oren handles the onchain complexity.
+## Give your agent a rule
 
-## What you can do with Oren
+> Buy NVIDIA when it closes above its 20-day average. Move back to cash when it closes below it.
 
-- **Explore stocks:** Browse and search supported tokenized equities, then dig into prices, charts, news, and market activity.
-- **Understand your portfolio:** See supported holdings, USDC cash, performance snapshots, activity, and a trading calendar in one place.
-- **Ask Oren:** Get portfolio-aware answers and stock research backed by market data and calculated signals. The agent can suggest trades and baskets for you to review.
-- **Trade with your wallet:** Buy or sell through Jupiter, or set a limit order. Oren prepares the transaction; you review and sign it.
-- **Discover traders:** Browse the leaderboard and public profiles, and prepare a copy-portfolio proposal.
-- **Plan a longer hold:** View the Oren Vault experience for time-locking stock tokens. Vault transactions are currently disabled until the onchain program is deployed and verified.
+**Review the playbook.** Oren writes out what to trade, when to enter and exit, and how much to put into a position. Check the rules and set your limits before you start.
 
-The experience is built around a simple flow:
+**Backtest the idea.** On the web, choose the stock price or the price of a specific token on CoinGecko. Pick a date range and a starting balance. Compare the result with buying and holding NVIDIA, then open any day to see which rule fired.
 
-```text
-Discover → Research → Review → Sign → Track
+**Let the agent run.** Each trading day, Oren checks the latest completed daily prices against your rules. It can buy, sell or stay in cash without another prompt. Open the agent to see its positions, the checks behind its last decision and when it will check again.
+
+Autonomous trading currently uses **paper money**. You can trade real tokens separately from your Solana wallet. Backtests and paper results don’t predict future returns.
+
+## Tokenized stocks in your pocket
+
+On **Solana Seeker**, open Agents to choose a playbook, try it on past prices and start a paper agent. Tap **Why** to see how the agent reached its decision. You can check in from your phone without keeping the app open.
+
+Keep your watchlist on the Android home screen. Tap a ticker to open its chart, compare the token with the underlying stock and share the day’s move as a card.
+
+<p align="center">
+  <img src="showcase/seeker-watchlist.jpg" width="29%" alt="Oren watchlist widget with three stocks and their daily charts" />
+  &nbsp;
+  <img src="showcase/seeker-comparison.jpg" width="29%" alt="NVIDIA token price, gap to the stock, volume and liquidity in Oren" />
+  &nbsp;
+  <img src="showcase/seeker-card.jpg" width="29%" alt="NVIDIA share card with a chart and a choice of illustrated backgrounds" />
+</p>
+
+*Android screenshots captured on December 13, 2026. Prices reflect the time of capture.*
+
+**[Download Oren for Android](https://oren.finance/android)** to install the APK on Seeker or another Android phone. The [release page](https://github.com/dovidmoishe/oren-finance/releases/tag/android-1) lists its SHA-256 checksum.
+
+## What we built for [Long Tail](https://superteam.fun/earn/hackathon/long-tail)
+
+Oren already supported stock research, portfolio tracking and wallet trades. Since December 1, 2026, we’ve extended it in two ways.
+
+- **AI Agents.** You can replay a playbook, start an agent with the same CoinGecko token price series and inspect the prices behind its decisions. Oren also answers questions about token liquidity, trading activity and holders.
+- **Seeker Mobile.** We brought Oren to Android with playbooks, agent monitoring, Solana wallet support, a home screen watchlist and share cards.
+
+### How the agent uses CoinGecko
+
+A stock and its token can trade at different prices. If you want your agent to follow the token, Oren identifies it by its Solana address and saves the matching CoinGecko asset with the playbook run. If a required daily price is missing or out of date, the agent waits and checks again.
+
+| What you’re doing | Where the prices come from |
+| --- | --- |
+| Testing and running a token strategy | CoinGecko supplies daily token prices for the replay and ongoing paper decisions. On the web, open **Prices it read** to see the source, date and price. |
+| Following the underlying stock | Oren normally uses the Tokens stock feed. Some ETFs and the QQQ market benchmark use CoinGecko token prices. |
+| Checking a new strategy over a longer period | Oren uses historical stock prices from Tiingo to test the rules across periods that can predate the token. |
+| Reviewing a wallet trade | Jupiter quotes the swap for your trade size. The quote can differ from the chart price. |
+
+You can also ask **“How many wallets hold the NVIDIA token, and how has that changed this month?”** Oren uses CoinGecko to show holder growth, the share held by the ten largest wallets, pool liquidity and recent buys and sells where available. One person can own several wallets, and a custodian can hold tokens for many people.
+
+[Data provided by CoinGecko](https://www.coingecko.com/en/api) · [Stock market data from Tokens](https://tokens.xyz)
+
+## Research and trade on Solana
+
+Search by company or ticker, read the news, set a price alert or ask Oren to explain a market signal. You can also explore public portfolios and review a proposed basket based on another trader’s holdings.
+
+Connect a wallet to see supported holdings, USDC, portfolio performance and transaction history. You can buy or sell a tokenized stock, review a basket, or set a limit order. For a swap, Oren requests a quote from Jupiter and shows the terms before you sign. The quoted trade price can differ from the market price on a chart.
+
+On Android, **Solana Mobile Wallet Adapter** lets you connect and sign in with a compatible wallet. When you review a trade, the wallet opens for your signature and then returns you to Oren. Embedded wallets are also supported.
+
+With [Oren connected to an AI assistant](https://oren.finance/agents), you can research holdings and request trades in conversation. Where quick trading is available, you can grant limited permission for eligible trades and revoke it later.
+
+<details>
+<summary><strong>Run Oren locally</strong></summary>
+
+For developers with permission under the [license](LICENSE). You’ll need Node.js 22, pnpm 11.22.0 and a PostgreSQL database.
+
+**1. Start the API**
+
+From the repository root, run `cd api` and copy [api/.env.example](api/.env.example) to `.env`. Set `PORT=3001`, `POSTGRES_URL`, `TOKENS_API_KEY`, `ALCHEMY_API_KEY` and `COINGECKO_API_KEY`. Use the CoinGecko base URL for your plan. Keep provider keys on the server.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm db:migrate
+pnpm db:sync-stocks
+pnpm start:dev
 ```
 
-Oren's intelligence scores and technical indicators are calculated in code. The AI agent explains those results and helps turn ideas into actions, but it never signs a transaction for you.
+**2. Open the web app**
 
-## How it fits together
+In another terminal, run `cd app` from the repository root. Copy [app/.env.example](app/.env.example) to `.env.local` and set `NEXT_PUBLIC_OREN_API_URL=http://localhost:3001/api`.
 
-Oren uses a **Next.js app** for the website and trading interface, a **NestJS API** for portfolio, market, agent, and execution features, and a **Solana program** for the Vault. Tokens supplies stock and market data; Alchemy reads wallet state; Jupiter provides trading routes. PostgreSQL remembers things like portfolio snapshots, conversations, and executions. Solana remains the source of truth for assets and transactions.
-
-```text
-app/       Website and trading interface
-api/       Backend, integrations, and database
-program/   Solana Vault program
-docs/      Build board and project notes
-infra/     Deployment helpers
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-## Run it locally
+Visit [localhost:3000/app](http://localhost:3000/app). For sign-in, configure Privy in both environment files using the same app ID. Keep the app secret in the API only. Default chat uses `OPENAI_API_KEY`.
 
-You'll need Node.js 22, pnpm 11.22.0, PostgreSQL, and Tokens and Alchemy API keys. A Solana wallet is needed to try wallet flows; an OpenAI API key enables the agent.
+**3. Optional features**
 
-1. Copy [`api/.env.example`](api/.env.example) to `api/.env`. Set `POSTGRES_URL`, `TOKENS_API_KEY`, `ALCHEMY_API_KEY`, and `PORT=3001`.
-2. Start the API:
+- For paper agents, set `STRATEGY_PAPER_ENABLED=true` in the API and `NEXT_PUBLIC_STRATEGIES_ENABLED=true` in the web app. Drafting new playbooks also needs `CENCORI_API_KEY` and daily stock history in `STRATEGY_HISTORY_DIR`. Restart both services after changing settings.
+- For Android, follow the [mobile setup guide](mobile/README.md) using [mobile/.env.example](mobile/.env.example). The local demo uses sample data and Solana devnet.
 
-   ```powershell
-   Set-Location api
-   pnpm install --frozen-lockfile
-   pnpm db:migrate
-   pnpm db:sync-stocks
-   pnpm start:dev
-   ```
-
-3. In another terminal, start the app:
-
-   ```powershell
-   Set-Location app
-   'NEXT_PUBLIC_OREN_API_URL=http://localhost:3001/api' | Set-Content .env.local
-   pnpm install --frozen-lockfile
-   pnpm dev
-   ```
-
-Open `http://localhost:3000` for the landing page or `http://localhost:3000/app` for the product. The API runs at `http://localhost:3001/api` with this setup. Keep credentials in local environment files, outside Git.
-
-## Project status
-
-The app includes markets, portfolios, agent chat, trading, baskets, limit orders, social profiles, a calendar, and the Vault interface. Some connected-wallet and production flows still need live verification. Vault transactions are gated by `VAULT_PROGRAM_LIVE=false` until the program is deployed on mainnet,
+</details>
 
 ## License
 
-Copyright (c) 2026 Oren. All rights reserved. This code is proprietary and visible for reading only. You may not copy, modify, run, deploy or redistribute it without written permission. See [LICENSE](LICENSE) for the full terms.
+© 2026 Oren. This repository is available for viewing under the [Oren Proprietary License](LICENSE). Running, modifying or redistributing the software requires written permission.

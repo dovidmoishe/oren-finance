@@ -20,6 +20,8 @@ import {
 } from "@/lib/seo";
 
 vi.mock("next/image", () => ({ default: () => null }));
+// The footer is an async server component, which Testing Library cannot render. These tests check page content, not the footer.
+vi.mock("@/components/landing/landing-footer", () => ({ LandingFooter: () => null }));
 
 beforeAll(() => {
   vi.stubEnv("NEXT_PUBLIC_DEPLOYMENT_ENV", "production");

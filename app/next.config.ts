@@ -122,6 +122,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/app/stocks/cheescake-factory", destination: "/app/stocks/cheesecake-factory", permanent: true },
       { source: "/stocks/cheescake-factory", destination: "/app/stocks/cheesecake-factory", permanent: true },
+      // The signed Android build lives on a GitHub release. Marketing pages link to /android, so a new build only changes this line.
+      { source: "/android", destination: "https://github.com/dovidmoishe/oren-finance/releases/download/android-1/oren-android-1.apk", permanent: false },
       { source: "/activity", destination: "/app", permanent: false },
       { source: "/news", destination: "/app/explore", permanent: false },
       { source: "/explore", destination: "/app/explore", permanent: false },
