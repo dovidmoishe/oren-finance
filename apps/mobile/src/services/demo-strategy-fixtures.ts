@@ -181,6 +181,7 @@ const runs: StrategyRunSummary[] = [
     },
     version: 3,
     mode: 'paper',
+    priceMode: 'stock',
     assets: ['QQQ'],
     status: 'running',
     holdReasons: [],
@@ -198,6 +199,7 @@ const runs: StrategyRunSummary[] = [
     latest: null,
     version: 1,
     mode: 'paper',
+    priceMode: 'stock',
     assets: ['SPY'],
     status: 'held',
     holdReasons: ['You paused it on Dec 9.'],
@@ -215,6 +217,7 @@ const runs: StrategyRunSummary[] = [
     latest: { type: 'ended', explanation: 'You ended it.', at: ago(700) },
     version: 2,
     mode: 'paper',
+    priceMode: 'stock',
     assets: ['QQQ'],
     status: 'ended',
     holdReasons: [],
@@ -239,6 +242,8 @@ export function demoRun(id: string): StrategyRunView {
     status: summary.status,
     holdReasons: summary.holdReasons,
     assets: summary.assets,
+    priceMode: summary.priceMode,
+    priceSources: [],
     params: { average_days: 200 },
     paramsSchema: version.paramsSchema,
     limits: version.defaultLimits,
@@ -261,6 +266,7 @@ export function demoRun(id: string): StrategyRunView {
     decision: {
       at: ago(20),
       targets: running ? { QQQ: 0.96 } : { SPY: 0.6 },
+      inputs: null,
       checks: [
         {
           id: 'above',
