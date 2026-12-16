@@ -85,18 +85,16 @@ const pct = (v: number | null, digits = 0) => (v === null ? "—" : `${v.toFixed
 
 /**
  * The rules behind a run, kept short: what it does and trades, how it behaved
- * since 2000 next to holding, one cost note, then the changes from the idea
+ * since 2000 next to holding, then the changes from the idea
  * and the daily conditions in closed rows. The run page shows the name above.
  */
-export function RulesCardView({ card, costBudgetPct }: { card: RulesCard; costBudgetPct?: number }) {
+export function RulesCardView({ card }: { card: RulesCard }) {
   const t = useT();
   const b = card.behaviour;
-  const overBudget = costBudgetPct !== undefined && b.costPctPerYear !== null && b.costPctPerYear > costBudgetPct;
   const stats = [
     { label: t("strategies.card.worstDrop"), value: pct(b.worstDropPct) },
     { label: t("strategies.card.holdingInstead"), value: pct(b.buyAndHoldWorstDropPct) },
     { label: t("strategies.card.invested"), value: t("strategies.card.investedShare", { pct: pct(b.investedPct) }) },
-    { label: t("strategies.card.costs"), value: t("strategies.card.costsPerYear", { pct: pct(b.costPctPerYear, 2) }), warn: overBudget },
   ];
   return (
     <div className="space-y-4">
@@ -110,21 +108,20 @@ export function RulesCardView({ card, costBudgetPct }: { card: RulesCard; costBu
         </ul>
       </div>
 
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {stats.map((s) => (
           <div className="rounded-xl bg-panel-subtle p-3" key={s.label}>
             <dt className="text-xs text-muted">{s.label}</dt>
-            <dd className={cn("mt-1 font-display text-lg font-medium tabular-nums", s.warn && "text-warning")}>{s.value}</dd>
+            <dd className="mt-1 font-display text-lg font-medium tabular-nums">{s.value}</dd>
           </div>
         ))}
       </dl>
 
-      {(overBudget || card.warnings.length > 0) && (
+      {card.warnings.length > 0 && (
         <div className="flex gap-2 rounded-xl border border-warning-border bg-warning-surface px-3 py-2 text-sm text-warning">
           <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
           <div className="space-y-1">
             {card.warnings.map((w) => <p key={w}>{w}</p>)}
-            {overBudget && <p>{t("strategies.card.overBudget", { budget: costBudgetPct })}</p>}
           </div>
         </div>
       )}
@@ -215,14 +212,13 @@ export function paramErrors(schema: Record<string, ParamSpec>, value: Record<str
 }
 
 /** The run's limits, edited as plain numbers. The server checks them again before anything trades. */
-export function LimitsForm({ value, maxCostBudgetPct, onChange, disabled }: {
+export function LimitsForm({ value, onChange, disabled }: {
   value: RunLimits;
-  maxCostBudgetPct: number;
   onChange: (next: RunLimits) => void;
   disabled?: boolean;
 }) {
   const t = useT();
-  const num = (key: "maxPositionPct" | "maxOrderUsd" | "maxDrawdownPct" | "maxCostPctPerYear", label: string, min: number, max: number, step: number, unit: string) => (
+  const num = (key: "maxPositionPct" | "maxOrderUsd" | "maxDrawdownPct", label: string, min: number, max: number, step: number, unit: string) => (
     <label className="block" htmlFor={`limit-${key}`}>
       <span className="text-xs text-muted">{label}</span>
       <div className="mt-1 flex items-center gap-2">
@@ -234,7 +230,6 @@ export function LimitsForm({ value, maxCostBudgetPct, onChange, disabled }: {
   );
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      {num("maxCostPctPerYear", t("strategies.limits.costs"), 0.1, maxCostBudgetPct, 0.1, t("strategies.limits.costsUnit"))}
       {num("maxDrawdownPct", t("strategies.limits.drawdown"), 2, 90, 1, "%")}
       <label className="block" htmlFor="limit-daily">
         <span className="text-xs text-muted">{t("strategies.limits.daily")}</span>
@@ -258,12 +253,11 @@ export function LimitsForm({ value, maxCostBudgetPct, onChange, disabled }: {
   );
 }
 
-export function limitErrors(l: RunLimits, maxCostBudgetPct: number, t: Translate) {
+export function limitErrors(l: RunLimits, t: Translate) {
   const out: string[] = [];
   const range = (v: number, min: number, max: number, label: string) => {
     if (!Number.isFinite(v) || v < min || v > max) out.push(t("strategies.params.between", { label, min, max }));
   };
-  range(l.maxCostPctPerYear, 0.1, maxCostBudgetPct, t("strategies.limits.costs"));
   range(l.maxDrawdownPct, 2, 90, t("strategies.limits.drawdownName"));
   if (l.maxDailyLossPct !== null) range(l.maxDailyLossPct, 1, 50, t("strategies.limits.dailyName"));
   range(l.maxPositionPct, 1, 100, t("strategies.limits.positionName"));

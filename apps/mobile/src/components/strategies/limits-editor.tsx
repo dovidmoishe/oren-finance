@@ -9,12 +9,10 @@ import { NumberField } from './number-field'
 /** The run's limits as plain numbers. Oren enforces them, not the strategy, and checks them again. */
 export function LimitsEditor({
   value,
-  maxCostBudgetPct,
   onChange,
   disabled,
 }: {
   value: RunLimitsDoc
-  maxCostBudgetPct: number
   onChange: (next: RunLimitsDoc) => void
   disabled?: boolean
 }) {
@@ -77,16 +75,6 @@ export function LimitsEditor({
         unit="USD"
         disabled={disabled}
         onChange={(next) => set('maxOrderUsd', next)}
-      />
-      <NumberField
-        label="Trading costs allowed a year"
-        value={value.maxCostPctPerYear}
-        min={0.1}
-        max={maxCostBudgetPct}
-        step={0.1}
-        unit="% of the money"
-        disabled={disabled}
-        onChange={(next) => set('maxCostPctPerYear', next)}
       />
       <NumberField
         label="Widest spread it may pay"

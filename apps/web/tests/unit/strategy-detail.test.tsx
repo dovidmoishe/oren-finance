@@ -14,7 +14,7 @@ vi.mock("@/components/auth/auth-context", () => ({
 }));
 
 const VERSION_ID = "22222222-2222-4222-8222-222222222222";
-const limits = { version: 1 as const, allowedAssets: ["QQQ", "SPY"], maxPositionPct: 100, maxOrderUsd: 10_000, maxDrawdownPct: 25, maxDailyLossPct: null, maxCostPctPerYear: 1, maxRoundTripBps: 100 };
+const limits = { version: 1 as const, allowedAssets: ["QQQ", "SPY"], maxPositionPct: 100, maxOrderUsd: 10_000, maxDrawdownPct: 25, maxDailyLossPct: null, maxRoundTripBps: 100 };
 const version: VersionView = {
   id: VERSION_ID,
   version: 1,
@@ -28,7 +28,7 @@ const version: VersionView = {
     assets: ["QQQ", "SPY"],
     params: [],
     checks: ["QQQ above its 200-day average"],
-    behaviour: { worstDropPct: 30, buyAndHoldWorstDropPct: 50, investedPct: 70, changesPerYear: 2, costPctPerYear: 0.2 },
+    behaviour: { worstDropPct: 30, buyAndHoldWorstDropPct: 50, investedPct: 70, changesPerYear: 2 },
     warnings: [],
     gatesPassed: true,
   },
@@ -48,7 +48,6 @@ beforeEach(() => {
   api.listStrategies.mockResolvedValue({
     strategies: [],
     limitLabels: {},
-    maxCostBudgetPct: 3,
     testPeriods: {
       periods: [
         { id: "2w", unit: "week", count: 2, sessions: 10 },
@@ -144,7 +143,7 @@ describe("StrategyDetail", () => {
 
   it("tests the server's default window when the API serves no periods", async () => {
     const user = userEvent.setup();
-    api.listStrategies.mockResolvedValue({ strategies: [], limitLabels: {}, maxCostBudgetPct: 3, testPeriods: null });
+    api.listStrategies.mockResolvedValue({ strategies: [], limitLabels: {}, testPeriods: null });
     renderWithProviders(<StrategyDetail versionId={VERSION_ID} />);
     await user.click(await screen.findByRole("button", { name: "Try on history" }));
     expect(screen.queryByRole("group", { name: "Test period" })).not.toBeInTheDocument();

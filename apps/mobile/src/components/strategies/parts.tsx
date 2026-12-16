@@ -122,7 +122,7 @@ export function StrategyGate({ children }: { children: ReactNode }) {
 
 const pct = (value: number | null, digits = 0) => (value === null ? '—' : `${value.toFixed(digits)}%`)
 
-/** The three numbers that say how a strategy behaved since 2000, side by side. */
+/** The numbers that say how a strategy behaved since 2000, side by side. */
 export function KeyNumbers({ card }: { card: RulesCard }) {
   const b = card.behaviour
   return (
@@ -133,7 +133,6 @@ export function KeyNumbers({ card }: { card: RulesCard }) {
         note={b.buyAndHoldWorstDropPct === null ? undefined : `Hold −${Math.abs(b.buyAndHoldWorstDropPct).toFixed(0)}%`}
       />
       <Metric label="Invested" value={pct(b.investedPct)} note="of the time" />
-      <Metric label="Costs" value={pct(b.costPctPerYear, 2)} note="a year" />
     </View>
   )
 }
@@ -160,16 +159,4 @@ export function Lines({ items }: { items: string[] }) {
       ))}
     </View>
   )
-}
-
-/** Cautions worth seeing before starting: over the cost budget, or the card's own warnings. */
-export function cardWarnings(card: RulesCard, maxCostBudgetPct?: number) {
-  const cost = card.behaviour.costPctPerYear
-  const over =
-    maxCostBudgetPct !== undefined && cost !== null && cost > maxCostBudgetPct
-      ? [
-          `Its backtest spent more on trading than your ${maxCostBudgetPct}% budget, so it skips buys once that is used.`,
-        ]
-      : []
-  return [...over, ...card.warnings]
 }

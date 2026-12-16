@@ -9,7 +9,7 @@ import { useStrategyVersionQuery, type RunChange } from "@/hooks/queries/strateg
 import { useI18n } from "@/i18n/i18n";
 import { playbookHref } from "@/lib/agent-routes";
 import { currentDraft, type Draft } from "@/lib/agents";
-import { costsLastYear, formatUsd, type ParamValue, type RunLimits, type RunView } from "@/lib/strategies";
+import { formatUsd, type ParamValue, type RunLimits, type RunView } from "@/lib/strategies";
 import { AgentPriceSources, PRICE_MODE_LABEL } from "./agent-prices";
 import { Disclosure, FormErrors, LimitsForm, ParamsForm, RulesCardView, Section, limitErrors, paramErrors } from "@/components/strategies/parts";
 
@@ -18,10 +18,9 @@ import { Disclosure, FormErrors, LimitsForm, ParamsForm, RulesCardView, Section,
  * while the agent runs), how its rules work, the code and its playbook. Limits
  * open by themselves when the agent stopped at one.
  */
-export function AgentRules({ run, versionId, maxCostBudgetPct, busy, stoppedAtLimit, onChange }: {
+export function AgentRules({ run, versionId, busy, stoppedAtLimit, onChange }: {
   run: RunView;
   versionId: string;
-  maxCostBudgetPct: number;
   busy: boolean;
   stoppedAtLimit: boolean;
   onChange: (change: RunChange, onDone: () => void) => void;
@@ -39,9 +38,7 @@ export function AgentRules({ run, versionId, maxCostBudgetPct, busy, stoppedAtLi
   const params = paramsDraft ?? run.params;
   const limits = limitsDraft ?? run.limits;
   const paramProblems = paramsDraft ? paramErrors(run.paramsSchema, params, t) : [];
-  const limitProblems = limitsDraft ? limitErrors(limits, maxCostBudgetPct, t) : [];
-  const value = run.book?.lastMarkUsd ?? null;
-  const starting = run.book?.startingUsd ?? 10_000;
+  const limitProblems = limitsDraft ? limitErrors(limits, t) : [];
   const changedParams = Object.entries(run.paramsSchema).filter(([k, s]) => run.params[k] !== undefined && run.params[k] !== s.default).length;
 
   return (
@@ -66,22 +63,15 @@ export function AgentRules({ run, versionId, maxCostBudgetPct, busy, stoppedAtLi
         title={stoppedAtLimit ? t("strategies.run.setNewLimits") : t("strategies.detail.yourLimits")}
         summary={t("strategies.page.limitsSummary", { drop: run.limits.maxDrawdownPct, position: run.limits.maxPositionPct })}
       >
-        <dl className="mb-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+        <dl className="mb-3 grid grid-cols-2 gap-3 text-sm">
           <div><dt className="text-xs text-muted">{t("strategies.run.cash")}</dt><dd className="tabular-nums">{formatUsd(run.book ? Number(run.book.cashUsdcRaw) / 1e6 : null, locale)}</dd></div>
           <div><dt className="text-xs text-muted">{t("strategies.run.peak")}</dt><dd className="tabular-nums">{formatUsd(run.book?.peakUsd, locale)}</dd></div>
-          <div><dt className="text-xs text-muted">{t("strategies.run.costs")}</dt>
-            <dd className="tabular-nums">
-              {t("strategies.run.costsOfBudget", {
-                spent: formatUsd(costsLastYear(run.book), locale),
-                budget: formatUsd((run.limits.maxCostPctPerYear / 100) * (value ?? starting), locale),
-              })}
-            </dd></div>
         </dl>
         {ended ? (
           <ul className="space-y-1 text-sm">{run.limitLines.map((l) => <li key={l}>{l}</li>)}</ul>
         ) : (
           <>
-            <LimitsForm value={limits} maxCostBudgetPct={maxCostBudgetPct} onChange={setLimitsDraft} disabled={busy} />
+            <LimitsForm value={limits} onChange={setLimitsDraft} disabled={busy} />
             <div className="mt-3 space-y-2">
               <FormErrors errors={limitProblems} />
               <Button size="sm" variant="primary" disabled={busy || (!limitsDraft && !stoppedAtLimit) || limitProblems.length > 0}
@@ -93,7 +83,7 @@ export function AgentRules({ run, versionId, maxCostBudgetPct, busy, stoppedAtLi
       </Disclosure>
 
       <Disclosure title={t("strategies.run.howItWorks")} summary={run.card.summary}>
-        <RulesCardView card={run.card} costBudgetPct={run.limits.maxCostPctPerYear} />
+        <RulesCardView card={run.card} />
       </Disclosure>
 
       <Disclosure title={t("agents.prices.sources")} summary={t(PRICE_MODE_LABEL[run.priceMode])}>

@@ -1800,9 +1800,6 @@
       "holdingInstead": "若直接持有这些资产",
       "invested": "投资时间",
       "investedShare": "{pct} 的时间",
-      "costs": "交易成本",
-      "costsPerYear": "每年 {pct}",
-      "overBudget": "其回测的交易花费超过了你 {budget}% 的预算，因此预算用完后它会跳过买入。",
       "disclaimer": "回测描述的是规则过去的表现，并非收益承诺。",
       "conditions": "每个决策都会报告这些条件"
     },
@@ -1814,8 +1811,6 @@
       "whole": "{label}必须是整数"
     },
     "limits": {
-      "costs": "每年允许的交易成本",
-      "costsUnit": "% 的资金",
       "drawdown": "从峰值下跌多少后停止",
       "daily": "单日下跌多少后停止",
       "noLimit": "无限制",
@@ -1863,8 +1858,6 @@
       "refresh": "刷新",
       "cash": "现金",
       "peak": "峰值",
-      "costs": "交易成本（12 个月）",
-      "costsOfBudget": "{spent} / {budget}",
       "holding": "持有 {assets}。",
       "resume": "继续",
       "pause": "暂停",
@@ -1921,8 +1914,8 @@
       "chart": "价值与买入持有对比",
       "rulesLine": "规则：{value}",
       "holdLine": "持有 {assets}：{value}",
-      "trades": "{fills, plural, =0 {没有交易} other {# 笔交易}} · {skips, plural, =0 {无跳过} other {跳过 # 笔}} · 交易成本 {cost}",
-      "costModel": "按每日收盘价成交，往返成本 {pct}%，每笔 {fee}，并遵守新智能体的初始限额。",
+      "trades": "{fills, plural, =0 {没有交易} other {# 笔交易}} · {skips, plural, =0 {无跳过} other {跳过 # 笔}}",
+      "fillModel": "按每日收盘价成交，不计交易成本，并遵守新智能体的初始限额。",
       "timeline": "逐日记录",
       "sourceCoingecko": "CoinGecko",
       "notes": "说明",

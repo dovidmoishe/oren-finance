@@ -8,8 +8,8 @@ import { Disclosure, DisclosureGroup } from '@/components/strategies/disclosure'
 import { LimitsEditor } from '@/components/strategies/limits-editor'
 import { ParamsEditor } from '@/components/strategies/params-editor'
 import { KeyNumbers, Lines, Loading } from '@/components/strategies/parts'
-import { formatCompactUsd, formatUsd } from '@/lib/format'
-import { costsLastYear, initialParams, limitErrors, microUsd, paramErrors } from '@/lib/strategies'
+import { formatCompactUsd } from '@/lib/format'
+import { initialParams, limitErrors, microUsd, paramErrors } from '@/lib/strategies'
 import { useSavedDraft } from '@/hooks/use-saved-draft'
 import { haptic } from '@/services/haptics'
 import { useRunChange, useStrategyVersion } from '@/store/strategies-queries'
@@ -19,12 +19,10 @@ import type { Params, RunLimitsDoc, StrategyRunView } from '@/types/strategies'
 export function AgentRules({
   run,
   versionId,
-  maxCostBudgetPct,
 }: {
   run: StrategyRunView
   /** The playbook version the agent follows. */
   versionId: string
-  maxCostBudgetPct: number
 }) {
   const router = useRouter()
   const colors = useColors()
@@ -40,7 +38,7 @@ export function AgentRules({
   const failed = change.params.error ?? change.limits.error
   const done = { onSuccess: () => haptic.success(), onError: () => haptic.error() }
   const paramIssues = paramErrors(run.paramsSchema, params)
-  const limitIssues = limitErrors(limits, maxCostBudgetPct)
+  const limitIssues = limitErrors(limits)
   const book = run.book
 
   return (
@@ -68,19 +66,13 @@ export function AgentRules({
         )}
         <Disclosure title="Limits" detail={`Stop at −${run.limits.maxDrawdownPct}%`}>
           <Text className="text-[13px] text-muted">
-            Cash {formatCompactUsd(book ? microUsd(book.cashUsdcRaw) : undefined)} · costs{' '}
-            {book ? formatUsd(costsLastYear(book)) : '—'} in 12 months
+            Cash {formatCompactUsd(book ? microUsd(book.cashUsdcRaw) : undefined)}
           </Text>
           {ended ? (
             <Lines items={run.limitLines} />
           ) : (
             <>
-              <LimitsEditor
-                value={limits}
-                maxCostBudgetPct={maxCostBudgetPct}
-                onChange={limitsDraft.setDraft}
-                disabled={busy}
-              />
+              <LimitsEditor value={limits} onChange={limitsDraft.setDraft} disabled={busy} />
               {limitsDraft.outdated ? <OutdatedNote onReset={limitsDraft.reset} /> : null}
               {limitIssues.length ? <Text className="text-[13px] text-negative">{limitIssues[0]}</Text> : null}
               <Button

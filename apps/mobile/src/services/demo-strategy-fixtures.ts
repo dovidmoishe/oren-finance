@@ -31,7 +31,6 @@ const limits: RunLimitsDoc = {
   maxOrderUsd: 10_000,
   maxDrawdownPct: 20,
   maxDailyLossPct: 5,
-  maxCostPctPerYear: 1,
   maxRoundTripBps: 60,
 }
 
@@ -48,7 +47,6 @@ const trendCard: RulesCard = {
     buyAndHoldWorstDropPct: -83,
     investedPct: 71,
     changesPerYear: 4,
-    costPctPerYear: 0.12,
   },
   warnings: [],
   gatesPassed: true,
@@ -114,7 +112,6 @@ export const demoStrategies: StrategiesResponse = {
       status: 'paper',
       model: null,
       changes: [],
-      costPctPerYear: 0.12,
       defaultAssets: ['QQQ'],
       createdAt: ago(900),
     },
@@ -130,7 +127,6 @@ export const demoStrategies: StrategiesResponse = {
       status: 'paper',
       model: null,
       changes: [],
-      costPctPerYear: 0.04,
       defaultAssets: ['SPY'],
       createdAt: ago(800),
     },
@@ -146,7 +142,6 @@ export const demoStrategies: StrategiesResponse = {
       status: 'paper',
       model: 'demo',
       changes: [],
-      costPctPerYear: 0.3,
       defaultAssets: ['NVDA', 'AAPL'],
       createdAt: ago(100),
     },
@@ -157,10 +152,8 @@ export const demoStrategies: StrategiesResponse = {
     maxOrderUsd: 'Largest order',
     maxDrawdownPct: 'Stop after a drop of',
     maxDailyLossPct: 'Pause after a day down',
-    maxCostPctPerYear: 'Trading costs a year',
     maxRoundTripBps: 'Widest spread',
   },
-  maxCostBudgetPct: 2,
   testPeriods: {
     periods: [
       { id: '2w', unit: 'week', count: 2, sessions: 10 },
@@ -249,7 +242,7 @@ export function demoRun(id: string): StrategyRunView {
     params: { average_days: 200 },
     paramsSchema: version.paramsSchema,
     limits: version.defaultLimits,
-    limitLines: ['Stop after a 20% drop', 'Pause after a 5% day down', 'Trading costs up to 1% a year'],
+    limitLines: ['Stop after a 20% drop', 'Pause after a 5% day down'],
     book: {
       cashUsdcRaw: '412370000',
       positions: {},
@@ -258,7 +251,6 @@ export function demoRun(id: string): StrategyRunView {
       markDay: '2026-12-10',
       lastMarkUsd: summary.valueUsd,
       lastMarkAt: ago(20),
-      costs: [{ at: ago(20), usd: 2.41 }],
       startingUsd: summary.startingUsd ?? 10_000,
     },
     nextAt: running ? ahead(4) : null,
@@ -278,7 +270,6 @@ export function demoRun(id: string): StrategyRunView {
           pass: true,
         },
         { id: 'spread', label: 'Spread under the cap', value: 18, threshold: 60, pass: true },
-        { id: 'costs', label: 'Costs under the yearly budget', value: 0.4, threshold: 1, pass: true },
       ],
     },
     events: [
@@ -319,7 +310,7 @@ const findings: Record<string, RunFinding[]> = {
       proposal: {
         params: [],
         limits: { from: ['Widest spread: 60 bps'], to: ['Widest spread: 80 bps'] },
-        reason: 'A wider cap lets it buy on thin afternoons; each fill may cost a little more.',
+        reason: 'A wider cap lets it buy on thin afternoons, at a wider quoted spread.',
       },
       openedAt: ago(10),
     },
@@ -376,14 +367,11 @@ function demoResult(params: Params): StrategyTestResult {
     assets: ['QQQ'],
     params,
     limits,
-    roundTripBps: { QQQ: 20 },
-    feeUsd: 0.05,
     sources: [],
     indexSource: { asset: 'QQQ', source: 'coingecko', coingeckoId: null, mint: null, sessionsBefore: 300 },
     days,
     endUsd: equity,
     buyAndHoldEndUsd: hold,
-    costUsd: 4.12,
     fills: 2,
     skips: 1,
     stop: null,
@@ -393,7 +381,7 @@ function demoResult(params: Params): StrategyTestResult {
 }
 
 function play(kind: 'buy' | 'sell' | 'skip', explanation: string) {
-  return { kind, asset: 'QQQ', usd: null, shares: null, price: null, costUsd: null, reason: null, explanation }
+  return { kind, asset: 'QQQ', usd: null, shares: null, price: null, reason: null, explanation }
 }
 
 type DemoTest = Omit<StrategyTestView, 'status' | 'result'> & { startedAt: number }

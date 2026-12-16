@@ -11,6 +11,7 @@ import {
   demoVersion,
 } from './demo-strategy-fixtures'
 import { normalizeRunSummary, parseFinding, parseFindings } from '@/lib/agents'
+import { currentLimits } from '@/lib/strategies'
 import type {
   Params,
   RunLimitsDoc,
@@ -53,7 +54,12 @@ export async function getRun(id: string, signal?: AbortSignal) {
   const run = await apiRequest<StrategyRunView>(`/me/strategy-runs/${encodeURIComponent(id)}`, { ...me, signal })
   // An older API sends no names; the agent then goes by its playbook's.
   const strategyName = typeof run.strategyName === 'string' ? run.strategyName : run.card.name
-  return { ...run, strategyName, name: typeof run.name === 'string' && run.name ? run.name : strategyName }
+  return {
+    ...run,
+    strategyName,
+    name: typeof run.name === 'string' && run.name ? run.name : strategyName,
+    limits: currentLimits(run.limits),
+  }
 }
 
 export async function startRun(request: {

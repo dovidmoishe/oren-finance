@@ -10,7 +10,6 @@ import { renderWithProviders } from "./support/render";
 
 const api = vi.hoisted(() => ({
   getRun: vi.fn(),
-  listStrategies: vi.fn(),
   listFindings: vi.fn(),
   renameRun: vi.fn(),
   getVersion: vi.fn(),
@@ -22,7 +21,7 @@ vi.mock("@/components/auth/auth-context", () => ({
 }));
 
 const RUN_ID = "11111111-1111-4111-8111-111111111111";
-const limits = { version: 1 as const, allowedAssets: ["QQQ"], maxPositionPct: 100, maxOrderUsd: 10_000, maxDrawdownPct: 25, maxDailyLossPct: null, maxCostPctPerYear: 1, maxRoundTripBps: 100 };
+const limits = { version: 1 as const, allowedAssets: ["QQQ"], maxPositionPct: 100, maxOrderUsd: 10_000, maxDrawdownPct: 25, maxDailyLossPct: null, maxRoundTripBps: 100 };
 const run: RunView = {
   id: RUN_ID,
   versionId: "22222222-2222-4222-8222-222222222222",
@@ -37,7 +36,7 @@ const run: RunView = {
   paramsSchema: {},
   limits,
   limitLines: ["Stops after a 25% fall from the peak"],
-  book: { cashUsdcRaw: "0", positions: {}, peakUsd: 10_000, previousCloseUsd: null, lastMarkUsd: 10_000, lastMarkAt: null, startingUsd: 10_000, costs: [] },
+  book: { cashUsdcRaw: "0", positions: {}, peakUsd: 10_000, previousCloseUsd: null, lastMarkUsd: 10_000, lastMarkAt: null, startingUsd: 10_000 },
   nextAt: null,
   lastDecisionAt: null,
   endedAt: null,
@@ -49,7 +48,7 @@ const run: RunView = {
     assets: ["QQQ"],
     params: [],
     checks: [],
-    behaviour: { worstDropPct: 30, buyAndHoldWorstDropPct: 50, investedPct: 70, changesPerYear: 2, costPctPerYear: 0.2 },
+    behaviour: { worstDropPct: 30, buyAndHoldWorstDropPct: 50, investedPct: 70, changesPerYear: 2 },
     warnings: [],
     gatesPassed: true,
   },
@@ -72,7 +71,6 @@ beforeEach(() => {
   useAgentStore.setState({ panelOpen: false, agentTag: undefined, isSending: false });
   api.getRun.mockResolvedValue(run);
   api.getVersion.mockResolvedValue(new Promise(() => {}));
-  api.listStrategies.mockResolvedValue({ strategies: [], limitLabels: {}, maxCostBudgetPct: 3, testPeriods: null });
   api.listFindings.mockResolvedValue([]);
   api.renameRun.mockReset().mockResolvedValue({ name: "Steady Eddie" });
 });
@@ -116,6 +114,20 @@ describe("agent page", () => {
     const parsed = parseRunView({ ...older, decision: { at: "2026-12-10T21:00:00.000Z", targets: { QQQ: 1 }, checks: [] } });
     expect([parsed.priceMode, parsed.priceSources, parsed.decision?.inputs]).toEqual(["stock", [], null]);
     expect(() => parseRunView({ ...run, priceMode: "guess" })).toThrow();
+  });
+
+  // Runs saved with the trading-cost budget still carry it in their limits, book and card.
+  it("reads a run stored with the retired trading-cost budget and drops it", async () => {
+    const { parseRunView } = await import("@/lib/agents");
+    const parsed = parseRunView({
+      ...run,
+      limits: { ...limits, maxCostPctPerYear: 1 },
+      book: { ...run.book, costs: [{ at: "2026-12-01T00:00:00.000Z", usd: 1.25 }] },
+      card: { ...run.card, behaviour: { ...run.card.behaviour, costPctPerYear: 0.2 } },
+    });
+    expect(parsed.limits).toEqual(limits);
+    expect(parsed.book).not.toHaveProperty("costs");
+    expect(parsed.card.behaviour).not.toHaveProperty("costPctPerYear");
   });
 
   it("shows the prices the last decision read and where each series comes from, with CoinGecko's credit", async () => {

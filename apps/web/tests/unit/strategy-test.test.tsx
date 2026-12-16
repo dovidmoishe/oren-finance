@@ -12,7 +12,7 @@ vi.mock("@/components/auth/auth-context", () => ({
 }));
 
 const source = { asset: "QQQ", source: "coingecko" as const, coingeckoId: "nasdaq-xstock", mint: null, sessionsBefore: 300 };
-const play = (kind: "buy" | "hold", explanation: string) => ({ kind, asset: kind === "buy" ? "QQQ" : null, usd: null, shares: null, price: null, costUsd: null, reason: null, explanation });
+const play = (kind: "buy" | "hold", explanation: string) => ({ kind, asset: kind === "buy" ? "QQQ" : null, usd: null, shares: null, price: null, reason: null, explanation });
 
 const done: StrategyTestView = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -29,9 +29,7 @@ const done: StrategyTestView = {
     startingUsd: 10_000,
     assets: ["QQQ"],
     params: { average_days: 20, check: "daily" },
-    limits: { version: 1, allowedAssets: ["QQQ"], maxPositionPct: 100, maxOrderUsd: 10_000, maxDrawdownPct: 25, maxDailyLossPct: null, maxCostPctPerYear: 1, maxRoundTripBps: 100 },
-    roundTripBps: { QQQ: 75 },
-    feeUsd: 0.01,
+    limits: { version: 1, allowedAssets: ["QQQ"], maxPositionPct: 100, maxOrderUsd: 10_000, maxDrawdownPct: 25, maxDailyLossPct: null, maxRoundTripBps: 100 },
     sources: [source],
     indexSource: source,
     days: [
@@ -40,7 +38,6 @@ const done: StrategyTestView = {
     ],
     endUsd: 9770.5,
     buyAndHoldEndUsd: 9770.5,
-    costUsd: 38.2,
     fills: 1,
     skips: 0,
     warnings: ["CoinGecko has 50 sessions of QQQ before the test."],
@@ -88,7 +85,7 @@ describe("strategy test page", () => {
     expect(screen.getByText("Bought 15.3 QQQ for $10,000.")).toBeTruthy();
     expect(screen.getByText("Held QQQ 100%.")).toBeTruthy();
     expect(screen.getByText("CoinGecko has 50 sessions of QQQ before the test.")).toBeTruthy();
-    expect(screen.getByText("1 trade · none skipped · $38.20 in trading costs")).toBeTruthy();
+    expect(screen.getByText("1 trade · none skipped")).toBeTruthy();
     const start = screen.getByRole("link", { name: /Start an agent with these settings/ });
     expect(start.getAttribute("href")).toBe(
       `/app/agents/playbooks/${done.versionId}?params=${encodeURIComponent(JSON.stringify(done.result!.params))}&assets=QQQ&sourceTestId=${done.id}&priceMode=coingecko_token`,

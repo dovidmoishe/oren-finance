@@ -43,12 +43,12 @@ export const rulesCardSchema = z.object({
     buyAndHoldWorstDropPct: z.number().nullable(),
     investedPct: z.number().nullable(),
     changesPerYear: z.number().nullable(),
-    costPctPerYear: z.number().nullable(),
   }),
   warnings: z.array(z.string()),
   gatesPassed: z.boolean(),
 });
 
+/** Unknown keys are dropped, so runs stored with the retired `maxCostPctPerYear` still parse. */
 export const runLimitsSchema = z.object({
   version: z.literal(1),
   allowedAssets: z.array(z.string()),
@@ -56,7 +56,6 @@ export const runLimitsSchema = z.object({
   maxOrderUsd: z.number(),
   maxDrawdownPct: z.number(),
   maxDailyLossPct: z.number().nullable(),
-  maxCostPctPerYear: z.number(),
   maxRoundTripBps: z.number(),
 });
 
@@ -69,7 +68,6 @@ export const paperRunBookSchema = z.object({
   lastMarkUsd: z.number().nullable(),
   lastMarkAt: z.string().nullable(),
   startingUsd: z.number().optional(),
-  costs: z.array(z.object({ at: z.string(), usd: z.number() })),
 });
 
 export const runStatusSchema = z.enum(["running", "held", "ended"]);
