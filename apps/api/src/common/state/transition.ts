@@ -104,7 +104,12 @@ export interface TransitionInput<T extends PgTable, S extends string> {
   where?: (SQL | undefined)[];
 }
 
-function sourcesFor<S extends string>(
+/**
+ * The states a row may be in to move to `to`, narrowed by `from`. For a
+ * conditional update that cannot use `transition` as is, such as one whose
+ * database role may not read every column back.
+ */
+export function sourcesFor<S extends string>(
   machine: StateMachine<S>,
   to: S,
   from?: readonly S[],

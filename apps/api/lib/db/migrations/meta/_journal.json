@@ -470,6 +470,13 @@
       "when": 1797099900000,
       "tag": "0066_bench_arena",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1797100000000,
+      "tag": "0067_weekly_rewards",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { transition } from '../common/state/transition';
 import { executionStates } from './execution-states';
 import { DRIZZLE } from '../config/constants';
@@ -15,6 +15,8 @@ import type {
 export type ExecutionRow = typeof executions.$inferSelect;
 
 export interface InsertExecutionInput {
+  /** The signed-in account that prepared the trade; weekly rewards attribute fills by it. */
+  rewardUserId?: string;
   walletAddress: string;
   type: ExecutionType;
   assetId?: string;
@@ -42,6 +44,7 @@ export class ExecutionRepository {
     const [row] = await this.db
       .insert(executions)
       .values({
+        rewardUserId: input.rewardUserId,
         walletAddress: input.walletAddress,
         type: input.type,
         assetId: input.assetId,
@@ -73,6 +76,8 @@ export class ExecutionRepository {
    * null when the execution is not this wallet's or is already past submit.
    */
   async submitAndEnqueue(input: {
+    /** Fills in the reward account when prepare had none; never replaces one. */
+    confirmedUserId?: string;
     executionId: string;
     walletAddress: string;
     transactionSignature: string;
@@ -89,6 +94,11 @@ export class ExecutionRepository {
           to: 'submitted',
           from: ['awaiting_signature'],
           set: {
+            ...(input.confirmedUserId
+              ? {
+                  rewardUserId: sql`coalesce(${executions.rewardUserId}, ${input.confirmedUserId})`,
+                }
+              : {}),
             transactionSignature: input.transactionSignature,
             submittedAt: new Date(),
           },

@@ -126,10 +126,13 @@ export class LimitOrderService {
     return proposal;
   }
 
-  async prepareLimitOrder(input: {
-    proposalId: string;
-    wallet: string;
-  }): Promise<PreparedLimitOrder> {
+  async prepareLimitOrder(
+    input: {
+      proposalId: string;
+      wallet: string;
+    },
+    rewardUserId?: string,
+  ): Promise<PreparedLimitOrder> {
     assertFinancialExecutionEnabled();
     const wallet = assertWallet(input.wallet);
     if (!input.proposalId?.trim()) {
@@ -162,6 +165,7 @@ export class LimitOrderService {
     }
 
     const row = await this.executions.insert({
+      rewardUserId,
       walletAddress: wallet,
       type: proposal.side === 'buy' ? 'limit_buy' : 'limit_sell',
       assetId: proposal.assetId,

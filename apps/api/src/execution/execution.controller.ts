@@ -288,7 +288,8 @@ export class ExecutionController {
     @Body() body: ExecutionPrepareDto,
   ): Promise<PostExecutionPrepareResponse> {
     session.requireWallet(body.wallet);
-    return this.execution.prepare(body);
+    // The signed-in account is recorded so weekly rewards can attribute the fill.
+    return this.execution.prepare(body, 'direct', session.userId);
   }
 
   @Post('confirm')
@@ -297,7 +298,7 @@ export class ExecutionController {
     @Body() body: ExecutionConfirmDto,
   ): Promise<PostExecutionConfirmResponse> {
     session.requireWallet(body.wallet);
-    return this.execution.confirm(body);
+    return this.execution.confirm(body, session.userId);
   }
 
   /** Only the wallet that ran the trade can read its status; others get 404. */
@@ -345,7 +346,7 @@ export class ExecutionController {
     @Body() body: LimitOrderPrepareDto,
   ): Promise<PreparedLimitOrder> {
     session.requireWallet(body.wallet);
-    return this.execution.prepareLimitOrder(body);
+    return this.execution.prepareLimitOrder(body, session.userId);
   }
 
   @Post('limit-order/confirm')

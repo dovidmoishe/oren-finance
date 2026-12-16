@@ -65,9 +65,10 @@ export class ExecutionService {
   async prepare(
     input: PostExecutionPrepareRequest,
     featureSource: ExecutionFeature = 'direct',
+    rewardUserId?: string,
   ): Promise<PreparedTransaction> {
     assertFinancialExecutionEnabled();
-    return this.swaps.prepare(input, featureSource);
+    return this.swaps.prepare(input, featureSource, rewardUserId);
   }
 
   async prepareWithQuote(
@@ -78,14 +79,17 @@ export class ExecutionService {
     return this.swaps.prepareWithQuote(input, featureSource);
   }
 
-  async confirm(input: {
-    executionId?: string;
-    quoteId: string;
-    wallet: string;
-    signature: string;
-  }): Promise<PostExecutionConfirmResponse> {
+  async confirm(
+    input: {
+      executionId?: string;
+      quoteId: string;
+      wallet: string;
+      signature: string;
+    },
+    confirmedUserId?: string,
+  ): Promise<PostExecutionConfirmResponse> {
     assertFinancialExecutionEnabled();
-    return this.swaps.confirm(input);
+    return this.swaps.confirm(input, confirmedUserId);
   }
 
   getExecutionStatus(
@@ -122,12 +126,15 @@ export class ExecutionService {
     return this.limits.proposeLimitOrder(intent);
   }
 
-  async prepareLimitOrder(input: {
-    proposalId: string;
-    wallet: string;
-  }): Promise<PreparedLimitOrder> {
+  async prepareLimitOrder(
+    input: {
+      proposalId: string;
+      wallet: string;
+    },
+    rewardUserId?: string,
+  ): Promise<PreparedLimitOrder> {
     assertFinancialExecutionEnabled();
-    return this.limits.prepareLimitOrder(input);
+    return this.limits.prepareLimitOrder(input, rewardUserId);
   }
 
   async confirmLimitOrder(

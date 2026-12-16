@@ -37,6 +37,7 @@
     "apps/api/src/abuse/README.md",
     "apps/api/src/mcp-auth/README.md",
     "apps/api/src/paper/README.md",
+    "apps/api/src/rewards/README.md",
     "scripts/ops/README.md",
     ".agents/skills/**",
     "apps/mobile/.agents/skills/**",

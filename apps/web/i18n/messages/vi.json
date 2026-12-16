@@ -2555,5 +2555,20 @@
     "clientsText": "Dùng Oren từ Claude, Cursor, Codex hoặc Grok Bot.",
     "open": "Mở",
     "androidAppFooter": "Ứng dụng Android"
+  },
+  "weekly": {
+    "paused": "Tạm dừng thanh toán · đã giữ phần thưởng",
+    "title": "Thưởng cổ phiếu hằng tuần",
+    "progress": "Khối lượng {volume} · {trades} giao dịch",
+    "rules": "10 tài khoản đủ điều kiện có khối lượng cao nhất nhận 5 USD mỗi tài khoản. Giao dịch ít nhất 50 USD qua hai giao dịch trước {date}.",
+    "award": "5 USD cổ phiếu {stock}",
+    "deadline": "Nhận trước {date}",
+    "claim": "Nhận thưởng",
+    "claiming": "Đang xử lý…",
+    "paid": "Đã trả · {amount} {stock}",
+    "expired": "Đã hết hạn",
+    "pending": "Đang chờ thanh toán",
+    "receipt": "Xem biên nhận",
+    "error": "Không thể cập nhật phần thưởng."
   }
 }

@@ -63,6 +63,7 @@ export const queryKeys = {
     strategyDraft: (userId: string, draftId: string) => ["account", userId, "strategy-draft", draftId] as const,
     strategyTests: (userId: string) => ["account", userId, "strategy-tests"] as const,
     strategyTest: (userId: string, testId: string) => ["account", userId, "strategy-test", testId] as const,
+    weeklyRewards: (userId: string) => ["account", userId, "weekly-rewards"] as const,
   },
   /** The PR 142 preview's paper trading benchmark, the same for every viewer. */
   paperLab: {
