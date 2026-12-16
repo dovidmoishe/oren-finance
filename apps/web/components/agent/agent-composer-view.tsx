@@ -164,7 +164,6 @@ export function AgentComposerView({
   mention?: AgentMention;
 }) {
   const t = useT();
-  const showPicker = Boolean(modelPicker && modelPicker.models.length > 1);
   const tagged = mention?.selected;
   return (
     <footer className="min-w-0 shrink-0 border-t border-border bg-panel px-3 py-2.5 sm:px-4">
@@ -222,14 +221,11 @@ export function AgentComposerView({
           </div>
         </div>
       </div>
-      {showPicker && modelPicker ? (
-        <div className="mt-1 flex min-w-0 items-center justify-between gap-2">
+      {modelPicker && modelPicker.models.length > 1 ? (
+        <div className="mt-1 flex min-w-0">
           <AgentModelPicker {...modelPicker} />
-          <p className="min-w-0 truncate px-1 text-[10px] leading-4 text-muted">{t("agent.proposes")}</p>
         </div>
-      ) : (
-        <p className="mt-1.5 px-1 text-[10px] leading-4 text-muted">{t("agent.proposes")}</p>
-      )}
+      ) : null}
     </footer>
   );
 }

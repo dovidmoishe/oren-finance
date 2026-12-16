@@ -1125,7 +1125,6 @@
     "generalContextBody": "Neue Nachrichten enthalten die aktuell geöffnete Seite nicht. Frühere Nachrichten bleiben in diesem Gespräch.",
     "resize": "Größe des Oren-Chats ändern",
     "ask": "Oren fragen",
-    "proposes": "Oren schlägt vor. Deine Wallet genehmigt.",
     "stop": "Antwort stoppen",
     "send": "Nachricht senden",
     "pageContext": "Seitenkontext",

@@ -49,12 +49,12 @@ export function AgentMentionChip({ mention, disabled }: { mention: AgentMention;
   if (!mention.selected) return null;
   const { name } = mention.selected;
   return (
-    <span className="inline-flex max-w-full items-center gap-1 self-start rounded-full bg-accent-lavender/35 py-0.5 pl-2 pr-0.5 text-xs font-medium">
+    <span className="inline-flex max-w-full items-center gap-1 self-start rounded-xl border border-border bg-panel p-0.5 text-foreground text-xs font-medium">
       <AgentAvatar seed={mention.selected.id} size="sm" />
       <span className="truncate">{`@${name}`}</span>
       <button
         aria-label={t("agents.mention.remove", { name })}
-        className="grid size-5 shrink-0 place-items-center rounded-full text-muted hover:bg-panel hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-50 pointer-coarse:size-7"
+        className="grid size-5 shrink-0 place-items-center rounded-full text-muted hover:bg-panel-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-50 pointer-coarse:size-7"
         disabled={disabled}
         onClick={mention.clear}
         type="button"
