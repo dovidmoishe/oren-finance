@@ -9,14 +9,8 @@ import type { Prices } from '../../agent-loop/openai-compatible';
  * https://cencori.com/api/models, 2026-12-14). Every model but `fast` and the
  * OpenAI ones needs the Cencori gateway.
  *
- * Gemini through Cencori (checked 2026-12-14): the first turn works, but
- * any turn that sends a tool result back is rejected by Google ("Role
- * 'function' is not supported"), streamed or not. Chat and strategy writing
- * both run tool loops, so the Gemini models are `blocked` until Cencori fixes
- * it; then delete `blocked` from them.
- *
  * `canAuthor`: passed every StrategyBench and AdaptationBench trial in the
- * published bench (app/content/bench/study.json). Sonnet, Haiku, Luna, Grok
+ * published bench (apps/web/content/bench/study.json). Sonnet, Haiku, Luna, Grok
  * and Gemini Neon missed at least one, so their users' strategy code is
  * written by GPT-5.5 instead.
  */
@@ -88,10 +82,6 @@ type Definition = Omit<
    */
   blocked?: string;
 };
-
-/** Cencori rejects Gemini turns that carry tool results; see the note at the top. */
-const GEMINI_TOOL_RESULTS =
-  "Cencori sends tool results to Gemini with a role Google rejects ('function')";
 
 const DEFINITIONS: Record<AgentModelId, Definition> = {
   fast: {
@@ -173,7 +163,6 @@ const DEFINITIONS: Record<AgentModelId, Definition> = {
     gatewayModel: 'gemini-4-hydrogen',
     canAuthor: true,
     prices: { inputPerMTok: 1.5, outputPerMTok: 7.5 },
-    blocked: GEMINI_TOOL_RESULTS,
   },
   'gemini-neon': {
     id: 'gemini-neon',
@@ -182,7 +171,6 @@ const DEFINITIONS: Record<AgentModelId, Definition> = {
     gatewayModel: 'gemini-4-neon',
     canAuthor: false,
     prices: { inputPerMTok: 3, outputPerMTok: 15 },
-    blocked: GEMINI_TOOL_RESULTS,
   },
   grok: {
     id: 'grok',

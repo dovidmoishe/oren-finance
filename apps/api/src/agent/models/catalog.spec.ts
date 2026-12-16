@@ -41,7 +41,7 @@ describe('chat model catalog', () => {
     expect(fast.gatewayModel).toBe('gpt-5-nano');
   });
 
-  it('offers every unblocked model through Cencori, in catalog order', () => {
+  it('offers every listed model through Cencori, in catalog order', () => {
     const all = {
       ...base,
       models: [...AGENT_MODEL_IDS].reverse(),
@@ -50,14 +50,7 @@ describe('chat model catalog', () => {
     };
     const catalog = buildCatalog(all);
     expect(catalog.gateway).toBe('cencori');
-    expect(enabledIds(all)).toEqual(
-      AGENT_MODEL_IDS.filter((id) => !id.startsWith('gemini-')),
-    );
-    // Listed but blocked: reported so the server can say why at boot.
-    expect(catalog.blocked.map((item) => item.id)).toEqual([
-      'gemini-hydrogen',
-      'gemini-neon',
-    ]);
+    expect(enabledIds(all)).toEqual(AGENT_MODEL_IDS);
   });
 
   it('weighs messages by price, keeping fast at one message', () => {
@@ -131,8 +124,8 @@ describe('resolveAuthorModel', () => {
     expect(resolveAuthorModel('claude-opus')).toBe('claude-opus-5-5');
     expect(resolveAuthorModel('gpt-5.5')).toBe('gpt-5.5');
     expect(resolveAuthorModel('gpt-6-sol')).toBe('gpt-6.1-sol');
-    // Can author, but blocked: its tool loop would fail on Cencori.
-    expect(resolveAuthorModel('gemini-hydrogen')).toBe('gpt-5.5');
+    expect(resolveAuthorModel('gemini-hydrogen')).toBe('gemini-4-hydrogen');
+    expect(resolveAuthorModel('gemini-neon')).toBe('gpt-5.5');
     expect(resolveAuthorModel('claude-sonnet')).toBe('gpt-5.5');
     expect(resolveAuthorModel('grok')).toBe('gpt-5.5');
     expect(resolveAuthorModel('fast')).toBe('gpt-5.5');

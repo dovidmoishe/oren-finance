@@ -89,7 +89,10 @@ describe('AgentModelService', () => {
   });
 
   it('lists enabled models with the wallet allowance left', async () => {
-    const { service, usage } = setup({}, 'claude-sonnet');
+    const { service, usage } = setup(
+      { AGENT_MODELS: [...env.AGENT_MODELS, 'gemini-hydrogen', 'gemini-neon'] },
+      'gemini-neon',
+    );
     usage.assertAllowed('wallet-1', undefined, 6);
     const overview = await service.overview('user-1', 'wallet-1');
     expect(
@@ -99,10 +102,12 @@ describe('AgentModelService', () => {
       ['gpt-5.5', 'OpenAI'],
       ['claude-sonnet', 'Anthropic'],
       ['claude-opus', 'Anthropic'],
+      ['gemini-hydrogen', 'Google'],
+      ['gemini-neon', 'Google'],
       ['grok', 'xAI'],
     ]);
     expect(overview).toMatchObject({
-      selected: 'claude-sonnet',
+      selected: 'gemini-neon',
       defaultModel: 'fast',
       allowance: { limit: 200, used: 6, remaining: 194 },
     });
