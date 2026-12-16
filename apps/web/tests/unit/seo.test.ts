@@ -73,42 +73,46 @@ it("the default social image constants match the committed image", async () => {
 
 it("stock pages name the company and ticker without a provider, a live claim, or a stacked parenthesis", () => {
   const rendered = (title: string) => `${title} | Oren`;
+  const agent = "Connect an agent that trades it within limits you set.";
   const tesla = seo.stockSeo({ id: "tesla", ticker: "TSLA", name: "Tesla", category: "equity" });
   expect(plain(tesla)).toEqual({
-    title: "Tesla (TSLA) tokenized stock on Solana",
-    description: "Tesla (TSLA) price, 24 hour change, liquidity and research on Oren. Review a trade for the tokenized stock in your Solana wallet.",
+    title: "Tesla tokenized stock (TSLA) on Solana: AI research",
+    description: `Tesla tokenized stock (TSLA) on Solana: see the price chart and read AI research on Oren. ${agent}`,
     path: "/app/stocks/tesla",
   });
-  expect(rendered(tesla.title).length).toBeLessThanOrEqual(60);
 
-  expect(seo.stockSeo({ id: "roundhill-memory-etf", ticker: "DRAM", name: "Roundhill Memory ETF", category: "etf" }).title).toBe("Roundhill Memory ETF (DRAM) tokenized ETF on Solana");
-  expect(seo.stockSeo({ id: "x", ticker: "SPX", name: "S&P 500", category: "index" }).title).toBe("S&P 500 (SPX) tokenized index on Solana");
-  expect(seo.stockSeo({ id: "tsla", ticker: "TSLA", name: "TSLA" }).title).toBe("TSLA tokenized stock on Solana");
+  // A short name has room for the full title.
+  expect(seo.stockSeo({ id: "amd", ticker: "AMD", name: "AMD", category: "equity" }).title).toBe("AMD tokenized stock on Solana: chart and AI research");
+  expect(seo.stockSeo({ id: "sp500", ticker: "SPYX", name: "SP500", category: "etf" }).title).toBe("SP500 tokenized ETF (SPYX) on Solana: AI research");
+  // A fund whose name already says ETF is not called "ETF tokenized ETF".
+  const dram = seo.stockSeo({ id: "roundhill-memory-etf", ticker: "DRAM", name: "Roundhill Memory ETF", category: "etf" });
+  expect(dram.title).toBe("Tokenized Roundhill Memory ETF (DRAM) on Solana");
+  expect(dram.description).toMatch(/^Tokenized Roundhill Memory ETF \(DRAM\) on Solana: /);
+  expect(seo.stockSeo({ id: "x", ticker: "SPX", name: "S&P 500", category: "index" }).title).toBe("S&P 500 tokenized index (SPX) on Solana: AI research");
 
   const dell = seo.stockSeo({ id: "stock-cfdp5ssu", ticker: "DELL", name: "Dell Technologies (Backpack Securities)", category: "equity" });
-  expect(dell.title).toBe("Dell Technologies (DELL) tokenized stock on Solana");
-  expect(dell.description).toMatch(/Review a trade for the tokenized stock in your Solana wallet\.$/);
+  expect(dell.title).toBe("Dell Technologies tokenized stock (DELL) on Solana");
 
   const cloudflare = seo.stockSeo({ id: "cloudflare", ticker: "NETON", name: "Cloudflare (Ondo Tokenized)", category: "equity" });
-  expect(cloudflare.title).toBe("Cloudflare (NETON) tokenized stock on Solana");
+  expect(cloudflare.title).toBe("Cloudflare tokenized stock (NETON) on Solana: AI research");
   expect(cloudflare.title).not.toMatch(/\([^)]+\)\s+\(/);
 
   const vaneck = seo.stockSeo({ id: "vaneck-rare-earth-and-strategic-metals-etf", ticker: "REM", name: "VanEck Rare Earth and Strategic Metals ETF", category: "equity" });
-  expect(rendered(vaneck.title).length).toBeLessThanOrEqual(60);
-  expect(vaneck.title).toBe("VanEck Rare Earth and Strategic Metals ETF (REM)");
+  expect(vaneck.title).toBe("VanEck Rare Earth and Strategic Metals ETF (REM) on Solana");
+  expect(vaneck.description).toBe(`REM tokenized ETF on Solana: see the price chart and read AI research on Oren. ${agent}`);
 
   const long = seo.stockSeo({ id: "ftgc", ticker: "FTGC", name: "First Trust Global Tactical Commodity Strategy Fund", category: "etf" });
-  expect(rendered(long.title).length).toBeLessThanOrEqual(60);
-  expect(long.title).toBe("FTGC tokenized ETF on Solana");
+  expect(long.title).toBe("First Trust Global Tactical Commodity Strategy Fund (FTGC)");
 
   const pre = seo.stockSeo({ id: "pre-prelwgkk", ticker: "KALSHI", name: "Kalshi", category: "equity" });
-  expect(pre.title).toBe("Kalshi on Solana");
-  expect(pre.description).toBe("Kalshi price, 24 hour change, liquidity and research on Oren. Review a trade in your Solana wallet.");
-  expect(pre.description).not.toMatch(/tokenized stock/);
+  expect(pre.title).toBe("Kalshi on Solana: chart and AI research");
+  expect(pre.description).toBe(`Kalshi on Solana: see the price chart and read AI research on Oren. ${agent}`);
+  expect(`${pre.title} ${pre.description}`).not.toMatch(/stock|ETF/);
 
-  for (const stock of [tesla, dell, cloudflare, vaneck, long, pre]) {
-    expect(stock.title).not.toMatch(/—|live/i);
-    expect(stock.description).not.toMatch(/—|live/i);
+  for (const stock of [tesla, dram, dell, cloudflare, vaneck, long, pre]) {
+    expect(rendered(stock.title).length).toBeLessThanOrEqual(65);
+    expect(stock.description.length).toBeLessThanOrEqual(160);
+    expect(`${stock.title} ${stock.description}`).not.toMatch(/—|\blive\b|real-time|tokens\.xyz|no SOL|free/i);
   }
 
   expect(seo.stockSeo({ id: "a b/c", ticker: "AB", name: "AB Corp" }).path).toBe("/app/stocks/a%20b%2Fc");
@@ -244,8 +248,7 @@ it("indexes a quoted stock under the liquidity floor and still skips empty, pre-
   expect(plain(seo.stockIndexing(catalog[3], catalog))).toEqual({ canonicalId: "booking", robots: hidden });
   expect(plain(seo.stockIndexing(catalog[4], catalog))).toEqual({ canonicalId: "pre-prelwgkk", robots: hidden });
   expect(seo.canonicalStockIds(catalog, () => undefined)).toEqual(["toyota", "galaxy-digital"]);
-  expect(seo.stockSeo(catalog[0]).title).toBe("Toyota (TM) tokenized stock on Solana");
-  expect(seo.stockSeo(catalog[0]).description).toMatch(/Review a trade for the tokenized stock/);
+  expect(seo.stockSeo(catalog[0]).title).toBe("Toyota tokenized stock (TM) on Solana: AI research");
 });
 
 it("related stocks prefer the same sector, issuer or fund type, then the highest volume", () => {
