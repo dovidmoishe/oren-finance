@@ -1,9 +1,29 @@
 import type {
   GateReport,
   RulesCard,
+  SweepRow,
   WindowStats,
 } from '../../types/strategies';
 import type { Check, ParamSchema, Params } from './contract';
+
+/** A gate report as reports before gates-v3 were stored, with the trading-cost fields it dropped. */
+type StoredGateReport = Omit<GateReport, 'sweep'> & {
+  maxCostPctPerYear?: number;
+  roundTripBps?: Record<string, number>;
+  costPctPerYear?: number | null;
+  sweep: (SweepRow & { costPctPerYear?: number })[];
+};
+
+/** A stored gate report without the retired trading-cost fields, for responses. */
+export function storedGateReport(stored: StoredGateReport): GateReport {
+  const { maxCostPctPerYear, roundTripBps, costPctPerYear, ...report } = stored;
+  // Stored reports are typed, not parsed: check the one field this walks.
+  if (!Array.isArray(report.sweep)) return report;
+  return {
+    ...report,
+    sweep: report.sweep.map(({ costPctPerYear: cost, ...row }) => row),
+  };
+}
 
 /** The rules card a user approves, built from the schema, the checks and the gate report, never from model text. */
 export function rulesCard(input: {
@@ -38,7 +58,6 @@ export function rulesCard(input: {
       buyAndHoldWorstDropPct: full?.buyAndHold?.maxDrawdownPct ?? null,
       investedPct: full?.strategy?.investedPct ?? null,
       changesPerYear: full?.strategy?.changesPerYear ?? null,
-      costPctPerYear: input.report.costPctPerYear ?? null,
     },
     warnings: input.report.warnings ?? [],
     gatesPassed: input.report.passed,
@@ -60,24 +79,16 @@ export function formatReport(r: GateReport): string {
       (g) => `  ${g.pass ? 'pass' : 'FAIL'}  ${g.id}: ${g.summary}`,
     ),
   ];
-  if (r.maxCostPctPerYear !== undefined) {
-    const costs = [...new Set(Object.values(r.roundTripBps ?? {}))];
+  if (r.turnoverPerYear !== null && r.turnoverPerYear !== undefined)
     lines.push(
       '',
-      `Trading costs: ${r.costPctPerYear === null || r.costPctPerYear === undefined ? 'n/a' : `${r.costPctPerYear.toFixed(2)}% of the money a year, turnover ${(r.turnoverPerYear ?? 0).toFixed(1)}x`} at the defaults; budget ${r.maxCostPctPerYear}% a year at every setting. Round trip assumed: ${
-        costs.length === 1
-          ? `${(costs[0] / 100).toFixed(2)}% for every asset`
-          : Object.entries(r.roundTripBps ?? {})
-              .map(([a, b]) => `${a} ${(b / 100).toFixed(2)}%`)
-              .join(', ')
-      }.`,
+      `Turnover at the defaults: ${r.turnoverPerYear.toFixed(1)}x the money a year.`,
     );
-  }
   if (r.sweep.length) {
     lines.push('', 'Param sweep:');
     for (const s of r.sweep)
       lines.push(
-        `  ${s.label.padEnd(34)} ${s.error ? `ERROR ${s.error}` : `${s.fillsPerYear.toFixed(1).padStart(5)} fills/yr  cost ${(s.costPctPerYear ?? 0).toFixed(2).padStart(5)}%/yr  ${stats(s.stats)}`}`,
+        `  ${s.label.padEnd(34)} ${s.error ? `ERROR ${s.error}` : `${s.fillsPerYear.toFixed(1).padStart(5)} fills/yr  turnover ${(s.turnoverPerYear ?? 0).toFixed(1).padStart(5)}x  ${stats(s.stats)}`}`,
       );
   }
   if (r.periods.length) {

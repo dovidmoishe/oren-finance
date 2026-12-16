@@ -34,6 +34,7 @@ const summary = (over: Partial<StrategyRunSummary>): StrategyRunSummary => ({
   latest: null,
   version: 1,
   mode: 'paper',
+  priceMode: 'stock',
   assets: ['QQQ'],
   status: 'running',
   holdReasons: [],
@@ -166,7 +167,7 @@ describe('nowSentences', () => {
   })
 
   it('covers cash, paused, ended and not yet checked', () => {
-    expect(nowSentences(run({ decision: { at: 'x', targets: {}, checks: [] } }), when)[0]).toBe('It is all in cash.')
+    expect(nowSentences(run({ decision: { at: 'x', targets: {}, checks: [], inputs: null } }), when)[0]).toBe('It is all in cash.')
     expect(nowSentences(run({ status: 'held' }), when)[1]).toMatch(/paused/)
     expect(nowSentences(run({ status: 'ended', endedAt: 'end' }), when)).toEqual([
       'It ended holding 60% QQQ and 40% cash.',

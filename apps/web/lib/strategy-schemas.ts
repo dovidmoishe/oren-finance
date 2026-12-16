@@ -4,9 +4,8 @@ import { z } from "zod";
 /**
  * Wire schemas for an agent's run view (`GET /me/strategy-runs/:id`), the
  * single app-side definition of these shapes; the types in
- * `lib/strategies.ts` are inferred from them. The app image builds without
- * `apps/api/`, so `tests/unit/agents-contract.test.ts` pins them to
- * `StrategyRunView` in `apps/api/types/strategies.ts`.
+ * `lib/strategies.ts` are inferred from them. `tests/unit/agents-contract.test.ts`
+ * pins them to `StrategyRunView` in `@oren/contracts/strategies`.
  */
 
 export const paramValueSchema = z.union([z.number(), z.string()]);
@@ -44,12 +43,12 @@ export const rulesCardSchema = z.object({
     buyAndHoldWorstDropPct: z.number().nullable(),
     investedPct: z.number().nullable(),
     changesPerYear: z.number().nullable(),
-    costPctPerYear: z.number().nullable(),
   }),
   warnings: z.array(z.string()),
   gatesPassed: z.boolean(),
 });
 
+/** Unknown keys are dropped, so runs stored with the retired `maxCostPctPerYear` still parse. */
 export const runLimitsSchema = z.object({
   version: z.literal(1),
   allowedAssets: z.array(z.string()),
@@ -57,7 +56,6 @@ export const runLimitsSchema = z.object({
   maxOrderUsd: z.number(),
   maxDrawdownPct: z.number(),
   maxDailyLossPct: z.number().nullable(),
-  maxCostPctPerYear: z.number(),
   maxRoundTripBps: z.number(),
 });
 
@@ -70,7 +68,6 @@ export const paperRunBookSchema = z.object({
   lastMarkUsd: z.number().nullable(),
   lastMarkAt: z.string().nullable(),
   startingUsd: z.number().optional(),
-  costs: z.array(z.object({ at: z.string(), usd: z.number() })),
 });
 
 export const runStatusSchema = z.enum(["running", "held", "ended"]);

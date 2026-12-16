@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   cardHero,
@@ -200,14 +199,6 @@ describe("a limit's wait", () => {
     expect(retryWait(3540)).toEqual({ unit: "minutes", count: 59 });
     expect(retryWait(3600)).toEqual({ unit: "hours", count: 1 });
     expect(retryWait(86_400)).toEqual({ unit: "hours", count: 24 });
-  });
-});
-
-describe("X card wire types", () => {
-  // The web app's Docker build cannot import from api/, so the types are copied; keep them identical.
-  it("match the API's definitions", () => {
-    const body = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8").split("\n").slice(1).join("\n");
-    expect(body("../../types/x-card.ts")).toBe(body("../../../api/types/x-card.ts"));
   });
 });
 

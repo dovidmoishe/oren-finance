@@ -5,9 +5,9 @@ import { PlaybookDetails, PlaybookHeader } from '@/components/playbook/playbook-
 import { StartAgentCard } from '@/components/playbook/start-agent-card'
 import { TestLauncher } from '@/components/playbook/try-on-history'
 import { usePlaybookSetup } from '@/components/playbook/use-playbook-setup'
-import { Loading, Notice, StrategyGate, cardWarnings } from '@/components/strategies/parts'
+import { Loading, Notice, StrategyGate } from '@/components/strategies/parts'
 import { Text } from '@/components/ui/text'
-import { useStrategies, useStrategyVersion } from '@/store/strategies-queries'
+import { useStrategyVersion } from '@/store/strategies-queries'
 import type { Params, StrategyVersionView } from '@/types/strategies'
 
 export default function PlaybookScreen() {
@@ -21,8 +21,7 @@ export default function PlaybookScreen() {
 function VersionLoader() {
   const { versionId, params, assets } = useLocalSearchParams<{ versionId: string; params?: string; assets?: string }>()
   const version = useStrategyVersion(versionId)
-  const strategies = useStrategies()
-  if (version.isPending || strategies.isPending) return <Loading />
+  if (version.isPending) return <Loading />
   if (!version.data)
     return (
       <View className="flex-1 items-center justify-center bg-background px-8">
@@ -32,7 +31,6 @@ function VersionLoader() {
   return (
     <VersionPlan
       version={version.data}
-      maxCostBudgetPct={strategies.data?.maxCostBudgetPct ?? 2}
       testedParams={decodeParams(params)}
       testedAssets={assets ? assets.split(',').filter(Boolean) : undefined}
     />
@@ -55,17 +53,15 @@ function decodeParams(raw?: string): Params | null {
 
 function VersionPlan({
   version,
-  maxCostBudgetPct,
   testedParams,
   testedAssets,
 }: {
   version: StrategyVersionView
-  maxCostBudgetPct: number
   testedParams: Params | null
   testedAssets?: string[]
 }) {
   const insets = useSafeAreaInsets()
-  const setup = usePlaybookSetup({ version, maxCostBudgetPct, testedParams, testedAssets })
+  const setup = usePlaybookSetup({ version, testedParams, testedAssets })
   return (
     <ScrollView
       className="flex-1 bg-background"
@@ -75,7 +71,7 @@ function VersionPlan({
       keyboardDismissMode="on-drag"
     >
       <PlaybookHeader card={version.card} assets={setup.assets} />
-      {cardWarnings(version.card, maxCostBudgetPct).map((warning) => (
+      {version.card.warnings.map((warning) => (
         <Notice key={warning}>
           <Text className="text-[14px] leading-[20px] text-foreground">{warning}</Text>
         </Notice>
@@ -87,7 +83,7 @@ function VersionPlan({
         assets={setup.assets}
         disabled={setup.errors.length > 0}
       />
-      <PlaybookDetails version={version} setup={setup} maxCostBudgetPct={maxCostBudgetPct} />
+      <PlaybookDetails version={version} setup={setup} />
       <Text className="text-[12px] leading-[17px] text-muted">
         Tries on history show how the rules behaved in the past, not what they will return.
       </Text>

@@ -23,7 +23,7 @@ export function withSiteName(title: string) {
   return TITLE_TEMPLATE.replace("%s", title);
 }
 
-export const HOME_TITLE = "Oren Finance: AI research for tokenized stocks on Solana";
+export const HOME_TITLE = "Oren: AI stock research and trading agent on Solana";
 export const DEFAULT_DESCRIPTION =
   "Oren is an AI terminal for tokenized stocks on Solana. Research stocks with AI, and connect an agent that trades inside limits you set.";
 
@@ -161,6 +161,9 @@ const BLOG_POST_PATHS = [
   "/blog/nvidia-390-billion-supply-commitments",
   "/blog/send-tokenized-stock-solana",
   "/blog/jupiter-vs-titan-stock-swap",
+  "/blog/tokenized-stocks-on-solana-list",
+  "/blog/xstocks-vs-ondo-vs-backpack",
+  "/blog/how-to-use-ai-for-stock-research",
 ];
 
 /** Oren Wrapped's landing pages: the main one, and one for each search people make. */

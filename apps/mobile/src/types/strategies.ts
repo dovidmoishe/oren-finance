@@ -1,7 +1,6 @@
 /**
- * Strategy wire types: one definition with the API (type-only, so nothing from api/ is
- * bundled). Imported from here rather than `@/types`, since names like `Check` and
- * `Params` are too generic for the shared barrel.
+ * Strategy wire types, defined in packages/contracts. Imported from here rather than
+ * `@/types`, since names like `Check` and `Params` are too generic for the shared barrel.
  */
 export type {
   Check,
@@ -29,12 +28,12 @@ export type {
   TestPlay,
   TestPlayKind,
   VersionStatus,
-} from '../../../api/types/strategies'
+} from '@oren/contracts/strategies'
 export type {
   StrategyDraftArtifact,
   StrategyDraftProgress,
   StrategyDraftStatus,
   StrategyDraftView,
   StrategyRunProposal,
-} from '../../../api/types/strategy-drafts'
-export type { FindingFacts, FindingKind, FindingStatus, RunFindingView } from '../../../api/types/strategy-watch'
+} from '@oren/contracts/strategy-drafts'
+export type { FindingFacts, FindingKind, FindingStatus, RunFindingView } from '@oren/contracts/strategy-watch'

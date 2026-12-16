@@ -1,9 +1,11 @@
 import { z } from 'zod';
+import type { RunLimitsDoc } from '../../types/strategies';
 
 /**
  * A run's limits: a declarative document the user approves and the server
  * enforces before every order. Strategies never read it. Unknown fields are
- * refused, so a limit can never be silently ignored.
+ * refused, so a limit can never be silently ignored; the one exception is a
+ * retired limit (see `RETIRED_LIMITS`), dropped so stored runs still read.
  *
  * Two kinds of rules:
  * - Order rules are checked before each buy. A sell is never blocked: it
@@ -15,14 +17,18 @@ import { z } from 'zod';
 
 export const LIMITS_VERSION = 1;
 
-/** Highest trading-cost budget a user may set: the gates' own ceiling. */
-export const MAX_COST_BUDGET_PCT = 3;
+/**
+ * Limits that no longer exist. Runs stored before they were removed still
+ * carry them, and older clients may still send them, so they are dropped on
+ * read instead of refused. `maxCostPctPerYear` was the trading-cost budget.
+ */
+const RETIRED_LIMITS = ['maxCostPctPerYear'] as const;
 
 const ticker = z
   .string()
   .regex(/^[A-Z][A-Z0-9.]{0,9}$/, 'a ticker such as NVDA');
 
-export const runLimitsSchema = z
+const strictLimitsSchema = z
   .object({
     version: z.literal(LIMITS_VERSION),
     /** Only these assets may be bought. */
@@ -35,14 +41,30 @@ export const runLimitsSchema = z
     maxDrawdownPct: z.number().min(2).max(90),
     /** Fall since the previous trading day's close that stops the run, in percent; null for none. */
     maxDailyLossPct: z.number().min(1).max(50).nullable(),
-    /** Trading costs allowed over any 12 months, as a share of the money, in percent. */
-    maxCostPctPerYear: z.number().min(0.1).max(MAX_COST_BUDGET_PCT),
-    /** Widest quoted round trip (buy then sell) a buy may pay, in basis points. */
+    /** Widest quoted spread (buy then sell, at the quotes alone) a buy may accept, in basis points. */
     maxRoundTripBps: z.number().int().min(10).max(500),
   })
   .strict();
 
-export type RunLimits = z.infer<typeof runLimitsSchema>;
+const dropRetired = (input: unknown) => {
+  if (typeof input !== 'object' || input === null || Array.isArray(input))
+    return input;
+  const rest: Record<string, unknown> = { ...input };
+  for (const field of RETIRED_LIMITS) delete rest[field];
+  return rest;
+};
+
+export const runLimitsSchema = z.preprocess(dropRetired, strictLimitsSchema);
+
+export type RunLimits = z.infer<typeof strictLimitsSchema>;
+
+/** A stored run's limits without retired fields, for responses. */
+export function storedLimits(
+  doc: RunLimitsDoc & { maxCostPctPerYear?: number },
+): RunLimitsDoc {
+  const { maxCostPctPerYear, ...limits } = doc;
+  return limits;
+}
 
 /** Plain labels for the card, the form and explanations. */
 export const LIMIT_LABELS: Record<
@@ -54,11 +76,9 @@ export const LIMIT_LABELS: Record<
   maxOrderUsd: 'Largest single buy',
   maxDrawdownPct: 'Stop after a fall from the peak of',
   maxDailyLossPct: 'Stop after a one-day fall of',
-  maxCostPctPerYear: 'Trading costs allowed a year',
   maxRoundTripBps: 'Widest spread it may pay',
 };
 
-/** Small costs that leave room to trade without denting the user: 1% a year. */
 export function defaultLimits(
   assets: string[],
   startingUsd = 10_000,
@@ -70,7 +90,6 @@ export function defaultLimits(
     maxOrderUsd: startingUsd,
     maxDrawdownPct: 25,
     maxDailyLossPct: null,
-    maxCostPctPerYear: 1,
     maxRoundTripBps: 100,
   };
 }
@@ -116,14 +135,8 @@ export interface BuyCheck {
   usd: number;
   /** Share of the money in this asset after the buy, in percent. */
   weightAfterPct: number;
-  /** Quoted round trip for this size, in basis points; null when unknown. */
+  /** Quoted round trip (buy then sell) for this size, in basis points; null when unknown. */
   roundTripBps: number | null;
-  /** Expected cost of this buy and its later sell, in USD. */
-  costUsd: number;
-  /** Trading costs paid in the last 12 months, in USD. */
-  costsLastYearUsd: number;
-  /** The run's current value, in USD. */
-  equityUsd: number;
 }
 
 export type LimitVerdict =
@@ -166,13 +179,6 @@ export function checkBuy(limits: RunLimits, b: BuyCheck): LimitVerdict {
       rule: 'maxRoundTripBps',
       reason: `the quoted spread on ${b.asset} was ${(b.roundTripBps / 100).toFixed(2)}%, wider than your ${(limits.maxRoundTripBps / 100).toFixed(2)}% limit`,
     };
-  const budget = (limits.maxCostPctPerYear / 100) * b.equityUsd;
-  if (b.costsLastYearUsd + b.costUsd > budget)
-    return {
-      ok: false,
-      rule: 'maxCostPctPerYear',
-      reason: `trading costs over the last 12 months would reach ${usd(b.costsLastYearUsd + b.costUsd)}, over your ${limits.maxCostPctPerYear}% budget (${usd(budget)})`,
-    };
   return { ok: true };
 }
 
@@ -207,7 +213,6 @@ export function describeLimits(limits: RunLimits): string[] {
     `${LIMIT_LABELS.maxOrderUsd}: ${usd(limits.maxOrderUsd)}`,
     `${LIMIT_LABELS.maxDrawdownPct}: ${limits.maxDrawdownPct}%`,
     `${LIMIT_LABELS.maxDailyLossPct}: ${limits.maxDailyLossPct === null ? 'no one-day limit' : `${limits.maxDailyLossPct}%`}`,
-    `${LIMIT_LABELS.maxCostPctPerYear}: ${limits.maxCostPctPerYear}% of the money`,
     `${LIMIT_LABELS.maxRoundTripBps}: ${(limits.maxRoundTripBps / 100).toFixed(2)}% round trip`,
   ];
 }

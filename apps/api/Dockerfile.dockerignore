@@ -1,0 +1,26 @@
+# The API image builds from the repository root: only apps/api and the
+# packages/contracts it links are sent.
+**
+!apps/api/**
+!packages/contracts/**
+apps/api/node_modules
+apps/api/.pnpm-cache
+apps/api/dist
+apps/api/coverage
+apps/api/.env
+apps/api/.env.*
+!apps/api/.env.example
+apps/api/*.log
+apps/api/test
+**/*.spec.ts
+apps/api/README.md
+# Not read by the build; keeps edits here from invalidating COPY apps/api ./
+apps/api/Dockerfile
+apps/api/Dockerfile.dockerignore
+apps/api/.gitignore
+apps/api/.prettierrc
+apps/api/eslint.config.mjs
+apps/api/jest.*.cjs
+apps/api/scripts
+packages/contracts/node_modules
+packages/contracts/dist

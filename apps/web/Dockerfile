@@ -9,8 +9,12 @@ ENV pnpm_config_store_dir=/pnpm/store
 ENV pnpm_config_package_import_method=copy
 RUN corepack enable
 
+# Builds from the repository root (see Dockerfile.dockerignore). The lockfile's
+# file:../../packages/contracts resolves from /app to /packages/contracts, and
+# pnpm copies that package into node_modules, so it must be there first.
 FROM base AS dependencies
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs ./
+COPY apps/web/package.json apps/web/pnpm-lock.yaml apps/web/pnpm-workspace.yaml apps/web/.pnpmfile.cjs ./
+COPY packages/contracts /packages/contracts
 # Mounts reuse the store and the full-metadata mirror on a warm builder.
 # The verification record is copied into the layer so a GitHub Actions
 # layer-cache hit still skips the registry (mounts are not in that cache).
@@ -41,7 +45,7 @@ ENV NEXT_PUBLIC_COMMIT_SHA=$NEXT_PUBLIC_COMMIT_SHA
 ARG OREN_SKIP_BUILD_TYPECHECK
 ENV OREN_SKIP_BUILD_TYPECHECK=$OREN_SKIP_BUILD_TYPECHECK
 ENV NEXT_TELEMETRY_DISABLED=1
-COPY . ./
+COPY apps/web ./
 # The source layer changes every release, so this step never hits the layer
 # cache. Turbopack's compile cache lives under .next/cache; keep that in the
 # release builder instead of the image.

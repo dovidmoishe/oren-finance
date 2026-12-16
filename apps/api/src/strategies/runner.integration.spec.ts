@@ -16,6 +16,10 @@ import { StrategySandbox } from './sandbox';
 import { StrategyRunStore } from './strategy-runs.store';
 import { StrategyStepStore } from './strategy-steps.store';
 import { StrategyVersionStore } from './strategy-versions.store';
+import { toUsd } from './paper-trades';
+import { tradeRecord } from './trade-record';
+import { StrategyWhatIfs } from './strategy-what-if';
+import { StrategyWhatIfStore } from './strategy-what-if.store';
 import { testStrategySecrets } from '../test/strategy-secrets';
 
 jest.setTimeout(60000);
@@ -94,6 +98,7 @@ const rising = (n: number, from = 400) =>
     let versions: StrategyVersionStore;
     let market: FakeMarket;
     let runner: StrategyRunner;
+    let db: ReturnType<typeof drizzle<typeof schema>>;
     const namespace = 'strategy_runner_' + randomUUID().replaceAll('-', '');
 
     beforeAll(async () => {
@@ -120,8 +125,17 @@ const rising = (n: number, from = 400) =>
           'utf8',
         ).replaceAll('--> statement-breakpoint', ''),
       );
+      await client.unsafe(
+        readFileSync(
+          resolve(
+            __dirname,
+            '../../lib/db/migrations/0067_strategy_what_ifs.sql',
+          ),
+          'utf8',
+        ).replaceAll('--> statement-breakpoint', ''),
+      );
       sandbox = await StrategySandbox.create();
-      const db = drizzle(client, { schema });
+      db = drizzle(client, { schema });
       versions = new StrategyVersionStore(
         db,
         sandbox,
@@ -184,7 +198,7 @@ const rising = (n: number, from = 400) =>
       let run = await store.getRun(id, 'alice');
       expect(Object.keys(run.book!.positions)).toEqual(['QQQ']);
       expect(+run.book!.cashUsdcRaw).toBeLessThan(200 * 1e6);
-      expect(run.book!.costs).toHaveLength(1);
+      expect(run.book!.dayFills).toBe(1);
       expect(run.nextAt!.toISOString()).toBe('2026-12-01T16:00:00.000Z');
       const first = await events(id);
       expect(first[1][0]).toBe('decision');
@@ -217,6 +231,91 @@ const rising = (n: number, from = 400) =>
       );
       run = await store.getRun(id, 'alice');
       expect(run.book!.positions).toEqual({});
+
+      // The agent's trade record, read from the fills the runner wrote, adds up to the book's cash.
+      const recorded = await store.fills(id, 'alice');
+      const record = tradeRecord({
+        ...recorded,
+        book: run.book!,
+        refs: run.refs,
+        prices: null,
+        limit: 20,
+      });
+      expect(recorded.complete).toBe(true);
+      expect(record.trades.map((t) => t.side)).toEqual(['sell', 'buy']);
+      expect(record.realizedUsd).toBeCloseTo(
+        toUsd(BigInt(run.book!.cashUsdcRaw)) - 10_000,
+        2,
+      );
+    });
+
+    it('measures each fill against the opposite once later closes arrive, once per check', async () => {
+      market.series = { qqq: rising(300), [INDEX_REF.assetId]: rising(300) };
+      const id = await startSwitch();
+      await step(id, '2026-12-01T15:00:00Z'); // buys
+      market.series.qqq = [...rising(299), 490];
+      market.series[INDEX_REF.assetId] = market.series.qqq;
+      await step(id, '2026-12-02T15:00:00Z'); // sells
+      // Events are stamped with the database clock; date them at the steps' simulated times.
+      await client.unsafe(
+        `update strategy_events set at = case payload->>'side'
+           when 'buy' then '2026-12-01T15:00:00Z'::timestamptz
+           else '2026-12-02T15:00:00Z'::timestamptz end
+         where run_id = $1 and type = 'fill'`,
+        [id],
+      );
+
+      // QQQ closes 100, 101, 102, ... from 2 Nov: it keeps rising after both trades.
+      class RisingSessions extends FakeMarket {
+        lastSession = 0;
+        sessionCloses(_ref: { assetId: string }, asOf: Date, n: number) {
+          const out: { session: number; close: number }[] = [];
+          for (
+            let d = Date.parse('2026-11-02');
+            d <= this.lastSession;
+            d += DAY
+          )
+            if (isNyseTradingDay(d))
+              out.push({ session: d, close: 100 + out.length });
+          return Promise.resolve(
+            out.filter((c) => c.session + DAY <= +asOf).slice(-n),
+          );
+        }
+      }
+      const closes = new RisingSessions();
+      const whatIfStore = new StrategyWhatIfStore(db);
+      const whatIfs = new StrategyWhatIfs(whatIfStore, closes);
+      const rows = () => whatIfStore.forRun(id, 'alice');
+
+      closes.lastSession = Date.parse('2026-12-11');
+      await whatIfs.tick(new Date('2026-12-12T12:00:00Z'));
+      let [sell, buy] = await rows();
+      expect([buy.side, sell.side]).toEqual(['buy', 'sell']);
+      // Only the 5-session close exists yet: both wait for the rest.
+      expect(buy).toMatchObject({ status: 'open', baseSession: '2026-11-30' });
+      expect(buy.outcomes.map((o) => o.sessions)).toEqual([5]);
+      expect(buy.outcomes[0].effectUsd).toBeGreaterThan(0);
+      expect(sell.outcomes[0].effectUsd).toBeLessThan(0);
+
+      // Within the recheck window nothing is read again, even with new closes.
+      closes.lastSession = Date.parse('2027-03-31');
+      await whatIfs.tick(new Date('2026-12-12T13:00:00Z'));
+      expect((await rows())[1].outcomes).toHaveLength(1);
+
+      await whatIfs.tick(new Date('2027-04-01T12:00:00Z'));
+      [sell, buy] = await rows();
+      expect([buy.status, sell.status]).toEqual(['done', 'done']);
+      expect(buy.outcomes.map((o) => o.sessions)).toEqual([5, 20, 60]);
+      // A settled row is never measured again.
+      expect(
+        await whatIfStore.save(buy.eventId, {
+          baseSession: null,
+          baseClose: null,
+          outcomes: [],
+          status: 'expired',
+        }),
+      ).toBe(false);
+      expect(await whatIfStore.forRun(id, 'bob')).toEqual([]);
     });
 
     it('skips a buy whose quoted spread is over the limit', async () => {
@@ -227,7 +326,7 @@ const rising = (n: number, from = 400) =>
       const log = await events(id);
       expect(log.at(-1)).toEqual([
         'skip',
-        'Skipped buying $10,000 of QQQ: the quoted spread on QQQ was 1.51%, wider than your 1.00% limit. It tries again at the next decision.',
+        'Skipped buying $10,000 of QQQ: the quoted spread on QQQ was 1.49%, wider than your 1.00% limit. It tries again at the next decision.',
       ]);
       expect((await store.getRun(id, 'alice')).book!.positions).toEqual({});
       market.spreadBps = 60;

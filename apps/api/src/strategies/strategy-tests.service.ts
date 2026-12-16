@@ -20,7 +20,7 @@ import {
 } from '../agent-loop/agent-loop.module';
 import { defaultLimits } from './limits';
 import type { StrategySandbox } from './sandbox';
-import { runStrategyTest, TEST_ROUND_TRIP_BPS } from './strategy-test';
+import { runStrategyTest } from './strategy-test';
 import {
   pinnedRefs,
   StrategyTestData,
@@ -255,9 +255,6 @@ export class StrategyTestService {
       sessions: v.sessions,
       startingUsd: row.startingUsd,
       limits: defaultLimits(row.assets, row.startingUsd),
-      roundTripBps: Object.fromEntries(
-        row.assets.map((a) => [a, TEST_ROUND_TRIP_BPS]),
-      ),
       sources: data.sources,
       indexSource: data.indexSource,
       warnings: data.warnings,

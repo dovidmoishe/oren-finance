@@ -52,32 +52,32 @@ it("stock metadata drops live wording and the provider, and canonicalizes the mi
   const meta = (assetId: string) => generateMetadata({ params: Promise.resolve({ assetId }), searchParams: Promise.resolve({}) });
 
   const nvidia = await meta("nvidia");
-  expect(nvidia.title).toBe("NVIDIA (NVDA) tokenized stock on Solana");
-  expect(nvidia.description).toBe("NVIDIA (NVDA) price, 24 hour change, liquidity and research on Oren. Review a trade for the tokenized stock in your Solana wallet.");
+  expect(nvidia.title).toBe("NVIDIA tokenized stock (NVDA) on Solana: AI research");
+  expect(nvidia.description).toBe("NVIDIA tokenized stock (NVDA) on Solana: see the price chart and read AI research on Oren. Connect an agent that trades it within limits you set.");
   expect(nvidia.alternates?.canonical).toBe("/app/stocks/nvidia");
   expect(nvidia.openGraph).not.toHaveProperty("images");
   expect(nvidia.twitter).toMatchObject({ card: "summary_large_image" });
   expect(JSON.stringify(nvidia)).not.toMatch(/live|Tokens/i);
 
   const etf = await meta("roundhill-memory-etf");
-  expect(etf.title).toBe("Roundhill Memory ETF (DRAM) tokenized ETF on Solana");
+  expect(etf.title).toBe("Tokenized Roundhill Memory ETF (DRAM) on Solana");
 
   const dell = await meta("stock-cfdp5ssu");
-  expect(dell.title).toBe("Dell Technologies (DELL) tokenized stock on Solana");
+  expect(dell.title).toBe("Dell Technologies tokenized stock (DELL) on Solana");
   expect(String(dell.title)).not.toMatch(/Backpack/);
 
   const mint = await meta("solana-NETqruv6");
   expect(mint.alternates?.canonical).toBe("/app/stocks/cloudflare");
-  expect(mint.title).toBe("Cloudflare (NETON) tokenized stock on Solana");
+  expect(mint.title).toBe("Cloudflare tokenized stock (NETON) on Solana: AI research");
   expect(String(mint.title)).not.toMatch(/\([^)]+\)\s+\(/);
 
   const pre = await meta("pre-prelwgkk");
-  expect(pre.title).toBe("Kalshi on Solana");
+  expect(pre.title).toBe("Kalshi on Solana: chart and AI research");
   expect(pre.description).not.toMatch(/tokenized stock/);
   expect(pre.robots).toMatchObject({ index: false });
 
   const toyota = await meta("toyota");
-  expect(toyota.title).toBe("Toyota (TM) tokenized stock on Solana");
+  expect(toyota.title).toBe("Toyota tokenized stock (TM) on Solana: AI research");
   expect(toyota.alternates?.canonical).toBe("/app/stocks/toyota");
   expect(toyota.robots).toMatchObject({ index: true });
 

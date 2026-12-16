@@ -41,6 +41,9 @@ import { StrategyRetester } from './strategy-retester';
 import { StrategyWatchStore } from './strategy-watch.store';
 import { StrategyWatchWorker } from './strategy-watch.worker';
 import { StrategyWatcher } from './strategy-watcher';
+import { StrategyWhatIfStore } from './strategy-what-if.store';
+import { StrategyWhatIfs } from './strategy-what-if';
+import { StrategyWhatIfWorker } from './strategy-what-if.worker';
 /**
  * Strategy templates: the sandbox, the store, and paper runs on real quotes.
  * The worker only steps runs when STRATEGY_PAPER_ENABLED is on.
@@ -90,6 +93,9 @@ import { StrategyWatcher } from './strategy-watcher';
     StrategyRetester,
     StrategyRetestWorker,
     StrategyFindingsService,
+    StrategyWhatIfStore,
+    StrategyWhatIfs,
+    StrategyWhatIfWorker,
   ],
   exports: [
     STRATEGY_SANDBOX,
@@ -101,6 +107,7 @@ import { StrategyWatcher } from './strategy-watcher';
     StrategyDraftService,
     StrategyWatchStore,
     StrategyTestStore,
+    StrategyWhatIfStore,
   ],
 })
 export class StrategiesModule {}

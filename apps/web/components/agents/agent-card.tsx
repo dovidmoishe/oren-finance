@@ -22,7 +22,7 @@ export function AgentCard({ run, onAsk, canAsk }: { run: RunSummary; onAsk: () =
   const line = agentLine(run) ?? t("agents.card.waiting");
   return (
     <li className="relative flex items-start gap-3 rounded-2xl border border-border bg-panel p-4 transition-colors hover:bg-panel-subtle focus-within:ring-2 focus-within:ring-foreground/20">
-      <AgentAvatar name={run.name} state={state} />
+      <AgentAvatar seed={run.id} state={state} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {/* The link covers the card; the Ask button sits above it. */}

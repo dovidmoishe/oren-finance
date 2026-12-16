@@ -671,12 +671,18 @@ export function setupOutcome(
   };
 }
 
-/** Equal-weight buy and hold of every asset at the first regular-session decision, marked with the same costs. */
+/**
+ * Equal-weight buy and hold of every asset at the first regular-session
+ * decision, marked with the same costs. With `frictionless`, it buys and marks
+ * at the price itself, to compare with strategy backtests, which charge none.
+ */
 export function buyAndHold(
   assets: BacktestAsset[],
   from: number,
   to: number,
+  options: { frictionless?: boolean } = {},
 ): EquityPoint[] {
+  const free = options.frictionless === true;
   const times = decisionTimes(assets, from, to);
   const start = times.find((t) => regularSession(t));
   if (start === undefined) return [];
@@ -687,16 +693,17 @@ export function buyAndHold(
   for (const s of series) s.hourly.advance(start);
   const tradable = series.filter((s) => s.hourly.next() && s.hourly.latest());
   if (!tradable.length) return [];
+  const fee = free ? 0n : FEE;
   const slice =
-    (START - FEE * BigInt(tradable.length)) / BigInt(tradable.length);
+    (START - fee * BigInt(tradable.length)) / BigInt(tradable.length);
   let cash = START;
   const held = tradable.map((s) => {
-    const terms = modeledTerms(
-      'buy',
-      slice,
-      s.hourly.next().open,
-      s.meta.roundTripBps,
-    );
+    const price = s.hourly.next().open;
+    if (free) {
+      cash -= slice;
+      return { s, quantity: BigInt(Math.floor(Number(slice) / price)) };
+    }
+    const terms = modeledTerms('buy', slice, price, s.meta.roundTripBps);
     const fill = settle(
       { cash: cash.toString(), position: '0' },
       'buy',
@@ -712,13 +719,15 @@ export function buyAndHold(
     for (const h of held) {
       h.s.hourly.advance(at);
       const price = h.s.hourly.latest()!.close;
-      equity += BigInt(
-        settle(
-          { cash: '0', position: h.quantity.toString() },
-          'hold',
-          modeledTerms('sell', h.quantity, price, h.s.meta.roundTripBps),
-        ).liquidationEquityUsdcRaw!,
-      );
+      equity += free
+        ? BigInt(Math.floor(Number(h.quantity) * price))
+        : BigInt(
+            settle(
+              { cash: '0', position: h.quantity.toString() },
+              'hold',
+              modeledTerms('sell', h.quantity, price, h.s.meta.roundTripBps),
+            ).liquidationEquityUsdcRaw!,
+          );
     }
     curve.push({ at, equityUsdc: usdc(equity), positions: held.length });
   }
@@ -745,6 +754,11 @@ export interface WeightsOptions {
   targets: (ctx: RebalanceContext) => Map<string, number>;
   /** Skip trades smaller than this share of equity, to avoid churn. Default 2%. */
   bandPct?: number;
+  /**
+   * Fill at the price itself: no spread, allowance or fixed fee. Strategy
+   * backtests use it, since strategy paper runs charge no trading costs.
+   */
+  frictionless?: boolean;
 }
 
 export interface WeightsResult {
@@ -775,6 +789,8 @@ export function simulateWeights(
   }));
   const index = new Series(options.index ?? [], DAY);
   const band = (options.bandPct ?? 2) / 100;
+  const free = options.frictionless === true;
+  const fee = free ? 0n : FEE;
   let cash = START;
   let fills = 0;
   // Everything trading cost against frictionless fills at the same prices:
@@ -783,16 +799,37 @@ export function simulateWeights(
   let tradedRaw = 0;
   let lastKey = '';
   const curve: EquityPoint[] = [];
+  const buyFill = (
+    from: bigint,
+    budget: bigint,
+    price: number,
+    roundTripBps: number,
+  ) => {
+    if (free)
+      return {
+        cash: from - budget,
+        bought: BigInt(Math.floor(Number(budget) / price)),
+      };
+    const { book } = settle(
+      { cash: from.toString(), position: '0' },
+      'buy',
+      modeledTerms('buy', budget, price, roundTripBps),
+      budget,
+    );
+    return { cash: BigInt(book.cash), bought: BigInt(book.position) };
+  };
   const value = (s: (typeof series)[number], price: number) =>
-    s.quantity > 0n
-      ? BigInt(
-          settle(
-            { cash: '0', position: s.quantity.toString() },
-            'hold',
-            modeledTerms('sell', s.quantity, price, s.meta.roundTripBps),
-          ).liquidationEquityUsdcRaw!,
-        )
-      : 0n;
+    s.quantity <= 0n
+      ? 0n
+      : free
+        ? BigInt(Math.floor(Number(s.quantity) * price))
+        : BigInt(
+            settle(
+              { cash: '0', position: s.quantity.toString() },
+              'hold',
+              modeledTerms('sell', s.quantity, price, s.meta.roundTripBps),
+            ).liquidationEquityUsdcRaw!,
+          );
   for (const at of decisionTimes(assets, options.from, options.to)) {
     for (const s of series) {
       s.hourly.advance(at);
@@ -850,16 +887,20 @@ export function simulateWeights(
             : (s.quantity * (held - target)) / (held > 0n ? held : 1n);
         if (sell <= 0n) continue;
         const price = s.hourly.next().open;
-        const fill = settle(
-          { cash: cash.toString(), position: s.quantity.toString() },
-          'sell',
-          modeledTerms('sell', sell, price, s.meta.roundTripBps),
-          sell,
-        );
         const gross = Number(sell) * price;
-        costRaw += gross - Number(BigInt(fill.book.cash) - cash);
+        const after = free
+          ? cash + BigInt(Math.floor(gross))
+          : BigInt(
+              settle(
+                { cash: cash.toString(), position: s.quantity.toString() },
+                'sell',
+                modeledTerms('sell', sell, price, s.meta.roundTripBps),
+                sell,
+              ).book.cash,
+            );
+        costRaw += gross - Number(after - cash);
         tradedRaw += gross;
-        cash = BigInt(fill.book.cash);
+        cash = after;
         s.quantity -= sell;
         fills++;
       }
@@ -870,20 +911,15 @@ export function simulateWeights(
         );
         let budget = target - held;
         if (budget <= BigInt(Math.floor(Number(equity) * band))) continue;
-        if (budget > cash - FEE) budget = cash - FEE;
+        if (budget > cash - fee) budget = cash - fee;
         if (budget < 1_000_000n) continue;
         const price = s.hourly.next().open;
-        const fill = settle(
-          { cash: cash.toString(), position: '0' },
-          'buy',
-          modeledTerms('buy', budget, price, s.meta.roundTripBps),
-          budget,
-        );
-        const spent = Number(cash - BigInt(fill.book.cash));
-        costRaw += spent - Number(fill.book.position) * price;
+        const fill = buyFill(cash, budget, price, s.meta.roundTripBps);
+        const spent = Number(cash - fill.cash);
+        costRaw += spent - Number(fill.bought) * price;
         tradedRaw += spent;
-        cash = BigInt(fill.book.cash);
-        s.quantity += BigInt(fill.book.position);
+        cash = fill.cash;
+        s.quantity += fill.bought;
         fills++;
       }
     }

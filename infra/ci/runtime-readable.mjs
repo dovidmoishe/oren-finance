@@ -10,4 +10,6 @@ for (const name of fs.readdirSync('lib/db/migrations')) {
 }
 require('postgres');
 require('drizzle-orm/pg-core');
-console.log('API migration sources and runtime dependencies are readable by the image default user');
+// The shared contracts load from the compiled packages/contracts the image links.
+require('@oren/contracts/sectors');
+console.log('API migration sources, runtime dependencies and shared contracts are readable by the image default user');

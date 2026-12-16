@@ -18,6 +18,28 @@ export function postMetadata(post: Post) {
   });
 }
 
+const MARKDOWN_LINK = /\[([^\]]+)\]\(([^)\s]+)\)/g;
+
+/** FAQ answer without its [label](href) links, for structured data. */
+export function plainText(text: string) {
+  return text.replace(MARKDOWN_LINK, "$1");
+}
+
+/** FAQ answer with its [label](href) links rendered. Paths starting with / stay in the app. */
+export function RichText({ text }: { text: string }) {
+  const nodes: React.ReactNode[] = [];
+  let last = 0;
+  for (const match of text.matchAll(MARKDOWN_LINK)) {
+    if (match.index > last) nodes.push(text.slice(last, match.index));
+    const label = match[1] ?? "";
+    const href = match[2] ?? "";
+    nodes.push(href.startsWith("/") ? <Link key={match.index} href={href}>{label}</Link> : <a key={match.index} href={href}>{label}</a>);
+    last = match.index + match[0].length;
+  }
+  if (last < text.length) nodes.push(text.slice(last));
+  return <>{nodes}</>;
+}
+
 export function Table({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) {
   return (
     <div className="my-7 overflow-x-auto">

@@ -12,12 +12,10 @@ import type { Params, RunLimitsDoc, StrategyVersionView } from '@/types/strategi
  */
 export function usePlaybookSetup({
   version,
-  maxCostBudgetPct,
   testedParams,
   testedAssets,
 }: {
   version: StrategyVersionView
-  maxCostBudgetPct: number
   testedParams: Params | null
   testedAssets?: string[]
 }) {
@@ -34,7 +32,7 @@ export function usePlaybookSetup({
   const nameIssue = agentNameError(name)
   const errors = [
     ...paramErrors(version.paramsSchema, params),
-    ...limitErrors(limits, maxCostBudgetPct),
+    ...limitErrors(limits),
     ...(nameIssue ? [nameIssue] : []),
   ]
 

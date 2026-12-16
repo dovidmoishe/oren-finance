@@ -41,11 +41,9 @@ export function PlaybookHeader({ card, assets }: { card: RulesCard; assets: stri
 export function PlaybookDetails({
   version,
   setup,
-  maxCostBudgetPct,
 }: {
   version: StrategyVersionView
   setup: PlaybookSetup
-  maxCostBudgetPct: number
 }) {
   const card = version.card
   const settingCount = Object.keys(version.paramsSchema).length
@@ -66,7 +64,7 @@ export function PlaybookDetails({
         <ParamsEditor schema={version.paramsSchema} value={setup.params} onChange={setup.setParams} />
       </Disclosure>
       <Disclosure title="Limits" detail={`Stop at −${setup.limits.maxDrawdownPct}%`}>
-        <LimitsEditor value={setup.limits} maxCostBudgetPct={maxCostBudgetPct} onChange={setup.setLimits} />
+        <LimitsEditor value={setup.limits} onChange={setup.setLimits} />
       </Disclosure>
       <Disclosure title="Recent tries">
         <RecentTries versionId={version.id} />

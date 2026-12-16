@@ -38,6 +38,9 @@ importers:
       '@heliuslabs/spr':
         specifier: 0.9.0-alpha
         version: 0.9.0-alpha(bufferutil@4.1.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)(utf-8-validate@6.0.6)
+      '@oren/contracts':
+        specifier: file:../../packages/contracts
+        version: file:../../packages/contracts
       '@privy-io/react-auth':
         specifier: ^3.53.1
         version: 3.53.1(05592e351bf646effc69893d3b77c6b1)
@@ -1117,6 +1120,9 @@ packages:
   '@nolyfill/is-core-module@1.0.39':
     resolution: {integrity: sha512-nn5ozdjYQpUCZlWGuxcJY/KpxkWQs4DcbMCmKojjyrYDEAGy4Ce19NN4v5MduafTwJlbKc99UA8YhSVqq9yPZA==}
     engines: {node: '>=12.4.0'}
+
+  '@oren/contracts@file:../../packages/contracts':
+    resolution: {directory: ../../packages/contracts, type: directory}
 
   '@parcel/watcher-android-arm64@2.6.0':
     resolution: {integrity: sha512-trgpLSCKRC/huFjXX/Smh+0sWe4+YtKfktIToiMl59ghz7z+qkH6kMvNnUbLyRs9N11t8l4svSCs1+5B3rOAhA==}
@@ -7528,6 +7534,8 @@ snapshots:
       fastq: 1.20.3
 
   '@nolyfill/is-core-module@1.0.39': {}
+
+  '@oren/contracts@file:../../packages/contracts': {}
 
   '@parcel/watcher-android-arm64@2.6.0':
     optional: true

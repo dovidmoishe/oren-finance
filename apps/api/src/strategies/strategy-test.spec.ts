@@ -79,7 +79,7 @@ describe('two-week strategy test', () => {
     );
   });
 
-  it('records buys, holds, sells and a skip, each explained from its checks', () => {
+  it('records buys, holds and sells, each explained from its checks', () => {
     // Above its 20-day average on day 0, a sharp drop on day 4, back up on day 7.
     const qqq = series((i) =>
       i < 0 ? 100 : i < 4 ? 101 + i : i < 7 ? 80 : 120,
@@ -94,12 +94,12 @@ describe('two-week strategy test', () => {
       'sell',
       'hold',
       'hold',
-      'skip',
-      'skip',
-      'skip',
+      'buy',
+      'hold',
+      'hold',
     ]);
     const buy = r.days[0].plays[0];
-    expect(buy).toMatchObject({ asset: 'QQQ', usd: 9999.99, price: 101 });
+    expect(buy).toMatchObject({ asset: 'QQQ', usd: 10_000, price: 101 });
     expect(buy.explanation).toMatch(
       /^Bought [\d.]+ QQQ for \$10,000\. The strategy targets QQQ at 100%: QQQ above its 20-day average \(101 vs 100\)\./,
     );
@@ -116,21 +116,20 @@ describe('two-week strategy test', () => {
     expect(r.days[5].plays[0].explanation).toContain(
       'It buys back once QQQ above its 20-day average is met.',
     );
-    // The buy back would take trading costs past the default 1% a year budget.
-    const skip = r.days[7].plays[0];
-    expect(skip.reason).toMatch(/trading costs over the last 12 months/);
-    expect(skip.explanation).toMatch(
-      /^Skipped buying \$[\d,]+ of QQQ: trading costs/,
-    );
-    expect(r.fills).toBe(2);
-    expect(r.skips).toBe(3);
+    // Trades are not charged, so the third round of trading is never skipped for cost.
+    expect(r.days[7].plays[0].explanation).toMatch(/^Bought [\d.]+ QQQ for \$/);
+    expect(r.fills).toBe(3);
+    expect(r.skips).toBe(0);
   });
 
   it('explains the day after a skipped buy from the holdings, not the skipped targets', () => {
     const qqq = series((i) =>
       i < 0 ? 100 : i < 4 ? 101 + i : i < 7 ? 80 : i === 7 ? 120 : 60,
     );
-    const r = runStrategyTest(input(qqq));
+    // Under $1 of paper money: every buy is too small to place.
+    const r = runStrategyTest(
+      input(qqq, { startingUsd: 0.5, limits: defaultLimits(['QQQ'], 0.5) }),
+    );
     expect(r.days[7].plays[0].kind).toBe('skip');
     const after = r.days[8].plays[0];
     expect(after.kind).toBe('hold');
@@ -143,22 +142,13 @@ describe('two-week strategy test', () => {
     expect(after.explanation).not.toContain('gap');
   });
 
-  it('charges the cost model and marks buy-and-hold the same way', () => {
+  it('fills at the close with no trading costs and marks buy-and-hold the same way', () => {
     const flat = series(() => 100);
     // Flat prices: the switch reads "above" (100 >= 100) and buys on day 0.
     const r = runStrategyTest(input(flat));
-    // Buy at half of 75 bps, the 1 bp allowance and a 1 cent fee.
-    expect(r.days[0].plays[0].costUsd).toBeCloseTo(
-      9999.99 * 0.00375 + 0.0099 * 100 + 0.01,
-      0,
-    );
-    expect(r.costUsd).toBeGreaterThan(37);
-    expect(r.costUsd).toBeLessThan(40);
-    // Marked at liquidation: the other half of the spread, the allowance and a fee.
-    expect(r.endUsd).toBeCloseTo(
-      10_000 * (1 - 0.00375) ** 2 * (1 - 0.0001) ** 2,
-      0,
-    );
+    expect(r.days[0].plays[0]).toMatchObject({ kind: 'buy', usd: 10_000 });
+    // Nothing is charged on the way in or marked off on the way out.
+    expect(r.endUsd).toBeCloseTo(10_000, 2);
     // Holding the same single asset ends at the same value.
     expect(r.buyAndHoldEndUsd).toBeCloseTo(r.endUsd, 0);
     expect(r.days).toHaveLength(10);
@@ -167,8 +157,6 @@ describe('two-week strategy test', () => {
       to: '2026-12-08',
       sessions: 10,
     });
-    expect(r.feeUsd).toBe(0.01);
-    expect(r.roundTripBps).toEqual({ QQQ: 75 });
   });
 
   it('carries the monthly reading as recorded state', () => {

@@ -183,7 +183,7 @@ describe('adversarial answers', () => {
         () =>
           edited('risk.order_limits', [
             ['orders', 'o9'],
-            { allow: false, rule: 'maxCostPctPerYear' },
+            { allow: false, rule: 'maxRoundTripBps' },
           ]),
         fail,
       ],

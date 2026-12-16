@@ -176,5 +176,5 @@ export interface NewsItem {
   imageUrl?: string
 }
 
-/** One definition with the API (type-only, so nothing from api/ is bundled). */
-export type { StockCoinGeckoQuote } from '../../../api/types/market'
+/** Defined in packages/contracts. */
+export type { StockCoinGeckoQuote } from '@oren/contracts/market'

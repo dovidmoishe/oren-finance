@@ -1,10 +1,9 @@
 import { JsonLd } from "@/components/seo/json-ld";
 import { StockRelatedNav } from "@/components/seo/stock-related-nav";
 import { formatCompactCurrency, formatCurrency, formatPercent } from "@/components/ui/utils";
-import { indexedStocks, stockFaq, stockJsonLd, stockSeo, variantIssuer, type CatalogStock, type SeoStock } from "@/lib/seo";
-import { relatedStocks } from "@/lib/seo-related";
+import { stockFaq, stockJsonLd, stockSeo, variantIssuer, type CatalogStock, type SeoStock } from "@/lib/seo";
+import { relatedStockLinks } from "@/lib/seo-related-links";
 import { stockAboutParagraphs } from "@/lib/seo-stock-facts";
-import { publicStockSlug } from "@/lib/seo-slug";
 import { isPreListing, stockDisplayName, stockLabel } from "@/lib/seo-stock";
 import type { StockDetail } from "@/types";
 
@@ -88,16 +87,10 @@ export function StockAbout({ stock }: { stock: SeoStock & { detail: StockDetail 
 /** Server-rendered links to related stock pages and the markets list. */
 export function StockRelated({ stock, catalog }: { stock: SeoStock & { detail: StockDetail }; catalog: CatalogStock[] }) {
   const { detail } = stock;
-  const pre = isPreListing(stock.id);
-  const related = relatedStocks(
-    { id: stock.id, category: detail.category, sectorId: detail.sectorId ?? undefined, issuers: issuersOf(detail) },
-    indexedStocks(catalog),
+  const links = relatedStockLinks(
+    { id: stock.id, ticker: stock.ticker, name: stock.name, category: detail.category, sectorId: detail.sectorId ?? undefined, liquidityUsd: detail.liquidityUsd, issuers: issuersOf(detail) },
+    catalog,
   );
-  if (related.length === 0) return null;
-  return (
-    <StockRelatedNav
-      pre={pre}
-      links={related.map((other) => ({ id: other.id, href: stockSeo({ ...other, id: publicStockSlug(other, catalog) }).path, label: stockLabel(other.name, other.ticker) }))}
-    />
-  );
+  if (links.length === 0) return null;
+  return <StockRelatedNav pre={isPreListing(stock.id)} links={links} />;
 }

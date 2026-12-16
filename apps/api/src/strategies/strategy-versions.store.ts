@@ -19,7 +19,7 @@ import type { Database } from '../database/database.provider';
 import { strategies, strategyVersions } from '../database/schema';
 import { BUILTINS } from './builtin';
 import { type Params, resolveParams, StrategyError } from './contract';
-import { rulesCard } from './report';
+import { rulesCard, storedGateReport } from './report';
 import type { StrategySandbox } from './sandbox';
 import { StrategySecrets } from './secrets';
 import { listLatestStrategies } from './strategy-list.repository';
@@ -320,7 +320,7 @@ export class StrategyVersionStore {
       paramsSchema: v.paramsSchema,
       card,
       defaultAssets: v.gateReport?.assets ?? [],
-      report: v.gateReport,
+      report: v.gateReport && storedGateReport(v.gateReport),
     };
   }
 

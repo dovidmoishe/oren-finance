@@ -77,7 +77,6 @@ function TestBody({ test }: { test: StrategyTestView }) {
     { label: date(r.window.from), rules: r.startingUsd, hold: r.startingUsd },
     ...r.days.map((d) => ({ label: date(d.session), rules: d.equityUsd, hold: d.buyAndHoldUsd })),
   ];
-  const roundTrip = Object.values(r.roundTripBps)[0] ?? 0;
   const tokenPrices = r.sources.length > 0 && r.sources.every((s) => s.source === "coingecko" && s.priceMode !== "stock");
   const startHref = playbookHref(test.versionId, `params=${encodeURIComponent(encodeTestParams(r.params))}&assets=${encodeURIComponent(r.assets.join(","))}&sourceTestId=${encodeURIComponent(test.id)}${tokenPrices ? "&priceMode=coingecko_token" : ""}`);
 
@@ -107,10 +106,10 @@ function TestBody({ test }: { test: StrategyTestView }) {
           }}
         />
         <p className="mt-3 text-xs text-muted tabular-nums">
-          {t("strategies.test.trades", { fills: r.fills, skips: r.skips, cost: usd(r.costUsd) })}
+          {t("strategies.test.trades", { fills: r.fills, skips: r.skips })}
         </p>
         <p className="mt-1 text-xs text-muted">
-          {t("strategies.test.costModel", { pct: (roundTrip / 100).toFixed(2), fee: usd(r.feeUsd) })}
+          {t("strategies.test.fillModel")}
         </p>
       </Section>
 

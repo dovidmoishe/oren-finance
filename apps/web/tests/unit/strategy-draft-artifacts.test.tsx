@@ -75,7 +75,7 @@ const gated = () =>
         assets: ["QQQ"],
         params: [{ name: "days", label: "Average length", value: 200, allowed: "50 to 250" }],
         checks: ["QQQ above its 200-day average"],
-        behaviour: { worstDropPct: 30, buyAndHoldWorstDropPct: 80, investedPct: 70, changesPerYear: 4, costPctPerYear: 1 },
+        behaviour: { worstDropPct: 30, buyAndHoldWorstDropPct: 80, investedPct: 70, changesPerYear: 4 },
         warnings: [],
         gatesPassed: true,
       },
@@ -83,7 +83,7 @@ const gated = () =>
         { label: "2008–2016", from: "2008-01-01", to: "2017-01-01", strategy: { returnPct: 24.7, cagrPct: 2.5, maxDrawdownPct: 30.7, investedPct: 70 }, buyAndHold: { returnPct: 155.8, cagrPct: 11, maxDrawdownPct: 49.4, investedPct: 100 } },
       ],
       stressYears: [],
-      defaultLimits: { version: 1, allowedAssets: ["QQQ"], maxPositionPct: 100, maxOrderUsd: 10000, maxDrawdownPct: 25, maxDailyLossPct: null, maxCostPctPerYear: 1, maxRoundTripBps: 100 },
+      defaultLimits: { version: 1, allowedAssets: ["QQQ"], maxPositionPct: 100, maxOrderUsd: 10000, maxDrawdownPct: 25, maxDailyLossPct: null, maxRoundTripBps: 100 },
       limitLines: [],
     },
   });

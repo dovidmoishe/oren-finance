@@ -193,11 +193,26 @@ function setup(
     refs: { QQQ: { coingeckoId: 'nasdaq-xstock' }, XOM: { mint: 'xom-mint' } },
     lastDecisionAt: new Date(0),
     book: {
+      cashUsdcRaw: '8999990000',
+      positions: { XOM: { mint: 'xom-mint', quantityRaw: '1000000000' } },
+      peakUsd: 10_050,
+      previousCloseUsd: 10_000,
+      markDay: '2026-12-15',
+      lastMarkUsd: 10_040,
+      lastMarkAt: '2026-12-15T21:00:00.000Z',
+      costs: [],
+      startingUsd: 10_000,
       lastDecisionInputs: {
         at: new Date(0).toISOString(),
         priceMode: 'stock',
         prices: [
-          { asset: 'XOM', role: 'asset', source: 'stock_feed', lastClose: 104 },
+          {
+            asset: 'XOM',
+            role: 'asset',
+            source: 'stock_feed',
+            lastSession: '2026-12-15',
+            lastClose: 104,
+          },
         ],
       },
     },
@@ -214,10 +229,39 @@ function setup(
       Promise.resolve([
         {
           at: new Date(0),
+          type: 'skip',
+          payload: {
+            side: 'buy',
+            asset: 'QQQ',
+            usdcRaw: '500000000',
+            rule: 'maxRoundTripBps',
+          },
+          explanation:
+            'Skipped buying $500.00 of QQQ: the spread is above the cap.',
+        },
+        {
+          at: new Date(0),
           type: 'decision',
           explanation: 'Held QQQ: it closed above its 200-day average.',
         },
       ]),
+    ),
+    // Bought 10 XOM for $1,000 (plus the $0.01 fee); the book still holds them.
+    fills: jest.fn(() =>
+      Promise.resolve({
+        complete: true,
+        fills: [
+          {
+            at: new Date('2026-12-10T21:00:00Z'),
+            payload: {
+              side: 'buy',
+              asset: 'XOM',
+              quantityRaw: '1000000000',
+              usdcRaw: '1000000000',
+            },
+          },
+        ],
+      }),
     ),
   };
   const tests = {
@@ -232,8 +276,34 @@ function setup(
       ]),
     ),
   };
+  // A skipped QQQ buy that kept rising: 20 sessions on, buying would have made $40.
+  const whatIfs = {
+    forRun: jest.fn(() =>
+      Promise.resolve([
+        {
+          kind: 'skip',
+          side: 'buy',
+          asset: 'QQQ',
+          usdcRaw: 500_000_000n,
+          eventAt: new Date('2026-11-02T15:00:00Z'),
+          status: 'open',
+          baseSession: '2026-10-30',
+          baseClose: 500,
+          outcomes: [
+            {
+              sessions: 20,
+              session: '2026-11-27',
+              close: 540,
+              effectUsd: -40,
+              effectPct: -8,
+            },
+          ],
+        },
+      ]),
+    ),
+  };
   const registry = agentToolRegistryForTest({
-    strategies: { env, drafts, versions, runs, tests },
+    strategies: { env, drafts, versions, runs, tests, whatIfs },
   });
   return { registry, drafts, versions, runs, tests };
 }
@@ -410,7 +480,41 @@ describe('strategy chat tools', () => {
       lastDecisionInputs: {
         prices: [{ asset: 'XOM', source: 'stock_feed', lastClose: 104 }],
       },
+      paperBook: { startingUsd: 10_000, valueUsd: 10_040, resultUsd: 40 },
+      holdings: [
+        {
+          asset: 'XOM',
+          shares: 10,
+          costUsd: 1000.01,
+          valueUsd: 1040,
+          valuedAtSession: '2026-12-15',
+          resultUsd: 39.99,
+        },
+      ],
+      trades: [{ side: 'buy', asset: 'XOM', usd: 1000 }],
+      whatIfs: {
+        measuredAtSessions: 20,
+        summary: [
+          { kind: 'skip', side: 'buy', measured: 1, hurt: 1, effectUsd: -40 },
+        ],
+        recent: [
+          {
+            kind: 'skip',
+            asset: 'QQQ',
+            usd: 500,
+            waiting: true,
+            baseClose: 500,
+            after: [{ sessions: 20, effectUsd: -40 }],
+          },
+        ],
+      },
       events: [
+        {
+          type: 'skip',
+          asset: 'QQQ',
+          usd: 500,
+          rule: 'maxRoundTripBps',
+        },
         { explanation: 'Held QQQ: it closed above its 200-day average.' },
       ],
       historyTests: [

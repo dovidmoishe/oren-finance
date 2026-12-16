@@ -23,7 +23,7 @@ import {
   describeLimits,
   defaultLimits,
   LIMIT_LABELS,
-  MAX_COST_BUDGET_PCT,
+  storedLimits,
 } from './limits';
 import { priceModeOf, runPriceSources } from './price-modes';
 import { PriceSourceError, StrategyPriceSources } from './price-sources';
@@ -74,7 +74,6 @@ export class StrategiesController {
     return {
       strategies: await this.versions.listStrategies(owner),
       limitLabels: LIMIT_LABELS,
-      maxCostBudgetPct: MAX_COST_BUDGET_PCT,
       testPeriods: testPeriodOptions(),
     };
   }
@@ -181,7 +180,7 @@ export class StrategiesController {
       priceSources: runPriceSources(run.assets, run.refs),
       params: run.params,
       paramsSchema: version.paramsSchema,
-      limits: run.limits,
+      limits: storedLimits(run.limits),
       limitLines: describeLimits(run.limits),
       book: run.book,
       nextAt: run.nextAt,

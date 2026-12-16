@@ -14,6 +14,7 @@ import type {
   TradingCalendarResponse,
 } from "./calendar";
 import type { AgentTag } from "@/lib/agents";
+import type { StrategyDraftArtifact, StrategyRunProposal } from "@oren/contracts/strategy-drafts";
 
 export type AgentPage =
   | "dashboard"
@@ -88,26 +89,7 @@ export type AgentArtifact =
   | { type: "strategy_draft"; data: StrategyDraftArtifact }
   | { type: "strategy_run_proposal"; data: StrategyRunProposal };
 
-/** A strategy draft in chat; the card polls the draft for the rest. Mirrors `apps/api/types/strategy-drafts.ts`. */
-export interface StrategyDraftArtifact {
-  draftId: string;
-  status: "drafting" | "gated" | "declined" | "failed";
-  thesis: string;
-  assets: string[];
-  authorModel: string;
-  revisesVersionId: string | null;
-}
-
-/** A params or limits change for a paper run that only the user can apply. */
-export interface StrategyRunProposal {
-  runId: string;
-  name: string;
-  params: { name: string; label: string; from: number | string | null; to: number | string }[];
-  nextParams: Record<string, number | string> | null;
-  limits: { from: string[]; to: string[] } | null;
-  nextLimits: import("@/lib/strategies").RunLimits | null;
-  reason: string;
-}
+export type { StrategyDraftArtifact, StrategyRunProposal };
 
 export interface AgentDisplayMessage {
   id: string;

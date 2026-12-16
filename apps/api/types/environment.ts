@@ -1,8 +1,2 @@
-/** Public deployment metadata; never include credentials here. */
-export interface EnvironmentCapabilities {
-  environment: 'production' | 'development' | 'preview';
-  prNumber: number | null;
-  commitSha: string | null;
-  financialExecution: boolean;
-  backgroundWorkers: boolean;
-}
+// Defined in packages/contracts, shared with the web and mobile apps.
+export * from '@oren/contracts/environment';

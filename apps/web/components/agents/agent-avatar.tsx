@@ -1,5 +1,6 @@
 import { cn } from "@/components/ui";
-import { monogram, type AgentState } from "@/lib/agents";
+import { agentPalette, portraits } from "../agent/agent-portraits";
+import type { AgentState } from "@/lib/agents";
 
 const dotClass: Record<AgentState, string> = {
   running: "bg-success",
@@ -8,19 +9,23 @@ const dotClass: Record<AgentState, string> = {
 };
 
 const sizeClass = {
-  sm: "size-6 text-[11px]",
-  md: "size-10 text-base",
-  lg: "size-12 text-lg",
+  sm: "size-6",
+  md: "size-12",
+  lg: "size-16",
 } as const;
 
-/**
- * An agent's monogram on the accent tint, with a status dot when `state` is
- * given. Decorative: the name and status are always written beside it.
- */
-export function AgentAvatar({ name, state, size = "md", className }: { name: string; state?: AgentState; size?: keyof typeof sizeClass; className?: string }) {
+/** Decorative. The agent's name and state are written beside the portrait. */
+export function AgentAvatar({ seed, state, size = "md" }: { seed: string; state?: AgentState; size?: keyof typeof sizeClass }) {
+  const palette = agentPalette(seed);
   return (
-    <span aria-hidden className={cn("relative inline-grid shrink-0 place-items-center rounded-full bg-accent-lavender/35 font-display font-medium text-foreground", sizeClass[size], className)}>
-      {monogram(name)}
+    <span
+      aria-hidden
+      className={cn("relative inline-grid shrink-0 place-items-center rounded-[36%] shadow-ring", sizeClass[size])}
+      style={{ backgroundImage: `linear-gradient(145deg, ${palette.from}, ${palette.to})` }}
+    >
+      <svg viewBox="0 0 16 16" className="size-[77%]" fill={palette.ink ? "#49352f" : "#fff3dc"}>
+        <path d={portraits[palette.portrait]} fillRule="evenodd" />
+      </svg>
       {state ? (
         <span className={cn("absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-panel", dotClass[state], size === "sm" && "size-2.5")} />
       ) : null}

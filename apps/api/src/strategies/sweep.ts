@@ -10,7 +10,7 @@ import {
   type StrategyBacktest,
   type StrategyData,
 } from './engine';
-import { costRates, span, windowStats, YEAR } from './gate-stats';
+import { span, turnoverPerYear, windowStats, YEAR } from './gate-stats';
 import type { LoadedStrategy } from './sandbox';
 
 /**
@@ -106,16 +106,7 @@ export function sweepRow(
       window,
     );
   } catch (e) {
-    return {
-      params: setting.params,
-      label: setting.label,
-      error: message(e),
-      fills: 0,
-      fillsPerYear: 0,
-      costPctPerYear: 0,
-      turnoverPerYear: 0,
-      stats: null,
-    };
+    return failedRow(setting, message(e));
   }
 }
 
@@ -131,7 +122,7 @@ function rowOf(
     error: null,
     fills: run.fills,
     fillsPerYear: years > 0 ? run.fills / years : 0,
-    ...costRates(run),
+    turnoverPerYear: turnoverPerYear(run),
     stats: windowStats(run.equity, window, run.changes),
   };
 }
@@ -277,7 +268,6 @@ function failedRow(setting: SweepSetting, error: string): SweepRow {
     error,
     fills: 0,
     fillsPerYear: 0,
-    costPctPerYear: 0,
     turnoverPerYear: 0,
     stats: null,
   };

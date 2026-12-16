@@ -1,21 +1,8 @@
+import type { ReleaseReminder, ReleaseRemindersResponse } from "@oren/contracts/release-reminder";
 import { apiRequest } from "./api-client";
 
-/** A release reminder that is still on. Mirrors `apps/api/types/release-reminder.ts`. */
-export interface ReleaseReminder {
-  id: string;
-  /** `MarketEvent.id` of the release. */
-  eventId: string;
-  /** 15 minutes before the release's current time, ISO 8601. */
-  remindAt: string;
-}
-
-export interface ReleaseRemindersResponse {
-  /** Reminders are on for this account. They follow the price-alert switches. */
-  enabled: boolean;
-  /** Creating a reminder needs a verified email. */
-  emailVerified: boolean;
-  reminders: ReleaseReminder[];
-}
+/** Defined in packages/contracts. */
+export type { ReleaseReminder, ReleaseRemindersResponse };
 
 type AccessToken = () => Promise<string | null>;
 

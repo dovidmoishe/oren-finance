@@ -7,7 +7,8 @@ import { runEventTypeSchema, runStatusSchema, runViewSchema } from "./strategy-s
 /**
  * The user's agents: each is a paper run (`GET /me/strategy-runs`) following
  * a playbook (a strategy version). Parsed here before the pages trust them.
- * Mirrors `StrategyRunSummary` in `apps/api/types/strategies.ts`.
+ * `tests/unit/agents-contract.test.ts` pins it to `StrategyRunSummary` in
+ * `@oren/contracts/strategies`.
  */
 
 /** Longest agent name the API keeps, after trimming. */
@@ -47,9 +48,9 @@ const agentTagSchema = z.object({
 });
 
 /**
- * One of the user's agents (a paper run), as chat shows it. The app's only
- * definition: `tests/unit/agents-contract.test.ts` pins it to `AgentTag` in
- * `apps/api/types/agent.ts`, since the app image builds without `apps/api/`.
+ * One of the user's agents (a paper run), as chat shows it, parsed from a
+ * message. `tests/unit/agents-contract.test.ts` pins it to `AgentTag` in
+ * `@oren/contracts/strategies`.
  */
 export type AgentTag = z.infer<typeof agentTagSchema>;
 
@@ -77,12 +78,6 @@ export const AGENT_STATE_LABEL: Record<AgentState, MessageKey> = {
   paused: "agents.state.paused",
   ended: "agents.state.ended",
 };
-
-/** The first letter of a name, for the avatar; "?" when it has none. */
-export function monogram(name: string) {
-  const first = Array.from(name.trim())[0];
-  return first ? first.toLocaleUpperCase() : "?";
-}
 
 /** True when a hold reason says the user paused the agent (the API writes "Paused …"). */
 export const isPaused = (holdReasons: string[]) => holdReasons.some((r) => r.startsWith("Paused"));

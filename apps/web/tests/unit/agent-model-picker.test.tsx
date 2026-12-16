@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { AgentComposerView, type AgentModelPickerProps } from "@/components/agent/agent-composer-view";
@@ -48,7 +48,7 @@ describe("composer model picker", () => {
   it("is hidden when only one model is offered", () => {
     renderWithProviders(<Composer modelPicker={{ models: models.slice(0, 1), selected: "fast", onSelect: () => {} }} />);
     expect(screen.queryByRole("button", { name: /Chat model/ })).not.toBeInTheDocument();
-    expect(screen.getByText("Oren proposes. Your wallet approves.")).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toBeEnabled();
   });
 
   it("shows the four models, their allowance weight and the selected one", async () => {
@@ -61,6 +61,9 @@ describe("composer model picker", () => {
     for (const name of ["Fast", "GPT-5.5", "Claude Opus"])
       expect(screen.getByRole("button", { name: new RegExp(`^${name}`), hidden: true })).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("button", { name: /^Claude Sonnet/, hidden: true })).toHaveAttribute("aria-pressed", "true");
+    const anthropic = within(screen.getByRole("group", { name: "Anthropic", hidden: true }));
+    expect(anthropic.getByText("Writes strategy code").closest("button")).toHaveTextContent("Claude Opus");
+    expect(anthropic.queryByText("GPT-5.5")).not.toBeInTheDocument();
     expect(screen.getByText("Uses 3× allowance")).toBeInTheDocument();
     expect(screen.getAllByText("Uses 6× allowance")).toHaveLength(2);
     expect(screen.getByText("180 of 200 left today")).toBeInTheDocument();

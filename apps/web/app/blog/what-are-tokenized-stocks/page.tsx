@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PostLayout, Table, postMetadata } from "../post-layout";
+import { PostLayout, RichText, Table, plainText, postMetadata } from "../post-layout";
 import { getPost } from "../posts";
 
 const post = getPost("what-are-tokenized-stocks");
@@ -54,28 +54,9 @@ const faq = [
   },
 ];
 
-function plain(text: string) {
-  return text.replace(/\[([^\]]+)\]\([^)\s]+\)/g, "$1");
-}
-
-function RichText({ text }: { text: string }) {
-  const nodes: React.ReactNode[] = [];
-  const pattern = /\[([^\]]+)\]\(([^)\s]+)\)/g;
-  let last = 0;
-  for (let match = pattern.exec(text); match; match = pattern.exec(text)) {
-    if (match.index > last) nodes.push(text.slice(last, match.index));
-    const label = match[1] ?? "";
-    const href = match[2] ?? "";
-    nodes.push(href.startsWith("/") ? <Link key={match.index} href={href}>{label}</Link> : <a key={match.index} href={href}>{label}</a>);
-    last = match.index + match[0].length;
-  }
-  if (last < text.length) nodes.push(text.slice(last));
-  return <>{nodes}</>;
-}
-
 export default function WhatAreTokenizedStocks() {
   return (
-    <PostLayout post={post} sections={sections} faq={faq.map((item) => ({ question: item.question, answer: plain(item.answer) }))}>
+    <PostLayout post={post} sections={sections} faq={faq.map((item) => ({ question: item.question, answer: plainText(item.answer) }))}>
       <p>A tokenized stock is a token that stands for a stock or fund. <a href={INVESTOR}>Investor.gov</a> describes it as a financial instrument recorded as a crypto asset on a blockchain. On Solana it sits in a wallet. It may not carry the rights of the share. The issuer sets the backing and the rights.</p>
       <p>Oren is an AI terminal for tokenized stocks on Solana. The catalog is where those tokens are listed. This page is about what the token is. It is not a suggestion to buy one.</p>
 

@@ -40,6 +40,8 @@ services:
     environment:
       DEPLOYMENT_ENV: production
       COMMIT_SHA: ${IMAGE_TAG}
+      # OREN_CHAT_MODELS can narrow this list without rebuilding the API.
+      AGENT_MODELS: "${OREN_CHAT_MODELS:-fast,gpt-6-luna,gpt-6-sol,gpt-5.5,gpt-6-astra,claude-haiku,claude-sonnet,claude-opus,claude-fable,gemini-hydrogen,gemini-neon,grok}"
       # Never pass standalone migration credentials or the gate key to API.
       POSTGRES_USER: ""
       POSTGRES_PASSWORD: ""

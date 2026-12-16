@@ -15,6 +15,7 @@ import type { MarketNewsItem } from './news';
 import type { Portfolio } from './portfolio';
 import type { Quote } from './quote';
 import type { StockSignals } from './signals';
+import type { AgentTag } from './strategies';
 import type {
   CopyPortfolioProposal,
   LeaderboardResponse,
@@ -45,12 +46,7 @@ export interface AgentMessage {
   createdAt: Date;
 }
 
-/** One of the user's agents (a paper run), as chat shows it. */
-export interface AgentTag {
-  /** The run id. */
-  id: string;
-  name: string;
-}
+export type { AgentTag };
 
 export interface AgentChatRequest {
   walletAddress: string;
