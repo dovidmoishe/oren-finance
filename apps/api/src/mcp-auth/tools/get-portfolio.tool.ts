@@ -7,7 +7,7 @@ export const getPortfolioTool = defineMcpTool({
   description:
     'Read the Oren portfolio for the wallet approved during connection.',
   inputSchema: z.object({}),
-  annotations: { readOnlyHint: true },
+  annotations: { readOnlyHint: true, openWorldHint: false },
   available: hasScope('oren.read'),
   handler: async (deps, _input, { connection }) =>
     jsonResult(await deps.portfolio.getPortfolio(connection.wallet)),

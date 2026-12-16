@@ -34,14 +34,17 @@ for (const file of files.filter((file) => file.endsWith('meta.json'))) {
   }
   for (const name of names) errors.push(`Missing navigation entry ${name} in ${file}`);
 }
-// Public MCP tools are the ones registered in MCP_TOOLS; each lives in its own file.
+// Public MCP tools are the ones registered in MCP_TOOLS. A tool file can sit in a
+// folder and export more than one tool, so names are read from each export.
 const toolsDir = new URL('../../api/src/mcp-auth/tools/', import.meta.url);
 const registry = readFileSync(new URL('index.ts', toolsDir), 'utf8');
-const toolFiles = new Map([...registry.matchAll(/^import \{ (\w+) \} from '\.\/([\w.-]+)';$/gm)].map((match) => [match[1], match[2]]));
+const toolFiles = new Map([...registry.matchAll(/^import \{([^}]+)\} from '\.\/([\w./-]+)';$/gm)].flatMap((match) =>
+  match[1].split(',').map((name) => name.trim()).filter(Boolean).map((name) => [name, match[2]])));
 const registered = registry.match(/MCP_TOOLS[^=]*=\s*\[([^\]]*)\]/)?.[1].match(/\w+/g) ?? [];
 const tools = registered.map((variable) => {
   const file = toolFiles.get(variable);
-  const name = file && readFileSync(new URL(`${file}.ts`, toolsDir), 'utf8').match(/^\s*name: '([^']+)'/m)?.[1];
+  const source = file && readFileSync(new URL(`${file}.ts`, toolsDir), 'utf8');
+  const name = source?.match(new RegExp(`export const ${variable} = defineMcpTool\\(\\{\\s*name: '([^']+)'`))?.[1];
   if (!name) errors.push(`Cannot read the MCP tool name for ${variable}`);
   return name;
 }).filter(Boolean);

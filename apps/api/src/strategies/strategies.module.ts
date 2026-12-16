@@ -26,6 +26,7 @@ import { StrategyTestData } from './strategy-test-data';
 import { StrategyTestsController } from './strategy-tests.controller';
 import { StrategyTestService } from './strategy-tests.service';
 import { StrategyTestStore } from './strategy-tests.store';
+import { PaperRunStarter } from './paper-run-starter';
 import { StrategyRunStore } from './strategy-runs.store';
 import { StrategyStepStore } from './strategy-steps.store';
 import {
@@ -90,6 +91,7 @@ import { StrategyWatcher } from './strategy-watcher';
     StrategyRetester,
     StrategyRetestWorker,
     StrategyFindingsService,
+    PaperRunStarter,
   ],
   exports: [
     STRATEGY_SANDBOX,
@@ -101,6 +103,8 @@ import { StrategyWatcher } from './strategy-watcher';
     StrategyDraftService,
     StrategyWatchStore,
     StrategyTestStore,
+    StrategyTestService,
+    PaperRunStarter,
   ],
 })
 export class StrategiesModule {}

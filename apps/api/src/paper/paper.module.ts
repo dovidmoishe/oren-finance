@@ -14,6 +14,8 @@ import { MarketScanner } from './market-scan';
 import { openAiClientProvider } from '../agent/openai.provider';
 import { PaperResearchAgent } from './paper-research';
 import { PaperWorker } from './paper.worker';
+import { PaperOrdersRepository } from './orders/paper-orders.repository';
+import { PaperOrdersService } from './orders/paper-orders.service';
 import {
   PreviewBenchmark,
   PreviewBenchmarkController,
@@ -32,6 +34,8 @@ import {
     PaperRepository,
     PaperService,
     PaperWorker,
+    PaperOrdersRepository,
+    PaperOrdersService,
     PreviewBenchmark,
     {
       provide: PAPER_QUOTES,
@@ -41,5 +45,6 @@ import {
       }),
     },
   ],
+  exports: [PaperOrdersService],
 })
 export class PaperModule {}

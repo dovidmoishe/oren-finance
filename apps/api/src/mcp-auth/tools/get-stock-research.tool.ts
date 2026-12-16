@@ -15,7 +15,7 @@ export const getStockResearchTool = defineMcpTool({
   inputSchema: z.object({
     assetId: z.string().trim().min(1).max(80),
   }),
-  annotations: { readOnlyHint: true },
+  annotations: { readOnlyHint: true, openWorldHint: false },
   available: hasScope('oren.read'),
   handler: async (deps, { assetId }, { connection, requestId }) => {
     if (!/^[A-Za-z0-9._:-]{1,80}$/.test(assetId))

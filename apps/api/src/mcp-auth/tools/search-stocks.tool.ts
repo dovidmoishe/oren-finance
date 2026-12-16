@@ -6,7 +6,7 @@ export const searchStocksTool = defineMcpTool({
   title: 'Search stocks',
   description: 'Search tokenized stocks by ticker or company name.',
   inputSchema: z.object({ query: z.string().trim().min(1).max(80) }),
-  annotations: { readOnlyHint: true },
+  annotations: { readOnlyHint: true, openWorldHint: false },
   available: hasScope('oren.read'),
   handler: async (deps, { query }) =>
     jsonResult(await deps.market.searchStocks(query)),
