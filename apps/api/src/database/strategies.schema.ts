@@ -1,9 +1,11 @@
 // Strategy templates, their paper runs and Oren's agent-loop records
 // (`src/strategies`, `src/agent-loop`).
 import {
+  bigint,
   bigserial,
   boolean,
   date,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -31,6 +33,11 @@ import type {
   VersionStatus,
 } from '../../types/strategies';
 import type { StrategyRunProposal } from '../../types/strategy-drafts';
+import type {
+  WhatIfKind,
+  WhatIfOutcome,
+  WhatIfStatus,
+} from '../../types/strategy-what-if';
 import type {
   FindingFacts,
   FindingKind,
@@ -190,6 +197,39 @@ export const strategyEvents = pgTable(
     explanation: text('explanation').notNull(),
   },
   (t) => [index('strategy_events_run').on(t.runId, t.id)],
+);
+
+/**
+ * What each fill and skipped order would have done the other way, at daily
+ * closes after it. Statuses move only through `StrategyWhatIfStore`.
+ */
+export const strategyWhatIfs = pgTable(
+  'strategy_what_ifs',
+  {
+    eventId: bigint('event_id', { mode: 'number' })
+      .primaryKey()
+      .references(() => strategyEvents.id, { onDelete: 'cascade' }),
+    runId: uuid('run_id')
+      .references(() => strategyRuns.id)
+      .notNull(),
+    kind: text('kind').$type<WhatIfKind>().notNull(),
+    side: text('side').$type<'buy' | 'sell'>().notNull(),
+    asset: text('asset').notNull(),
+    usdcRaw: bigint('usdc_raw', { mode: 'bigint' }).notNull(),
+    eventAt: timestamp('event_at', { withTimezone: true }).notNull(),
+    status: text('status').$type<WhatIfStatus>().notNull().default('open'),
+    baseSession: date('base_session', { mode: 'string' }),
+    baseClose: doublePrecision('base_close'),
+    outcomes: jsonb('outcomes').$type<WhatIfOutcome[]>().notNull().default([]),
+    checkedAt: timestamp('checked_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [index('strategy_what_ifs_run').on(t.runId, t.eventAt)],
 );
 
 /**

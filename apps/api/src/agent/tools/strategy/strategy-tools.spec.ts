@@ -276,8 +276,34 @@ function setup(
       ]),
     ),
   };
+  // A skipped QQQ buy that kept rising: 20 sessions on, buying would have made $40.
+  const whatIfs = {
+    forRun: jest.fn(() =>
+      Promise.resolve([
+        {
+          kind: 'skip',
+          side: 'buy',
+          asset: 'QQQ',
+          usdcRaw: 500_000_000n,
+          eventAt: new Date('2026-11-02T15:00:00Z'),
+          status: 'open',
+          baseSession: '2026-10-30',
+          baseClose: 500,
+          outcomes: [
+            {
+              sessions: 20,
+              session: '2026-11-27',
+              close: 540,
+              effectUsd: -40,
+              effectPct: -8,
+            },
+          ],
+        },
+      ]),
+    ),
+  };
   const registry = agentToolRegistryForTest({
-    strategies: { env, drafts, versions, runs, tests },
+    strategies: { env, drafts, versions, runs, tests, whatIfs },
   });
   return { registry, drafts, versions, runs, tests };
 }
@@ -466,6 +492,22 @@ describe('strategy chat tools', () => {
         },
       ],
       trades: [{ side: 'buy', asset: 'XOM', usd: 1000 }],
+      whatIfs: {
+        measuredAtSessions: 20,
+        summary: [
+          { kind: 'skip', side: 'buy', measured: 1, hurt: 1, effectUsd: -40 },
+        ],
+        recent: [
+          {
+            kind: 'skip',
+            asset: 'QQQ',
+            usd: 500,
+            waiting: true,
+            baseClose: 500,
+            after: [{ sessions: 20, effectUsd: -40 }],
+          },
+        ],
+      },
       events: [
         {
           type: 'skip',
