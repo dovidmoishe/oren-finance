@@ -16,6 +16,8 @@ import { StrategySandbox } from './sandbox';
 import { StrategyRunStore } from './strategy-runs.store';
 import { StrategyStepStore } from './strategy-steps.store';
 import { StrategyVersionStore } from './strategy-versions.store';
+import { toUsd } from './paper-trades';
+import { tradeRecord } from './trade-record';
 import { testStrategySecrets } from '../test/strategy-secrets';
 
 jest.setTimeout(60000);
@@ -217,6 +219,22 @@ const rising = (n: number, from = 400) =>
       );
       run = await store.getRun(id, 'alice');
       expect(run.book!.positions).toEqual({});
+
+      // The agent's trade record, read from the fills the runner wrote, adds up to the book's cash.
+      const recorded = await store.fills(id, 'alice');
+      const record = tradeRecord({
+        ...recorded,
+        book: run.book!,
+        refs: run.refs,
+        prices: null,
+        limit: 20,
+      });
+      expect(recorded.complete).toBe(true);
+      expect(record.trades.map((t) => t.side)).toEqual(['sell', 'buy']);
+      expect(record.realizedUsd).toBeCloseTo(
+        toUsd(BigInt(run.book!.cashUsdcRaw)) - 10_000,
+        2,
+      );
     });
 
     it('skips a buy whose quoted spread is over the limit', async () => {

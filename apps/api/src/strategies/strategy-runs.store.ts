@@ -524,6 +524,27 @@ export class StrategyRunStore {
       .orderBy(desc(strategyEvents.id))
       .limit(Math.min(500, limit));
   }
+
+  /**
+   * The run's fills, oldest first, at most `cap` of the newest. `complete`
+   * is false when older fills were left out, so costs built from them are
+   * not trusted.
+   */
+  async fills(runId: string, ownerId: string, cap = 2_000) {
+    await this.getRun(runId, ownerId);
+    const rows = await this.db
+      .select({ at: strategyEvents.at, payload: strategyEvents.payload })
+      .from(strategyEvents)
+      .where(
+        and(eq(strategyEvents.runId, runId), eq(strategyEvents.type, 'fill')),
+      )
+      .orderBy(desc(strategyEvents.id))
+      .limit(cap + 1);
+    return {
+      fills: rows.slice(0, cap).reverse(),
+      complete: rows.length <= cap,
+    };
+  }
 }
 
 const pick = <T>(o: Record<string, T>, keys: string[]) =>
