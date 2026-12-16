@@ -25,6 +25,8 @@ export { sweepSettings } from './sweep';
 /** gates-v3 dropped the trading-cost budget: backtests fill without costs. */
 export const GATE_RUNNER = 'gates-v3';
 const MAX_SOURCE_BYTES = 32 * 1024;
+/** Strategy backtests charge no trading costs, so the baseline they are compared with charges none either. */
+const FRICTIONLESS = { frictionless: true };
 /** Wall-clock budget for one gate run; each sandbox call has its own smaller one. */
 export const MAX_GATES_MS = 5 * 60_000;
 
@@ -182,7 +184,7 @@ export async function runGates(
     };
   const full = windowStats(main.equity, window, main.changes);
   const hold = windowStats(
-    buyAndHold(data.assets, window.from, window.to),
+    buyAndHold(data.assets, window.from, window.to, FRICTIONLESS),
     window,
   );
   report.periods.push({
@@ -206,7 +208,7 @@ export async function runGates(
         w.from < w.to ? windowStats(main.equity, w, main.changes) : null,
       buyAndHold:
         w.from < w.to
-          ? windowStats(buyAndHold(data.assets, w.from, w.to), w)
+          ? windowStats(buyAndHold(data.assets, w.from, w.to, FRICTIONLESS), w)
           : null,
     };
   };

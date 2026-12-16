@@ -671,12 +671,18 @@ export function setupOutcome(
   };
 }
 
-/** Equal-weight buy and hold of every asset at the first regular-session decision, marked with the same costs. */
+/**
+ * Equal-weight buy and hold of every asset at the first regular-session
+ * decision, marked with the same costs. With `frictionless`, it buys and marks
+ * at the price itself, to compare with strategy backtests, which charge none.
+ */
 export function buyAndHold(
   assets: BacktestAsset[],
   from: number,
   to: number,
+  options: { frictionless?: boolean } = {},
 ): EquityPoint[] {
+  const free = options.frictionless === true;
   const times = decisionTimes(assets, from, to);
   const start = times.find((t) => regularSession(t));
   if (start === undefined) return [];
@@ -687,16 +693,17 @@ export function buyAndHold(
   for (const s of series) s.hourly.advance(start);
   const tradable = series.filter((s) => s.hourly.next() && s.hourly.latest());
   if (!tradable.length) return [];
+  const fee = free ? 0n : FEE;
   const slice =
-    (START - FEE * BigInt(tradable.length)) / BigInt(tradable.length);
+    (START - fee * BigInt(tradable.length)) / BigInt(tradable.length);
   let cash = START;
   const held = tradable.map((s) => {
-    const terms = modeledTerms(
-      'buy',
-      slice,
-      s.hourly.next().open,
-      s.meta.roundTripBps,
-    );
+    const price = s.hourly.next().open;
+    if (free) {
+      cash -= slice;
+      return { s, quantity: BigInt(Math.floor(Number(slice) / price)) };
+    }
+    const terms = modeledTerms('buy', slice, price, s.meta.roundTripBps);
     const fill = settle(
       { cash: cash.toString(), position: '0' },
       'buy',
@@ -712,13 +719,15 @@ export function buyAndHold(
     for (const h of held) {
       h.s.hourly.advance(at);
       const price = h.s.hourly.latest()!.close;
-      equity += BigInt(
-        settle(
-          { cash: '0', position: h.quantity.toString() },
-          'hold',
-          modeledTerms('sell', h.quantity, price, h.s.meta.roundTripBps),
-        ).liquidationEquityUsdcRaw!,
-      );
+      equity += free
+        ? BigInt(Math.floor(Number(h.quantity) * price))
+        : BigInt(
+            settle(
+              { cash: '0', position: h.quantity.toString() },
+              'hold',
+              modeledTerms('sell', h.quantity, price, h.s.meta.roundTripBps),
+            ).liquidationEquityUsdcRaw!,
+          );
     }
     curve.push({ at, equityUsdc: usdc(equity), positions: held.length });
   }

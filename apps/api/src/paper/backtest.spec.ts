@@ -148,6 +148,14 @@ describe('backtest replay', () => {
     );
   });
 
+  it('buys and holds at the price itself when frictionless, so it matches cost-free strategy backtests', () => {
+    // Two assets with different spreads: costs would also skew their weights.
+    const flat = asset('flat', () => 100, 0);
+    const wide = asset('wide', () => 50, 200);
+    const curve = buyAndHold([flat, wide], from, to, { frictionless: true });
+    expect(curve.at(-1)!.equityUsdc).toBeCloseTo(10000, 2);
+  });
+
   it('gives the AI the market backdrop from index candles completed by the decision', () => {
     const index = asset('qqq', trend).daily;
     const withIndex = simulate(universe(), {
