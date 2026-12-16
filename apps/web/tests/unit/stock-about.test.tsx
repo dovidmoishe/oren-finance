@@ -71,14 +71,33 @@ it("uses the catalog legal name, description, symbols and alternate names", () =
   expect(text).not.toMatch(/Tokens\.xyz|\blive\b/i);
 });
 
-it("links related stocks and the markets page from the server block", () => {
+it("links related stocks and the markets page from the server block, never a redirect or a noindex page", () => {
   renderWithProviders(<StockRelated catalog={[
     { id: "nvidia", ticker: "NVDA", name: "NVIDIA", category: "equity", sectorId: "informationTechnology", liquidityUsd: 7_000_000, volumeUsd: 9_000_000 },
+    { id: "stock-nvdadupe", ticker: "NVDA", name: "NVIDIA", category: "equity", liquidityUsd: 9_000, priceUsd: 130, volumeUsd: 99_000_000 },
     { id: "apple", ticker: "AAPL", name: "Apple", category: "equity", sectorId: "informationTechnology", liquidityUsd: 2_000_000, volumeUsd: 400_000 },
     { id: "tesla", ticker: "TSLA", name: "Tesla", category: "equity", sectorId: "consumerDiscretionary", liquidityUsd: 4_000_000, volumeUsd: 3_000_000 },
+    { id: "stock-cfdp5ssu", ticker: "DELL", name: "Dell Technologies", category: "equity", sectorId: "informationTechnology", liquidityUsd: 54_000, priceUsd: 140 },
+    { id: "stock-ztay65fc", ticker: "STOCK-ZTAY65FC", name: "stock-ztay65fc", priceUsd: 379, volumeUsd: 50_000_000 },
+    { id: "booking", ticker: "BKNG", name: "Booking", category: "equity", volumeUsd: 70_000_000 },
   ]} stock={{ id: "nvidia", ticker: "NVDA", name: "NVIDIA", detail: { ...detail, sectorId: "informationTechnology" } }} />);
   expect(screen.getByRole("heading", { name: "Related tokenized stocks" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Apple (AAPL)" })).toHaveAttribute("href", "/app/stocks/apple");
   expect(screen.getByRole("link", { name: "Tesla (TSLA)" })).toHaveAttribute("href", "/app/stocks/tesla");
+  // A generated id links to its readable canonical slug, not the code that redirects.
+  expect(screen.getByRole("link", { name: "Dell Technologies (DELL)" })).toHaveAttribute("href", "/app/stocks/dell-technologies");
   expect(screen.getByRole("link", { name: "All markets" })).toHaveAttribute("href", "/app/markets");
+  const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+  expect(hrefs).toEqual(["/app/stocks/apple", "/app/stocks/dell-technologies", "/app/stocks/tesla", "/app/markets"]);
+});
+
+it("a duplicate listing does not link back to its own canonical page", () => {
+  const catalog = [
+    { id: "nvidia", ticker: "NVDA", name: "NVIDIA", category: "equity", liquidityUsd: 7_000_000, volumeUsd: 9_000_000 },
+    { id: "stock-nvdadupe", ticker: "NVDA", name: "NVIDIA", category: "equity", liquidityUsd: 9_000, priceUsd: 130 },
+    { id: "apple", ticker: "AAPL", name: "Apple", category: "equity", liquidityUsd: 2_000_000, volumeUsd: 400_000 },
+  ];
+  renderWithProviders(<StockRelated catalog={catalog} stock={{ id: "stock-nvdadupe", ticker: "NVDA", name: "NVIDIA", detail: { ...detail, assetId: "stock-nvdadupe", liquidityUsd: 9_000 } }} />);
+  const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+  expect(hrefs).toEqual(["/app/stocks/apple", "/app/markets"]);
 });
