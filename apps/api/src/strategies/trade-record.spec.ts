@@ -1,0 +1,163 @@
+import type { DecisionInputs } from '../../types/strategies';
+import { paperBookSummary, tradeRecord, type FillEvent } from './trade-record';
+
+/** 8-decimal tokens, so one share is 1e8 raw; USDC is 1e6 raw. */
+const SHARE = 100_000_000n;
+const USD = 1_000_000n;
+
+const fill = (
+  day: string,
+  side: 'buy' | 'sell',
+  asset: string,
+  shares: bigint,
+  usd: bigint,
+  cause?: 'limit',
+): FillEvent => ({
+  at: new Date(`${day}T21:00:00Z`),
+  payload: {
+    side,
+    asset,
+    quantityRaw: String(shares * SHARE),
+    usdcRaw: String(usd * USD),
+    ...(cause ? { cause } : {}),
+  },
+});
+
+const close = (
+  asset: string,
+  lastClose: number | null,
+): DecisionInputs['prices'][number] => ({
+  asset,
+  role: 'asset',
+  source: 'stock_feed',
+  coingeckoId: null,
+  mint: null,
+  sessions: 200,
+  lastSession: '2026-12-15',
+  lastClose,
+});
+
+const position = (shares: bigint) => ({
+  mint: 'mint',
+  quantityRaw: String(shares * SHARE),
+});
+
+describe('tradeRecord', () => {
+  it('prices a partial sale at average cost with fees, and values what is left at the last close', () => {
+    const record = tradeRecord({
+      fills: [
+        fill('2026-12-01', 'buy', 'QQQ', 10n, 1000n),
+        fill('2026-12-03', 'buy', 'QQQ', 10n, 1200n),
+        fill('2026-12-08', 'sell', 'QQQ', 10n, 1300n),
+      ],
+      complete: true,
+      book: { positions: { QQQ: position(10n) } },
+      refs: null,
+      prices: [close('QQQ', 120)],
+      limit: 20,
+    });
+    // 20 shares cost 2,200.02 with two $0.01 fees; half of that is 1,100.01.
+    expect(record.trades[0]).toMatchObject({
+      side: 'sell',
+      shares: 10,
+      usd: 1300,
+      resultUsd: 199.99,
+      resultPct: 18.2,
+    });
+    expect(record.trades.map((t) => t.at.slice(0, 10))).toEqual([
+      '2026-12-08',
+      '2026-12-03',
+      '2026-12-01',
+    ]);
+    expect(record.realizedUsd).toBe(199.99);
+    expect(record.holdings).toEqual([
+      {
+        asset: 'QQQ',
+        shares: 10,
+        costUsd: 1100.01,
+        valueUsd: 1200,
+        valuedAtSession: '2026-12-15',
+        resultUsd: 99.99,
+        resultPct: 9.1,
+      },
+    ]);
+  });
+
+  it('leaves results unknown when older fills are missing, and trusts a position bought after a sell-out', () => {
+    const record = tradeRecord({
+      fills: [
+        // Bought before the record starts: this sale's cost is unknown.
+        fill('2026-12-01', 'sell', 'QQQ', 5n, 600n, 'limit'),
+        fill('2026-12-02', 'buy', 'QQQ', 2n, 200n),
+      ],
+      complete: false,
+      book: { positions: { QQQ: position(2n), XOM: position(3n) } },
+      refs: null,
+      prices: [close('QQQ', 110), close('XOM', null)],
+      limit: 1,
+    });
+    expect(record.trades).toEqual([
+      expect.objectContaining({ side: 'buy', asset: 'QQQ' }),
+    ]);
+    expect(record.moreTrades).toBe(1);
+    expect(record.realizedUsd).toBeNull();
+    expect(record.holdings).toEqual([
+      expect.objectContaining({
+        asset: 'QQQ',
+        costUsd: 200.01,
+        resultUsd: 19.99,
+      }),
+      // No recorded buys and no close: unknown, never $0.
+      expect.objectContaining({
+        asset: 'XOM',
+        costUsd: null,
+        valueUsd: null,
+        resultUsd: null,
+        resultPct: null,
+      }),
+    ]);
+  });
+
+  it('refuses a cost when the recorded fills do not add up to the book', () => {
+    const record = tradeRecord({
+      fills: [fill('2026-12-01', 'buy', 'QQQ', 10n, 1000n)],
+      complete: true,
+      book: { positions: { QQQ: position(12n) } },
+      refs: null,
+      prices: [close('QQQ', 100)],
+      limit: 20,
+    });
+    expect(record.holdings[0]).toMatchObject({
+      costUsd: null,
+      valueUsd: 1200,
+      resultUsd: null,
+    });
+  });
+});
+
+describe('paperBookSummary', () => {
+  it('reports the result against starting money, and unknown before the first mark', () => {
+    const base = {
+      cashUsdcRaw: String(4_000n * USD),
+      positions: {},
+      peakUsd: 10_500,
+      previousCloseUsd: null,
+      markDay: null,
+      lastMarkAt: null,
+      costs: [{ at: '2026-12-01T00:00:00Z', usd: 1.25 }],
+      startingUsd: 10_000,
+    };
+    expect(paperBookSummary({ ...base, lastMarkUsd: 10_250 })).toMatchObject({
+      valueUsd: 10_250,
+      cashUsd: 4000,
+      resultUsd: 250,
+      resultPct: 2.5,
+      costsLastYearUsd: 1.25,
+    });
+    expect(paperBookSummary({ ...base, lastMarkUsd: null })).toMatchObject({
+      valueUsd: null,
+      resultUsd: null,
+      resultPct: null,
+    });
+  });
+});
