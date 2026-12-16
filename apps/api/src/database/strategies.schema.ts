@@ -122,7 +122,7 @@ export const strategyRuns = pgTable(
     paramsRevision: integer('params_revision').notNull().default(1),
     /** The limits document; enforced by the server, never read by the strategy. */
     limits: jsonb('limits').$type<RunLimitsDoc>().notNull(),
-    /** Paper runs: cash, positions, peak and trading costs. */
+    /** Paper runs: cash, positions and peak. */
     book: jsonb('book').$type<PaperRunBook>(),
     /** Each ticker's resolved asset and traded mint, fixed at the start. */
     refs: jsonb('refs').$type<Record<string, AssetRef>>(),

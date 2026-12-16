@@ -16,7 +16,6 @@ export const PROPOSABLE_LIMITS = [
   'maxOrderUsd',
   'maxDrawdownPct',
   'maxDailyLossPct',
-  'maxCostPctPerYear',
   'maxRoundTripBps',
 ] as const;
 

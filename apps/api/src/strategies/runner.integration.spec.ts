@@ -198,7 +198,7 @@ const rising = (n: number, from = 400) =>
       let run = await store.getRun(id, 'alice');
       expect(Object.keys(run.book!.positions)).toEqual(['QQQ']);
       expect(+run.book!.cashUsdcRaw).toBeLessThan(200 * 1e6);
-      expect(run.book!.costs).toHaveLength(1);
+      expect(run.book!.dayFills).toBe(1);
       expect(run.nextAt!.toISOString()).toBe('2026-12-01T16:00:00.000Z');
       const first = await events(id);
       expect(first[1][0]).toBe('decision');
@@ -326,7 +326,7 @@ const rising = (n: number, from = 400) =>
       const log = await events(id);
       expect(log.at(-1)).toEqual([
         'skip',
-        'Skipped buying $10,000 of QQQ: the quoted spread on QQQ was 1.51%, wider than your 1.00% limit. It tries again at the next decision.',
+        'Skipped buying $10,000 of QQQ: the quoted spread on QQQ was 1.49%, wider than your 1.00% limit. It tries again at the next decision.',
       ]);
       expect((await store.getRun(id, 'alice')).book!.positions).toEqual({});
       market.spreadBps = 60;

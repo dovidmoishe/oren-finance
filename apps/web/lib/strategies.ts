@@ -102,12 +102,6 @@ export function checkReading(c: Check, locale: string, t: Translate) {
   return c.threshold === null ? n(c.value) : t("strategies.run.reading", { value: n(c.value), threshold: n(c.threshold) });
 }
 
-/** Trading costs paid over the last 12 months, in USD. */
-export function costsLastYear(book: PaperRunBook | null, now = Date.now()) {
-  if (!book) return 0;
-  return book.costs.filter((c) => now - Date.parse(c.at) < 365 * 86_400_000).reduce((s, c) => s + c.usd, 0);
-}
-
 export const AUTHOR_LABEL: Record<StrategySummary["authorKind"], MessageKey> = {
   oren: "strategies.author.oren",
   agent: "strategies.author.agent",

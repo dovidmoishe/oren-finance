@@ -1,7 +1,6 @@
 import type { AssetRef, Decision, PaperRunBook } from '../../types/strategies';
-import { PAPER_MODEL, type PaperQuoteTerms } from '../../types/paper';
+import type { PaperQuoteTerms } from '../../types/paper';
 import { rawToUiNumber } from '../common/amount';
-import { netOutput } from '../paper/strategy';
 import { explainFill, explainSkip, usd } from './explain';
 import { checkBuy, type RunLimits } from './limits';
 import type { StrategyEventType } from './run-writes';
@@ -10,7 +9,8 @@ import type { StrategyMarket } from './strategy-market';
 /**
  * The paper book's trades and marks, priced with real quotes: what the
  * positions are worth, the move toward a decision's targets inside the run's
- * limits, and the sale of everything at a limit stop. Each function changes
+ * limits, and the sale of everything at a limit stop. Fills happen at the
+ * quote's own output: paper runs charge no fee on top. Each function changes
  * the book it is given and appends what happened to `events`; the runner
  * saves both in one write, or neither when a quote fails part-way.
  */
@@ -22,12 +22,14 @@ export type StepEvent = {
   explanation: string;
 };
 
-const YEAR = 365 * 24 * 3_600_000;
-const FEE = BigInt(PAPER_MODEL.fixedCostUsdcRaw);
 /** Skip moves smaller than this share of the money, as the backtest does. */
 const BAND = 0.02;
 const MIN_ORDER_RAW = 1_000_000n;
 const USDC_DECIMALS = 6;
+
+/** What a quote fills at: the route's expected output, with nothing taken on top. */
+const filled = (q: Pick<PaperQuoteTerms, 'quotedOutput'>) =>
+  BigInt(q.quotedOutput);
 
 export const toUsd = (raw: bigint) => rawToUiNumber(raw, USDC_DECIMALS);
 
@@ -35,15 +37,14 @@ export const toUsd = (raw: bigint) => rawToUiNumber(raw, USDC_DECIMALS);
 export const shares = (ref: AssetRef | undefined, raw: bigint) =>
   rawToUiNumber(raw, ref?.decimals ?? 8) * (ref?.uiMultiplier ?? 1);
 
-/** What each position would fetch if sold now, in micro-USDC, after fees. */
+/** What each position would fetch if sold now, in micro-USDC. */
 async function positionValues(market: StrategyMarket, book: PaperRunBook) {
   const out: Record<string, bigint> = {};
   for (const [asset, p] of Object.entries(book.positions)) {
     const qty = BigInt(p.quantityRaw);
     if (qty <= 0n) continue;
     const q = await market.quote(p.mint, 'sell', qty);
-    const net = netOutput(q) - FEE;
-    out[asset] = net > 0n ? net : 0n;
+    out[asset] = filled(q);
   }
   return out;
 }
@@ -78,7 +79,6 @@ export async function rebalance(
   refs: Record<string, AssetRef>,
   limits: RunLimits,
   decision: Decision,
-  now: Date,
   events: StepEvent[],
 ) {
   const values = await positionValues(market, book);
@@ -100,7 +100,7 @@ export async function rebalance(
         : (qty * BigInt(Math.floor(excess))) / (held > 0n ? held : 1n);
     if (sell <= 0n) continue;
     const q = await market.quote(position.mint, 'sell', sell);
-    const proceeds = netOutput(q) - FEE;
+    const proceeds = filled(q);
     if (proceeds <= 0n) continue;
     cash += proceeds;
     const left = qty - sell;
@@ -131,10 +131,6 @@ export async function rebalance(
   }
   book.cashUsdcRaw = String(cash);
 
-  const costsLastYear = book.costs
-    .filter((c) => +now - Date.parse(c.at) < YEAR)
-    .reduce((s, c) => s + c.usd, 0);
-  let spent = costsLastYear;
   for (const asset of Object.keys(decision.targets)) {
     const weight = decision.targets[asset] ?? 0;
     if (weight <= 0 || !refs[asset]) continue;
@@ -153,7 +149,7 @@ export async function rebalance(
       budget = limits.maxOrderUsd * 1e6;
       cappedBy = `your ${usd(limits.maxOrderUsd)} order limit`;
     }
-    const available = Number(cash - FEE);
+    const available = Number(cash);
     if (budget > available) budget = available;
     const amount = BigInt(Math.floor(budget));
     if (amount < MIN_ORDER_RAW) continue;
@@ -164,11 +160,12 @@ export async function rebalance(
     let q: PaperQuoteTerms;
     try {
       q = await market.quote(mint, 'buy', amount);
-      bought = netOutput(q);
+      bought = filled(q);
+      // The spread check reads the quotes alone: buying, then selling back.
       const exit = await market.quote(mint, 'sell', bought);
-      back = netOutput(exit) - FEE;
+      back = filled(exit);
       roundTripBps = Math.round(
-        (10_000 * Number(amount + FEE - back)) / Number(amount),
+        (10_000 * Number(amount - back)) / Number(amount),
       );
     } catch (e) {
       book.daySkips = (book.daySkips ?? 0) + 1;
@@ -189,15 +186,11 @@ export async function rebalance(
       });
       continue;
     }
-    const costUsd = toUsd(amount + FEE - back);
     const verdict = checkBuy(limits, {
       asset,
       usd: toUsd(amount),
       weightAfterPct: (100 * (stillHeld + Number(back))) / equity,
       roundTripBps,
-      costUsd,
-      costsLastYearUsd: spent,
-      equityUsd: equity / 1e6,
     });
     if (!verdict.ok) {
       book.daySkips = (book.daySkips ?? 0) + 1;
@@ -219,12 +212,10 @@ export async function rebalance(
       });
       continue;
     }
-    cash -= amount + FEE;
+    cash -= amount;
     const position = book.positions[asset] ?? { mint, quantityRaw: '0' };
     position.quantityRaw = String(BigInt(position.quantityRaw) + bought);
     book.positions[asset] = position;
-    book.costs.push({ at: now.toISOString(), usd: costUsd });
-    spent += costUsd;
     book.dayFills = (book.dayFills ?? 0) + 1;
     events.push({
       type: 'fill',
@@ -234,8 +225,9 @@ export async function rebalance(
         mint,
         usdcRaw: String(amount),
         quantityRaw: String(bought),
+        // Read by the trade record: buys before this paid a fixed fee on top.
+        feeUsdcRaw: '0',
         roundTripBps,
-        costUsd,
         quote: q,
       },
       explanation: explainFill(
@@ -253,7 +245,6 @@ export async function rebalance(
     });
   }
   book.cashUsdcRaw = String(cash);
-  book.costs = book.costs.filter((c) => +now - Date.parse(c.at) < YEAR);
 }
 
 /** Sells every position to stop at a limit. Returns what was sold, for the explanation. */
@@ -269,8 +260,8 @@ export async function sellAll(
   for (const [asset, p] of Object.entries(book.positions)) {
     const qty = BigInt(p.quantityRaw);
     const q = await market.quote(p.mint, 'sell', qty);
-    const proceeds = netOutput(q) - FEE;
-    cash += proceeds > 0n ? proceeds : 0n;
+    const proceeds = filled(q);
+    cash += proceeds;
     delete book.positions[asset];
     sold.push(`${asset} for ${usd(toUsd(proceeds))}`);
     book.dayFills = (book.dayFills ?? 0) + 1;

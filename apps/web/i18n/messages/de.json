@@ -1800,9 +1800,6 @@
       "holdingInstead": "Stattdessen die Werte halten",
       "invested": "Investiert",
       "investedShare": "{pct} der Zeit",
-      "costs": "Handelskosten",
-      "costsPerYear": "{pct} pro Jahr",
-      "overBudget": "Ihr Backtest hat mehr für den Handel ausgegeben als dein Budget von {budget} %, daher lässt sie Käufe aus, sobald das Budget aufgebraucht ist.",
       "disclaimer": "Backtests beschreiben, wie sich die Regeln in der Vergangenheit verhalten haben. Sie sind kein Renditeversprechen.",
       "conditions": "Jede Entscheidung meldet diese Bedingungen"
     },
@@ -1814,8 +1811,6 @@
       "whole": "{label} muss eine ganze Zahl sein"
     },
     "limits": {
-      "costs": "Erlaubte Handelskosten pro Jahr",
-      "costsUnit": "% des Geldes",
       "drawdown": "Stoppen nach einem Rückgang vom Höchststand von",
       "daily": "Stoppen nach einem Tagesrückgang von",
       "noLimit": "Kein Limit",
@@ -1863,8 +1858,6 @@
       "refresh": "Aktualisieren",
       "cash": "Bargeld",
       "peak": "Höchststand",
-      "costs": "Handelskosten, 12 Monate",
-      "costsOfBudget": "{spent} von {budget}",
       "holding": "Hält {assets}.",
       "resume": "Fortsetzen",
       "pause": "Pausieren",
@@ -1921,8 +1914,8 @@
       "chart": "Wert neben Kaufen und Halten",
       "rulesLine": "Die Regeln: {value}",
       "holdLine": "{assets} halten: {value}",
-      "trades": "{fills, plural, =0 {Keine Trades} one {# Trade} other {# Trades}} · {skips, plural, =0 {keiner übersprungen} other {# übersprungen}} · {cost} Handelskosten",
-      "costModel": "Ausführung zum Tagesschluss mit {pct} % Hin- und Rückweg und {fee} pro Ausführung, innerhalb der Limits, mit denen ein neuer Agent startet.",
+      "trades": "{fills, plural, =0 {Keine Trades} one {# Trade} other {# Trades}} · {skips, plural, =0 {keiner übersprungen} other {# übersprungen}}",
+      "fillModel": "Ausführung zum Tagesschluss ohne Handelskosten, innerhalb der Limits, mit denen ein neuer Agent startet.",
       "timeline": "Tag für Tag",
       "sourceCoingecko": "CoinGecko",
       "notes": "Hinweise",

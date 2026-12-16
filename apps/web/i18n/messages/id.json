@@ -1800,9 +1800,6 @@
       "holdingInstead": "Jika memegang asetnya saja",
       "invested": "Berinvestasi",
       "investedShare": "{pct} dari waktu",
-      "costs": "Biaya trading",
-      "costsPerYear": "{pct} per tahun",
-      "overBudget": "Backtest-nya menghabiskan lebih banyak untuk trading daripada anggaran {budget}% Anda, jadi playbook ini akan melewati pembelian setelah anggaran habis.",
       "disclaimer": "Backtest menggambarkan perilaku aturan di masa lalu. Itu bukan janji imbal hasil.",
       "conditions": "Setiap keputusan melaporkan syarat ini"
     },
@@ -1814,8 +1811,6 @@
       "whole": "{label} harus bilangan bulat"
     },
     "limits": {
-      "costs": "Biaya trading yang diizinkan per tahun",
-      "costsUnit": "% dari uang",
       "drawdown": "Berhenti setelah turun dari puncak sebesar",
       "daily": "Berhenti setelah penurunan satu hari sebesar",
       "noLimit": "Tanpa batas",
@@ -1863,8 +1858,6 @@
       "refresh": "Muat ulang",
       "cash": "Kas",
       "peak": "Puncak",
-      "costs": "Biaya trading, 12 bulan",
-      "costsOfBudget": "{spent} dari {budget}",
       "holding": "Memegang {assets}.",
       "resume": "Lanjutkan",
       "pause": "Jeda",
@@ -1921,8 +1914,8 @@
       "chart": "Nilai dibandingkan beli dan tahan",
       "rulesLine": "Aturan: {value}",
       "holdLine": "Menahan {assets}: {value}",
-      "trades": "{fills, plural, =0 {Tidak ada transaksi} other {# transaksi}} · {skips, plural, =0 {tidak ada yang dilewati} other {# dilewati}} · {cost} biaya transaksi",
-      "costModel": "Eksekusi pada harga penutupan tiap hari dengan biaya pulang-pergi {pct}% dan {fee} per eksekusi, di dalam batas awal agen baru.",
+      "trades": "{fills, plural, =0 {Tidak ada transaksi} other {# transaksi}} · {skips, plural, =0 {tidak ada yang dilewati} other {# dilewati}}",
+      "fillModel": "Eksekusi pada harga penutupan tiap hari tanpa biaya trading, di dalam batas awal agen baru.",
       "timeline": "Hari demi hari",
       "sourceCoingecko": "CoinGecko",
       "notes": "Catatan",

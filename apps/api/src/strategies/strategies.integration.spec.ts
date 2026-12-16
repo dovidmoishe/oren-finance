@@ -482,7 +482,7 @@ const decision = (on: boolean, state: Record<string, unknown> | null) => ({
       expect(events.map((e) => [e.type, e.explanation]).reverse()).toEqual([
         [
           'created',
-          'Started a paper run of version 1 on QQQ with $10,000 of paper money. Limits: Assets it may buy: QQQ; Most of the money in one asset: 100%; Largest single buy: $10,000; Stop after a fall from the peak of: 25%; Stop after a one-day fall of: no one-day limit; Trading costs allowed a year: 1% of the money; Widest spread it may pay: 1.00% round trip.',
+          'Started a paper run of version 1 on QQQ with $10,000 of paper money. Limits: Assets it may buy: QQQ; Most of the money in one asset: 100%; Largest single buy: $10,000; Stop after a fall from the peak of: 25%; Stop after a one-day fall of: no one-day limit; Widest spread it may pay: 1.00% round trip.',
         ],
         ['params', 'Changed average length in trading days from 200 to 150.'],
         [

@@ -171,7 +171,6 @@ export class StrategyRunStore {
             markDay: null,
             lastMarkUsd: startingUsd,
             lastMarkAt: null,
-            costs: [],
           }
         : null;
     return this.db.transaction(async (tx) => {

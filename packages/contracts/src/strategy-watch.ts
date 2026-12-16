@@ -5,6 +5,8 @@ export const FINDING_KINDS = [
   'limit_stop',
   'drawdown_near',
   'daily_loss_near',
+  // Retired with the trading-cost budget: kept so stored findings still read,
+  // and listed in WATCH_KINDS so the next watch resolves any left open.
   'costs_near',
   'idle_cash',
   'skips_repeat',

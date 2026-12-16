@@ -54,8 +54,7 @@ export function StrategyDetail({ versionId, initialParams = null, initialAssets 
   const [nameDraft, setName] = useState<string | null>(null);
 
   const version = versionQuery.data;
-  const maxCostBudgetPct = strategies.data?.maxCostBudgetPct;
-  if (!version || maxCostBudgetPct === undefined) {
+  if (!version || !strategies.data) {
     const error = versionQuery.error ?? strategies.error;
     const reload = () => {
       void versionQuery.refetch();
@@ -80,7 +79,7 @@ export function StrategyDetail({ versionId, initialParams = null, initialAssets 
   const settingErrors = paramErrors(version.paramsSchema, params, t);
   const agentName = normalizeAgentName(nameDraft ?? card.name);
   const nameErrors = agentName.length > AGENT_NAME_MAX ? [t("agents.rename.tooLong", { max: AGENT_NAME_MAX })] : [];
-  const runErrors = [...settingErrors, ...nameErrors, ...limitErrors(limits, maxCostBudgetPct, t)];
+  const runErrors = [...settingErrors, ...nameErrors, ...limitErrors(limits, t)];
   const testErrors = [
     ...settingErrors,
     ...fundsErrors(funds, t("strategies.detail.testFundsError", { min: formatUsd(TEST_FUNDS.min, locale), max: formatUsd(TEST_FUNDS.max, locale) })),
@@ -232,7 +231,7 @@ export function StrategyDetail({ versionId, initialParams = null, initialAssets 
             summary={t("strategies.page.limitsSummary", { drop: limits.maxDrawdownPct, position: limits.maxPositionPct })}
           >
             <p className="mb-3 text-xs text-muted">{t("strategies.detail.limitsAside")}</p>
-            <LimitsForm value={limits} maxCostBudgetPct={maxCostBudgetPct} onChange={setLimits} disabled={submitting} />
+            <LimitsForm value={limits} onChange={setLimits} disabled={submitting} />
             <p className="mt-3 text-xs text-muted">{t("strategies.detail.sellsNeverBlocked")}</p>
           </Disclosure>
           <Disclosure title={t("strategies.page.conditions")} summary={t("strategies.page.conditionsSummary", { count: card.checks.length })}>

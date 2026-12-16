@@ -86,9 +86,6 @@ async function main() {
       const r = await draftStrategy(model, sandbox, gates, {
         thesis: t.thesis,
         assets: t.assets,
-        roundTripBps: Object.fromEntries(
-          data.assets.map((x) => [x.asset, x.roundTripBps]),
-        ),
         maxAttempts: Number(arg('attempts', '4')),
       });
       results.push(r);

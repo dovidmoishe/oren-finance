@@ -9,7 +9,7 @@ import { Loading, StrategyGate } from '@/components/strategies/parts'
 import { Text } from '@/components/ui/text'
 import { usePullRefresh } from '@/hooks/use-pull-refresh'
 import { queryKeys } from '@/store/query-keys'
-import { useStrategies, useStrategyRun, useStrategyRuns } from '@/store/strategies-queries'
+import { useStrategyRun, useStrategyRuns } from '@/store/strategies-queries'
 
 export default function AgentScreen() {
   return (
@@ -23,7 +23,6 @@ function AgentLoader() {
   const { runId } = useLocalSearchParams<{ runId: string }>()
   const run = useStrategyRun(runId)
   const runs = useStrategyRuns()
-  const strategies = useStrategies()
   const client = useQueryClient()
   // The agent's key prefixes its findings, so one refresh brings both.
   const pull = usePullRefresh(() =>
@@ -52,7 +51,6 @@ function AgentLoader() {
         key={run.data.id}
         run={run.data}
         versionId={run.data.versionId}
-        maxCostBudgetPct={strategies.data?.maxCostBudgetPct ?? 2}
       />
       <Text className="text-[12px] leading-[17px] text-muted">
         Paper money: nothing is bought or sold. Past checks describe the rules, not what they will return.

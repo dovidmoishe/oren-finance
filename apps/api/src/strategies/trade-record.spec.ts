@@ -12,6 +12,7 @@ const fill = (
   shares: bigint,
   usd: bigint,
   cause?: 'limit',
+  extra: Record<string, unknown> = {},
 ): FillEvent => ({
   at: new Date(`${day}T21:00:00Z`),
   payload: {
@@ -20,6 +21,7 @@ const fill = (
     quantityRaw: String(shares * SHARE),
     usdcRaw: String(usd * USD),
     ...(cause ? { cause } : {}),
+    ...extra,
   },
 });
 
@@ -43,7 +45,7 @@ const position = (shares: bigint) => ({
 });
 
 describe('tradeRecord', () => {
-  it('prices a partial sale at average cost with fees, and values what is left at the last close', () => {
+  it('prices a partial sale at average cost, with the fee older buys paid, and values what is left at the last close', () => {
     const record = tradeRecord({
       fills: [
         fill('2026-12-01', 'buy', 'QQQ', 10n, 1000n),
@@ -56,7 +58,8 @@ describe('tradeRecord', () => {
       prices: [close('QQQ', 120)],
       limit: 20,
     });
-    // 20 shares cost 2,200.02 with two $0.01 fees; half of that is 1,100.01.
+    // Buys recorded without `feeUsdcRaw` paid a $0.01 fee: 20 shares cost
+    // 2,200.02, half of that is 1,100.01.
     expect(record.trades[0]).toMatchObject({
       side: 'sell',
       shares: 10,
@@ -174,6 +177,27 @@ describe('tradeRecord', () => {
   });
 });
 
+describe('tradeRecord without fees', () => {
+  // Paper buys stopped paying a fixed fee; they record `feeUsdcRaw: '0'`.
+  it('costs a fee-free buy exactly its amount', () => {
+    const free = { feeUsdcRaw: '0' };
+    const record = tradeRecord({
+      fills: [
+        fill('2026-12-01', 'buy', 'QQQ', 10n, 1000n, undefined, free),
+        fill('2026-12-08', 'sell', 'QQQ', 5n, 600n),
+      ],
+      complete: true,
+      book: { positions: { QQQ: position(5n) } },
+      refs: null,
+      prices: [close('QQQ', 120)],
+      limit: 20,
+    });
+    expect(record.trades[0]).toMatchObject({ resultUsd: 100, resultPct: 20 });
+    expect(record.trades[1]).toMatchObject({ pricePerShare: 100 });
+    expect(record.holdings[0]).toMatchObject({ costUsd: 500, resultUsd: 100 });
+  });
+});
+
 describe('paperBookSummary', () => {
   it('reports the result against starting money, and unknown before the first mark', () => {
     const base = {
@@ -183,7 +207,6 @@ describe('paperBookSummary', () => {
       previousCloseUsd: null,
       markDay: null,
       lastMarkAt: null,
-      costs: [{ at: '2026-12-01T00:00:00Z', usd: 1.25 }],
       startingUsd: 10_000,
     };
     expect(paperBookSummary({ ...base, lastMarkUsd: 10_250 })).toMatchObject({
@@ -191,7 +214,6 @@ describe('paperBookSummary', () => {
       cashUsd: 4000,
       resultUsd: 250,
       resultPct: 2.5,
-      costsLastYearUsd: 1.25,
     });
     expect(paperBookSummary({ ...base, lastMarkUsd: null })).toMatchObject({
       valueUsd: null,

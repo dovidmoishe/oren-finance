@@ -1800,9 +1800,6 @@
       "holdingInstead": "En conservant les actifs à la place",
       "invested": "Investie",
       "investedShare": "{pct} du temps",
-      "costs": "Frais de transaction",
-      "costsPerYear": "{pct} par an",
-      "overBudget": "Son backtest a dépensé plus en transactions que votre budget de {budget} %, elle sautera donc les achats une fois le budget épuisé.",
       "disclaimer": "Les backtests décrivent le comportement passé des règles. Ce ne sont pas des promesses de rendement.",
       "conditions": "Chaque décision rapporte ces conditions"
     },
@@ -1814,8 +1811,6 @@
       "whole": "{label} doit être un nombre entier"
     },
     "limits": {
-      "costs": "Frais de transaction autorisés par an",
-      "costsUnit": "% de l'argent",
       "drawdown": "Arrêter après une baisse depuis le sommet de",
       "daily": "Arrêter après une baisse sur un jour de",
       "noLimit": "Aucune limite",
@@ -1863,8 +1858,6 @@
       "refresh": "Actualiser",
       "cash": "Liquidités",
       "peak": "Sommet",
-      "costs": "Frais de transaction, 12 mois",
-      "costsOfBudget": "{spent} sur {budget}",
       "holding": "Détient {assets}.",
       "resume": "Reprendre",
       "pause": "Mettre en pause",
@@ -1921,8 +1914,8 @@
       "chart": "Valeur à côté de l'achat-conservation",
       "rulesLine": "Les règles : {value}",
       "holdLine": "Conserver {assets} : {value}",
-      "trades": "{fills, plural, =0 {Aucune transaction} one {# transaction} other {# transactions}} · {skips, plural, =0 {aucune ignorée} other {# ignorées}} · {cost} de frais de transaction",
-      "costModel": "Exécutions à la clôture de chaque jour avec un aller-retour de {pct} % et {fee} par exécution, dans les limites de départ d'un nouvel agent.",
+      "trades": "{fills, plural, =0 {Aucune transaction} one {# transaction} other {# transactions}} · {skips, plural, =0 {aucune ignorée} other {# ignorées}}",
+      "fillModel": "Exécutions à la clôture de chaque jour, sans frais de transaction, dans les limites de départ d'un nouvel agent.",
       "timeline": "Jour par jour",
       "sourceCoingecko": "CoinGecko",
       "notes": "Remarques",

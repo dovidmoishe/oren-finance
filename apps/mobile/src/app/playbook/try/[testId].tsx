@@ -119,7 +119,6 @@ function TestResult({ test, result }: { test: StrategyTestView; result: Strategy
         <View className="flex-row">
           <Stat label="Trades" value={String(result.fills)} />
           <Stat label="Skipped" value={String(result.skips)} />
-          <Stat label="Costs" value={formatUsd(result.costUsd)} />
         </View>
 
         {result.stop ? (

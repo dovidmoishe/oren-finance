@@ -8,11 +8,6 @@
     "to": "2026-11-27"
   },
   "variantsTried": 1,
-  "maxCostPctPerYear": 3,
-  "roundTripBps": {
-    "QQQ": 75
-  },
-  "costPctPerYear": 0.5154852082426534,
   "turnoverPerYear": 1.3388906014063164,
   "passed": true,
   "gates": [
@@ -29,7 +24,7 @@
     {
       "id": "sweep",
       "pass": true,
-      "summary": "All 8 settings at the edges and middle of each param's range ran with valid decisions, spending at most 2.35% of the money a year on trading (budget 3%)."
+      "summary": "All 8 settings at the edges and middle of each param's range ran with valid decisions."
     },
     {
       "id": "backtest",
@@ -60,7 +55,6 @@
       "error": null,
       "fills": 43,
       "fillsPerYear": 1.5985496183206107,
-      "costPctPerYear": 0.5154852082426534,
       "turnoverPerYear": 1.3388906014063164,
       "stats": {
         "returnPct": 571.8962064812806,
@@ -81,7 +75,6 @@
       "error": null,
       "fills": 164,
       "fillsPerYear": 6.096793893129771,
-      "costPctPerYear": 2.353421271354073,
       "turnoverPerYear": 6.111197176034404,
       "stats": {
         "returnPct": -13.163253722850266,
@@ -102,7 +95,6 @@
       "error": null,
       "fills": 56,
       "fillsPerYear": 2.081832061068702,
-      "costPctPerYear": 0.7010940247914882,
       "turnoverPerYear": 1.8209292284557916,
       "stats": {
         "returnPct": 494.16510226936447,
@@ -123,7 +115,6 @@
       "error": null,
       "fills": 37,
       "fillsPerYear": 1.3754961832061068,
-      "costPctPerYear": 0.46078117800689705,
       "turnoverPerYear": 1.19681764459587,
       "stats": {
         "returnPct": 656.4411496499999,
@@ -144,7 +135,6 @@
       "error": null,
       "fills": 196,
       "fillsPerYear": 7.286412213740458,
-      "costPctPerYear": 2.254718929063072,
       "turnoverPerYear": 5.855472756179915,
       "stats": {
         "returnPct": 234.23686099465536,
@@ -165,7 +155,6 @@
       "error": null,
       "fills": 138,
       "fillsPerYear": 5.130229007633588,
-      "costPctPerYear": 2.0084317677490517,
       "turnoverPerYear": 5.216097806960519,
       "stats": {
         "returnPct": 69.83722239420626,
@@ -186,7 +175,6 @@
       "error": null,
       "fills": 138,
       "fillsPerYear": 5.130229007633588,
-      "costPctPerYear": 2.0084317677490517,
       "turnoverPerYear": 5.216097806960519,
       "stats": {
         "returnPct": 69.83722239420626,
@@ -207,7 +195,6 @@
       "error": null,
       "fills": 134,
       "fillsPerYear": 4.9815267175572515,
-      "costPctPerYear": 1.9758757331135877,
       "turnoverPerYear": 5.1314687046072285,
       "stats": {
         "returnPct": 51.822454350000015,
@@ -238,7 +225,7 @@
       }
     },
     {
-      "label": "2000–2007",
+      "label": "2000\u20132007",
       "from": "2000-01-01",
       "to": "2008-01-01",
       "strategy": {
@@ -256,7 +243,7 @@
       }
     },
     {
-      "label": "2008–2016",
+      "label": "2008\u20132016",
       "from": "2008-01-01",
       "to": "2017-01-01",
       "strategy": {
@@ -274,7 +261,7 @@
       }
     },
     {
-      "label": "2017–now",
+      "label": "2017\u2013now",
       "from": "2017-01-01",
       "to": "2026-11-27",
       "strategy": {

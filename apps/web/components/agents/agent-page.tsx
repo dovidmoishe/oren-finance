@@ -8,7 +8,6 @@ import {
   useActOnFinding,
   useChangeStrategyRun,
   useRunFindingsQuery,
-  useStrategiesQuery,
   useStrategyRunQuery,
   type RunChange,
 } from "@/hooks/queries/strategies";
@@ -33,24 +32,20 @@ export function AgentPage({ runId }: { runId: string }) {
   const auth = useOrenAuth();
   const userId = auth.authenticated ? auth.userId : undefined;
   const runQuery = useStrategyRunQuery(userId, runId, auth.getAccessToken);
-  const strategies = useStrategiesQuery(userId, auth.getAccessToken);
   const change = useChangeStrategyRun(userId, runId, auth.getAccessToken);
   const findings = useRunFindingsQuery(userId, runId, auth.getAccessToken);
   const findingAction = useActOnFinding(userId, runId, auth.getAccessToken);
   const ask = useAskOren();
 
   const run = runQuery.data;
-  const maxCostBudgetPct = strategies.data?.maxCostBudgetPct;
   const reload = () => {
     void runQuery.refetch();
-    void strategies.refetch();
     void findings.refetch();
   };
-  if (!run || maxCostBudgetPct === undefined) {
-    const error = runQuery.error ?? strategies.error;
+  if (!run) {
     return (
       <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
-        <Gate auth={auth} loading={runQuery.isPending || strategies.isPending} error={error?.message} hasData={false} onRetry={reload} />
+        <Gate auth={auth} loading={runQuery.isPending} error={runQuery.error?.message} hasData={false} onRetry={reload} />
       </div>
     );
   }
@@ -105,7 +100,6 @@ export function AgentPage({ runId }: { runId: string }) {
       <AgentRules
         run={run}
         versionId={run.versionId}
-        maxCostBudgetPct={maxCostBudgetPct}
         busy={busy}
         stoppedAtLimit={run.holdReasons.some((r) => r.startsWith("Stopped at a limit"))}
         onChange={act}

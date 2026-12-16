@@ -45,8 +45,6 @@ export interface DraftRequest {
   assets: string[];
   /** Default 4. */
   maxAttempts?: number;
-  /** Round-trip cost per asset in basis points, told to the author. */
-  roundTripBps?: Record<string, number>;
 }
 
 export interface DraftAttempt {
@@ -75,7 +73,7 @@ export interface DraftResult {
   card: RulesCard | null;
 }
 
-export const AUTHOR_PROMPT_VERSION = 'author-v2';
+export const AUTHOR_PROMPT_VERSION = 'author-v3';
 
 /** The contract, data, helpers, rules and gates: shared by the text and tool-using authors. */
 export function strategyContractPrompt(): string {
@@ -109,10 +107,10 @@ HELPERS (already defined)
 RULES
 - No Date.now(), no new Date() without an argument, no Math.random(), fetch, require, import, process or timers: they throw. Use ctx.at for time.
 - Plain JavaScript (ES2020), no modules. Under 32 KB.
-- Trading costs real money: every buy and sell pays spread and fees (the run's round-trip cost per asset is given with the thesis). There is no cap on how often you trade, but trading costs must stay under the budget (3% of the money a year unless stated) at EVERY allowed param setting. Trade as often as the idea needs and no more: each trade must be worth its cost. Bands, confirmation and minimum holding periods cut wasted round trips.
+- Trades are not charged: build exactly what the user asks, at the cadence they ask for. Do not add minimum holds, bands, buffers, confirmation or slower checks they did not ask for.
 - No leverage and no shorting: weights are 0 to 1.
 
-GATES your code must pass: it loads; every decision replays exactly from its context and state; every param at its minimum, middle and maximum runs with valid decisions within the trading-cost budget; a backtest since 2000 next to buy-and-hold.
+GATES your code must pass: it loads; every decision replays exactly from its context and state; every param at its minimum, middle and maximum runs with valid decisions; a backtest since 2000 next to buy-and-hold.
 
 EXAMPLE, Oren's built-in market switch:
 \`\`\`js
@@ -131,25 +129,6 @@ SUMMARY: <two plain sentences: what it holds and when, and its main trade-off. N
 \`\`\`js
 <the strategy source>
 \`\`\``;
-}
-
-/** The cost line given with every thesis, so the author can weigh each trade. */
-export function costNote(
-  assets: string[],
-  roundTripBps?: Record<string, number>,
-  budgetPct = 3,
-): string {
-  const known = assets.filter((a) => roundTripBps?.[a] !== undefined);
-  if (!known.length)
-    return `Trading-cost budget: ${budgetPct}% of the money a year.`;
-  const values = [...new Set(known.map((a) => roundTripBps![a]))];
-  const costs =
-    values.length === 1
-      ? `${(values[0] / 100).toFixed(2)}% per round trip (buy then sell) for every asset`
-      : known
-          .map((a) => `${a} ${(roundTripBps![a] / 100).toFixed(2)}%`)
-          .join(', ') + ' per round trip';
-  return `Trading costs: ${costs}. Budget: ${budgetPct}% of the money a year at every allowed setting.`;
 }
 
 export function parseReply(
@@ -194,7 +173,7 @@ export async function draftStrategy(
     { role: 'system', content: authorSystemPrompt() },
     {
       role: 'user',
-      content: `Thesis: ${request.thesis.trim()}\nRun assets: ${assets.join(', ')}. QQQ is also the market index.\n${costNote(assets, request.roundTripBps)}`,
+      content: `Thesis: ${request.thesis.trim()}\nRun assets: ${assets.join(', ')}. QQQ is also the market index.`,
     },
   ];
   const max = request.maxAttempts ?? 4;

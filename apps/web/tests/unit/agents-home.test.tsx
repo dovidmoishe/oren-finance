@@ -37,7 +37,7 @@ const run = (over: Partial<RunSummary>): RunSummary => ({
 
 const playbook = {
   id: "s1", slug: "qqq-200", name: "QQQ 200 Switch", summary: "Holds QQQ above its 200-day average.", authorKind: "oren", thesis: null,
-  versionId: "22222222-2222-4222-8222-222222222222", version: 1, status: "gated", model: null, changes: [], costPctPerYear: 0.2, defaultAssets: ["QQQ"], createdAt: "2026-11-01T00:00:00.000Z",
+  versionId: "22222222-2222-4222-8222-222222222222", version: 1, status: "gated", model: null, changes: [], defaultAssets: ["QQQ"], createdAt: "2026-11-01T00:00:00.000Z",
 };
 
 beforeEach(() => {
@@ -47,7 +47,7 @@ beforeEach(() => {
   window.localStorage.clear();
   useAgentStore.setState({ panelOpen: false, agentTag: undefined, messages: [], isSending: false });
   agentService.streamAgentMessage.mockReset().mockResolvedValue(undefined);
-  api.listStrategies.mockResolvedValue({ strategies: [playbook], limitLabels: {}, maxCostBudgetPct: 3, testPeriods: null });
+  api.listStrategies.mockResolvedValue({ strategies: [playbook], limitLabels: {}, testPeriods: null });
 });
 
 afterEach(() => vi.unstubAllGlobals());

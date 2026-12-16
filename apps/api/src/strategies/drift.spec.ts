@@ -9,7 +9,6 @@ import {
 const then: Behaviour = {
   changesPerYear: 1.2,
   investedPct: 85,
-  costPctPerYear: 0.5,
   maxDrawdownPct: 28.7,
 };
 const ctx = {
@@ -31,22 +30,21 @@ const day = (i: number, invested: boolean, equityUsd = 10_000): TestDay => ({
   buyAndHoldUsd: equityUsd,
 });
 
-const result = (days: TestDay[], costUsd = 0): StrategyTestResult =>
-  ({ days, startingUsd: 10_000, costUsd }) as unknown as StrategyTestResult; // only the fields retestBehaviour reads
+const result = (days: TestDay[]): StrategyTestResult =>
+  ({ days, startingUsd: 10_000 }) as unknown as StrategyTestResult; // only the fields retestBehaviour reads
 
 describe('retestBehaviour', () => {
-  it('counts holding changes, days invested, costs a year and the worst fall', () => {
+  it('counts holding changes, days invested and the worst fall', () => {
     const days = [
       day(0, true),
       day(1, false, 9_500),
       day(2, true, 9_000),
       day(3, true, 9_900),
     ];
-    const b = retestBehaviour(result(days, 10))!;
+    const b = retestBehaviour(result(days))!;
     expect(b.changesPerYear).toBeCloseTo(2 / (4 / 252));
     expect(b.investedPct).toBe(75);
     expect(b.maxDrawdownPct).toBeCloseTo(10);
-    expect(b.costPctPerYear).toBeCloseTo(0.1 / (4 / 252));
   });
 });
 
@@ -68,7 +66,6 @@ describe('driftFinding', () => {
         {
           changesPerYear: 12,
           investedPct: 90,
-          costPctPerYear: 0.6,
           maxDrawdownPct: 6,
         },
         then,
@@ -83,7 +80,6 @@ describe('driftFinding', () => {
       {
         changesPerYear: 48,
         investedPct: 80,
-        costPctPerYear: 0.4,
         maxDrawdownPct: 5,
       },
       then,
@@ -105,7 +101,6 @@ describe('driftFinding', () => {
       {
         changesPerYear: 0,
         investedPct: 10,
-        costPctPerYear: 1.5,
         maxDrawdownPct: 31,
       },
       then,
@@ -124,7 +119,6 @@ describe('driftFinding', () => {
         {
           changesPerYear: 24,
           investedPct: 85,
-          costPctPerYear: 0.5,
           maxDrawdownPct: 1,
         },
         then,
@@ -138,7 +132,6 @@ describe('backtestBehaviour', () => {
   it('reads the most recent period and is null without one', () => {
     expect(backtestBehaviour(null)).toBeNull();
     const report = {
-      costPctPerYear: 0.5,
       periods: [
         {
           label: 'old',
@@ -153,7 +146,7 @@ describe('backtestBehaviour', () => {
           },
         },
       ],
-    } as never; // only periods and costPctPerYear are read
+    } as never; // only periods are read
     expect(backtestBehaviour(report)).toEqual(then);
   });
 });

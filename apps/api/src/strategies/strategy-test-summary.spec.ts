@@ -28,11 +28,8 @@ const result: StrategyTestResult = {
     maxOrderUsd: 10_000,
     maxDrawdownPct: 25,
     maxDailyLossPct: null,
-    maxCostPctPerYear: 1,
     maxRoundTripBps: 100,
   },
-  roundTripBps: { QQQ: 75 },
-  feeUsd: 0.01,
   sources: [
     {
       asset: 'QQQ',
@@ -63,7 +60,6 @@ const result: StrategyTestResult = {
           usd: 9999.99,
           shares: 14.43,
           price: 690.12,
-          costUsd: 38.48,
           reason: null,
           explanation:
             'Bought 14.43 QQQ for $10,000. The strategy targets QQQ at 100%: QQQ above its 200-day average (690.12 vs 682.56).',
@@ -86,7 +82,6 @@ const result: StrategyTestResult = {
           usd: 9201.17,
           shares: 14.43,
           price: 640.5,
-          costUsd: 35.12,
           reason: null,
           explanation: 'Sold 14.43 QQQ for $9,201.17.',
         },
@@ -98,7 +93,6 @@ const result: StrategyTestResult = {
   ],
   endUsd: 9201.17,
   buyAndHoldEndUsd: 9210.66,
-  costUsd: 73.6,
   fills: 2,
   skips: 0,
   stop: null,
@@ -157,8 +151,6 @@ describe('test summary facts and number guard', () => {
       buyAndHold: { endUsd: 9210.66, changePct: -7.89 },
       differenceUsd: -9.49,
       fills: 2,
-      costUsd: 73.6,
-      roundTripPct: 0.75,
     });
     expect(facts.held).toBe('all cash');
     expect(facts.stoppedAtLimit).toBeNull();

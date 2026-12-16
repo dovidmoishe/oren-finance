@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals'
 import {
   changePct,
   checkReading,
-  costsLastYear,
+  currentLimits,
   describeTargets,
   draftStages,
   initialParams,
@@ -27,7 +27,6 @@ const limits: RunLimitsDoc = {
   maxOrderUsd: 10_000,
   maxDrawdownPct: 25,
   maxDailyLossPct: null,
-  maxCostPctPerYear: 1,
   maxRoundTripBps: 50,
 }
 
@@ -60,24 +59,10 @@ describe('checkReading', () => {
   })
 })
 
-describe('costsLastYear', () => {
-  it('counts only the last 12 months', () => {
-    const now = Date.parse('2026-12-10T00:00:00Z')
-    const book = {
-      cashUsdcRaw: '0',
-      positions: {},
-      peakUsd: 0,
-      previousCloseUsd: null,
-      markDay: null,
-      lastMarkUsd: null,
-      lastMarkAt: null,
-      costs: [
-        { at: '2026-11-01T00:00:00Z', usd: 2 },
-        { at: '2025-06-01T00:00:00Z', usd: 5 },
-      ],
-    }
-    expect(costsLastYear(book, now)).toBe(2)
-    expect(costsLastYear(null, now)).toBe(0)
+describe('currentLimits', () => {
+  // Runs saved with the trading-cost budget still carry it; saving their limits must not send it back.
+  it('drops the retired trading-cost budget from stored limits', () => {
+    expect(currentLimits({ ...limits, maxCostPctPerYear: 1 })).toEqual(limits)
   })
 })
 
@@ -91,10 +76,10 @@ describe('paramErrors', () => {
 
 describe('limitErrors', () => {
   it('checks each limit against the server bounds', () => {
-    expect(limitErrors(limits, 2)).toEqual([])
-    expect(limitErrors({ ...limits, maxDrawdownPct: 95, maxCostPctPerYear: 3 }, 2)).toEqual([
-      'Trading costs allowed a year must be between 0.1 and 2',
+    expect(limitErrors(limits)).toEqual([])
+    expect(limitErrors({ ...limits, maxDrawdownPct: 95, maxRoundTripBps: 600 })).toEqual([
       'The fall from the peak must be between 2 and 90',
+      'The widest spread (in basis points) must be between 10 and 500',
     ])
   })
 })

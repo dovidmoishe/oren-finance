@@ -46,7 +46,6 @@ function strategyListItem(
     status: version.status,
     model: version.authoring?.model ?? null,
     changes: version.authoring?.changes ?? [],
-    costPctPerYear: version.gateReport?.costPctPerYear ?? null,
     defaultAssets: strategy.slug
       ? (BUILTINS[strategy.slug]?.assets ?? version.gateReport?.assets ?? [])
       : (version.gateReport?.assets ?? []),

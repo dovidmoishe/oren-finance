@@ -1,6 +1,5 @@
 import type {
   Check,
-  PaperRunBook,
   ParamSchema,
   Params,
   RunEventType,
@@ -77,10 +76,13 @@ export function checkReading(check: Check) {
   return check.threshold === null ? n(check.value) : `${n(check.value)} vs ${n(check.threshold)}`
 }
 
-/** Trading costs paid over the last 12 months, in USD. */
-export function costsLastYear(book: PaperRunBook | null, now = Date.now()) {
-  if (!book) return 0
-  return book.costs.filter((c) => now - Date.parse(c.at) < 365 * 86_400_000).reduce((sum, c) => sum + c.usd, 0)
+/**
+ * A run's limits without `maxCostPctPerYear`, the retired trading-cost budget that runs saved
+ * before its removal still carry, so saving the limits never sends it back.
+ */
+export function currentLimits(limits: RunLimitsDoc & { maxCostPctPerYear?: unknown }): RunLimitsDoc {
+  const { maxCostPctPerYear, ...rest } = limits
+  return rest
 }
 
 /**
@@ -117,12 +119,11 @@ export const LIMIT_BOUNDS = {
   maxRoundTripBps: { min: 10, max: 500 },
 } as const
 
-export function limitErrors(limits: RunLimitsDoc, maxCostBudgetPct: number) {
+export function limitErrors(limits: RunLimitsDoc) {
   const out: string[] = []
   const range = (value: number, min: number, max: number, label: string) => {
     if (!Number.isFinite(value) || value < min || value > max) out.push(`${label} must be between ${min} and ${max}`)
   }
-  range(limits.maxCostPctPerYear, 0.1, maxCostBudgetPct, 'Trading costs allowed a year')
   range(
     limits.maxDrawdownPct,
     LIMIT_BOUNDS.maxDrawdownPct.min,

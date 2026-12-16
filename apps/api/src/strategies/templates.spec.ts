@@ -110,10 +110,6 @@ describe('strategy gates', () => {
     ]);
     expect(r.passed).toBe(true);
     expect(r.replay?.mismatches).toBe(0);
-    // A monthly switch on QQQ barely spends anything on trading.
-    expect(r.costPctPerYear!).toBeLessThan(0.5);
-    expect(r.sweep.every((s) => s.costPctPerYear < 3)).toBe(true);
-    expect(formatReport(r)).toMatch(/Trading costs: .*budget 3% a year/);
     // A daily decision for each session of the year-long window.
     expect(r.replay!.decisions).toBeGreaterThanOrEqual(250);
     // Settings that resolve to the defaults run once.
@@ -230,7 +226,7 @@ describe('strategy gates', () => {
     expect(claimSetting({ ...newSweepShare([], window, 0) })).toBeNull();
   });
 
-  it('fails the sweep when an allowed setting throws or churns', async () => {
+  it('fails the sweep when an allowed setting throws, never for trading often', async () => {
     const edge = strategy(
       '{ n: { type: "integer", label: "Days", min: 10, max: 60, default: 20 } }',
       `if (p.n > 50) throw new Error("boom");
@@ -257,20 +253,10 @@ describe('strategy gates', () => {
       ...window,
       variantsTried: 6,
     });
-    expect(c.gates.find((g) => g.id === 'sweep')!.summary).toMatch(
-      /spend more on trading than the budget.*over the 3% budget/,
-    );
-    // Flipping all in and out every session costs about one round trip every two days.
-    expect(c.costPctPerYear!).toBeGreaterThan(5);
+    // Flipping all in and out every session passes: trades are not charged.
     expect(c.turnoverPerYear!).toBeGreaterThan(100);
-    expect(c.warnings.join(' ')).toMatch(/Trading costs take about/);
-    // The same trading passes when the user's budget allows it: no count caps it.
-    const allowed = await runGates(sandbox, churn, d, {
-      ...window,
-      variantsTried: 1,
-      maxCostPctPerYear: 100,
-    });
-    expect(allowed.passed).toBe(true);
+    expect(c.gates.find((g) => g.id === 'sweep')!.pass).toBe(true);
+    expect(c.passed).toBe(true);
     expect(c.warnings.join(' ')).toMatch(/draft 6/);
   });
 
