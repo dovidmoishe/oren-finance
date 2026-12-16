@@ -470,6 +470,13 @@
       "when": 1797099900000,
       "tag": "0066_bench_arena",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1797382807107,
+      "tag": "0067_strategy_what_ifs",
+      "breakpoints": true
     }
   ]
 }

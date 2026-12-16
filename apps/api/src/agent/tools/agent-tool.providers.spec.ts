@@ -20,6 +20,7 @@ import { StrategyRunStore } from '../../strategies/strategy-runs.store';
 import { StrategyVersionStore } from '../../strategies/strategy-versions.store';
 import { StrategyWatchStore } from '../../strategies/strategy-watch.store';
 import { StrategyTestStore } from '../../strategies/strategy-tests.store';
+import { StrategyWhatIfStore } from '../../strategies/strategy-what-if.store';
 import { CompanyBriefService } from '../company-brief.service';
 import { agentToolProviders } from './agent-tool.providers';
 import { AgentToolRegistry } from './agent-tool.registry';
@@ -51,6 +52,7 @@ describe('agent tool providers', () => {
       StrategyVersionStore,
       StrategyWatchStore,
       StrategyTestStore,
+      StrategyWhatIfStore,
       TokenResearchService,
     ].map((provide) => ({ provide, useValue: {} }));
     const moduleRef = await Test.createTestingModule({

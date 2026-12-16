@@ -5,6 +5,8 @@ import { StrategyRunStore } from '../../../strategies/strategy-runs.store';
 import { StrategyVersionStore } from '../../../strategies/strategy-versions.store';
 import { StrategyTestStore } from '../../../strategies/strategy-tests.store';
 import { StrategyWatchStore } from '../../../strategies/strategy-watch.store';
+import { StrategyWhatIfStore } from '../../../strategies/strategy-what-if.store';
+import { whatIfRecords } from '../../../strategies/what-if';
 import { agentTestRecords } from '../../../strategies/test-records';
 import {
   paperBookSummary,
@@ -28,6 +30,8 @@ const RECENT_EVENTS = 20;
 const RECENT_TESTS = 5;
 /** Newest trades kept in the records, each with its result. */
 const RECENT_TRADES = 20;
+/** Newest trades and skipped orders listed with their what-if; the summary covers all of them. */
+const RECENT_WHAT_IFS = 20;
 
 @Injectable()
 export class GetStrategyRunTool implements AgentTool {
@@ -39,7 +43,7 @@ export class GetStrategyRunTool implements AgentTool {
   readonly terminalSafe = true;
   readonly definition = tool(
     this.name,
-    `Get one of the user's agents (a paper run of a strategy): status, params, limits, its recent decisions, each with the explanation Oren recorded when it happened, its paper money (start, latest value, cash, costs), each holding with what it cost and is worth at the last close it decided on, its trades newest first with what each sale made or lost, the Watcher's open findings (what needs the user's attention, with any change already proposed), and the latest Try on history tests of its playbook (replays of past prices with paper money, not live runs), each with its window, result and trades. Quote those explanations; do not invent reasons. Read-only. ${NO_CLAIMS}`,
+    `Get one of the user's agents (a paper run of a strategy): status, params, limits, its recent decisions, each with the explanation Oren recorded when it happened, its paper money (start, latest value, cash, costs), each holding with what it cost and is worth at the last close it decided on, its trades newest first with what each sale made or lost, the Watcher's open findings (what needs the user's attention, with any change already proposed), and the latest Try on history tests of its playbook (replays of past prices with paper money, not live runs), each with its window, result and trades, and whatIfs: how each trade and skipped order compares with doing the opposite at daily closes 5, 20 and 60 sessions later, with totals by kind. Quote those explanations; do not invent reasons. Read-only. ${NO_CLAIMS}`,
     { runId: stringSchema },
   );
 
@@ -49,6 +53,7 @@ export class GetStrategyRunTool implements AgentTool {
     private readonly versions: StrategyVersionStore,
     private readonly watch: StrategyWatchStore,
     private readonly tests: StrategyTestStore,
+    private readonly whatIfs: StrategyWhatIfStore,
   ) {}
 
   availableFor(caller: DripCaller): boolean {
@@ -64,12 +69,13 @@ export class GetStrategyRunTool implements AgentTool {
     if (!UUID.test(runId))
       throw new BadRequestException('runId must be a run id');
     const run = await this.runs.getRun(runId, ownerId);
-    const [events, fills, card, findings, tests] = await Promise.all([
+    const [events, fills, card, findings, tests, whatIfs] = await Promise.all([
       this.runs.events(runId, ownerId, RECENT_EVENTS),
       this.runs.fills(runId, ownerId),
       this.versions.card(run.versionId, ownerId),
       this.watch.open(runId),
       this.tests.list(ownerId, run.versionId, RECENT_TESTS),
+      this.whatIfs.forRun(runId, ownerId),
     ]);
     const inputs = run.book?.lastDecisionInputs;
     const current =
@@ -127,6 +133,7 @@ export class GetStrategyRunTool implements AgentTool {
         openedAt: f.openedAt,
       })),
       historyTests: agentTestRecords(tests, run),
+      whatIfs: whatIfRecords(whatIfs, RECENT_WHAT_IFS),
     };
     return { output };
   }
