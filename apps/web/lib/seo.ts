@@ -161,6 +161,9 @@ const BLOG_POST_PATHS = [
   "/blog/nvidia-390-billion-supply-commitments",
   "/blog/send-tokenized-stock-solana",
   "/blog/jupiter-vs-titan-stock-swap",
+  "/blog/tokenized-stocks-on-solana-list",
+  "/blog/xstocks-vs-ondo-vs-backpack",
+  "/blog/how-to-use-ai-for-stock-research",
 ];
 
 /** Oren Wrapped's landing pages: the main one, and one for each search people make. */
