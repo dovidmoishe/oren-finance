@@ -48,7 +48,7 @@ describe("composer model picker", () => {
   it("is hidden when only one model is offered", () => {
     renderWithProviders(<Composer modelPicker={{ models: models.slice(0, 1), selected: "fast", onSelect: () => {} }} />);
     expect(screen.queryByRole("button", { name: /Chat model/ })).not.toBeInTheDocument();
-    expect(screen.getByText("Oren proposes. Your wallet approves.")).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toBeEnabled();
   });
 
   it("shows the four models, their allowance weight and the selected one", async () => {

@@ -1125,7 +1125,6 @@
     "generalContextBody": "Les nouveaux messages ne contiennent pas la page consultée. Les messages précédents restent dans cette conversation.",
     "resize": "Redimensionner le chat Oren",
     "ask": "Demander à Oren",
-    "proposes": "Oren propose. Votre wallet approuve.",
     "stop": "Arrêter la réponse",
     "send": "Envoyer le message",
     "pageContext": "Contexte de la page",
