@@ -32,7 +32,7 @@ const USDC_DECIMALS = 6;
 export const toUsd = (raw: bigint) => rawToUiNumber(raw, USDC_DECIMALS);
 
 /** Shares a raw token amount stands for. */
-const shares = (ref: AssetRef | undefined, raw: bigint) =>
+export const shares = (ref: AssetRef | undefined, raw: bigint) =>
   rawToUiNumber(raw, ref?.decimals ?? 8) * (ref?.uiMultiplier ?? 1);
 
 /** What each position would fetch if sold now, in micro-USDC, after fees. */
