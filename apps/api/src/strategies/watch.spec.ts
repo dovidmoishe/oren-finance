@@ -19,7 +19,6 @@ const book = (over: Partial<PaperRunBook> = {}): PaperRunBook => ({
   markDay: '2026-12-10',
   lastMarkUsd: 10_000,
   lastMarkAt: NOW.toISOString(),
-  costs: [],
   startingUsd: 10_000,
   ...over,
 });
@@ -99,22 +98,6 @@ describe('watchRun', () => {
     const [f] = watchRun(hold('2026-12-08T15:00:00Z'));
     expect(f.kind).toBe('limit_stop');
     expect(f.facts).toMatchObject({ since: '2026-12-08', tradingDays: 2 });
-  });
-
-  it('warns when trading costs reach 80% of the yearly budget', () => {
-    // 1% of $10,000 is $100; $85 spent this year, $500 more than a year ago.
-    const i = input({
-      bookOver: {
-        costs: [
-          { at: new Date(+NOW - 10 * DAY).toISOString(), usd: 85 },
-          { at: new Date(+NOW - 400 * DAY).toISOString(), usd: 500 },
-        ],
-      },
-    });
-    i.run.limits = { ...i.run.limits, maxCostPctPerYear: 1 };
-    const [f] = watchRun(i);
-    expect(f.kind).toBe('costs_near');
-    expect(f.facts).toMatchObject({ costsUsd: 85, budgetUsd: 100 });
   });
 
   it('asks about a run that has sat in cash, naming the check that keeps it out', () => {

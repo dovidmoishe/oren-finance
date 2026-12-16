@@ -11,7 +11,7 @@ import { checkLine, describeTargets, nextChange, usd } from './explain';
  * template built from the same facts. With no model, the template is used.
  */
 
-export const SUMMARY_PROMPT_VERSION = 'test-summary-v3';
+export const SUMMARY_PROMPT_VERSION = 'test-summary-v4';
 /** The default small model on the gateway; a model picker can pass another. */
 export const DEFAULT_SUMMARY_MODEL = 'gpt-5-mini';
 /** Hard cap per request, enforced by the gateway. Two requests at most. */
@@ -48,8 +48,6 @@ export interface TestFacts {
   differenceUsd: number;
   fills: number;
   skips: number;
-  costUsd: number;
-  roundTripPct: number;
   settings: Record<string, number | string>;
   days: { date: string; equityUsd: number; plays: string[] }[];
   /** What it actually held at the last close. */
@@ -72,7 +70,6 @@ export function testFacts(
 ): TestFacts {
   const last = result.days[result.days.length - 1];
   const sources = [...new Set(result.sources.map((s) => s.source))];
-  const roundTrips = Object.values(result.roundTripBps);
   return {
     strategy,
     test: {
@@ -96,8 +93,6 @@ export function testFacts(
     differenceUsd: round(result.endUsd - result.buyAndHoldEndUsd),
     fills: result.fills,
     skips: result.skips,
-    costUsd: round(result.costUsd),
-    roundTripPct: round((roundTrips[0] ?? 0) / 100),
     settings: result.params,
     days: result.days.map((d) => ({
       date: shortDate(d.session),
@@ -173,7 +168,7 @@ export function templateSummary(f: TestFacts): string {
   const trades =
     f.fills === 0
       ? 'It made no trades'
-      : `It made ${f.fills} trade${f.fills === 1 ? '' : 's'}${f.skips ? ` and skipped ${f.skips}` : ''}, paying ${usd(f.costUsd)} in trading costs`;
+      : `It made ${f.fills} trade${f.fills === 1 ? '' : 's'}${f.skips ? ` and skipped ${f.skips}` : ''}`;
   const ended = `${usd(f.endUsd)} from ${usd(f.startingUsd)}`;
   const hold = `Buying ${f.buyAndHold.assets.join(', ')} at the first close and holding would have ended at ${usd(f.buyAndHold.endUsd)}`;
   const stopped = f.stoppedAtLimit
@@ -232,8 +227,6 @@ function summaryEvidence(facts: TestFacts) {
     differenceUsd: facts.differenceUsd,
     fills: facts.fills,
     skips: facts.skips,
-    costUsd: facts.costUsd,
-    roundTripPct: facts.roundTripPct,
     held: facts.held,
     stoppedAtLimit: facts.stoppedAtLimit,
     lastDecision: facts.lastDecision,

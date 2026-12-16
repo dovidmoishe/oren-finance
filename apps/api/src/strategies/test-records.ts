@@ -29,7 +29,6 @@ export interface AgentTestRecord {
   startingUsd: number;
   endUsd: number | null;
   buyAndHoldEndUsd: number | null;
-  costUsd: number | null;
   /** Deepest fall from a high, in percent of that high, at session closes. */
   worstFallPct: number | null;
   fills: number | null;
@@ -44,7 +43,6 @@ export interface AgentTestRecord {
     asset: string | null;
     usd: number | null;
     price: number | null;
-    costUsd: number | null;
     explanation: string;
   }[];
   /** Set when there were more trades than listed. */
@@ -73,7 +71,6 @@ export function agentTestRecords(
                 asset: play.asset,
                 usd: play.usd,
                 price: play.price,
-                costUsd: play.costUsd,
                 explanation: play.explanation,
               },
             ]
@@ -99,7 +96,6 @@ export function agentTestRecords(
       startingUsd: row.startingUsd,
       endUsd: result?.endUsd ?? null,
       buyAndHoldEndUsd: result?.buyAndHoldEndUsd ?? null,
-      costUsd: result?.costUsd ?? null,
       worstFallPct: result ? worstFallPct(result) : null,
       fills: result?.fills ?? null,
       skips: result?.skips ?? null,

@@ -174,7 +174,7 @@ const rising = (n: number, from = 400) =>
 
       expect(await types(id)).toEqual(['created', 'decision', 'fill']);
       const run = await store.getRun(id, 'alice');
-      expect(run.book!.costs).toHaveLength(1);
+      expect(run.book!.dayFills).toBe(1);
       expect(await jobs.schedule(id, 'alice')).toMatchObject({
         status: 'done',
         outcome: 'stepped',
@@ -297,7 +297,7 @@ const rising = (n: number, from = 400) =>
         LeaseLostError,
       );
       const run = await store.getRun(id, 'alice');
-      expect(run.book!.costs).toHaveLength(1);
+      expect(run.book!.dayFills).toBe(1);
       const decisions = await db
         .select()
         .from(schema.strategyDecisions)

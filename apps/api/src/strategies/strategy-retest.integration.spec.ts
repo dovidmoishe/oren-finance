@@ -151,8 +151,9 @@ class FixtureData {
 
   it('flags drift when a month of prices makes it trade far more than its backtest, and resolves it later', async () => {
     const runId = await startRun('alice');
-    // Above and below the 20-day average on alternate days: the switch flips daily.
-    data.window = (i) => (i % 2 ? 90 : 110);
+    // Above and below the 20-day average on alternate days: the switch flips
+    // daily. Small swings, so the losses stay inside the 25% stop.
+    data.window = (i) => (i % 2 ? 99 : 101);
     await retester.retest(runId, NOW);
     const [f] = await watch.open(runId);
     expect(f.kind).toBe('drift');

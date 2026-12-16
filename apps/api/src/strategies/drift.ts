@@ -6,9 +6,8 @@ import type { Finding } from './watch';
  * The Re-tester's comparison (docs/strategy-templates.md, section 10): a
  * month of fresh prices against how the strategy behaved in the backtest the
  * user approved. Pure. It compares behaviour only (how often it trades, how
- * much of the time it is invested, its worst fall), never returns. Trading
- * costs are left out: the test charges a fixed spread, so they only follow
- * how often it trades, and a one-month test always pays its first entry. One month is noisy, so each rule flags only a large gap.
+ * much of the time it is invested, its worst fall), never returns. One month
+ * is noisy, so each rule flags only a large gap.
  */
 
 /** Trading sessions in a year, to put one month on the backtest's yearly rates. */
@@ -24,8 +23,6 @@ export interface Behaviour {
   changesPerYear: number;
   /** Share of days with a position, in percent. */
   investedPct: number;
-  /** Trading costs a year, as a share of the money, in percent. */
-  costPctPerYear: number | null;
   /** Worst fall from a peak, in percent. */
   maxDrawdownPct: number;
 }
@@ -55,8 +52,6 @@ export function retestBehaviour(r: StrategyTestResult): Behaviour | null {
   return {
     changesPerYear: changes / yearShare,
     investedPct: (100 * invested) / days.length,
-    costPctPerYear:
-      r.startingUsd > 0 ? (100 * r.costUsd) / r.startingUsd / yearShare : null,
     maxDrawdownPct: worst,
   };
 }
@@ -68,7 +63,6 @@ export function backtestBehaviour(report: GateReport | null): Behaviour | null {
   return {
     changesPerYear: latest.changesPerYear,
     investedPct: latest.investedPct,
-    costPctPerYear: report?.costPctPerYear ?? null,
     maxDrawdownPct: latest.maxDrawdownPct,
   };
 }

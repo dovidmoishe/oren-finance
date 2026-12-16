@@ -4,22 +4,17 @@ import type { EquityPoint } from '../paper/backtest';
 const DAY = 24 * 60 * 60 * 1000;
 export const YEAR = 365.25 * DAY;
 
-/** Trading cost and turnover per year, against the run's average equity. */
-export function costRates(run: {
+/** Value traded per year, as a multiple of the run's average equity. */
+export function turnoverPerYear(run: {
   equity: EquityPoint[];
-  costUsdc: number;
   tradedUsdc: number;
 }) {
   const years = span(run.equity) / YEAR;
   const average =
     run.equity.reduce((s, p) => s + p.equityUsdc, 0) /
     Math.max(1, run.equity.length);
-  if (years <= 0 || average <= 0)
-    return { costPctPerYear: 0, turnoverPerYear: 0 };
-  return {
-    costPctPerYear: (100 * run.costUsdc) / average / years,
-    turnoverPerYear: run.tradedUsdc / average / years,
-  };
+  if (years <= 0 || average <= 0) return 0;
+  return run.tradedUsdc / average / years;
 }
 
 /** Behaviour of an equity curve inside a window, measured from the window's first point. */

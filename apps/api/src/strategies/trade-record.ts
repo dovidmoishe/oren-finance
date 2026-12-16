@@ -238,8 +238,8 @@ export function tradeRecord(input: {
 }
 
 /**
- * The book's money in USD: what it started with, its value at the last mark,
- * cash, and trading costs over the last 12 months. Value and result are null
+ * The book's money in USD: what it started with, its value at the last mark
+ * and cash. Value and result are null
  * before the first mark; unknown is not zero.
  */
 export function paperBookSummary(book: PaperRunBook) {
@@ -257,7 +257,6 @@ export function paperBookSummary(book: PaperRunBook) {
       resultUsd !== null && start
         ? Math.round((1000 * resultUsd) / start) / 10
         : null,
-    costsLastYearUsd: cents(book.costs.reduce((s, c) => s + c.usd, 0)),
   };
 }
 

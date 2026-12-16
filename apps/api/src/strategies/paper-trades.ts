@@ -22,7 +22,6 @@ export type StepEvent = {
   explanation: string;
 };
 
-const YEAR = 365 * 24 * 3_600_000;
 const FEE = BigInt(PAPER_MODEL.fixedCostUsdcRaw);
 /** Skip moves smaller than this share of the money, as the backtest does. */
 const BAND = 0.02;
@@ -78,7 +77,6 @@ export async function rebalance(
   refs: Record<string, AssetRef>,
   limits: RunLimits,
   decision: Decision,
-  now: Date,
   events: StepEvent[],
 ) {
   const values = await positionValues(market, book);
@@ -131,10 +129,6 @@ export async function rebalance(
   }
   book.cashUsdcRaw = String(cash);
 
-  const costsLastYear = book.costs
-    .filter((c) => +now - Date.parse(c.at) < YEAR)
-    .reduce((s, c) => s + c.usd, 0);
-  let spent = costsLastYear;
   for (const asset of Object.keys(decision.targets)) {
     const weight = decision.targets[asset] ?? 0;
     if (weight <= 0 || !refs[asset]) continue;
@@ -189,15 +183,11 @@ export async function rebalance(
       });
       continue;
     }
-    const costUsd = toUsd(amount + FEE - back);
     const verdict = checkBuy(limits, {
       asset,
       usd: toUsd(amount),
       weightAfterPct: (100 * (stillHeld + Number(back))) / equity,
       roundTripBps,
-      costUsd,
-      costsLastYearUsd: spent,
-      equityUsd: equity / 1e6,
     });
     if (!verdict.ok) {
       book.daySkips = (book.daySkips ?? 0) + 1;
@@ -223,8 +213,6 @@ export async function rebalance(
     const position = book.positions[asset] ?? { mint, quantityRaw: '0' };
     position.quantityRaw = String(BigInt(position.quantityRaw) + bought);
     book.positions[asset] = position;
-    book.costs.push({ at: now.toISOString(), usd: costUsd });
-    spent += costUsd;
     book.dayFills = (book.dayFills ?? 0) + 1;
     events.push({
       type: 'fill',
@@ -235,7 +223,6 @@ export async function rebalance(
         usdcRaw: String(amount),
         quantityRaw: String(bought),
         roundTripBps,
-        costUsd,
         quote: q,
       },
       explanation: explainFill(
@@ -253,7 +240,6 @@ export async function rebalance(
     });
   }
   book.cashUsdcRaw = String(cash);
-  book.costs = book.costs.filter((c) => +now - Date.parse(c.at) < YEAR);
 }
 
 /** Sells every position to stop at a limit. Returns what was sold, for the explanation. */

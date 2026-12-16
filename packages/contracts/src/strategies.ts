@@ -107,8 +107,6 @@ export interface SweepRow {
   error: string | null;
   fills: number;
   fillsPerYear: number;
-  /** Trading costs (spread, slippage, fees) as a share of average equity, per year. */
-  costPctPerYear: number;
   /** Value traded per year as a multiple of average equity: 12 is the whole portfolio twelve times. */
   turnoverPerYear: number;
   stats: WindowStats | null;
@@ -133,12 +131,7 @@ export interface GateReport {
   window: { from: string; to: string };
   /** Drafts tried before this one, counting it. 50 tries are 50 chances to overfit. */
   variantsTried: number;
-  /** Trading-cost budget: no allowed setting may spend more than this share of equity a year. */
-  maxCostPctPerYear: number;
-  /** Round-trip cost assumed per asset, in basis points. */
-  roundTripBps: Record<string, number>;
-  /** Trading costs of the default backtest, as a share of average equity per year. */
-  costPctPerYear: number | null;
+  /** Value traded per year by the default backtest, as a multiple of average equity. */
   turnoverPerYear: number | null;
   /** Gate reports before gates-v2 capped fills instead of cost. */
   maxFillsPerYear?: number;
@@ -169,7 +162,6 @@ export interface RunLimitsDoc {
   maxOrderUsd: number;
   maxDrawdownPct: number;
   maxDailyLossPct: number | null;
-  maxCostPctPerYear: number;
   maxRoundTripBps: number;
 }
 
@@ -207,8 +199,6 @@ export interface PaperRunBook {
   markDay: string | null;
   lastMarkUsd: number | null;
   lastMarkAt: string | null;
-  /** Trading costs paid, kept for the last 12 months. */
-  costs: { at: string; usd: number }[];
   /** Paper money the run started with, in USD. */
   startingUsd?: number;
   /** Fills and skipped orders on `markDay`, for the daily summary. */
@@ -252,8 +242,8 @@ export interface RulesCard {
   summary: string;
   /**
    * Every way the strategy departs from what the user asked for, as the
-   * author declared it, such as "Checks weekly instead of daily to stay under
-   * the trading cap". Empty when it does exactly what was asked. The user sees
+   * author declared it, such as "Holds two assets instead of the five you
+   * named, because three have no price history". Empty when it does exactly what was asked. The user sees
    * and approves these with the card.
    */
   changesFromThesis: string[];
@@ -271,8 +261,6 @@ export interface RulesCard {
     buyAndHoldWorstDropPct: number | null;
     investedPct: number | null;
     changesPerYear: number | null;
-    /** Expected trading costs per year, as a share of the money. */
-    costPctPerYear: number | null;
   };
   warnings: string[];
   gatesPassed: boolean;
@@ -292,8 +280,6 @@ export interface TestPlay {
   shares: number | null;
   /** The session close the play was filled at. */
   price: number | null;
-  /** Trading costs of this fill against a frictionless one, in USD. */
-  costUsd: number | null;
   /** Why a buy was skipped, as the limit or rule put it. */
   reason: string | null;
   /** Built from the recorded checks, never from a model. */
@@ -323,16 +309,12 @@ export interface StrategyTestResult {
   assets: string[];
   params: Params;
   limits: RunLimitsDoc;
-  /** Round trip charged per asset, in basis points, half on each side, plus the fixed fee per fill. */
-  roundTripBps: Record<string, number>;
-  feeUsd: number;
   sources: TestAssetSource[];
   /** Where the market index (QQQ) closes came from. */
   indexSource: TestAssetSource;
   days: TestDay[];
   endUsd: number;
   buyAndHoldEndUsd: number;
-  costUsd: number;
   fills: number;
   skips: number;
   /** Set when a run-level limit stopped the test: it sold to cash and held cash after. */
@@ -401,7 +383,6 @@ export interface StrategySummary {
   status: VersionStatus;
   model: string | null;
   changes: string[];
-  costPctPerYear: number | null;
   defaultAssets: string[];
   createdAt: string;
 }
@@ -424,7 +405,6 @@ export interface TestPeriods {
 export interface StrategiesResponse {
   strategies: StrategySummary[];
   limitLabels: Record<Exclude<keyof RunLimitsDoc, 'version'>, string>;
-  maxCostBudgetPct: number;
   /** Absent from an older API; clients then test the server's default window. */
   testPeriods?: TestPeriods;
 }

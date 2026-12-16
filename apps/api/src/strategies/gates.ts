@@ -7,7 +7,7 @@ import {
   type StrategyBacktest,
   type StrategyData,
 } from './engine';
-import { costRates, span, windowStats, YEAR } from './gate-stats';
+import { span, turnoverPerYear, windowStats, YEAR } from './gate-stats';
 import type { LoadedStrategy, StrategySandbox } from './sandbox';
 import { startSweep, type SweepHelpers, withDeadline } from './sweep';
 
@@ -17,12 +17,13 @@ export { sweepSettings } from './sweep';
 /**
  * The gates every new strategy version passes before a user can approve it
  * (docs/strategy-templates.md, "Gates"): it loads, every decision replays
- * exactly, every allowed setting runs without errors and within the trading-cost budget, and its
+ * exactly, every allowed setting runs with valid decisions, and its
  * behaviour is reported against buy-and-hold over separate periods. The paper
  * run and the user's approval come after, outside this runner.
  */
 
-export const GATE_RUNNER = 'gates-v2';
+/** gates-v3 dropped the trading-cost budget: backtests fill without costs. */
+export const GATE_RUNNER = 'gates-v3';
 const MAX_SOURCE_BYTES = 32 * 1024;
 /** Wall-clock budget for one gate run; each sandbox call has its own smaller one. */
 export const MAX_GATES_MS = 5 * 60_000;
@@ -33,13 +34,6 @@ export interface GateOptions {
   to: number;
   /** Drafts tried so far, counting this one. */
   variantsTried: number;
-  /**
-   * Trading-cost budget: the most any allowed setting may spend on trading
-   * costs a year, as a share of average equity. Default 3%. Strategies may
-   * trade as often as their idea needs, as long as trading pays for itself
-   * within this budget at the assets' real round-trip costs.
-   */
-  maxCostPctPerYear?: number;
   /** Window for the param sweep; defaults to the reporting window. */
   sweep?: { from: number; to: number };
   periods?: { label: string; from: string; to: string }[];
@@ -68,7 +62,6 @@ export async function runGates(
   helpers?: SweepHelpers,
 ): Promise<GateReport> {
   const assets = data.assets.map((a) => a.asset);
-  const maxCostPctPerYear = options.maxCostPctPerYear ?? 3;
   const window = { from: options.from, to: options.to };
   const report: GateReport = {
     runner: GATE_RUNNER,
@@ -77,11 +70,6 @@ export async function runGates(
     index: options.indexTicker ?? 'QQQ',
     window: { from: iso(window.from), to: iso(window.to) },
     variantsTried: options.variantsTried,
-    maxCostPctPerYear,
-    roundTripBps: Object.fromEntries(
-      data.assets.map((a) => [a.asset, a.roundTripBps]),
-    ),
-    costPctPerYear: null,
     turnoverPerYear: null,
     passed: false,
     gates: [],
@@ -174,28 +162,17 @@ export async function runGates(
   report.sweep.push(...swept.rows);
   report.warnings.push(...swept.warnings);
   const broken = report.sweep.filter((r) => r.error);
-  const churny = report.sweep.filter(
-    (r) => !r.error && r.costPctPerYear > maxCostPctPerYear,
-  );
   gate(
     'sweep',
-    !broken.length && !churny.length,
+    !broken.length,
     broken.length
       ? `${broken.length} of ${report.sweep.length} allowed settings failed, such as ${broken[0].label}: ${broken[0].error}.`
-      : churny.length
-        ? `${churny.length} of ${report.sweep.length} allowed settings spend more on trading than the budget, such as ${churny[0].label}: ${churny[0].costPctPerYear.toFixed(2)}% of the money a year in trading costs (${churny[0].fillsPerYear.toFixed(0)} fills, turnover ${churny[0].turnoverPerYear.toFixed(1)}x), over the ${maxCostPctPerYear}% budget.`
-        : `All ${report.sweep.length} settings at the edges and middle of each param's range ran with valid decisions, spending at most ${Math.max(...report.sweep.map((r) => r.costPctPerYear)).toFixed(2)}% of the money a year on trading (budget ${maxCostPctPerYear}%).`,
+      : `All ${report.sweep.length} settings at the edges and middle of each param's range ran with valid decisions.`,
   );
 
   // 4. Backtest against baselines.
   report.fills = main.fills;
-  const rates = costRates(main);
-  report.costPctPerYear = rates.costPctPerYear;
-  report.turnoverPerYear = rates.turnoverPerYear;
-  if (rates.costPctPerYear > 1)
-    report.warnings.push(
-      `Trading costs take about ${rates.costPctPerYear.toFixed(1)}% of the money a year at these assets' costs (turnover ${rates.turnoverPerYear.toFixed(0)}x a year).`,
-    );
+  report.turnoverPerYear = turnoverPerYear(main);
   const last = main.decisions.at(-1);
   if (last)
     report.latest = {

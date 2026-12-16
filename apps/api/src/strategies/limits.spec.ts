@@ -4,6 +4,7 @@ import {
   defaultLimits,
   describeLimits,
   parseLimits,
+  storedLimits,
   type BuyCheck,
 } from './limits';
 
@@ -12,18 +13,14 @@ const buy = (over: Partial<BuyCheck> = {}): BuyCheck => ({
   usd: 1000,
   weightAfterPct: 10,
   roundTripBps: 75,
-  costUsd: 7.5,
-  costsLastYearUsd: 0,
-  equityUsd: 10_000,
   ...over,
 });
 
 describe('run limits', () => {
-  it('defaults to small yearly trading costs and the run assets', () => {
+  it('defaults to the run assets and a 1% spread cap', () => {
     const l = defaultLimits(['nvda', 'QQQ']);
     expect(l).toMatchObject({
       allowedAssets: ['NVDA', 'QQQ'],
-      maxCostPctPerYear: 1,
       maxRoundTripBps: 100,
       maxDrawdownPct: 25,
       maxDailyLossPct: null,
@@ -36,8 +33,8 @@ describe('run limits', () => {
     expect(() => parseLimits({ ...l, leverage: 2 })).toThrow(
       'unknown limit leverage',
     );
-    expect(() => parseLimits({ ...l, maxCostPctPerYear: 10 })).toThrow(
-      /maxCostPctPerYear/,
+    expect(() => parseLimits({ ...l, maxRoundTripBps: 900 })).toThrow(
+      /maxRoundTripBps/,
     );
     expect(() => parseLimits({ ...l, allowedAssets: ['nvda'] })).toThrow(
       /a ticker such as NVDA/,
@@ -73,12 +70,18 @@ describe('run limits', () => {
     expect(checkBuy(l, buy({ roundTripBps: null }))).toMatchObject({
       rule: 'maxRoundTripBps',
     });
-    // 1% of $10,000 is $100 a year: $95 already spent plus $7.50 is over.
-    expect(checkBuy(l, buy({ costsLastYearUsd: 95 }))).toMatchObject({
-      rule: 'maxCostPctPerYear',
-      reason:
-        'trading costs over the last 12 months would reach $102.50, over your 1% budget ($100)',
-    });
+  });
+
+  // Runs saved with the trading-cost budget still hold `maxCostPctPerYear`.
+  it('reads limits stored with the retired trading-cost budget, without it', () => {
+    const l = defaultLimits(['NVDA']);
+    const stored = { ...l, maxCostPctPerYear: 1 };
+    expect(parseLimits(stored, ['NVDA'])).toEqual(l);
+    expect(storedLimits(stored)).toEqual(l);
+    // Only the retired field is let through; other unknown fields still fail.
+    expect(() => parseLimits({ ...stored, leverage: 2 })).toThrow(
+      'unknown limit leverage',
+    );
   });
 
   it('stops a run at the drawdown and one-day limits', () => {
@@ -115,7 +118,6 @@ describe('run limits', () => {
       'Largest single buy: $10,000',
       'Stop after a fall from the peak of: 25%',
       'Stop after a one-day fall of: no one-day limit',
-      'Trading costs allowed a year: 1% of the money',
       'Widest spread it may pay: 1.00% round trip',
     ]);
   });

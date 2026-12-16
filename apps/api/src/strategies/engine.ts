@@ -103,8 +103,6 @@ export interface StrategyBacktest {
   params: Params;
   equity: EquityPoint[];
   fills: number;
-  /** Paid to trading costs against frictionless fills. */
-  costUsdc: number;
   tradedUsdc: number;
   /** Decision times where any target weight moved by more than 2% of equity. */
   changes: number[];
@@ -114,9 +112,9 @@ export interface StrategyBacktest {
 }
 
 /**
- * Backtests a sandboxed strategy on the engine's daily clock, fills and costs:
- * one decision at the first regular-session hour of each trading day, filled
- * at the next open. Throws the strategy's own error if any decision fails.
+ * Backtests a sandboxed strategy on the engine's daily clock and fills: one
+ * decision at the first regular-session hour of each trading day, filled at
+ * the next open with no trading costs, as paper runs charge none. Throws the strategy's own error if any decision fails.
  */
 export function backtestStrategy(
   strategy: LoadedStrategy,
@@ -130,8 +128,9 @@ export function backtestStrategy(
   const record: StrategyBacktest['record'] = keepRecord ? [] : undefined;
   const changes: number[] = [];
   let previous: Record<string, number> = {};
-  const { equity, fills, costUsdc, tradedUsdc } = simulateWeights(data.assets, {
+  const { equity, fills, tradedUsdc } = simulateWeights(data.assets, {
     ...window,
+    frictionless: true,
     index: data.index,
     schedule: 'daily',
     targets: (ctx) => {
@@ -147,7 +146,6 @@ export function backtestStrategy(
     params: run.params,
     equity,
     fills,
-    costUsdc,
     tradedUsdc,
     changes,
     decisions: run.decisions,

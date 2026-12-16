@@ -5,7 +5,7 @@ import { recordedRun, type RunSink } from '../agent-loop/recorder';
 import { defineTool, type Tool } from '../agent-loop/tools';
 import type { AgentEvent, AgentResult, ChatModel } from '../agent-loop/types';
 import type { GateReport, RulesCard } from '../../types/strategies';
-import { costNote, strategyContractPrompt } from './author';
+import { strategyContractPrompt } from './author';
 import { resolveParams, StrategyError } from './contract';
 import { formatReport, rulesCard } from './report';
 import type { StrategySandbox } from './sandbox';
@@ -22,7 +22,7 @@ import type { StrategyVersionStore } from './strategy-versions.store';
  * tries are fifty chances to overfit, and the card says so.
  */
 
-export const AUTHOR_AGENT_PROMPT_VERSION = 'author-agent-v4';
+export const AUTHOR_AGENT_PROMPT_VERSION = 'author-agent-v5';
 
 export type StrategyAgentOutput =
   | {
@@ -50,8 +50,6 @@ export interface StrategyAgentRequest {
   cadence?: string;
   /** An existing strategy to change, for "change something" on a card. */
   revision?: { name: string; summary: string; source: string };
-  /** Round-trip cost per asset in basis points, told to the author. */
-  roundTripBps?: Record<string, number>;
   /** Default: 12 turns, 16 tool calls, $2, 20 minutes. */
   limits?: AgentLimits;
   signal?: AbortSignal;
@@ -77,7 +75,7 @@ HOW TO WORK
 4. When a version passes, call submit_strategy with exactly that name, summary and source, plus changes. That ends your work.
 
 CHANGES FROM THE THESIS
-Do what the user asked. When the contract or gates force a departure (for example checking weekly instead of daily to keep trading costs inside the budget, or adding a band against flip-flopping), and whenever you add anything they did not ask for (a schedule, a cap, a filter), list each one in changes as one plain sentence saying what the user asked for and what the strategy does instead, such as "You asked to trade daily; it checks once a week to stay under 60 trades a year." The user approves these on the card. Leave changes empty only if the strategy does exactly what was asked. Never hide a change in the summary alone. If the idea cannot survive the changes it needs, decline instead.
+Do what the user asked, at the cadence they asked for. When the contract or the data force a departure (for example an asset without enough price history, or a signal that needs data Oren does not have), and whenever you add anything they did not ask for (a schedule, a cap, a filter), list each one in changes as one plain sentence saying what the user asked for and what the strategy does instead, such as "You asked for five assets; it holds the three with a year of prices." The user approves these on the card. Leave changes empty only if the strategy does exactly what was asked. Never hide a change in the summary alone. If the idea cannot survive the changes it needs, decline instead.
 If the thesis needs data or actions that do not exist here (news, earnings, intraday moves, sentiment, options, shorting, leverage), call decline_thesis with what is missing instead of writing code.
 
 The name is 2 to 5 words. The summary is two plain sentences: what it holds and when, and its main trade-off. No return or performance claims.`;
@@ -233,10 +231,7 @@ const asData = (text: string) =>
  * author.
  */
 export function authorAgentPrompt(
-  request: Pick<
-    StrategyAgentRequest,
-    'thesis' | 'cadence' | 'revision' | 'roundTripBps'
-  >,
+  request: Pick<StrategyAgentRequest, 'thesis' | 'cadence' | 'revision'>,
   assets: string[],
 ): string {
   const parts = [
@@ -251,9 +246,7 @@ export function authorAgentPrompt(
     parts.push(
       `They want to change this existing strategy. Keep what they did not ask to change, and list every difference from it in changes.\n<current_strategy>\nName: ${asData(request.revision.name)}\nSummary: ${asData(request.revision.summary)}\n\`\`\`js\n${asData(request.revision.source)}\n\`\`\`\n</current_strategy>`,
     );
-  parts.push(
-    `Run assets: ${assets.join(', ')}. QQQ is also the market index.\n${costNote(assets, request.roundTripBps)}`,
-  );
+  parts.push(`Run assets: ${assets.join(', ')}. QQQ is also the market index.`);
   return parts.join('\n\n');
 }
 

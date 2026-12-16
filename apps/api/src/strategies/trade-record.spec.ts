@@ -183,7 +183,6 @@ describe('paperBookSummary', () => {
       previousCloseUsd: null,
       markDay: null,
       lastMarkAt: null,
-      costs: [{ at: '2026-12-01T00:00:00Z', usd: 1.25 }],
       startingUsd: 10_000,
     };
     expect(paperBookSummary({ ...base, lastMarkUsd: 10_250 })).toMatchObject({
@@ -191,7 +190,6 @@ describe('paperBookSummary', () => {
       cashUsd: 4000,
       resultUsd: 250,
       resultPct: 2.5,
-      costsLastYearUsd: 1.25,
     });
     expect(paperBookSummary({ ...base, lastMarkUsd: null })).toMatchObject({
       valueUsd: null,

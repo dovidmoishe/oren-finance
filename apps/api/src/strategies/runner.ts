@@ -96,7 +96,7 @@ export class StrategyRunner {
    * Steps one paper run. Under a job (`lease`), every write checks the lease
    * in its own transaction and the last one finishes the job, so a step that
    * is redelivered, or taken over after its worker stalled, saves its fills
-   * and costs once. A test may step a run directly, without a lease.
+   * once. A test may step a run directly, without a lease.
    */
   async step(run: RunRow, now = new Date(), lease?: RunLease) {
     const s: Step = {
@@ -340,15 +340,7 @@ export class StrategyRunner {
   ) {
     const { book, run } = s;
     if (decision) {
-      await rebalance(
-        this.market,
-        book,
-        s.refs,
-        run.limits,
-        decision,
-        s.now,
-        events,
-      );
+      await rebalance(this.market, book, s.refs, run.limits, decision, events);
       book.appliedDecisionAt = decisionAt;
     }
     const equity = await bookEquity(this.market, book);

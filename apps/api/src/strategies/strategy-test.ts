@@ -5,10 +5,7 @@ import type {
   TestDay,
   TestPlay,
 } from '../../types/strategies';
-import { PAPER_MODEL } from '../../types/paper';
 import type { SessionClose } from '../coingecko/coingecko.client';
-import { modeledTerms } from '../paper/backtest';
-import { settle } from '../paper/strategy';
 import { aboveAverage } from '../paper/swing';
 import type { Params } from './contract';
 import { strategyTargets } from './engine';
@@ -27,28 +24,27 @@ import type { LoadedStrategy } from './sandbox';
  * window of completed NYSE sessions, two weeks to a year or custom dates. Each session the strategy decides in the
  * sandbox at the close (through the engine's `strategyTargets`, the same
  * adapter backtests use), and the book moves toward its targets at that
- * close with the backtest's cost model: half the measured round trip on each
- * side, the 1 bp allowance and the fixed fee per fill. Buys pass the run's
- * limits exactly as a paper run's do. Every play, and every quiet day, is
+ * close, with no trading costs: paper runs charge none. Buys pass the run's
+ * limits as a paper run's do. Every play, and every quiet day, is
  * explained from the recorded checks.
  */
 
 const HOUR = 3_600_000;
 /** Completed closes handed to each decision, as in the paper runner. */
 export const TEST_HISTORY = 300;
-/**
- * Round trip charged per asset: the 75 bps measured on real Jupiter round
- * trips in the paper lab, which the gates charge too (`MEASURED_ROUND_TRIP_BPS`).
- */
-export const TEST_ROUND_TRIP_BPS = 75;
 /** Skip moves smaller than this share of the money, as the runner and backtest do. */
 const BAND_PCT = 2;
-const FEE = BigInt(PAPER_MODEL.fixedCostUsdcRaw);
 const MIN_ORDER_RAW = 1_000_000n;
 const micro = (usd: number) => BigInt(Math.round(usd * 1e6));
 const toUsd = (raw: bigint | number) => Number(raw) / 1e6;
 const cents = (v: number) => Math.round(v * 100) / 100;
 const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
+/** Micro-USDC a quantity (in millionths of a share) fetches at a close. */
+const worth = (quantity: bigint, price: number) =>
+  BigInt(Math.floor(Number(quantity) * price));
+/** Millionths of a share an amount of micro-USDC buys at a close. */
+const sharesFor = (amount: bigint, price: number) =>
+  BigInt(Math.floor(Number(amount) / price));
 
 const nyHour = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/New_York',
@@ -96,7 +92,6 @@ export interface StrategyTestInput {
   sessions: number[];
   startingUsd: number;
   limits: RunLimits;
-  roundTripBps?: Record<string, number>;
   sources: TestAssetSource[];
   indexSource: TestAssetSource;
   /** Notes from loading the data, such as a labelled fallback source. */
@@ -117,9 +112,6 @@ export function runStrategyTest(input: StrategyTestInput): StrategyTestResult {
   const { strategy, assets, sessions, limits } = input;
   if (!sessions.length) throw new Error('no sessions to test');
   const run = strategyTargets(strategy, input.params, assets);
-  const rt = Object.fromEntries(
-    assets.map((a) => [a, input.roundTripBps?.[a] ?? TEST_ROUND_TRIP_BPS]),
-  );
   const warnings = [...(input.warnings ?? [])];
 
   const need = warmupSessions(strategy.schema, run.params);
@@ -138,21 +130,11 @@ export function runStrategyTest(input: StrategyTestInput): StrategyTestResult {
     assets.map((a) => [a, 0n]),
   );
   const value = (asset: string, price: number) =>
-    qty[asset] > 0n
-      ? BigInt(
-          settle(
-            { cash: '0', position: qty[asset].toString() },
-            'hold',
-            modeledTerms('sell', qty[asset], price, rt[asset]),
-          ).liquidationEquityUsdcRaw!,
-        )
-      : 0n;
+    qty[asset] > 0n ? worth(qty[asset], price) : 0n;
 
   const gaps = new Set<string>();
-  let costRaw = 0;
   let fills = 0;
   let skips = 0;
-  let spentBudget = 0;
   let previous: Pick<Decision, 'targets' | 'checks'> | null = null;
   const days: TestDay[] = [];
   let hold: { asset: string; qty: bigint }[] | null = null;
@@ -187,19 +169,11 @@ export function runStrategyTest(input: StrategyTestInput): StrategyTestResult {
 
     // Buy-and-hold: equal parts of every asset at the first close.
     if (!hold) {
-      const slice =
-        (micro(input.startingUsd) - FEE * BigInt(assets.length)) /
-        BigInt(assets.length);
+      const slice = micro(input.startingUsd) / BigInt(assets.length);
       holdCash = micro(input.startingUsd);
       hold = assets.map((a) => {
-        const fill = settle(
-          { cash: holdCash.toString(), position: '0' },
-          'buy',
-          modeledTerms('buy', slice, price[a], rt[a]),
-          slice,
-        );
-        holdCash = BigInt(fill.book.cash);
-        return { asset: a, qty: BigInt(fill.book.position) };
+        holdCash -= slice;
+        return { asset: a, qty: sharesFor(slice, price[a]) };
       });
     }
 
@@ -212,7 +186,6 @@ export function runStrategyTest(input: StrategyTestInput): StrategyTestResult {
         usd: null,
         shares: null,
         price: null,
-        costUsd: null,
         reason: stop.cause,
         explanation: `Stopped at a limit on ${stop.session}; it stays in cash until you approve new limits.`,
       });
@@ -234,7 +207,6 @@ export function runStrategyTest(input: StrategyTestInput): StrategyTestResult {
           usd: null,
           shares: null,
           price: null,
-          costUsd: null,
           reason: e instanceof Error ? e.message : String(e),
           explanation: `The strategy could not decide (${e instanceof Error ? e.message : 'error'}); positions are unchanged.`,
         });
@@ -257,17 +229,8 @@ export function runStrategyTest(input: StrategyTestInput): StrategyTestResult {
             ? qty[a]
             : (qty[a] * BigInt(Math.floor(excess))) / BigInt(Math.max(1, held));
         if (sell <= 0n) continue;
-        const fill = settle(
-          { cash: cash.toString(), position: qty[a].toString() },
-          'sell',
-          modeledTerms('sell', sell, price[a], rt[a]),
-          sell,
-        );
-        const proceeds = BigInt(fill.book.cash) - cash;
-        const gross = Number(sell) * price[a];
-        const cost = gross - Number(proceeds);
-        costRaw += cost;
-        cash = BigInt(fill.book.cash);
+        const proceeds = worth(sell, price[a]);
+        cash += proceeds;
         qty[a] -= sell;
         fills++;
         plays.push({
@@ -276,7 +239,6 @@ export function runStrategyTest(input: StrategyTestInput): StrategyTestResult {
           usd: cents(toUsd(proceeds)),
           shares: Number(sell) / 1e6,
           price: price[a],
-          costUsd: cents(toUsd(cost)),
           reason: null,
           explanation: explainFill(
             {
@@ -308,7 +270,7 @@ export function runStrategyTest(input: StrategyTestInput): StrategyTestResult {
           budget = limits.maxOrderUsd * 1e6;
           cappedBy = `your ${formatUsd(limits.maxOrderUsd)} order limit`;
         }
-        budget = Math.min(budget, Number(cash - FEE));
+        budget = Math.min(budget, Number(cash));
         const amount = BigInt(Math.max(0, Math.floor(budget)));
         if (amount < MIN_ORDER_RAW) {
           skips++;
@@ -318,7 +280,6 @@ export function runStrategyTest(input: StrategyTestInput): StrategyTestResult {
             usd: cents(toUsd(Math.max(0, gap))),
             shares: null,
             price: price[a],
-            costUsd: null,
             reason: 'not enough cash left for the buy',
             explanation: explainSkip({
               side: 'buy',
@@ -329,25 +290,14 @@ export function runStrategyTest(input: StrategyTestInput): StrategyTestResult {
           });
           continue;
         }
-        const bought = BigInt(
-          modeledTerms('buy', amount, price[a], rt[a]).quotedOutput,
-        );
-        const net =
-          (bought * BigInt(10000 - PAPER_MODEL.costAllowanceBps)) / 10000n;
-        const back =
-          (BigInt(modeledTerms('sell', net, price[a], rt[a]).quotedOutput) *
-            BigInt(10000 - PAPER_MODEL.costAllowanceBps)) /
-            10000n -
-          FEE;
-        const roundTripCost = toUsd(amount + FEE - back);
+        const got = sharesFor(amount, price[a]);
         const verdict = checkBuy(limits, {
           asset: a,
           usd: toUsd(amount),
-          weightAfterPct: (100 * (held + Number(back))) / equity,
-          roundTripBps: rt[a],
-          costUsd: roundTripCost,
-          costsLastYearUsd: spentBudget,
-          equityUsd: equity / 1e6,
+          weightAfterPct:
+            (100 * (held + Number(worth(got, price[a])))) / equity,
+          // Fills at the close: history has no quotes, so no spread to cap.
+          roundTripBps: 0,
         });
         if (!verdict.ok) {
           skips++;
@@ -357,7 +307,6 @@ export function runStrategyTest(input: StrategyTestInput): StrategyTestResult {
             usd: cents(toUsd(amount)),
             shares: null,
             price: price[a],
-            costUsd: null,
             reason: verdict.reason,
             explanation: explainSkip({
               side: 'buy',
@@ -368,18 +317,7 @@ export function runStrategyTest(input: StrategyTestInput): StrategyTestResult {
           });
           continue;
         }
-        const fill = settle(
-          { cash: cash.toString(), position: '0' },
-          'buy',
-          modeledTerms('buy', amount, price[a], rt[a]),
-          amount,
-        );
-        const spent = Number(cash - BigInt(fill.book.cash));
-        const got = BigInt(fill.book.position);
-        const cost = spent - Number(got) * price[a];
-        costRaw += cost;
-        spentBudget += roundTripCost;
-        cash = BigInt(fill.book.cash);
+        cash -= amount;
         qty[a] += got;
         fills++;
         plays.push({
@@ -388,7 +326,6 @@ export function runStrategyTest(input: StrategyTestInput): StrategyTestResult {
           usd: cents(toUsd(amount)),
           shares: Number(got) / 1e6,
           price: price[a],
-          costUsd: cents(toUsd(cost)),
           reason: null,
           explanation: explainFill(
             {
@@ -396,8 +333,6 @@ export function runStrategyTest(input: StrategyTestInput): StrategyTestResult {
               asset: a,
               usd: toUsd(amount),
               shares: Number(got) / 1e6,
-              // Modelled, not quoted: the result states the round trip once.
-              roundTripBps: null,
               cause: 'target',
               cappedBy,
             },
@@ -423,7 +358,6 @@ export function runStrategyTest(input: StrategyTestInput): StrategyTestResult {
           usd: null,
           shares: null,
           price: null,
-          costUsd: null,
           reason: null,
           explanation: explainHold(previous, decision, held, assets, BAND_PCT),
         });
@@ -445,26 +379,17 @@ export function runStrategyTest(input: StrategyTestInput): StrategyTestResult {
         const sells: TestPlay[] = [];
         for (const a of assets) {
           if (qty[a] <= 0n) continue;
-          const fill = settle(
-            { cash: cash.toString(), position: qty[a].toString() },
-            'sell',
-            modeledTerms('sell', qty[a], price[a], rt[a]),
-            qty[a],
-          );
-          const proceeds = BigInt(fill.book.cash) - cash;
-          const cost = Number(qty[a]) * price[a] - Number(proceeds);
-          costRaw += cost;
+          const proceeds = worth(qty[a], price[a]);
           sells.push({
             kind: 'sell',
             asset: a,
             usd: cents(toUsd(proceeds)),
             shares: Number(qty[a]) / 1e6,
             price: price[a],
-            costUsd: cents(toUsd(cost)),
             reason: hit.cause,
             explanation: '',
           });
-          cash = BigInt(fill.book.cash);
+          cash += proceeds;
           qty[a] = 0n;
           fills++;
           sold.push(a);
@@ -478,7 +403,6 @@ export function runStrategyTest(input: StrategyTestInput): StrategyTestResult {
             usd: null,
             shares: null,
             price: null,
-            costUsd: null,
             reason: hit.cause,
             explanation,
           });
@@ -497,13 +421,7 @@ export function runStrategyTest(input: StrategyTestInput): StrategyTestResult {
     let holdEquity = holdCash;
     for (const h of hold) {
       if (h.qty <= 0n) continue;
-      holdEquity += BigInt(
-        settle(
-          { cash: '0', position: h.qty.toString() },
-          'hold',
-          modeledTerms('sell', h.qty, price[h.asset], rt[h.asset]),
-        ).liquidationEquityUsdcRaw!,
-      );
+      holdEquity += worth(h.qty, price[h.asset]);
     }
     days.push({
       session: iso(session),
@@ -529,14 +447,11 @@ export function runStrategyTest(input: StrategyTestInput): StrategyTestResult {
     assets,
     params: run.params,
     limits,
-    roundTripBps: rt,
-    feeUsd: toUsd(FEE),
     sources: input.sources,
     indexSource: input.indexSource,
     days,
     endUsd: last.equityUsd,
     buyAndHoldEndUsd: last.buyAndHoldUsd,
-    costUsd: cents(costRaw / 1e6),
     fills,
     skips,
     stop,

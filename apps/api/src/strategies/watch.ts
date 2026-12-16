@@ -14,8 +14,6 @@ import { LIMIT_LABELS, type RunLimits } from './limits';
 
 /** Share of a stop limit that raises a warning. */
 export const NEAR_LIMIT = 0.75;
-/** Share of the yearly cost budget that raises a warning. */
-export const NEAR_BUDGET = 0.8;
 /** Trading days all in cash before the Watcher asks whether the rules still fit. */
 export const IDLE_SESSIONS = 15;
 /** Buys skipped by one limit, within `SKIP_WINDOW_SESSIONS`, that raise a finding. */
@@ -23,7 +21,6 @@ export const SKIPS_TO_FLAG = 3;
 export const SKIP_WINDOW_SESSIONS = 10;
 
 const DAY = 86_400_000;
-const YEAR = 365 * DAY;
 
 export interface WatchRun {
   holds: RunHold[];
@@ -134,25 +131,6 @@ export function dailyLossNear(input: WatchInput): Finding | null {
   };
 }
 
-export function costsNear(input: WatchInput): Finding | null {
-  const { book, limits } = input.run;
-  if (!book?.lastMarkUsd) return null;
-  const spent = book.costs
-    .filter((c) => +input.now - Date.parse(c.at) < YEAR)
-    .reduce((s, c) => s + c.usd, 0);
-  const budget = (limits.maxCostPctPerYear / 100) * book.lastMarkUsd;
-  if (budget <= 0 || spent < NEAR_BUDGET * budget) return null;
-  return {
-    kind: 'costs_near',
-    facts: {
-      costsUsd: round(spent, 2),
-      budgetUsd: round(budget, 2),
-      budgetPct: limits.maxCostPctPerYear,
-    },
-    note: `Trading costs over the last 12 months are ${usd(spent)} of your ${usd(budget)} budget (${limits.maxCostPctPerYear}% of the money). Buys are skipped once it is used up.`,
-  };
-}
-
 export function idleCash(input: WatchInput): Finding | null {
   const { book, createdAt } = input.run;
   if (!book || Object.keys(book.positions).length) return null;
@@ -202,14 +180,7 @@ export function skipsRepeat(input: WatchInput): Finding | null {
   };
 }
 
-const CHECKS = [
-  limitStop,
-  drawdownNear,
-  dailyLossNear,
-  costsNear,
-  idleCash,
-  skipsRepeat,
-];
+const CHECKS = [limitStop, drawdownNear, dailyLossNear, idleCash, skipsRepeat];
 
 /** Every finding that holds for the run now, most serious first. */
 export function watchRun(input: WatchInput): Finding[] {
