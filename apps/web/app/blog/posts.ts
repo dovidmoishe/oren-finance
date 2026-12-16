@@ -94,6 +94,48 @@ export const posts = [
     summary: "How to compare two swap quotes for one stock order, and how Oren picks between them.",
     stocks: [],
   },
+  {
+    slug: "tokenized-stocks-on-solana-list",
+    title: "Tokenized stocks on Solana: the full list",
+    metaTitle: "Tokenized stocks on Solana: the full list with xStocks",
+    summary:
+      "Every tokenized stock, ETF and pre-IPO token you can open on Oren, grouped by type, with tickers, xStocks symbols and a link to each stock page.",
+    date: "2026-12-16",
+    stocks: [
+      { slug: "nvidia", label: "Nvidia" },
+      { slug: "tesla", label: "Tesla" },
+      { slug: "apple", label: "Apple" },
+      { slug: "invesco-qqq", label: "Invesco QQQ" },
+    ],
+  },
+  {
+    slug: "xstocks-vs-ondo-vs-backpack",
+    title: "xStocks, Ondo or Backpack: tokenized stocks compared",
+    metaTitle: "xStocks vs Ondo vs Backpack: tokenized stocks compared",
+    summary:
+      "How xStocks, Ondo and Backpack tokenized stocks differ on legal form, backing, dividends, redemption and trading hours, from each issuer's own documents.",
+    date: "2026-12-16",
+    stocks: [
+      { slug: "nvidia", label: "Nvidia" },
+      { slug: "invesco-qqq", label: "Invesco QQQ" },
+      { slug: "apple", label: "Apple" },
+      { slug: "tesla", label: "Tesla" },
+    ],
+  },
+  {
+    slug: "how-to-use-ai-for-stock-research",
+    title: "How to use AI for stock research, step by step",
+    metaTitle: "How to use AI for stock research: a practical guide",
+    summary:
+      "Use AI to research a stock: read the company page, ask questions in chat, follow the news and the economic calendar, then trade inside limits you set.",
+    date: "2026-12-16",
+    stocks: [
+      { slug: "nvidia", label: "Nvidia" },
+      { slug: "microsoft", label: "Microsoft" },
+      { slug: "amazon", label: "Amazon" },
+      { slug: "palantir", label: "Palantir" },
+    ],
+  },
 ] as const;
 
 export type Post = (typeof posts)[number];
