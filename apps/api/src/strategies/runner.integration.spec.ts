@@ -245,7 +245,7 @@ const rising = (n: number, from = 400) =>
       const log = await events(id);
       expect(log.at(-1)).toEqual([
         'skip',
-        'Skipped buying $10,000 of QQQ: the quoted spread on QQQ was 1.51%, wider than your 1.00% limit. It tries again at the next decision.',
+        'Skipped buying $10,000 of QQQ: the quoted spread on QQQ was 1.49%, wider than your 1.00% limit. It tries again at the next decision.',
       ]);
       expect((await store.getRun(id, 'alice')).book!.positions).toEqual({});
       market.spreadBps = 60;

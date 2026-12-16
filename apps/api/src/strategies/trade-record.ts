@@ -3,19 +3,22 @@ import type {
   DecisionInputs,
   PaperRunBook,
 } from '../../types/strategies';
-import { PAPER_MODEL } from '../../types/paper';
 import { shares, toUsd } from './paper-trades';
 
 /**
  * A paper agent's trades with their results, and what each holding cost and
  * is worth, worked out from the fills it recorded. The agent reads this to
  * answer "how are you doing?" and "any mistakes?" from numbers rather than
- * recall. Results are in cash terms: a buy costs what left the book (amount
- * plus the fixed fee) and a sell returns what came back, so they add up to
- * the book's own cash. Average cost decides what a partial sale gave up.
+ * recall. Results are in cash terms: a buy costs what left the book and a
+ * sell returns what came back, so they add up to the book's own cash.
+ * Average cost decides what a partial sale gave up.
  */
 
-const FEE = BigInt(PAPER_MODEL.fixedCostUsdcRaw);
+/**
+ * Paper buys once paid a fixed 0.01 USDC fee on top of their amount. Fills
+ * from then carry no `feeUsdcRaw`; fills since record `feeUsdcRaw: '0'`.
+ */
+const LEGACY_BUY_FEE_RAW = 10_000n;
 
 /** One recorded `fill` event, as the run store returns it. */
 export interface FillEvent {
@@ -29,7 +32,7 @@ export interface AgentTrade {
   asset: string;
   shares: number;
   usd: number;
-  /** What one share cost or fetched, fees included. */
+  /** What one share cost or fetched. */
   pricePerShare: number | null;
   /** `limit` when a limit stop sold it rather than the strategy. */
   cause: 'target' | 'limit';
@@ -41,7 +44,7 @@ export interface AgentTrade {
 export interface AgentHolding {
   asset: string;
   shares: number;
-  /** What the shares still held cost, fees included. Null when the buys are not on record. */
+  /** What the shares still held cost. Null when the buys are not on record. */
   costUsd: number | null;
   /** Shares times the last close the agent decided on. Null without one. */
   valueUsd: number | null;
@@ -64,12 +67,14 @@ type Fill = {
   asset: string;
   quantityRaw: bigint;
   usdcRaw: bigint;
+  /** Fee paid on top of a buy's amount. */
+  feeRaw: bigint;
   cause: 'target' | 'limit';
 };
 
 /** Reads a fill's payload; null for one that lacks what a result needs. */
 export function parseFill(payload: Record<string, unknown>): Fill | null {
-  const { side, asset, quantityRaw, usdcRaw, cause } = payload;
+  const { side, asset, quantityRaw, usdcRaw, feeUsdcRaw, cause } = payload;
   if (side !== 'buy' && side !== 'sell') return null;
   if (typeof asset !== 'string') return null;
   const qty = rawInt(quantityRaw);
@@ -80,6 +85,7 @@ export function parseFill(payload: Record<string, unknown>): Fill | null {
     asset,
     quantityRaw: qty,
     usdcRaw: usdc,
+    feeRaw: side === 'buy' ? (rawInt(feeUsdcRaw) ?? LEGACY_BUY_FEE_RAW) : 0n,
     cause: cause === 'limit' ? 'limit' : 'target',
   };
 }
@@ -163,7 +169,7 @@ export function tradeRecord(input: {
       cause: fill.cause,
     };
     if (fill.side === 'buy') {
-      const spent = fill.usdcRaw + FEE;
+      const spent = fill.usdcRaw + fill.feeRaw;
       held.qty += fill.quantityRaw;
       held.cost += spent;
       trade.pricePerShare = count > 0 ? cents(toUsd(spent) / count) : null;
