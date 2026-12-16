@@ -80,6 +80,9 @@ function sourceOf(ref: ReadRef): Pick<
   };
 }
 
+/** The series a run's asset is read from: its pinned coin, its ETF coin or the stock feed. */
+export const priceReadRef = (ref: ReadRef): ReadRef => sourceOf(ref).read;
+
 /**
  * Reads the daily closes a run decides on: each of its assets and the index.
  * Every series is read, so the job records each one that was missing; a read
