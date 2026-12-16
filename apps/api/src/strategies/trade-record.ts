@@ -91,13 +91,19 @@ const cents = (v: number) => Math.round(v * 100) / 100;
 const pctOf = (result: bigint, base: bigint) =>
   base > 0n ? Math.round((1000 * toUsd(result)) / toUsd(base)) / 10 : null;
 
-/** Shares held and what they cost; `known` is false once a sale outran the recorded buys. */
-type Lot = { qty: bigint; cost: bigint; known: boolean };
+/**
+ * Shares actually held and what they cost. `known` is false while some held
+ * shares came from fills that are not on record; `broken` once the record
+ * cannot match the book, so the cost is never trusted again.
+ */
+type Lot = { qty: bigint; cost: bigint; known: boolean; broken: boolean };
 
 /**
  * `fills` are oldest first. `complete` says they start at the run's first
- * fill; when older ones were cut off, costs stay unknown until a position is
- * sold out and bought again.
+ * fill. When older ones were cut off, each asset's holding before the first
+ * kept fill is worked back from the book: what it holds now, less the kept
+ * buys, plus the kept sales. Its cost stays unknown until that real holding
+ * is sold out, and the lifetime realized total stays unknown.
  */
 export function tradeRecord(input: {
   fills: FillEvent[];
@@ -107,27 +113,48 @@ export function tradeRecord(input: {
   prices: DecisionInputs['prices'] | null;
   limit: number;
 }): TradeRecord & { moreTrades: number } {
+  const fills = input.fills.flatMap((event) => {
+    const fill = parseFill(event.payload);
+    return fill ? [{ at: event.at, fill }] : [];
+  });
   const lots = new Map<string, Lot>();
-  const lot = (asset: string) => {
-    let l = lots.get(asset);
-    if (!l) {
-      l = { qty: 0n, cost: 0n, known: input.complete };
-      lots.set(asset, l);
+  const lot = (asset: string): Lot => {
+    const existing = lots.get(asset);
+    if (existing) return existing;
+    let start = 0n;
+    if (!input.complete) {
+      const held = rawInt(input.book.positions[asset]?.quantityRaw) ?? 0n;
+      const net = fills.reduce(
+        (sum, { fill }) =>
+          fill.asset !== asset
+            ? sum
+            : fill.side === 'buy'
+              ? sum + fill.quantityRaw
+              : sum - fill.quantityRaw,
+        0n,
+      );
+      start = held - net;
     }
-    return l;
+    const created: Lot = {
+      qty: start > 0n ? start : 0n,
+      cost: 0n,
+      known: start === 0n,
+      broken: start < 0n,
+    };
+    lots.set(asset, created);
+    return created;
   };
   const trades: AgentTrade[] = [];
   let realized = 0n;
-  let realizedKnown = true;
+  // Sales before the kept fills are missing, so their total is unknown.
+  let realizedKnown = input.complete;
 
-  for (const event of input.fills) {
-    const fill = parseFill(event.payload);
-    if (!fill) continue;
+  for (const { at, fill } of fills) {
     const ref = input.refs?.[fill.asset];
     const held = lot(fill.asset);
     const count = shares(ref, fill.quantityRaw);
     const trade: AgentTrade = {
-      at: event.at.toISOString(),
+      at: at.toISOString(),
       side: fill.side,
       asset: fill.asset,
       shares: count,
@@ -143,24 +170,23 @@ export function tradeRecord(input: {
     } else {
       trade.pricePerShare =
         count > 0 ? cents(toUsd(fill.usdcRaw) / count) : null;
-      if (held.known && fill.quantityRaw <= held.qty) {
+      if (fill.quantityRaw > held.qty) held.broken = true;
+      if (held.known && !held.broken) {
         const basis = (held.cost * fill.quantityRaw) / held.qty;
         const result = fill.usdcRaw - basis;
         trade.resultUsd = cents(toUsd(result));
         trade.resultPct = pctOf(result, basis);
         realized += result;
         held.cost -= basis;
-        held.qty -= fill.quantityRaw;
       } else {
         trade.resultUsd = null;
         trade.resultPct = null;
         realizedKnown = false;
-        held.qty =
-          fill.quantityRaw >= held.qty ? 0n : held.qty - fill.quantityRaw;
-        held.known = false;
       }
-      // Sold out: the next buy starts a fresh, fully recorded position.
-      if (held.qty === 0n) {
+      held.qty =
+        fill.quantityRaw >= held.qty ? 0n : held.qty - fill.quantityRaw;
+      // Really sold out: the next buy starts a fresh, fully recorded position.
+      if (held.qty === 0n && !held.broken) {
         held.cost = 0n;
         held.known = true;
       }
@@ -175,7 +201,8 @@ export function tradeRecord(input: {
       const count = shares(input.refs?.[asset], qty);
       const held = lots.get(asset);
       // The recorded fills must account for exactly what the book holds.
-      const cost = held?.known && held.qty === qty ? held.cost : null;
+      const cost =
+        held?.known && !held.broken && held.qty === qty ? held.cost : null;
       const close = input.prices?.find(
         (x) => x.role === 'asset' && x.asset === asset,
       );

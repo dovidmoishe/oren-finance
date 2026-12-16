@@ -118,6 +118,45 @@ describe('tradeRecord', () => {
     ]);
   });
 
+  it('keeps a cost unknown while shares bought before the record are still held', () => {
+    // 10 QQQ were bought before the kept fills; 5 of them are still held.
+    const record = tradeRecord({
+      fills: [
+        fill('2026-12-01', 'sell', 'QQQ', 5n, 500n),
+        fill('2026-12-02', 'buy', 'QQQ', 2n, 200n),
+        fill('2026-12-03', 'sell', 'QQQ', 2n, 300n),
+      ],
+      complete: false,
+      book: { positions: { QQQ: position(5n) } },
+      refs: null,
+      prices: [close('QQQ', 100)],
+      limit: 20,
+    });
+    expect(record.trades.map((t) => t.resultUsd)).toEqual([
+      null,
+      undefined,
+      null,
+    ]);
+    expect(record.holdings[0]).toMatchObject({
+      costUsd: null,
+      resultUsd: null,
+    });
+  });
+
+  it('reports no lifetime realized total from a cut-off record, even with only buys kept', () => {
+    const record = tradeRecord({
+      fills: [fill('2026-12-01', 'buy', 'QQQ', 2n, 200n)],
+      complete: false,
+      book: { positions: { QQQ: position(2n) } },
+      refs: null,
+      prices: [close('QQQ', 100)],
+      limit: 20,
+    });
+    expect(record.realizedUsd).toBeNull();
+    // QQQ was flat before the kept buy, so that holding's cost is known.
+    expect(record.holdings[0]).toMatchObject({ costUsd: 200.01 });
+  });
+
   it('refuses a cost when the recorded fills do not add up to the book', () => {
     const record = tradeRecord({
       fills: [fill('2026-12-01', 'buy', 'QQQ', 10n, 1000n)],
