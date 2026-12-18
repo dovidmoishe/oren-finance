@@ -1,6 +1,5 @@
 
-import { FairScaleMark } from "@/components/brand/fairscale-mark";
-import { ArrowUpRight as ArrowUpRightIcon, Download as DownloadIcon } from "lucide-react";
+import { ArrowUpRight as ArrowUpRightIcon } from "lucide-react";
 
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -9,6 +8,7 @@ import { ButtonLink } from "@/components/ui";
 import { IntegrationLogos, ProductFoundations } from "@/components/landing/product-foundations";
 import { RidgelineHero } from "@/components/landing/ridgeline-hero";
 import { AgentChatDemo } from "@/components/landing/agent-chat-demo";
+import { FairScaleBadge } from "@/components/landing/fairscale-badge";
 import { FairScaleReviews } from "@/components/landing/fairscale-reviews";
 import { LandingFaqCta } from "@/components/landing/landing-faq-cta";
 import { LANDING_FAQ } from "@/components/landing/landing-faq-data";
@@ -18,6 +18,7 @@ import { EdgeBlur } from "@/components/landing/edge-blur";
 import { JsonLd } from "@/components/seo/json-ld";
 import { DEFAULT_DESCRIPTION, HOME_TITLE, faqJsonLd, pageMetadata, siteJsonLd } from "@/lib/seo";
 import { getCommunityCount } from "@/lib/community";
+import { getFairScaleSummary } from "@/lib/fairwidget";
 import { SiteNav } from "@/components/landing/site-nav";
 import { LandingMotion } from "@/components/landing/landing-motion";
 
@@ -33,7 +34,7 @@ export const metadata = pageMetadata({
 const COMMUNITY_TONES = ["from-valley-sky to-valley-bloom", "from-valley-lavender to-brand-soft", "from-valley-sun to-valley-sky", "from-valley-meadow/70 to-valley-sun"];
 
 function CommunityLine({ count }: { count: number }) {
-  return <p className="mx-auto mt-[28px] flex w-fit items-center gap-[12px] rounded-full bg-white py-[6px] pl-[6px] pr-[16px] text-[14px] text-valley-muted shadow-soft at-most-767:mt-[20px] at-most-767:text-[13px]" data-community-count={count}>
+  return <p className="flex h-[46px] w-fit items-center gap-[12px] rounded-full bg-white pl-[10px] pr-[16px] text-[14px] text-valley-muted shadow-soft at-most-767:text-[13px]" data-community-count={count}>
     <span aria-hidden className="flex">
       {COMMUNITY_TONES.map((tone, index) => <span className={`-ml-[8px] size-[26px] rounded-full bg-linear-135 ring-2 ring-white first:ml-0 ${tone}`} key={index} />)}
     </span>
@@ -42,7 +43,7 @@ function CommunityLine({ count }: { count: number }) {
 }
 
 export default async function Home() {
-  const [community, t] = await Promise.all([getCommunityCount(), getTranslations("landing")]);
+  const [community, fairScale, t] = await Promise.all([getCommunityCount(), getFairScaleSummary(), getTranslations("landing")]);
   return (
     <div id="top" className="relative min-h-screen overflow-x-clip bg-paper-50 text-paper-900">
       <JsonLd data={siteJsonLd()} />
@@ -57,22 +58,23 @@ export default async function Home() {
               data-motion="hero-title"
               id="hero-heading"
             >
-              Trade tokenized stocks.{" "}<span className="block text-paper-600">With an AI agent.</span>
+              Trade tokenized assets.{" "}<span className="block text-paper-600">With an AI agent.</span>
             </h1>
             <div className="w-[330px] pb-[6px] at-most-767:w-auto at-most-767:pb-0">
-              <p data-motion="hero-fade" className="text-[15px] leading-[1.65] tracking-[-.015em] text-pretty text-paper-600 at-most-767:text-[14px]">Research a stock, review a trade in your wallet, or let your agent trade within limits you set.</p>
+              <p data-motion="hero-fade" className="text-[15px] leading-[1.65] tracking-[-.015em] text-pretty text-paper-600 at-most-767:text-[14px]">Ask about any asset. Trade it yourself, or let your agent trade within your limits.</p>
               <div data-motion="hero-fade" className="mt-[20px] flex flex-wrap items-center gap-[24px] at-most-767:gap-[20px]">
                 <ButtonLink href="/app" id="launch-oren-cta" size="xl" variant="primary">
                   Launch Oren <LaunchArrow />
                 </ButtonLink>
                 <Link className="landing-market-link" href="/app/markets">Explore markets <span aria-hidden><ArrowUpRightIcon size={16} strokeWidth={1.5} color="currentColor" aria-hidden="true" focusable="false" className="inline-block shrink-0 align-middle" /></span></Link>
-                <a className="landing-market-link" href="/android">{t("androidApp")} <span aria-hidden><DownloadIcon size={16} strokeWidth={1.5} color="currentColor" aria-hidden="true" focusable="false" className="inline-block shrink-0 align-middle" /></span></a>
-                <a className="landing-market-link" href="#fairwidget"><FairScaleMark /> {t("reviewsLink")}</a>
               </div>
             </div>
           </div>
           <RidgelineHero />
-          {community ? <CommunityLine count={community} /> : null}
+          <div className="mt-[28px] flex flex-wrap items-center justify-center gap-[14px] at-most-767:mt-[20px]">
+            {community ? <CommunityLine count={community} /> : null}
+            <FairScaleBadge summary={fairScale} />
+          </div>
         </section>
         <IntegrationLogos />
         <hr className="lab-rule" />
