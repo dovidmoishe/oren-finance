@@ -227,12 +227,12 @@ test('the deploy copies the cleanup scripts to /opt/oren/scripts/ops', () => {
   assert.ok(shipped.includes('infra'));
 });
 
-test('production deploy runs cleanup last, after the release is recorded, without blocking', () => {
+test('production deploy runs cleanup last, after the deployment is recorded, without blocking', () => {
   const record = workflow.indexOf('- name: Record running production image digests');
   const cleanup = workflow.indexOf('- name: Remove old images');
-  const release = workflow.indexOf('\n  release:');
-  assert.ok(record > 0 && cleanup > record && cleanup < release);
-  const step = workflow.slice(cleanup, release);
+  const recordJob = workflow.indexOf('\n  record:');
+  assert.ok(record > 0 && cleanup > record && cleanup < recordJob);
+  const step = workflow.slice(cleanup, recordJob);
   assert.match(step, /continue-on-error: true/);
   assert.match(step, /StrictHostKeyChecking=yes/);
   assert.ok(step.includes(`"bash ${shippedPath}"`), step);

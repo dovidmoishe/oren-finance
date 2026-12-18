@@ -18,6 +18,7 @@ const integrations = [
   { name: "OpenAI", href: "https://openai.com" },
   { name: "Privy", src: "/integrations/privy.svg", href: "https://privy.io", wordmark: true },
   { name: "Alchemy", src: "/integrations/alchemy.svg", href: "https://alchemy.com" },
+  { name: "CoinGecko", src: "/integrations/coingecko.svg", href: "https://www.coingecko.com/en/api" },
   { name: "gloam.trade", src: "/integrations/gloam.svg", href: "https://gloam.trade" },
 ];
 

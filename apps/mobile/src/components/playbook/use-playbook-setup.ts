@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useRouter } from 'expo-router'
-import { agentNameError, cleanAgentName } from '@/lib/agents'
-import { initialParams, limitErrors, paramErrors } from '@/lib/strategies'
+import { cleanAgentName } from '@/lib/agents'
+import { playbookErrors, playbookLimits } from '@/lib/playbook'
+import { initialParams } from '@/lib/strategies'
 import { haptic } from '@/services/haptics'
 import { useStartRun } from '@/store/strategies-queries'
-import type { Params, RunLimitsDoc, StrategyVersionView } from '@/types/strategies'
+import type { Params, StrategyVersionView } from '@/types/strategies'
 
 /**
  * Everything the user sets before starting an agent from a playbook: its name, settings and
@@ -23,18 +24,10 @@ export function usePlaybookSetup({
   const card = version.card
   const assets = testedAssets?.length ? testedAssets : card.assets.length ? card.assets : version.defaultAssets
   const [params, setParams] = useState<Params>(() => initialParams(version.paramsSchema, testedParams))
-  // The default limits follow the assets the agent trades, which a try on history may have changed.
-  const [limits, setLimits] = useState<RunLimitsDoc>(() =>
-    testedAssets?.length ? { ...version.defaultLimits, allowedAssets: assets } : version.defaultLimits,
-  )
+  const [limits, setLimits] = useState(() => playbookLimits(version.defaultLimits, testedAssets))
   const [name, setName] = useState(card.name)
   const start = useStartRun()
-  const nameIssue = agentNameError(name)
-  const errors = [
-    ...paramErrors(version.paramsSchema, params),
-    ...limitErrors(limits),
-    ...(nameIssue ? [nameIssue] : []),
-  ]
+  const { startErrors, testErrors } = playbookErrors(version.paramsSchema, params, limits, name)
 
   const startAgent = () =>
     start.mutate(
@@ -56,7 +49,8 @@ export function usePlaybookSetup({
     setLimits,
     name,
     setName,
-    errors,
+    startErrors,
+    testErrors,
     runnable: version.status !== 'draft' && version.status !== 'retired',
     starting: start.isPending,
     startError: start.error?.message ?? null,

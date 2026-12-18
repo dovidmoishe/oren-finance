@@ -144,12 +144,11 @@ export function limitErrors(limits: RunLimitsDoc) {
     'The share in one asset',
   )
   range(limits.maxOrderUsd, LIMIT_BOUNDS.maxOrderUsd.min, LIMIT_BOUNDS.maxOrderUsd.max, 'The largest buy')
-  range(
-    limits.maxRoundTripBps,
-    LIMIT_BOUNDS.maxRoundTripBps.min,
-    LIMIT_BOUNDS.maxRoundTripBps.max,
-    'The widest spread (in basis points)',
-  )
+  // The editor displays percent, while the API accepts only whole basis points.
+  const spread = LIMIT_BOUNDS.maxRoundTripBps
+  const bps = limits.maxRoundTripBps
+  if (!Number.isInteger(bps) || bps < spread.min || bps > spread.max)
+    out.push(`The widest spread must be between ${spread.min / 100}% and ${spread.max / 100}% in steps of 0.01%`)
   return out
 }
 

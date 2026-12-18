@@ -1,0 +1,64 @@
+name: Cut release
+
+# Every merge still deploys. A release is cut on purpose: this drafts the next
+# version at the commit running in production, with a summary for review.
+# Publishing the draft creates the tag.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: patch for most releases, minor for a milestone, major for 1.0
+        required: true
+        default: patch
+        type: choice
+        options: [patch, minor, major]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cut-release
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    name: Draft release notes
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: read
+      deployments: read
+    env:
+      HAS_ANTHROPIC_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: master
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Install the Anthropic SDK
+        if: env.HAS_ANTHROPIC_KEY == 'true'
+        run: npm install --prefix infra/release --no-save --no-package-lock --ignore-scripts @anthropic-ai/sdk@1.17.0
+      - uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          BUMP: ${{ inputs.bump }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        with:
+          # GITHUB_TOKEN cannot create a release at a commit whose workflow
+          # files differ from master's, which happens whenever production
+          # trails master. RELEASE_TOKEN is a fine-grained token for this
+          # repository with Contents and Workflows write.
+          github-token: ${{ secrets.RELEASE_TOKEN || github.token }}
+          script: |
+            const root = process.env.GITHUB_WORKSPACE + '/infra/release';
+            const {cutRelease} = await import(root + '/cut-release.mjs');
+            // Without a key the draft groups pull request titles instead.
+            const summarize = process.env.ANTHROPIC_API_KEY ? (await import(root + '/summarize.mjs')).summarizeWithClaude : null;
+            const release = await cutRelease({github, context, core, bump: process.env.BUMP, summarize});
+            core.notice(`Drafted Oren ${release.version}: ${release.url}`);

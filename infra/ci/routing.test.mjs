@@ -65,7 +65,7 @@ test('production images build ahead of the CI gate and only a verified SHA deplo
   assert.match(deploy, /needs\['build-images'\]\.result == 'success'/);
   assert.match(deploy, /workflow_dispatch/);
   assert.match(job(production, 'ci-gate'), /requireProductionCi/);
-  assert.match(job(production, 'release'), /needs: \[build-images, deploy\]/);
+  assert.match(job(production, 'record'), /needs: \[deploy\]\n    if: always\(\) && needs\.deploy\.result == 'success'/);
   const preview = workflow('preview');
   for (const name of ['build-api', 'build-app']) {
     assert.match(job(preview, name), /needs: \[resolve\]/);

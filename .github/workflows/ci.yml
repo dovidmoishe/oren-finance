@@ -46,7 +46,8 @@ jobs:
           node-version: 22
       - name: Reject internal documents and stray public files
         run: node infra/ci/repo-hygiene.mjs
-      - run: node --test infra/ci/*.test.mjs infra/preview/*.test.mjs infra/docs/*.test.mjs infra/admin/*.test.mjs
+      - run: node --test infra/ci/*.test.mjs infra/preview/*.test.mjs infra/release/*.test.mjs infra/docs/*.test.mjs infra/admin/*.test.mjs
+      - run: node --check infra/release/summarize.mjs
       - run: for script in infra/ci/*.sh infra/admin/*.sh; do bash -n "$script"; done
       - run: node --test infra/production/*.test.mjs scripts/ops/*.test.mjs && for script in infra/production/*.sh scripts/ops/*.sh infra/vps-bootstrap.sh; do bash -n "$script"; done
       - run: node --test infra/signer-gate/trading-policy.test.mjs infra/signer-gate/build-launch-policy.test.mjs
