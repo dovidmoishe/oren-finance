@@ -23,7 +23,6 @@ function fixture({sameTree = true, sameContracts = true, preMove = false, ageDay
       },
     },
     repos:{
-      listReleases: async () => ({data:[{tag_name:'prod-20261031-123',target_commitish:previous,body:`API image: ${digest}`,published_at:new Date(now-ageDays*86400000).toISOString()}]}),
       listDeployments: async args => {calls.push(args.environment);return {data:[{id:9,sha:previous}]};},
       listDeploymentStatuses: async () => ({data:[{state,description:`api ${digest}`,created_at:new Date(now-ageDays*86400000).toISOString()}]}),
     },
@@ -50,6 +49,6 @@ test('invalid identifiers and missing digest fail closed', async () => {
   const {github} = fixture();
   await assert.rejects(findReusableApiImage({github,repo:{owner:'o',repo:'r'},sha:'short',environment:'production',now}),/Invalid target/);
   await assert.rejects(findReusableApiImage({github,repo:{owner:'o',repo:'r'},sha:target,environment:'preview',pr:0,now}),/Invalid preview/);
-  github.rest.repos.listReleases = async () => ({data:[{tag_name:'prod-20261031-123',target_commitish:previous,body:'API image: invalid',published_at:new Date(now).toISOString()}]});
+  github.rest.repos.listDeploymentStatuses = async () => ({data:[{state:'success',description:'api invalid',created_at:new Date(now).toISOString()}]});
   assert.equal(await findReusableApiImage({github,repo:{owner:'o',repo:'r'},sha:target,environment:'production',now}), null);
 });

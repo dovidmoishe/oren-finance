@@ -1,0 +1,85 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {cutRelease} from './cut-release.mjs';
+
+const production = 'a'.repeat(40);
+const repo = {owner: 'o', repo: 'r'};
+
+function fixture({tags = ['v0.1.0'], releases = [], ancestor = true, statuses = ['success']} = {}) {
+  const gitCalls = [];
+  const git = args => {
+    gitCalls.push(args.join(' '));
+    if (args[0] === 'tag') return tags.join('\n');
+    if (args[0] === 'merge-base') { if (!ancestor) throw Error('not ancestor'); return ''; }
+    if (args[0] === 'log' && args.includes('--first-parent')) return [
+      'Merge pull request #10 from o/feat/portraits', 'fix(home): keep the chart steady (#11)',
+    ].join('\n');
+    if (args[0] === 'log') return '2026-12-10';
+    if (args[0] === 'ls-tree') return 'old.json\nnew.json';
+    if (args[0] === 'show') return JSON.stringify(args[1].endsWith('old.json')
+      ? {date: '2026-12-01', status: 'published', title: 'Old', summary: 'Before the last release.'}
+      : {date: '2026-12-12', status: 'published', title: 'Portraits', summary: 'Agents have portraits.'});
+    throw Error(`unexpected git ${args.join(' ')}`);
+  };
+  const written = [];
+  const warnings = [];
+  const deployments = statuses.map((state, i) => ({id: i, sha: i === statuses.length - 1 ? production : 'b'.repeat(40), state}));
+  const github = {
+    paginate: {iterator: async function* () { yield {data: releases}; }},
+    rest: {
+      repos: {
+        listDeployments: async () => ({data: deployments}),
+        listDeploymentStatuses: async ({deployment_id}) => ({data: [{state: deployments[deployment_id].state}]}),
+        listReleases: () => {},
+        createRelease: async release => { written.push(['create', release]); return {data: {html_url: 'https://x/new'}}; },
+        updateRelease: async release => { written.push(['update', release]); return {data: {html_url: 'https://x/draft'}}; },
+      },
+      pulls: {get: async ({pull_number}) => ({data: {title: pull_number === 10 ? 'feat(agents): add portraits' : 'fix(home): keep the chart steady', body: 'x'.repeat(5000)}})},
+    },
+  };
+  const summary = {addHeading() { return this; }, addRaw() { return this; }, addLink() { return this; }, write: async () => {}};
+  const core = {summary, warning: message => warnings.push(message)};
+  return {git, gitCalls, github, core, written, warnings, context: {repo}};
+}
+
+test('drafts the next version at the commit running in production, not master', async () => {
+  const f = fixture({statuses: ['failure', 'success']});
+  let seen;
+  const result = await cutRelease({...f, bump: 'patch', summarize: async input => {
+    seen = input;
+    return {headline: 'Agents get portraits', summary: 'Each agent has a portrait.', sections: [{heading: 'Added', items: ['Portraits']}]};
+  }});
+  const [[kind, release]] = f.written;
+  assert.equal(kind, 'create');
+  assert.deepEqual({tag: release.tag_name, target: release.target_commitish, name: release.name, draft: release.draft},
+    {tag: 'v0.1.1', target: production, name: 'Oren 0.1.1', draft: true});
+  assert.ok(f.gitCalls.includes(`log --first-parent --reverse --format=%s v0.1.0..${production}`));
+  // Only changelog entries since the last release, and pull request bodies are capped.
+  assert.deepEqual(seen.changelog.map(entry => entry.title), ['Portraits']);
+  assert.equal(seen.pulls[0].body.length, 1500);
+  assert.match(release.body, /## Agents get portraits/);
+  assert.equal(result.summarized, true);
+});
+
+test('a failed summary still produces a draft grouped from pull request titles', async () => {
+  const f = fixture();
+  await cutRelease({...f, bump: 'patch', summarize: async () => ({headline: '', summary: '', sections: []})});
+  assert.equal(f.warnings.length, 1);
+  assert.match(f.written[0][1].body, /### Added\n\n- Add portraits/);
+});
+
+test('re-running updates the open draft and never touches a published release', async () => {
+  const draft = fixture({releases: [{id: 7, tag_name: 'v0.1.1', draft: true}]});
+  await cutRelease({...draft, bump: 'patch'});
+  assert.equal(draft.written[0][0], 'update');
+  assert.equal(draft.written[0][1].release_id, 7);
+
+  const published = fixture({releases: [{id: 7, tag_name: 'v0.1.1', draft: false}]});
+  await assert.rejects(cutRelease({...published, bump: 'patch'}), /already published/);
+  assert.equal(published.written.length, 0);
+});
+
+test('refuses when production is behind the last release or nothing was deployed', async () => {
+  await assert.rejects(cutRelease({...fixture({ancestor: false}), bump: 'patch'}), /does not contain v0\.1\.0/);
+  await assert.rejects(cutRelease({...fixture({statuses: ['failure']}), bump: 'patch'}), /No verified production deployment/);
+});

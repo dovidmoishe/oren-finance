@@ -1,3 +1,5 @@
+import {productionDeployments} from '../release/deployments.mjs';
+
 const SHA = /^[a-f0-9]{40}$/;
 const DIGEST = /^sha256:[a-f0-9]{64}$/;
 // Every source folder the API image builds from (apps/api/Dockerfile).
@@ -7,10 +9,6 @@ const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 function recent(date, now) {
   const timestamp = Date.parse(date ?? '');
   return Number.isFinite(timestamp) && timestamp <= now && now - timestamp <= MAX_AGE_MS;
-}
-
-function releaseDigest(body) {
-  return /^API image: (sha256:[a-f0-9]{64})$/m.exec(body ?? '')?.[1];
 }
 
 function deploymentDigest(description) {
@@ -43,9 +41,8 @@ async function apiTree(github, repo, sha) {
 
 async function candidates(github, repo, environment, pr, now) {
   if (environment === 'production') {
-    const {data: releases} = await github.rest.repos.listReleases({...repo, per_page: 30});
-    return releases.filter(release => /^prod-\d{8}-\d+$/.test(release.tag_name ?? '') && recent(release.published_at, now))
-      .map(release => ({sha: release.target_commitish, digest: releaseDigest(release.body)}));
+    return (await productionDeployments({github, repo})).filter(deployment => recent(deployment.createdAt, now))
+      .map(deployment => ({sha: deployment.sha, digest: deploymentDigest(deployment.description)}));
   }
   if (environment !== 'preview' || !Number.isSafeInteger(pr) || pr < 1) throw Error('Invalid preview environment');
   const {data: deployments} = await github.rest.repos.listDeployments({...repo, environment: `preview-pr-${pr}`, per_page: 30});
