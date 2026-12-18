@@ -19,10 +19,11 @@ import { TurnView } from './turn-view'
 import { haptic } from '@/services/haptics'
 
 /**
- * The chat surface. Messages are grouped into turns. The newest turn is at least one
- * screen tall, so when you ask something the list scrolls it up under the header and
- * Oren's answer fills in below it, with older turns above. The composer floats in a
- * KeyboardStickyView and reports its height so nothing hides under it. `onBack`: the chat was
+ * The chat surface. Messages are grouped into turns. The list anchors the newest turn
+ * under the header, adding blank space below it while it is short, so when you ask
+ * something your question sits at the top and Oren's answer fills in below it, with
+ * older turns above. The composer floats in a KeyboardStickyView and reports its height
+ * so nothing hides under it. `onBack`: the chat was
  * pushed over another screen, so the header leads back to it instead of opening the menu.
  */
 export function ChatView({ threadId, onBack }: { threadId?: string; onBack?: () => void }) {
@@ -31,7 +32,6 @@ export function ChatView({ threadId, onBack }: { threadId?: string; onBack?: () 
   const listRef = useRef<LegendListRef>(null)
   const composerRef = useRef<ComponentRef<typeof View>>(null)
   const [composerHeight, setComposerHeight] = useState(0)
-  const [viewportHeight, setViewportHeight] = useState(0)
   // LegendList types the composer ref against the pre-0.88 View class; the host element has measure().
   const { contentInsetEndAdjustment, onComposerLayout } = useKeyboardChatComposerInset(
     listRef,
@@ -51,7 +51,10 @@ export function ChatView({ threadId, onBack }: { threadId?: string; onBack?: () 
   const { attach: attachGlassTarget, targetId: glassTargetId } = useGlassTarget()
   const headerSpace = insets.top + CHAT_HEADER_HEIGHT + 8
   const turns = useMemo(() => groupTurns(messages), [messages])
-  const lastTurnMinHeight = Math.max(0, viewportHeight - headerSpace - composerHeight)
+  const anchor = useMemo(
+    () => ({ anchorIndex: turns.length - 1, anchorOffset: headerSpace }),
+    [turns.length, headerSpace],
+  )
 
   useEffect(() => {
     if (threadId) void openThread(threadId)
@@ -74,7 +77,7 @@ export function ChatView({ threadId, onBack }: { threadId?: string; onBack?: () 
   }
 
   return (
-    <View className="flex-1 bg-background" onLayout={(e) => setViewportHeight(e.nativeEvent.layout.height)}>
+    <View className="flex-1 bg-background">
       {/* Everything inside the target scrolls behind the glass header and composer. */}
       <GlassTarget ref={attachGlassTarget} className="flex-1">
         <View className="flex-1 bg-background">
@@ -90,19 +93,15 @@ export function ChatView({ threadId, onBack }: { threadId?: string; onBack?: () 
                 ref={listRef}
                 data={turns}
                 keyExtractor={(t) => t.id}
-                renderItem={({ item, index }) => {
-                  const isLast = index === turns.length - 1
-                  return (
-                    <TurnView
-                      turn={item}
-                      isLast={isLast}
-                      showTime={startsAfterGap(turns, index)}
-                      minHeight={isLast ? lastTurnMinHeight : undefined}
-                      onFollowUp={(prompt) => void send(prompt)}
-                    />
-                  )
-                }}
-                extraData={lastTurnMinHeight}
+                renderItem={({ item, index }) => (
+                  <TurnView
+                    turn={item}
+                    isLast={index === turns.length - 1}
+                    showTime={startsAfterGap(turns, index)}
+                    onFollowUp={(prompt) => void send(prompt)}
+                  />
+                )}
+                anchoredEndSpace={anchor}
                 estimatedItemSize={420}
                 initialScrollAtEnd
                 keyboardLiftBehavior="whenAtEnd"
