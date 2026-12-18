@@ -1,4 +1,5 @@
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from 'react-native'
+import { ActivityIndicator, Pressable, View } from 'react-native'
+import { LegendList } from '@legendapp/list/react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 import { useRouter } from 'expo-router'
 import { ArrowUpRight, ChartPie, Plus, Wallet, type LucideIcon } from 'lucide-react-native'
@@ -53,12 +54,12 @@ export default function PortfolioScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <FlatList
-        className="flex-1 bg-background"
+      <LegendList
         contentContainerStyle={{ paddingBottom: space }}
         data={portfolio?.positions ?? []}
         keyExtractor={(p) => p.assetId}
-        refreshControl={<RefreshControl {...pull} />}
+        estimatedItemSize={88}
+        {...pull}
         ListHeaderComponent={
           <View className="px-5 pb-2 pt-5">
             <Text className="text-[15px] text-muted">Total value</Text>

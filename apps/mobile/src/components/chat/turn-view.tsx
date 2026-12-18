@@ -20,18 +20,15 @@ const AVATAR = 24
 const BUBBLE_INSET = 'ml-8 mr-6'
 
 /**
- * A question and Oren's reply as message bubbles. The newest turn fills the screen,
- * so a new question lands right under the header and the reply grows below it.
+ * A question and Oren's reply as message bubbles.
  */
 export const TurnView = memo(function TurnView({
   turn,
-  minHeight,
   isLast,
   showTime,
   onFollowUp,
 }: {
   turn: ChatTurn
-  minHeight?: number
   isLast: boolean
   /** Messages-style: the time shows at the start and after a quiet gap, not on every turn. */
   showTime: boolean
@@ -43,7 +40,7 @@ export const TurnView = memo(function TurnView({
   const stamp = turn.question?.createdAt ?? reply?.createdAt
 
   return (
-    <View className="px-3 pb-4 pt-2" style={minHeight ? { minHeight } : undefined}>
+    <View className="px-3 pb-4 pt-2">
       {showTime && stamp ? (
         <Text className="mb-2.5 text-center text-[11px] font-medium text-muted">{timeLabel(stamp)}</Text>
       ) : null}
