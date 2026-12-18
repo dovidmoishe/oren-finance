@@ -25,7 +25,7 @@ export function LimitOrderToggle({ limit, limitFieldsId, onLimitChange }: {
   onLimitChange: (limit: boolean) => void;
 }) {
   const t = useT();
-  return <label className="mt-2 mb-1 flex cursor-pointer items-center justify-between gap-3 text-sm font-medium">
+  return <label className="mt-4 mb-1 flex cursor-pointer items-center justify-between gap-3 text-sm font-medium">
       <span>{t("review.limitOrder")}</span>
       <input aria-controls={limitFieldsId} checked={limit} className="peer sr-only" onChange={(event) => onLimitChange(event.target.checked)} role="switch" type="checkbox" />
       <span
