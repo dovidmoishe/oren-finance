@@ -100,6 +100,36 @@ describe('JupiterGateway', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
+  it('waits out a long reset for background work but not for a user', async () => {
+    // Production: Jupiter answered paper-run quotes with a ~9s reset, over the
+    // user-facing 8s queue, so every rebalance failed and never filled.
+    const limited = (now: () => number) =>
+      new Response('', {
+        status: 429,
+        headers: {
+          'x-ratelimit-reset': String(Math.floor(now() / 1000) + 9),
+        },
+      });
+    const user = setup({}, []);
+    user.fetchImpl.mockResolvedValueOnce(limited(user.now));
+    await expect(
+      user.gateway.fetch('https://api.jup.ag/x', {}, 'Jupiter'),
+    ).rejects.toBeInstanceOf(JupiterRateLimitedError);
+
+    const runner = setup({}, []);
+    runner.fetchImpl
+      .mockResolvedValueOnce(limited(runner.now))
+      .mockResolvedValueOnce(new Response('{"ok":true}', { status: 200 }));
+    const res = await runner.gateway.fetch(
+      'https://api.jup.ag/x',
+      {},
+      'Jupiter',
+      'background',
+    );
+    expect(res.status).toBe(200);
+    expect(runner.sleep).toHaveBeenCalledWith(9_000);
+  });
+
   it('never sends the key to a non-Jupiter host', async () => {
     const { gateway, fetchImpl } = setup({ JUPITER_API_KEY: 'test-key' }, [
       new Response('{}', { status: 200 }),

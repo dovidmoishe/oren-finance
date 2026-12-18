@@ -15,6 +15,13 @@ import {
 export const JUPITER_MAX_QUEUE_MS = 8_000;
 /** Retries after an upstream 429 (reset-header or backoff wait each time). */
 export const JUPITER_MAX_429_RETRIES = 2;
+/**
+ * Background work (paper-run fills, the fill poller) has no one waiting on
+ * it, so it waits out Jupiter's window instead of failing: a reset of ~9s is
+ * normal, and failing on it made a rebalance with several quotes never fill.
+ */
+export const JUPITER_BACKGROUND_MAX_QUEUE_MS = 30_000;
+export const JUPITER_BACKGROUND_MAX_429_RETRIES = 5;
 const JUPITER_BACKOFF_BASE_MS = 1_000;
 const JUPITER_REQUEST_TIMEOUT_MS = 30_000;
 /**
@@ -87,12 +94,15 @@ export class JupiterGateway {
       headers.set('x-api-key', this.apiKey);
     }
 
+    const background = lane === 'background';
+    const maxQueueMs = background
+      ? JUPITER_BACKGROUND_MAX_QUEUE_MS
+      : JUPITER_MAX_QUEUE_MS;
+    const max429Retries = background
+      ? JUPITER_BACKGROUND_MAX_429_RETRIES
+      : JUPITER_MAX_429_RETRIES;
     for (let attempt = 0; ; attempt++) {
-      const acquired = await this.limiter.acquire(
-        JUPITER_MAX_QUEUE_MS,
-        this.sleep,
-        lane,
-      );
+      const acquired = await this.limiter.acquire(maxQueueMs, this.sleep, lane);
       if (!acquired) {
         throw new JupiterRateLimitedError();
       }
@@ -120,7 +130,7 @@ export class JupiterGateway {
       // Releasing the socket is cleanup; the 429 handling below is what matters.
       await response.body?.cancel().catch(() => undefined);
 
-      if (attempt >= JUPITER_MAX_429_RETRIES || waitMs > JUPITER_MAX_QUEUE_MS) {
+      if (attempt >= max429Retries || waitMs > maxQueueMs) {
         throw new JupiterRateLimitedError();
       }
     }
