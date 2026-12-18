@@ -1,0 +1,4 @@
+interface:
+  display_name: "Oren taste"
+  short_description: "Taste rules and the pre-ship gate for Oren UI"
+  default_prompt: "Use $oren-taste before building or reviewing Oren UI: one point per screen, paintings carry the color, big type in few weights, real numbers only, the user's words, each fact once, quiet surfaces, one thing moves. Run the taste gate at 1440 and 390 and paste it into the PR."
