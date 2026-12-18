@@ -152,6 +152,8 @@ See **Active phase** at the top of [`docs/api-build-board.md`](docs/api-build-bo
 
 - For launch films cut from public-domain archive footage (no filming), such as the "Mr. Finchley" film, use [the archive film skill](.agents/skills/archive-film/SKILL.md). Its Oren layer is [oren.md](.agents/skills/archive-film/references/oren.md).
 
+- Before designing, building or reviewing any interface (web, mobile, admin or docs), read [the Oren taste skill](.agents/skills/oren-taste/SKILL.md) and follow its rules: one point per screen, paintings carry the color, big type in few weights, real numbers only, the user's words, each fact once, quiet surfaces, one thing moves. Every pull request that changes UI pastes its taste gate with before and after screenshots at 1440 and 390 wide.
+
 - For social graphics and Codex image prompts in the approved Oren style, use [the brand graphics skill](.agents/skills/brand-graphics/SKILL.md). The style guide is [brand.md](.agents/skills/brand-graphics/brand.md), with the approved example beside it.
 
 - Next.js rules for `apps/web/` may also appear in [`apps/web/AGENTS.md`](apps/web/AGENTS.md). Follow both: root board + app Next guidance.

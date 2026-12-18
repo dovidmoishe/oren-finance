@@ -83,8 +83,9 @@
   @apply inline-flex items-center gap-[6px] rounded-full px-[11px] py-[6px] text-[12.5px] font-medium text-[var(--paper-700)] transition-colors duration-200 hover:text-[var(--paper-900)] disabled:opacity-40 aria-pressed:bg-[var(--paper-900)] aria-pressed:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus);
 }
 
-.ridge-research {
-  @apply inline-flex items-center gap-[5px] text-[13px] font-medium text-brand-text underline-offset-4 hover:underline focus-visible:rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--focus);
+/* The stock's name is the way into its page, so the caption needs no second link. */
+.ridge-stock {
+  @apply font-medium text-valley-ink underline decoration-paper-300 decoration-1 underline-offset-[5px] transition-colors duration-200 hover:text-brand-text hover:decoration-current focus-visible:rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--focus);
 }
 
 @keyframes ridge-mist {

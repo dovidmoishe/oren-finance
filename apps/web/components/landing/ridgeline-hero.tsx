@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { OrenLogo } from "@/components/brand/oren-logo";
 import { LANDING_STOCKS as STOCKS, useLandingCloses } from "./landing-closes";
@@ -218,31 +217,28 @@ export function RidgelineHero() {
 
       {status !== "error" ? (
         <div className="ridge-caption" data-motion="hero-fade">
-          <div className="min-w-0">
-            <p className="text-[15px] leading-[1.45] tracking-[-.01em] text-paper-800 at-most-767:text-[14px]">
-              {ready ? <>The ridge is <span className="font-medium text-valley-ink">{stock.name}</span>, {ridgePeriod(target.from, target.to)}.</> : "Drawing the ridge from real closes…"}
-            </p>
-            <p className="mt-[3px] text-[12px] text-valley-muted">Drawn from daily closes. Shape only, not a forecast.</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-[14px] at-most-767:gap-[10px]">
-            <div aria-label="Choose a stock for the ridge" className="ridge-picker" role="group">
-              {STOCKS.map((item, index) => (
-                <button
-                  aria-pressed={index === selected}
-                  className="ridge-chip"
-                  disabled={!series[item.id]}
-                  key={item.id}
-                  onClick={() => { setPinned(true); setSelected(index); }}
-                  type="button"
-                >
-                  <Image alt="" className="rounded-full" height={16} src={item.logo} width={16} />
-                  {item.ticker}
-                </button>
-              ))}
-            </div>
-            <Link className="ridge-research" href={`/app/stocks/${stock.id}`}>
-              Research {stock.name} with Oren <ArrowUpRight aria-hidden className="size-[15px]" strokeWidth={1.5} />
-            </Link>
+          <p className="min-w-0 text-[15px] leading-[1.45] tracking-[-.01em] text-paper-800 at-most-767:text-[14px]">
+            {ready ? (
+              <>
+                The ridge is <Link className="ridge-stock" href={`/app/stocks/${stock.id}`}>{stock.name}</Link>, {ridgePeriod(target.from, target.to)}.{" "}
+                <span className="text-valley-muted">Daily closes, not a forecast.</span>
+              </>
+            ) : "Drawing the ridge from real closes…"}
+          </p>
+          <div aria-label="Choose a stock for the ridge" className="ridge-picker" role="group">
+            {STOCKS.map((item, index) => (
+              <button
+                aria-pressed={index === selected}
+                className="ridge-chip"
+                disabled={!series[item.id]}
+                key={item.id}
+                onClick={() => { setPinned(true); setSelected(index); }}
+                type="button"
+              >
+                <Image alt="" className="rounded-full" height={16} src={item.logo} width={16} />
+                {item.ticker}
+              </button>
+            ))}
           </div>
         </div>
       ) : null}

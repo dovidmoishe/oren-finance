@@ -16,7 +16,8 @@
   @apply pointer-events-none absolute -z-1 rounded-[14px];
   inset: 0;
   opacity: 0;
-  background: rgb(255 255 255 / .76);
+  /* Nearly opaque: at .76 the ridge caption and its stock picker read through the links. */
+  background: rgb(255 255 255 / .95);
   backdrop-filter: blur(16px) saturate(1.4);
   -webkit-backdrop-filter: blur(16px) saturate(1.4);
   box-shadow: 0 0 0 1px rgb(18 15 11 / .07), 0 16px 40px -22px rgb(40 30 20 / .38), inset 0 1px 0 rgb(255 255 255 / .85);

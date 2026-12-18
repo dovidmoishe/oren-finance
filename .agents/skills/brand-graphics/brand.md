@@ -139,6 +139,7 @@ Marketing pages lead with the headline. Keep words to the minimum the page needs
 - Words: **Onest Variable** (`@fontsource-variable/onest`). Tokens `--font-oren-sans`, `--font-sans` and `--font-display` in `apps/web/app/globals.css`.
 - Numbers: **Geist Variable** (`--font-money`), with tabular figures for prices and amounts.
 - Headlines are medium (500) with tight tracking, about `-0.05em`. The wordmark is semibold with `0.16em` tracking.
+- How much type goes on a screen, and how big, is in [the taste skill](../oren-taste/SKILL.md).
 - In graphics, the headline's first line is ink and the second line is muted. The body line is regular, in `#474139`.
 
 ## Graphics: two post templates
