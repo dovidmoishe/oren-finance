@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  amountForSide,
   estimateReceive,
   isNoRouteError,
   limitEstimate,
@@ -46,8 +47,23 @@ describe("ticketProblem", () => {
     expect(ticketProblem({ ...base, amount: "501", cashBalance: undefined })).toBeUndefined();
   });
 
-  it("blocks a sell above the stock balance", () => {
+  it("blocks a sell above known holdings but not when they are unknown", () => {
     expect(ticketProblem({ ...base, side: "sell", amount: "3.01" })).toBe("ticket.insufficientStock");
+    expect(ticketProblem({ ...base, side: "sell", amount: "3.01", stockBalance: undefined })).toBeUndefined();
+  });
+});
+
+// Catches a Buy/Sell switch that keeps the typed number, turning $25 into 25 shares.
+describe("amountForSide", () => {
+  it("converts dollars to shares and back at the live price", () => {
+    expect(amountForSide({ amount: "25", to: "sell", priceUsd: 180 })).toBe("0.138889");
+    expect(amountForSide({ amount: "0.5", to: "buy", priceUsd: 180.017 })).toBe("90.01");
+  });
+
+  it("starts empty without a price or a valid amount", () => {
+    expect(amountForSide({ amount: "25", to: "sell" })).toBe("");
+    expect(amountForSide({ amount: "", to: "sell", priceUsd: 180 })).toBe("");
+    expect(amountForSide({ amount: "0.0000001", to: "sell", priceUsd: 180 })).toBe("");
   });
 });
 

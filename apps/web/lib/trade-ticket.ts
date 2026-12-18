@@ -14,6 +14,20 @@ export function parsePositive(value: string): number | undefined {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
 }
 
+/**
+ * The typed amount carried across a Buy/Sell switch. A buy is typed in dollars and a sell in
+ * shares, so $25 on Buy becomes the shares $25 buys at the live price, never 25 shares. Shares
+ * keep 6 decimals and dollars 2; without a price or a valid amount the field starts empty.
+ */
+export function amountForSide(input: { amount: string; to: TradeSide; priceUsd?: number }): string {
+  const amount = parsePositive(input.amount);
+  const price = input.priceUsd;
+  if (amount === undefined || price === undefined || !Number.isFinite(price) || price <= 0) return "";
+  const converted = input.to === "sell" ? amount / price : amount * price;
+  const rounded = Number(converted.toFixed(input.to === "sell" ? 6 : 2));
+  return rounded > 0 ? String(rounded) : "";
+}
+
 export type TicketProblem = "ticket.noRoute" | "ticket.amountPositive" | "ticket.insufficientCash" | "ticket.insufficientStock";
 
 /** Why the ticket cannot trade as typed, as a message key, or undefined when it can. */
@@ -23,13 +37,14 @@ export function ticketProblem(input: {
   amount: string;
   /** Unknown cash never blocks a buy; the server checks the balance. */
   cashBalance?: number;
-  stockBalance: number;
+  /** Unknown holdings (signed out, or the portfolio still loading) never block a sell. */
+  stockBalance?: number;
 }): TicketProblem | undefined {
   const amount = parsePositive(input.amount);
   if (input.tradableRoutes === 0) return "ticket.noRoute";
   if (amount === undefined) return "ticket.amountPositive";
   if (input.side === "buy" && typeof input.cashBalance === "number" && amount > input.cashBalance) return "ticket.insufficientCash";
-  if (input.side === "sell" && amount > input.stockBalance) return "ticket.insufficientStock";
+  if (input.side === "sell" && typeof input.stockBalance === "number" && amount > input.stockBalance) return "ticket.insufficientStock";
   return undefined;
 }
 

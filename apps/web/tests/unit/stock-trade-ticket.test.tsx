@@ -105,11 +105,17 @@ describe("StockTradeTicket", () => {
     await waitFor(() => expect(mocks.getExecutionQuote).toHaveBeenLastCalledWith(expect.objectContaining({ side: "buy", amountUsd: 25 })), { timeout: 2000 });
   });
 
-  it("switches to selling and fills the stock balance with Max", async () => {
+  // The default $100 buy at $50 a share becomes 2 NVDA, not 100 NVDA.
+  it("switches to selling the shares the typed dollars buy, then fills the stock balance with Max", async () => {
     mocks.getExecutionQuote.mockImplementation(async (intent: TradeIntent) => quoteFor(intent));
     renderWithProviders(<StockTradeTicket stock={stock} />);
     await userEvent.click(screen.getByRole("button", { name: "Sell" }));
     expect(screen.queryByRole("button", { name: "$25" })).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "NVDA amount" })).toHaveValue("2");
+    await waitFor(() => expect(mocks.getExecutionQuote).toHaveBeenLastCalledWith(expect.objectContaining({ side: "sell", amount: 2 })), { timeout: 2000 });
+    await userEvent.click(screen.getByRole("button", { name: "Buy" }));
+    expect(screen.getByRole("textbox", { name: "USDC amount" })).toHaveValue("100");
+    await userEvent.click(screen.getByRole("button", { name: "Sell" }));
     await userEvent.click(screen.getByRole("button", { name: "Max" }));
     expect(screen.getByRole("textbox", { name: "NVDA amount" })).toHaveValue("3");
     await waitFor(() => expect(mocks.getExecutionQuote).toHaveBeenLastCalledWith(expect.objectContaining({ side: "sell", amount: 3 })), { timeout: 2000 });
@@ -144,6 +150,10 @@ describe("StockTradeTicket", () => {
     expect(screen.queryByText(/available/)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Sign in to buy" }));
     expect(mocks.auth.open).toHaveBeenCalled();
+    // Holdings are unknown, not zero, so selling is not called insufficient.
+    await user.click(screen.getByRole("button", { name: "Sell" }));
+    expect(screen.getByRole("button", { name: "Sign in to sell" })).toBeEnabled();
+    expect(screen.queryByText(/insufficient/i)).not.toBeInTheDocument();
     await act(() => vi.advanceTimersByTimeAsync(600));
     expect(mocks.getExecutionQuote).not.toHaveBeenCalled();
   });

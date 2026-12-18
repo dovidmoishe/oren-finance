@@ -16,6 +16,7 @@ import { LIMIT_ORDER_SLIPPAGE_BPS, MARKET_QUOTE_SLIPPAGE_BPS } from "@/lib/const
 import { queryKeys } from "@/lib/query/keys";
 import { quoteMatchesTicket } from "@/lib/quote-matching";
 import {
+  amountForSide,
   estimateReceive,
   isNoRouteError,
   limitEstimate,
@@ -98,7 +99,8 @@ export function useTradeTicket({
     [portfolio?.positions, stock.assetId, stock.ticker],
   );
   const cashBalance = portfolio?.cashValueUsd;
-  const stockBalance = position?.availableQuantity ?? 0;
+  // Unknown until the portfolio loads: a signed-out visitor holds nothing we can check, not zero.
+  const stockBalance = portfolio ? position?.availableQuantity ?? 0 : undefined;
   const parsedAmount = Number(amount);
   const amountIsValid = parsePositive(amount) !== undefined;
   const parsedLimitPrice = Number(limitPrice);
@@ -175,7 +177,9 @@ export function useTradeTicket({
   };
 
   const changeSide = (nextSide: TradeSide) => {
+    if (nextSide === side) return;
     setSide(nextSide);
+    setAmount(amountForSide({ amount, to: nextSide, priceUsd: stock.priceUsd }));
     autoQuote.forget();
     resetTrade();
     setFlowStatus("idle");
@@ -303,9 +307,9 @@ export function useTradeTicket({
           ? typeof cashBalance === "number"
             ? t("ticket.available", { amount: formatCurrency(cashBalance, locale) })
             : auth.authenticated ? t("ticket.loadingBalance") : undefined
-          : portfolio ? t("ticket.available", { amount: `${formatNumber(stockBalance, locale, 6)} ${stock.ticker}` }) : undefined,
-        maxDisabled: !financialExecutionEnabled || side !== "sell" || stockBalance <= 0,
-        fillMax: () => changeAmount(String(stockBalance)),
+          : typeof stockBalance === "number" ? t("ticket.available", { amount: `${formatNumber(stockBalance, locale, 6)} ${stock.ticker}` }) : undefined,
+        maxDisabled: !financialExecutionEnabled || side !== "sell" || !stockBalance || stockBalance <= 0,
+        fillMax: () => { if (stockBalance) changeAmount(String(stockBalance)); },
       },
       output: {
         label: t("ticket.youGet"),
