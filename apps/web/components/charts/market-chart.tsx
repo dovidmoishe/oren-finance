@@ -150,8 +150,10 @@ export function MarketChart({
   if (technical) return <section className={cn("w-full min-w-0 rounded-[16px] border border-border bg-panel text-muted", className)}>
     <div className="flex h-14 min-w-0 items-center gap-4 border-b border-border px-3 sm:gap-6">
       {symbolLogo ?? <span className="shrink-0 rounded-lg border border-border px-2 py-1.5 text-sm font-semibold text-foreground">{symbol}</span>}
-      <div><p className="text-[10px] leading-4">{t("chart.price")}</p><p className="font-money text-base font-semibold leading-5 tabular-nums text-foreground">{formatCurrency(value, locale)}</p></div>
-      <div><p className="text-[10px] leading-4">{t("chart.change24h")}</p><p className={cn("font-money text-sm font-semibold leading-5 tabular-nums", (changePct ?? 0) < 0 ? "text-negative" : "text-positive")}>{formatPercent(changePct, locale)}</p></div>
+      {showSummary && <>
+        <div><p className="text-[10px] leading-4">{t("chart.price")}</p><p className="font-money text-base font-semibold leading-5 tabular-nums text-foreground">{formatCurrency(value, locale)}</p></div>
+        <div><p className="text-[10px] leading-4">{t("chart.change24h")}</p><p className={cn("font-money text-sm font-semibold leading-5 tabular-nums", (changePct ?? 0) < 0 ? "text-negative" : "text-positive")}>{formatPercent(changePct, locale)}</p></div>
+      </>}
       <div className="ml-auto flex items-center gap-0.5">{modeButtons}</div>
     </div>
     <div className="flex h-10 min-w-0 items-center gap-1 px-2 text-xs">

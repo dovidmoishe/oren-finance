@@ -27,7 +27,7 @@ export function PillSwitch<T extends string>({ id, label, options, value, onChan
             aria-pressed={active}
             className={cn(
               "relative isolate shrink-0 whitespace-nowrap rounded-full font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-focus pointer-coarse:min-h-11",
-              size === "sm" ? "min-h-8 px-3 text-xs" : "min-h-9 px-4 text-sm",
+              size === "sm" ? "min-h-8 px-3 text-[13px]" : "min-h-9 px-4 text-sm",
               active ? "text-foreground" : "text-muted hover:text-foreground",
             )}
             key={option.id}

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useOrenAuth } from "@/components/auth/auth-context";
 import { useWallet } from "@/components/auth/wallet-context";
-import { formatCurrency, formatNumber } from "@/components/ui";
+import { MISSING_VALUE, formatCurrency, formatNumber } from "@/components/ui";
 import { useOpenLimitOrdersQuery } from "@/hooks/queries/limit-orders";
 import { usePortfolioQuery } from "@/hooks/queries/portfolio";
 import { useAutoQuote } from "@/hooks/use-auto-quote";
@@ -20,16 +20,14 @@ import {
   isNoRouteError,
   limitEstimate,
   parsePositive,
-  quoteStatus,
   ticketCta,
   ticketProblem,
   type OrderMode,
 } from "@/lib/trade-ticket";
 import { financialExecutionEnabled } from "@/services/environment";
 import { proposeLimitOrder } from "@/services";
-import { formatQuotedRoute } from "@/services/route-label";
 import { useExecutionStore } from "@/store";
-import { formatMinimumReceived } from "@/components/trading/quote-terms";
+import { quoteDetailValues } from "@/components/trading/quote-terms";
 import type { LimitOrderProposal, LimitZone, QuoteResponse, StockDetail, TradeSide } from "@/types";
 
 /**
@@ -113,7 +111,6 @@ export function useTradeTicket({
   const problem = ticketProblem({ tradableRoutes, side, amount, cashBalance, stockBalance });
   const blockingError = problem ? t(problem) : undefined;
   const liveRouteUnavailable = isNoRouteError(executionError);
-  const status = quoteStatus({ hasQuote: Boolean(activeQuote), isLoading, liveRouteUnavailable });
 
   useEffect(() => {
     resetTrade();
@@ -244,6 +241,7 @@ export function useTradeTicket({
     authConfigured: Boolean(auth.configured),
     authenticated: auth.authenticated,
     authHasError: Boolean(auth.error),
+    side,
     connected,
     hasWallet: Boolean(wallet),
     orderMode,
@@ -266,34 +264,12 @@ export function useTradeTicket({
   };
 
   const limitReceive = orderMode === "limit" ? limitEstimate({ side, amount, limitPrice }) : undefined;
-  const buyDigits = side === "buy" ? 4 : 2;
-  const formattedOutput = side === "buy"
-    ? `${formatNumber(estimatedReceive, locale, 6)} ${stock.ticker}`
-    : formatCurrency(estimatedReceive, locale);
-
-  const routeValue = status === "quoted" && activeQuote
-    ? formatQuotedRoute(activeQuote.provider, activeQuote.variant.symbol)
-    : status === "fetching"
-      ? t("ticket.fetchingQuote")
-      : status === "noLiveRoute"
-        ? t("ticket.noLiveRoute")
-        : tradableRoutes
-          ? t("ticket.catalogRoutes", { count: tradableRoutes })
-          : t("ticket.noRouteShort");
-  const minimumReceivedValue = activeQuote
-    ? formatMinimumReceived(activeQuote, locale)
-    : status === "fetching"
-      ? t("ticket.fetchingQuote")
-      : status === "noLiveRoute"
-        ? t("ticket.unavailable")
-        : t("ticket.waitingQuote");
-
-  const input = side === "buy"
-    ? { symbol: "USDC", name: "USD Coin", logoUrl: "/usdc.svg", tone: "cash" as const }
-    : { symbol: stock.ticker, name: stock.name, logoUrl: stock.logoUrl, tone: "stock" as const };
-  const output = side === "buy"
-    ? { symbol: stock.ticker, name: stock.name, logoUrl: stock.logoUrl, tone: "stock" as const }
-    : { symbol: "USDC", name: "USD Coin", logoUrl: "/usdc.svg", tone: "cash" as const };
+  // What the order returns: at the limit price, the matching quote's output, or a price estimate.
+  const receive = orderMode === "limit" ? limitReceive : amountIsValid ? estimatedReceive : undefined;
+  const receiveText = receive === undefined
+    ? MISSING_VALUE
+    : side === "buy" ? `${formatNumber(receive, locale, 4)} ${stock.ticker}` : formatCurrency(receive, locale);
+  const details = quoteDetailValues(activeQuote, locale);
 
   const errorShown = blockingError || executionError || limitError
     ? liveRouteUnavailable && orderMode === "market"
@@ -320,33 +296,28 @@ export function useTradeTicket({
     setLimitPrice,
     amounts: {
       input: {
-        ...input,
-        label: side === "buy" ? t("ticket.pay") : t("ticket.sell"),
-        balance: side === "buy"
+        label: side === "buy" ? t("ticket.youPay") : t("ticket.youSell"),
+        symbol: side === "buy" ? "USDC" : stock.ticker,
+        // Shown only once known: a signed-out visitor has no balance, not a zero one.
+        available: side === "buy"
           ? typeof cashBalance === "number"
-            ? formatCurrency(cashBalance, locale)
-            : auth.authenticated ? t("ticket.loadingBalance") : t("ticket.signInToLoad")
-          : `${formatNumber(stockBalance, locale, 6)} ${stock.ticker}`,
+            ? t("ticket.available", { amount: formatCurrency(cashBalance, locale) })
+            : auth.authenticated ? t("ticket.loadingBalance") : undefined
+          : portfolio ? t("ticket.available", { amount: `${formatNumber(stockBalance, locale, 6)} ${stock.ticker}` }) : undefined,
         maxDisabled: !financialExecutionEnabled || side !== "sell" || stockBalance <= 0,
         fillMax: () => changeAmount(String(stockBalance)),
       },
       output: {
-        ...output,
-        label: side === "buy" ? t("ticket.buy") : t("ticket.receive"),
-        estimate: activeQuote ? `${formatNumber(activeQuote.outputAmount, locale, 6)} ${activeQuote.outputSymbol}` : formattedOutput,
-        value: orderMode === "limit"
-          ? limitReceive !== undefined ? formatNumber(limitReceive, locale, buyDigits) : "0"
-          : activeQuote
-            ? formatNumber(activeQuote.outputAmount, locale, 4)
-            : amountIsValid ? formatNumber(estimatedReceive, locale, buyDigits) : "0",
+        label: t("ticket.youGet"),
+        value: receive === undefined ? receiveText : t("ticket.about", { amount: receiveText }),
       },
     },
     summary: orderMode === "market"
       ? [
-        { label: t("ticket.route"), value: routeValue },
-        { label: t("ticket.minimumReceived"), value: minimumReceivedValue },
-        { label: t("ticket.rate"), value: activeQuote ? `1 ${activeQuote.outputSymbol} ~ ${formatCurrency(activeQuote.estimatedPriceUsd, locale)}` : stock.priceUsd ? formatCurrency(stock.priceUsd, locale) : t("ticket.unavailable") },
-        { label: t("ticket.networkFee"), value: activeQuote?.networkFeeUsd ? formatCurrency(activeQuote.networkFeeUsd, locale, 4) : t("ticket.estimatedByWallet") },
+        { label: t("ticket.route"), value: details.route },
+        { label: t("ticket.minimumReceived"), value: details.minimumReceived },
+        { label: t("ticket.rate"), value: details.rate },
+        { label: t("ticket.networkFee"), value: details.networkFee },
       ]
       : [
         { label: t("ticket.orderType"), value: t("ticket.triggerLimit") },

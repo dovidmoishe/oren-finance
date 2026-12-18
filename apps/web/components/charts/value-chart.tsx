@@ -17,7 +17,7 @@ type Point = { timestamp: number; value: number };
  * A value over the chosen range: one ink line that draws itself in, a soft fill below it,
  * and a crosshair that names the value under the pointer. Used for the portfolio and stocks.
  */
-export function ValueChart({ data, loading, error, hidden = false, range, onRangeChange, className, title, icon = ChartLineIcon, actions, body, emptyDescription, rangeSwitchId = "value-chart-range" }: {
+export function ValueChart({ data, loading, error, hidden = false, range, onRangeChange, className, title, icon = ChartLineIcon, heading, actions, body, footer, emptyDescription, rangeSwitchId = "value-chart-range" }: {
   data: Point[];
   loading: boolean;
   error?: string;
@@ -27,10 +27,14 @@ export function ValueChart({ data, loading, error, hidden = false, range, onRang
   className?: string;
   title: string;
   icon?: LucideIcon;
+  /** Replaces the icon, title and range change, for example with a stock's price. The range switch then sits under the chart. */
+  heading?: ReactNode;
   /** Extra controls after the range switch, such as a Simple / Pro view switch. */
   actions?: ReactNode;
   /** Replaces the line chart, for example with the pro candlestick chart. */
   body?: ReactNode;
+  /** A quiet row at the bottom of the card, such as volume and liquidity. */
+  footer?: ReactNode;
   emptyDescription?: string;
   rangeSwitchId?: string;
 }) {
@@ -105,9 +109,20 @@ export function ValueChart({ data, loading, error, hidden = false, range, onRang
     setHover(nearest);
   }
 
+  const rangeSwitch = (
+    <PillSwitch
+      id={rangeSwitchId}
+      label={t("common.chartRange")}
+      onChange={onRangeChange}
+      options={RANGES.map((id) => ({ id, label: id }))}
+      size="sm"
+      value={range as (typeof RANGES)[number]}
+    />
+  );
+
   return (
     <section aria-label={title} className={cn("flex min-w-0 flex-col rounded-[24px] border border-border bg-panel p-5 @lg:p-6", className)}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {heading ?? <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-panel-subtle text-foreground">
             <InterfaceIcon icon={icon} size={18} strokeWidth={1.5} />
@@ -121,18 +136,8 @@ export function ValueChart({ data, loading, error, hidden = false, range, onRang
             ) : null}
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <PillSwitch
-            id={rangeSwitchId}
-            label={t("common.chartRange")}
-            onChange={onRangeChange}
-            options={RANGES.map((id) => ({ id, label: id }))}
-            size="sm"
-            value={range as (typeof RANGES)[number]}
-          />
-          {actions}
-        </div>
-      </div>
+        <div className="flex flex-wrap items-center gap-2">{rangeSwitch}{actions}</div>
+      </div>}
 
       {body ? <div className="mt-4 min-w-0 flex-1">{body}</div> : <div
         className="relative mt-4 min-h-56 flex-1 touch-pan-y select-none"
@@ -172,8 +177,8 @@ export function ValueChart({ data, loading, error, hidden = false, range, onRang
                 <circle cx={hovered.coord[0]} cy={hovered.coord[1]} fill="var(--panel)" r={5} stroke="var(--chart-line)" strokeWidth={2} />
               </g>
             ) : null}
-            <text className="fill-[var(--chart-text)] text-[11px]" x={PAD.left} y={size.height - 6}>{dateFormat.format(points[0].timestamp)}</text>
-            <text className="fill-[var(--chart-text)] text-[11px]" textAnchor="end" x={size.width - PAD.right} y={size.height - 6}>{dateFormat.format(points[points.length - 1].timestamp)}</text>
+            <text className="fill-[var(--chart-text)] text-[13px]" x={PAD.left} y={size.height - 6}>{dateFormat.format(points[0].timestamp)}</text>
+            <text className="fill-[var(--chart-text)] text-[13px]" textAnchor="end" x={size.width - PAD.right} y={size.height - 6}>{dateFormat.format(points[points.length - 1].timestamp)}</text>
           </svg>
         ) : (
           <div className="absolute inset-0 grid place-items-center text-center">
@@ -190,7 +195,7 @@ export function ValueChart({ data, loading, error, hidden = false, range, onRang
         )}
         {ready && hovered ? (
           <div
-            className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-[10px] bg-foreground px-2.5 py-1.5 text-center text-xs text-panel shadow-lift"
+            className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-[10px] bg-foreground px-2.5 py-1.5 text-center text-[13px] text-panel shadow-lift"
             role="status"
             style={{ left: Math.min(Math.max(hovered.coord[0], 70), size.width - 70) }}
           >
@@ -199,6 +204,8 @@ export function ValueChart({ data, loading, error, hidden = false, range, onRang
           </div>
         ) : null}
       </div>}
+      {heading ? <div className="mt-4 flex flex-wrap items-center justify-between gap-2">{rangeSwitch}{actions}</div> : null}
+      {footer}
     </section>
   );
 }

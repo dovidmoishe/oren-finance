@@ -67,12 +67,11 @@ describe("StockTradeTicket", () => {
     mocks.getExecutionQuote.mockImplementation(async (intent: TradeIntent) => quoteFor(intent));
     renderWithProviders(<StockTradeTicket stock={stock} />);
 
-    const cta = await screen.findByRole("button", { name: "Review quote" }, { timeout: 2000 });
+    await waitFor(() => expect(screen.getByText("Minimum received").nextSibling).toHaveTextContent("1.9 NVDAx"), { timeout: 2000 });
     expect(mocks.getExecutionQuote).toHaveBeenCalledTimes(1);
     expect(mocks.getExecutionQuote.mock.calls[0][0]).toMatchObject({ wallet: WALLET, assetId: "nvda", side: "buy", amountUsd: 100, slippageBps: 50 });
-    expect(screen.getByText("Minimum received").nextSibling).not.toHaveTextContent("Waiting for quote");
 
-    await userEvent.click(cta);
+    await userEvent.click(screen.getByRole("button", { name: "Buy NVDA" }));
     expect(screen.getByRole("dialog")).toHaveTextContent("Reviewing 1.95");
   });
 
@@ -82,14 +81,36 @@ describe("StockTradeTicket", () => {
     await userEvent.clear(input);
     await userEvent.type(input, "900");
     expect(screen.getByText("Insufficient USDC cash balance.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Get quote" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Buy NVDA" })).toBeDisabled();
   });
 
-  it("switches to selling and fills the stock balance with MAX", async () => {
+  // Catches a details row that shows a stand-in before the server quotes: the stock
+  // price as the rate, a catalog route count, or a guessed fee.
+  it("shows — for every detail until the server quotes", async () => {
+    mocks.getExecutionQuote.mockImplementation(() => new Promise(() => {}));
+    renderWithProviders(<StockTradeTicket stock={stock} />);
+    await userEvent.click(screen.getByText("Details"));
+    for (const label of ["Route", "Minimum received", "Rate", "Network fee"]) {
+      expect(screen.getByText(label).nextSibling).toHaveTextContent(/^—$/);
+    }
+  });
+
+  // Catches a preset that only highlights, or that sets something other than the pay amount.
+  it("fills the buy amount from a preset and quotes that amount", async () => {
     mocks.getExecutionQuote.mockImplementation(async (intent: TradeIntent) => quoteFor(intent));
     renderWithProviders(<StockTradeTicket stock={stock} />);
-    await userEvent.click(screen.getByRole("button", { name: "Switch to sell" }));
-    await userEvent.click(screen.getByRole("button", { name: "MAX" }));
+    await userEvent.click(screen.getByRole("button", { name: "$25" }));
+    expect(screen.getByRole("textbox", { name: "USDC amount" })).toHaveValue("25");
+    expect(screen.getByRole("button", { name: "$25" })).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(mocks.getExecutionQuote).toHaveBeenLastCalledWith(expect.objectContaining({ side: "buy", amountUsd: 25 })), { timeout: 2000 });
+  });
+
+  it("switches to selling and fills the stock balance with Max", async () => {
+    mocks.getExecutionQuote.mockImplementation(async (intent: TradeIntent) => quoteFor(intent));
+    renderWithProviders(<StockTradeTicket stock={stock} />);
+    await userEvent.click(screen.getByRole("button", { name: "Sell" }));
+    expect(screen.queryByRole("button", { name: "$25" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Max" }));
     expect(screen.getByRole("textbox", { name: "NVDA amount" })).toHaveValue("3");
     await waitFor(() => expect(mocks.getExecutionQuote).toHaveBeenLastCalledWith(expect.objectContaining({ side: "sell", amount: 3 })), { timeout: 2000 });
   });
@@ -98,7 +119,6 @@ describe("StockTradeTicket", () => {
     mocks.getExecutionQuote.mockRejectedValue(new Error("No swap routes found"));
     renderWithProviders(<StockTradeTicket stock={stock} />);
     expect(await screen.findByText(/No live route is available for NVDA at this amount/, undefined, { timeout: 2000 })).toBeInTheDocument();
-    expect(screen.getByText("Route").nextSibling).toHaveTextContent("No live route");
   });
 
   it("proposes a limit order at the typed price", async () => {
@@ -120,8 +140,9 @@ describe("StockTradeTicket", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderWithProviders(<StockTradeTicket stock={stock} />);
-    expect(screen.getByText("Sign in to load")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    // Unknown cash is not shown as a zero balance.
+    expect(screen.queryByText(/available/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Sign in to buy" }));
     expect(mocks.auth.open).toHaveBeenCalled();
     await act(() => vi.advanceTimersByTimeAsync(600));
     expect(mocks.getExecutionQuote).not.toHaveBeenCalled();
