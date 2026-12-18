@@ -14,11 +14,17 @@ function fixture({tags = ['v0.1.0'], releases = [], ancestor = true, statuses = 
     if (args[0] === 'log' && args.includes('--first-parent')) return [
       'Merge pull request #10 from o/feat/portraits', 'fix(home): keep the chart steady (#11)',
     ].join('\n');
-    if (args[0] === 'log') return '2026-12-10';
-    if (args[0] === 'ls-tree') return 'old.json\nnew.json';
-    if (args[0] === 'show') return JSON.stringify(args[1].endsWith('old.json')
-      ? {date: '2026-12-01', status: 'published', title: 'Old', summary: 'Before the last release.'}
-      : {date: '2026-12-12', status: 'published', title: 'Portraits', summary: 'Agents have portraits.'});
+    if (args[0] === 'ls-tree') {
+      if (args[2].startsWith('v0.1.0:')) return 'released.json\nlate.json';
+      return 'released.json\nlate.json\nportraits.json\nunpublished.json';
+    }
+    if (args[0] === 'show') {
+      const [ref, path] = args[1].split(':');
+      const name = path.split('/').pop().replace('.json', '');
+      // late.json was a draft at v0.1.0 and published afterwards with an older date.
+      const status = name === 'unpublished' || (name === 'late' && ref === 'v0.1.0') ? 'draft' : 'published';
+      return JSON.stringify({slug: name, date: name === 'late' ? '2026-12-01' : '2026-12-10', status, title: name, summary: name});
+    }
     throw Error(`unexpected git ${args.join(' ')}`);
   };
   const written = [];
@@ -54,8 +60,8 @@ test('drafts the next version at the commit running in production, not master', 
   assert.deepEqual({tag: release.tag_name, target: release.target_commitish, name: release.name, draft: release.draft},
     {tag: 'v0.1.1', target: production, name: 'Oren 0.1.1', draft: true});
   assert.ok(f.gitCalls.includes(`log --first-parent --reverse --format=%s v0.1.0..${production}`));
-  // Only changelog entries since the last release, and pull request bodies are capped.
-  assert.deepEqual(seen.changelog.map(entry => entry.title), ['Portraits']);
+  // Entries published since the last release, whatever their date; pull request bodies are capped.
+  assert.deepEqual(seen.changelog.map(entry => entry.title), ['late', 'portraits']);
   assert.equal(seen.pulls[0].body.length, 1500);
   assert.match(release.body, /## Agents get portraits/);
   assert.equal(result.summarized, true);
@@ -77,6 +83,14 @@ test('re-running updates the open draft and never touches a published release', 
   const published = fixture({releases: [{id: 7, tag_name: 'v0.1.1', draft: false}]});
   await assert.rejects(cutRelease({...published, bump: 'patch'}), /already published/);
   assert.equal(published.written.length, 0);
+});
+
+test('a refused release at an older commit says which token to set', async () => {
+  const f = fixture();
+  f.github.rest.repos.createRelease = async () => {
+    throw Object.assign(Error('Resource not accessible by integration: workflow files changed'), {status: 403});
+  };
+  await assert.rejects(cutRelease({...f, bump: 'patch'}), /RELEASE_TOKEN/);
 });
 
 test('refuses when production is behind the last release or nothing was deployed', async () => {

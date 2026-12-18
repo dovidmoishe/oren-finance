@@ -11,17 +11,33 @@ const CHANGELOG = 'apps/web/content/changelog';
 export const runGit = args => execFileSync('git', args, {encoding: 'utf8', maxBuffer: 64 * 1024 * 1024}).trim();
 const lines = text => text ? text.split('\n') : [];
 
-/** Published changelog entries at `sha`, dated on or after `since` when given. */
-function changelogEntries(git, sha, since) {
-  const entries = [];
-  for (const path of lines(git(['ls-tree', '--name-only', `${sha}:${CHANGELOG}`]))) {
-    if (!path.endsWith('.json')) continue;
-    const entry = JSON.parse(git(['show', `${sha}:${CHANGELOG}/${path}`]));
-    if (entry.status === 'published' && (!since || entry.date >= since)) {
-      entries.push({date: entry.date, title: entry.title, summary: entry.summary, sections: entry.sections ?? []});
-    }
+/** Published changelog entries at `ref`, by slug. Empty when the folder did not exist yet. */
+function publishedEntries(git, ref) {
+  let paths;
+  try {
+    paths = lines(git(['ls-tree', '--name-only', `${ref}:${CHANGELOG}`]));
+  } catch {
+    return new Map(); // A release from before the changelog existed published none.
   }
-  return entries.sort((a, b) => a.date.localeCompare(b.date));
+  const entries = new Map();
+  for (const path of paths) {
+    if (!path.endsWith('.json')) continue;
+    const entry = JSON.parse(git(['show', `${ref}:${CHANGELOG}/${path}`]));
+    if (entry.status === 'published') entries.set(entry.slug ?? path, entry);
+  }
+  return entries;
+}
+
+/**
+ * Entries published at `target` that were not published at `previousTag`.
+ * Comparing the two trees, not dates, keeps an entry dated on the release day
+ * from repeating and still includes a late entry with an earlier date.
+ */
+function newChangelogEntries(git, previousTag, target) {
+  const before = previousTag ? publishedEntries(git, previousTag) : new Map();
+  return [...publishedEntries(git, target)].filter(([slug]) => !before.has(slug))
+    .map(([, entry]) => ({date: entry.date, title: entry.title, summary: entry.summary, sections: entry.sections ?? []}))
+    .sort((a, b) => a.date.localeCompare(b.date));
 }
 
 async function existingRelease(github, repo, tag) {
@@ -66,8 +82,7 @@ export async function cutRelease({github, context, core, bump, summarize = null,
     const {data} = await github.rest.pulls.get({...repo, pull_number: number});
     pulls.push({number, title: data.title, body: (data.body ?? '').slice(0, BODY_LIMIT)});
   }
-  const since = previousTag ? git(['log', '-1', '--format=%cs', previousTag]) : null;
-  const changelog = changelogEntries(git, target, since);
+  const changelog = newChangelogEntries(git, previousTag, target);
 
   let notes = null;
   if (summarize) {
@@ -82,9 +97,20 @@ export async function cutRelease({github, context, core, bump, summarize = null,
   const existing = await existingRelease(github, repo, tag);
   if (existing && !existing.draft) throw Error(`${tag} is already published`);
   const release = {...repo, tag_name: tag, target_commitish: target, name: releaseName(version), body, draft: true};
-  const {data} = existing
-    ? await github.rest.repos.updateRelease({...release, release_id: existing.id})
-    : await github.rest.repos.createRelease(release);
+  let data;
+  try {
+    ({data} = existing
+      ? await github.rest.repos.updateRelease({...release, release_id: existing.id})
+      : await github.rest.repos.createRelease(release));
+  } catch (error) {
+    // GitHub refuses GITHUB_TOKEN a release at a commit whose workflow files
+    // differ from master's, which happens whenever production trails master.
+    if (/workflow/i.test(error.message ?? '')) {
+      throw Error(`GitHub refused the release at ${target} because its workflow files differ from master. ` +
+        'Set the RELEASE_TOKEN secret (contents and workflows write) and run again.', {cause: error});
+    }
+    throw error;
+  }
 
   await core.summary
     .addHeading(`Draft ${releaseName(version)}`)

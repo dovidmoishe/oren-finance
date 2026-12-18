@@ -50,6 +50,11 @@ jobs:
           BUMP: ${{ inputs.bump }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         with:
+          # GITHUB_TOKEN cannot create a release at a commit whose workflow
+          # files differ from master's, which happens whenever production
+          # trails master. RELEASE_TOKEN is a fine-grained token for this
+          # repository with Contents and Workflows write.
+          github-token: ${{ secrets.RELEASE_TOKEN || github.token }}
           script: |
             const root = process.env.GITHUB_WORKSPACE + '/infra/release';
             const {cutRelease} = await import(root + '/cut-release.mjs');
