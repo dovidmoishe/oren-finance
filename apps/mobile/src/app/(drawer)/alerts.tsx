@@ -1,4 +1,5 @@
-import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, View } from 'react-native'
+import { ActivityIndicator, Alert, Pressable, View } from 'react-native'
+import { LegendList } from '@legendapp/list/react-native'
 import { FloatingBar, useFloatingBarSpace } from '@/components/ui/floating-bar'
 import { Text } from '@/components/ui/text'
 import { Bell, Trash2 } from 'lucide-react-native'
@@ -32,13 +33,13 @@ export default function AlertsScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <FlatList
-        className="flex-1 bg-background"
+      <LegendList
         data={data?.alerts ?? []}
         keyExtractor={(a) => a.id}
-        contentContainerClassName="grow"
-        contentContainerStyle={{ paddingBottom: space }}
-        refreshControl={<RefreshControl {...pull} />}
+        estimatedItemSize={64}
+        // Grow so the empty state centres on the screen; the padding clears the floating bar.
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: space }}
+        {...pull}
         ListEmptyComponent={
           <View className="flex-1 items-center justify-center gap-3 px-8">
             <Bell size={28} color={colors.muted} />
