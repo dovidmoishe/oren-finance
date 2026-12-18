@@ -14,6 +14,20 @@ export function parsePositive(value: string): number | undefined {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
 }
 
+/**
+ * The typed amount carried across a Buy/Sell switch. A buy is typed in dollars and a sell in
+ * shares, so $25 on Buy becomes the shares $25 buys at the live price, never 25 shares. Shares
+ * keep 6 decimals and dollars 2; without a price or a valid amount the field starts empty.
+ */
+export function amountForSide(input: { amount: string; to: TradeSide; priceUsd?: number }): string {
+  const amount = parsePositive(input.amount);
+  const price = input.priceUsd;
+  if (amount === undefined || price === undefined || !Number.isFinite(price) || price <= 0) return "";
+  const converted = input.to === "sell" ? amount / price : amount * price;
+  const rounded = Number(converted.toFixed(input.to === "sell" ? 6 : 2));
+  return rounded > 0 ? String(rounded) : "";
+}
+
 export type TicketProblem = "ticket.noRoute" | "ticket.amountPositive" | "ticket.insufficientCash" | "ticket.insufficientStock";
 
 /** Why the ticket cannot trade as typed, as a message key, or undefined when it can. */
@@ -23,13 +37,14 @@ export function ticketProblem(input: {
   amount: string;
   /** Unknown cash never blocks a buy; the server checks the balance. */
   cashBalance?: number;
-  stockBalance: number;
+  /** Unknown holdings (signed out, or the portfolio still loading) never block a sell. */
+  stockBalance?: number;
 }): TicketProblem | undefined {
   const amount = parsePositive(input.amount);
   if (input.tradableRoutes === 0) return "ticket.noRoute";
   if (amount === undefined) return "ticket.amountPositive";
   if (input.side === "buy" && typeof input.cashBalance === "number" && amount > input.cashBalance) return "ticket.insufficientCash";
-  if (input.side === "sell" && amount > input.stockBalance) return "ticket.insufficientStock";
+  if (input.side === "sell" && typeof input.stockBalance === "number" && amount > input.stockBalance) return "ticket.insufficientStock";
   return undefined;
 }
 
@@ -58,16 +73,6 @@ export function isNoRouteError(message?: string) {
   return /no (swap |jupiter )?routes/.test(message?.toLowerCase() ?? "");
 }
 
-/** Where the quote stands, for the route and minimum-received rows. */
-export type QuoteStatus = "quoted" | "fetching" | "noLiveRoute" | "waiting";
-
-export function quoteStatus(input: { hasQuote: boolean; isLoading: boolean; liveRouteUnavailable: boolean }): QuoteStatus {
-  if (input.hasQuote) return "quoted";
-  if (input.isLoading) return "fetching";
-  if (input.liveRouteUnavailable) return "noLiveRoute";
-  return "waiting";
-}
-
 /** A quote is live until its expiry; an expired one is re-quoted. */
 export function quoteIsLive(quote: QuoteResponse | undefined, now: number) {
   return Boolean(quote && new Date(quote.expiresAt).getTime() > now);
@@ -79,6 +84,8 @@ export type TicketCtaInput = {
   authConfigured: boolean;
   authenticated: boolean;
   authHasError: boolean;
+  /** Names the action on the button: "Buy NVDA", "Sign in to sell". */
+  side: TradeSide;
   connected: boolean;
   hasWallet: boolean;
   orderMode: OrderMode;
@@ -97,20 +104,24 @@ export type TicketCta = {
     | "ticket.restoring"
     | "ticket.retryWallet"
     | "ticket.preparingWallet"
-    | "ticket.signIn"
+    | "ticket.signInToBuy"
+    | "ticket.signInToSell"
     | "ticket.signInUnavailable"
     | "ticket.reviewLimit"
     | "ticket.updatingQuote"
-    | "ticket.reviewQuote"
-    | "ticket.getQuote";
+    | "ticket.buyTicker"
+    | "ticket.sellTicker";
   /** Shown with a spinner instead of the label while work is in flight. */
   busyLabel?: "ticket.buildingLimit" | "ticket.updatingQuote" | "ticket.loadingQuote";
-  icon: "wallet" | "trade";
   disabled: boolean;
   action: TicketCtaAction;
 };
 
-/** The ticket's main button: its label, whether it is enabled and what a click does. */
+/**
+ * The ticket's main button: its label, whether it is enabled and what a click does.
+ * A market order reads "Buy NVDA" whether it still needs a quote or already has one:
+ * either way the click opens the review, and nothing is signed without it.
+ */
 export function ticketCta(input: TicketCtaInput): TicketCta {
   const hasWallet = input.connected && input.hasWallet;
   const label: TicketCta["label"] = !input.authReady
@@ -118,14 +129,14 @@ export function ticketCta(input: TicketCtaInput): TicketCta {
     : !hasWallet
       ? input.authenticated
         ? input.authHasError ? "ticket.retryWallet" : "ticket.preparingWallet"
-        : input.authConfigured ? "ticket.signIn" : "ticket.signInUnavailable"
+        : !input.authConfigured
+          ? "ticket.signInUnavailable"
+          : input.side === "buy" ? "ticket.signInToBuy" : "ticket.signInToSell"
       : input.orderMode === "limit"
         ? "ticket.reviewLimit"
         : input.isRefreshingQuote
           ? "ticket.updatingQuote"
-          : input.hasActiveQuote
-            ? "ticket.reviewQuote"
-            : "ticket.getQuote";
+          : input.side === "buy" ? "ticket.buyTicker" : "ticket.sellTicker";
 
   const busyLabel: TicketCta["busyLabel"] = input.limitBusy
     ? "ticket.buildingLimit"
@@ -156,5 +167,5 @@ export function ticketCta(input: TicketCtaInput): TicketCta {
         ? "openReview"
         : "requestQuote";
 
-  return { label, busyLabel, icon: input.connected ? "trade" : "wallet", disabled, action };
+  return { label, busyLabel, disabled, action };
 }

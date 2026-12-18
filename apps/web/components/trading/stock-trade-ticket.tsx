@@ -9,7 +9,7 @@ import { LimitOrderReviewModal } from "./limit-order-review-modal";
 import { MarketSessionNotice } from "./market-session-notice";
 import { LimitOrderToggle, OrderControls } from "./order-controls";
 import { QuoteReviewModal } from "./quote-review-modal";
-import { TicketAmounts, TicketCta, TicketError, TicketLimitFields, TicketOpenOrders, TicketSummary } from "./trade-ticket-sections";
+import { TicketAmounts, TicketCta, TicketDetails, TicketError, TicketLimitFields, TicketOpenOrders } from "./trade-ticket-sections";
 
 interface StockTradeTicketProps {
   stock: StockDetail;
@@ -35,10 +35,10 @@ export function StockTradeTicket({ stock, limitZones, onConfirmed }: StockTradeT
 
         <div className="mt-auto flex flex-col pt-3">
           <MarketSessionNotice className="mb-3" session={ticket.marketSession} />
-          <TicketSummary rows={ticket.summary} />
+          <TicketDetails rows={ticket.summary} />
           <TicketError message={ticket.errorShown} />
           <TicketOpenOrders ticket={ticket} />
-          <TicketCta cta={ticket.cta} onClick={ticket.runCta} />
+          <TicketCta cta={ticket.cta} onClick={ticket.runCta} ticker={ticket.stock.ticker} />
         </div>
       </Card>
 

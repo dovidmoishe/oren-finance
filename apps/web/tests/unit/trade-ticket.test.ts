@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  amountForSide,
   estimateReceive,
   isNoRouteError,
   limitEstimate,
   parsePositive,
   quoteIsLive,
-  quoteStatus,
   ticketCta,
   ticketProblem,
   type TicketCtaInput,
@@ -47,8 +47,23 @@ describe("ticketProblem", () => {
     expect(ticketProblem({ ...base, amount: "501", cashBalance: undefined })).toBeUndefined();
   });
 
-  it("blocks a sell above the stock balance", () => {
+  it("blocks a sell above known holdings but not when they are unknown", () => {
     expect(ticketProblem({ ...base, side: "sell", amount: "3.01" })).toBe("ticket.insufficientStock");
+    expect(ticketProblem({ ...base, side: "sell", amount: "3.01", stockBalance: undefined })).toBeUndefined();
+  });
+});
+
+// Catches a Buy/Sell switch that keeps the typed number, turning $25 into 25 shares.
+describe("amountForSide", () => {
+  it("converts dollars to shares and back at the live price", () => {
+    expect(amountForSide({ amount: "25", to: "sell", priceUsd: 180 })).toBe("0.138889");
+    expect(amountForSide({ amount: "0.5", to: "buy", priceUsd: 180.017 })).toBe("90.01");
+  });
+
+  it("starts empty without a price or a valid amount", () => {
+    expect(amountForSide({ amount: "25", to: "sell" })).toBe("");
+    expect(amountForSide({ amount: "", to: "sell", priceUsd: 180 })).toBe("");
+    expect(amountForSide({ amount: "0.0000001", to: "sell", priceUsd: 180 })).toBe("");
   });
 });
 
@@ -83,13 +98,6 @@ describe("quote status", () => {
     expect(isNoRouteError(undefined)).toBe(false);
   });
 
-  it("orders quoted, fetching, no route and waiting", () => {
-    expect(quoteStatus({ hasQuote: true, isLoading: true, liveRouteUnavailable: true })).toBe("quoted");
-    expect(quoteStatus({ hasQuote: false, isLoading: true, liveRouteUnavailable: true })).toBe("fetching");
-    expect(quoteStatus({ hasQuote: false, isLoading: false, liveRouteUnavailable: true })).toBe("noLiveRoute");
-    expect(quoteStatus({ hasQuote: false, isLoading: false, liveRouteUnavailable: false })).toBe("waiting");
-  });
-
   it("treats a quote as live until it expires", () => {
     const now = Date.parse("2026-12-07T12:00:00.000Z");
     expect(quoteIsLive(quote(1), now)).toBe(true);
@@ -105,6 +113,7 @@ describe("ticketCta", () => {
     authConfigured: true,
     authenticated: true,
     authHasError: false,
+    side: "buy",
     connected: true,
     hasWallet: true,
     orderMode: "market",
@@ -116,9 +125,10 @@ describe("ticketCta", () => {
     limitBusy: false,
   };
 
-  it("asks for a quote, then opens the review once one matches", () => {
-    expect(ticketCta(ready)).toEqual({ label: "ticket.getQuote", busyLabel: undefined, icon: "trade", disabled: false, action: "requestQuote" });
-    expect(ticketCta({ ...ready, hasActiveQuote: true })).toMatchObject({ label: "ticket.reviewQuote", action: "openReview" });
+  it("names the trade, asks for a quote, then opens the review once one matches", () => {
+    expect(ticketCta(ready)).toEqual({ label: "ticket.buyTicker", busyLabel: undefined, disabled: false, action: "requestQuote" });
+    expect(ticketCta({ ...ready, hasActiveQuote: true })).toMatchObject({ label: "ticket.buyTicker", action: "openReview" });
+    expect(ticketCta({ ...ready, side: "sell", hasActiveQuote: true })).toMatchObject({ label: "ticket.sellTicker", action: "openReview" });
   });
 
   it("re-quotes instead of reviewing while a refresh is running", () => {
@@ -144,7 +154,8 @@ describe("ticketCta", () => {
 
   it("signs in a signed-out visitor", () => {
     const signedOut = { ...ready, authenticated: false, connected: false, hasWallet: false };
-    expect(ticketCta(signedOut)).toMatchObject({ label: "ticket.signIn", icon: "wallet", action: "signIn", disabled: false });
+    expect(ticketCta(signedOut)).toMatchObject({ label: "ticket.signInToBuy", action: "signIn", disabled: false });
+    expect(ticketCta({ ...signedOut, side: "sell" })).toMatchObject({ label: "ticket.signInToSell", action: "signIn" });
     expect(ticketCta({ ...signedOut, authConfigured: false })).toMatchObject({ label: "ticket.signInUnavailable", disabled: true });
   });
 
