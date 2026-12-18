@@ -96,7 +96,11 @@ export function StockDetail({ assetId, viewId = assetId, initialStock, initialTi
     if (viewId === assetId || !detail.data) return;
     client.setQueryData(queryKeys.stock.detail(viewId), detail.data);
   }, [assetId, client, detail.data, viewId]);
-  const chartQuery = useStockChart(assetId, rangeMap[range], interval);
+  // The simple chart and the change over the range read candles that span the whole range.
+  // Pro asks for a fixed number of candles at its interval, which can cover far less than the
+  // range, so it has its own query. In the simple view both are the same request.
+  const rangeChartQuery = useStockChart(assetId, rangeMap[range]);
+  const proChartQuery = useStockChart(assetId, rangeMap[range], view === "pro" ? interval : undefined);
   const analysisQuery = useStockAnalysis(assetId);
   const newsQuery = useStockNews(assetId);
   const refreshStock = useRefreshStock(assetId);
@@ -104,19 +108,19 @@ export function StockDetail({ assetId, viewId = assetId, initialStock, initialTi
   const portfolio = usePortfolioQuery(wallet);
   const position = portfolio.data?.positions.find((item) => item.assetId === assetId && item.valueUsd > 0);
   const stock = detail.data;
-  const chart = chartQuery.data ?? EMPTY_CANDLES;
-  const chartError = chartQuery.error?.message;
+  const rangeCandles = rangeChartQuery.data ?? EMPTY_CANDLES;
+  const proCandles = proChartQuery.data ?? EMPTY_CANDLES;
   const analysis = analysisQuery.data;
   const news = newsQuery.data ?? EMPTY_NEWS;
   const isRefreshing = detail.isFetching;
 
-  const lineData = useMemo(
-    () => chart.map((point) => ({ timestamp: point.timestamp, value: point.close })),
-    [chart],
+  const proLineData = useMemo(
+    () => proCandles.map((point) => ({ timestamp: point.timestamp, value: point.close })),
+    [proCandles],
   );
   const simpleData = useMemo(
-    () => lineData.map((point) => ({ timestamp: Date.parse(point.timestamp), value: point.value })).filter(({ timestamp }) => Number.isFinite(timestamp)),
-    [lineData],
+    () => rangeCandles.map((point) => ({ timestamp: Date.parse(point.timestamp), value: point.close })).filter(({ timestamp }) => Number.isFinite(timestamp)),
+    [rangeCandles],
   );
 
   if (!stock && detail.isPending) return <StockDetailSkeleton about={about} related={related} title={initialTitle} />;
@@ -136,10 +140,10 @@ export function StockDetail({ assetId, viewId = assetId, initialStock, initialTi
   }
 
   const handleTradeConfirmed = refreshStock;
-  const price = stock.priceUsd ?? chart.at(-1)?.close;
+  const price = stock.priceUsd ?? rangeCandles.at(-1)?.close;
   // A longer range waits for its own candles; the previous range's are still drawn meanwhile.
-  const change = range === "24H" || !chartQuery.isPlaceholderData
-    ? rangeChange({ range, price, change24hPct: stock.change24hPct, firstClose: chart[0]?.close })
+  const change = range === "24H" || !rangeChartQuery.isPlaceholderData
+    ? rangeChange({ range, price, change24hPct: stock.change24hPct, firstClose: rangeCandles[0]?.close })
     : undefined;
   const changeTone = !change || change.amount === 0 ? "text-muted" : change.amount > 0 ? "text-positive" : "text-negative";
   const sections = [
@@ -180,14 +184,14 @@ export function StockDetail({ assetId, viewId = assetId, initialStock, initialTi
             body={view === "pro" ? (
               <MarketChart
                 activeRange={range}
-                candleData={chart}
+                candleData={proCandles}
                 className="min-w-0 rounded-[16px]"
                 compact
                 emptyDescription={t("stock.noCandles")}
-                error={chartError}
+                error={proChartQuery.error?.message}
                 interval={interval}
-                lineData={lineData}
-                loading={chartQuery.isFetching}
+                lineData={proLineData}
+                loading={proChartQuery.isFetching}
                 mode={mode}
                 onIntervalChange={setInterval}
                 onModeChange={setMode}
@@ -203,7 +207,7 @@ export function StockDetail({ assetId, viewId = assetId, initialStock, initialTi
             className={cn("min-h-[440px]", rise[1])}
             data={simpleData}
             emptyDescription={t("stock.noCandles")}
-            error={chartError}
+            error={rangeChartQuery.error?.message}
             footer={(
               <dl className="mt-5 flex flex-wrap gap-x-10 gap-y-3 border-t border-border pt-4">
                 {position ? (
@@ -241,7 +245,7 @@ export function StockDetail({ assetId, viewId = assetId, initialStock, initialTi
                 </button>
               </div>
             )}
-            loading={chartQuery.isFetching}
+            loading={rangeChartQuery.isFetching}
             onRangeChange={setRange}
             range={range}
             rangeSwitchId="stock-range"

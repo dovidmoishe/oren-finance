@@ -19,9 +19,10 @@ vi.mock("@/hooks/use-rolling-number", () => ({ useRollingNumber: (value: number)
 vi.mock("@/components/trading", () => ({ StockTradeTicket: ({ stock }: { stock: StockDetailData }) => <aside>Ticket for {stock.ticker}</aside> }));
 vi.mock("@/components/charts", () => ({ MarketChart: () => null }));
 vi.mock("@/components/charts/value-chart", () => ({
-  ValueChart: ({ data, loading, onRangeChange, heading, footer }: { data: unknown[]; loading: boolean; onRangeChange: (range: string) => void; heading?: ReactNode; footer?: ReactNode }) => (
+  ValueChart: ({ data, loading, onRangeChange, heading, actions, footer }: { data: unknown[]; loading: boolean; onRangeChange: (range: string) => void; heading?: ReactNode; actions?: ReactNode; footer?: ReactNode }) => (
     <section aria-label="Price chart" aria-busy={loading}>
       {heading}
+      {actions}
       {data.length} points
       {["24H", "30D"].map((range) => <button key={range} onClick={() => onRangeChange(range)} type="button">{range}</button>)}
       {footer}
@@ -68,14 +69,23 @@ describe("StockDetail", () => {
     expect(screen.getByText("Analysis loading · News loading")).toBeInTheDocument();
   });
 
-  // Catches the 24h change shown beside a chart of another range, or the price shown twice.
+  // Catches the 24h change shown beside a chart of another range, the price shown twice, or the
+  // change measured from Pro's interval candles, which cover a fixed count of intervals (200
+  // hours at 1h) rather than the range the label names.
   it("shows the price once with one change figure, for the chosen range", async () => {
-    market.getStockChart.mockResolvedValue(candles(2, 80));
+    market.getStockChart.mockImplementation(async (_id: string, _range: string, _signal: AbortSignal, interval?: string) => (
+      interval ? candles(2, 50) : candles(2, 80)
+    ));
     renderWithProviders(<StockDetail assetId="spacex" />);
     expect(await screen.findByText("+$20.00 (+25.00%)")).toBeInTheDocument();
     expect(screen.getByText("past week")).toBeInTheDocument();
     expect(screen.queryByText(/\+1\.00%/)).not.toBeInTheDocument();
     expect(screen.getAllByText("$100.00")).toHaveLength(1);
+
+    await userEvent.click(screen.getByRole("button", { name: "Pro" }));
+    await waitFor(() => expect(market.getStockChart).toHaveBeenCalledWith("spacex", "1W", expect.any(AbortSignal), "1H"));
+    expect(screen.getByText("+$20.00 (+25.00%)")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Pro" }));
 
     await userEvent.click(screen.getByRole("button", { name: "24H" }));
     expect(await screen.findByText("+$0.99 (+1.00%)")).toBeInTheDocument();
@@ -109,7 +119,8 @@ describe("StockDetail", () => {
     expect(screen.getByRole("region", { name: "Price chart" })).toHaveAttribute("aria-busy", "true");
     // The week's change is not relabelled as the month's while the month loads.
     expect(screen.getByText("past month").parentElement).toHaveTextContent(/^— past month$/);
-    expect(market.getStockChart).toHaveBeenLastCalledWith("spacex", "1M", expect.any(AbortSignal), "1H");
+    // The simple chart asks for the whole month, not a fixed count of hourly candles.
+    expect(market.getStockChart).toHaveBeenLastCalledWith("spacex", "1M", expect.any(AbortSignal), undefined);
     release(candles(5));
     await waitFor(() => expect(screen.getByText("5 points")).toBeInTheDocument());
   });
