@@ -1,4 +1,4 @@
-name: Deploy production release
+name: Deploy production
 
 on:
   push:
@@ -271,27 +271,29 @@ jobs:
           ssh -p "${VPS_PORT:-22}" -o StrictHostKeyChecking=yes "$VPS_USER@$VPS_HOST" \
             "bash /opt/oren/scripts/ops/cleanup-images.sh"
 
-  release:
+  record:
     name: Record verified production deployment
-    needs: [build-images, deploy]
+    needs: [deploy]
     if: always() && needs.deploy.result == 'success'
     runs-on: ubuntu-24.04
     permissions:
-      contents: write
-      packages: read
-      actions: read
+      contents: read
+      deployments: write
     env:
       IMAGE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.image_tag || github.sha }}
       API_DIGEST: ${{ needs.deploy.outputs.api_digest }}
       APP_DIGEST: ${{ needs.deploy.outputs.app_digest }}
+      PUBLIC_APP_ORIGIN: ${{ vars.PUBLIC_APP_ORIGIN || 'https://oren.finance' }}
     steps:
-      # The release publisher is trusted default-branch tooling, not selected release code.
+      # The recorder is trusted default-branch tooling, not selected release code.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: master
           persist-credentials: false
+      # Deploys are recorded as GitHub deployments. Releases are cut on purpose
+      # with the "Cut release" workflow (release.yml).
       - uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
           script: |
-            const {publishRelease} = await import(process.env.GITHUB_WORKSPACE + '/infra/preview/publish-release.mjs');
-            await publishRelease({github, context, core});
+            const {recordProductionDeployment} = await import(process.env.GITHUB_WORKSPACE + '/infra/release/deployments.mjs');
+            await recordProductionDeployment({github, context});
