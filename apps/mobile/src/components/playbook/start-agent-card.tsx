@@ -9,7 +9,7 @@ import type { PlaybookSetup } from './use-playbook-setup'
 export function StartAgentCard({ setup, defaultName }: { setup: PlaybookSetup; defaultName: string }) {
   const colors = useColors()
   const problem =
-    setup.errors[0] ??
+    setup.startErrors[0] ??
     setup.startError ??
     (setup.runnable ? null : 'This playbook has not passed its checks, so it cannot run.')
   return (
@@ -25,10 +25,17 @@ export function StartAgentCard({ setup, defaultName }: { setup: PlaybookSetup; d
         className="h-12 rounded-[14px] bg-panel-subtle px-3 text-[17px] font-semibold text-foreground"
       />
       {problem ? <Text className="text-[13px] text-negative">{problem}</Text> : null}
-      <Button disabled={!setup.runnable || setup.errors.length > 0} loading={setup.starting} onPress={setup.startAgent}>
+      <Button
+        disabled={!setup.runnable || setup.startErrors.length > 0}
+        loading={setup.starting}
+        onPress={setup.startAgent}
+      >
         {`Start agent with ${PAPER_FUNDS_LABEL} paper money`}
       </Button>
-      <Text className="text-center text-[12px] text-muted">Paper only. Oren runs the rules on its servers. AI providers may receive checks and limits for alerts under their retention policies.</Text>
+      <Text className="text-center text-[12px] text-muted">
+        Paper only. Oren runs the rules on its servers. AI providers may receive checks and limits for alerts under
+        their retention policies.
+      </Text>
     </View>
   )
 }
