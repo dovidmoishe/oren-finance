@@ -150,6 +150,8 @@ See **Active phase** at the top of [`docs/api-build-board.md`](docs/api-build-bo
 
 - For product launch films and motion design in the Oren Drip style, use [the Continuous Product Motion skill](.agents/skills/continuous-product-motion/SKILL.md). It includes camera, UI, pacing, audio and delivery guidance plus a bundled visual benchmark.
 
+- For launch films cut from public-domain archive footage (no filming), such as the "Mr. Finchley" film, use [the archive film skill](.agents/skills/archive-film/SKILL.md). Its Oren layer is [oren.md](.agents/skills/archive-film/references/oren.md).
+
 - For social graphics and Codex image prompts in the approved Oren style, use [the brand graphics skill](.agents/skills/brand-graphics/SKILL.md). The style guide is [brand.md](.agents/skills/brand-graphics/brand.md), with the approved example beside it.
 
 - Next.js rules for `apps/web/` may also appear in [`apps/web/AGENTS.md`](apps/web/AGENTS.md). Follow both: root board + app Next guidance.
