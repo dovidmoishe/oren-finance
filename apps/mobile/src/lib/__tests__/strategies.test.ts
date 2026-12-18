@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@jest/globals'
+import { playbookErrors, playbookLimits } from '../playbook'
 import {
   changePct,
   checkReading,
@@ -79,7 +80,7 @@ describe('limitErrors', () => {
     expect(limitErrors(limits)).toEqual([])
     expect(limitErrors({ ...limits, maxDrawdownPct: 95, maxRoundTripBps: 600 })).toEqual([
       'The fall from the peak must be between 2 and 90',
-      'The widest spread (in basis points) must be between 10 and 500',
+      'The widest spread must be between 0.1% and 5% in steps of 0.01%',
     ])
   })
 })
@@ -132,5 +133,31 @@ describe('draftStages', () => {
   it('waits on everything while queued and finishes everything when done', () => {
     expect(draftStages(undefined).map((s) => s.state)).toEqual(['waiting', 'waiting', 'waiting'])
     expect(draftStages('done').map((s) => s.state)).toEqual(['done', 'done', 'done'])
+  })
+})
+
+describe('playbook setup', () => {
+  const valid = { startErrors: [], testErrors: [] }
+
+  it('starts and tests current defaults and drops a stale annual budget when reusing tested assets', () => {
+    const legacy = { ...limits, maxCostPctPerYear: 3 }
+    const replay = playbookLimits(legacy, ['SPY'])
+    expect(replay).toEqual({ ...limits, allowedAssets: ['SPY'] })
+    for (const setup of [playbookLimits(limits), replay])
+      expect(playbookErrors(schema, {}, setup, 'Volatile Momentum Guard')).toEqual(valid)
+  })
+
+  it('keeps history available while the user fixes a run limit or name', () => {
+    const invalid = { ...limits, maxRoundTripBps: 50.5 }
+    const issues = playbookErrors(schema, {}, invalid, 'A'.repeat(41))
+    expect(issues.testErrors).toEqual([])
+    expect(issues.startErrors).toEqual([expect.stringContaining('Open Limits'), expect.stringContaining('name')])
+    expect(playbookErrors(schema, {}, { ...invalid, maxRoundTripBps: 50 }, 'Guard')).toEqual(valid)
+  })
+
+  it('blocks both actions for invalid strategy settings', () => {
+    const issues = playbookErrors(schema, { lookback: 1 }, limits, 'Guard')
+    expect(issues.testErrors).toEqual([expect.stringContaining('Open Settings')])
+    expect(issues.startErrors).toEqual(issues.testErrors)
   })
 })

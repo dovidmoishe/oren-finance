@@ -81,7 +81,7 @@ function VersionPlan({
         versionId={version.id}
         params={setup.params}
         assets={setup.assets}
-        disabled={setup.errors.length > 0}
+        disabled={setup.testErrors.length > 0}
       />
       <PlaybookDetails version={version} setup={setup} />
       <Text className="text-[12px] leading-[17px] text-muted">
