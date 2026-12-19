@@ -4,6 +4,7 @@ import type {
 } from '../../types/agent';
 import type { Portfolio } from '../../types/portfolio';
 import { DRIP_AGENT_GUIDANCE, OREN_AGENT_PROMPT } from './agent.prompt';
+import type { AgentSurface } from './agent.service';
 
 export function portfolioToContext(
   portfolio: Portfolio,
@@ -32,7 +33,7 @@ export function buildInstructions(
   walletAddress: string,
   context?: AgentPageContext,
   portfolio?: AgentPortfolioContext,
-  options?: { includeDrip?: boolean; surface?: 'app' | 'terminal' },
+  options?: { includeDrip?: boolean; surface?: AgentSurface },
 ): string {
   const sections = [OREN_AGENT_PROMPT];
   sections.push(
@@ -45,6 +46,7 @@ export function buildInstructions(
     );
   sections.push(walletSection(walletAddress));
   if (options?.surface === 'terminal') sections.push(TERMINAL_SECTION);
+  if (options?.surface === 'telegram') sections.push(TELEGRAM_SECTION);
 
   if (portfolio) {
     sections.push(portfolioSection(portfolio));
@@ -73,6 +75,14 @@ const TERMINAL_SECTION = [
   '- Tools that build wallet transactions are not available here. When the user asks to buy or sell, call getSwapQuote. The terminal shows the quote and lets the user send it to their Oren wallet, where they review and sign it.',
   '- After a quote, say in one sentence that they can press enter to send it to their Oren wallet for approval. Never say a trade was placed, sent or filled.',
   '- Limit orders, baskets, copy portfolios and vault locks are only in the Oren app. Say so in one sentence when asked.',
+].join('\n');
+
+const TELEGRAM_SECTION = [
+  'Surface: the user is chatting with the Oren bot in Telegram. Replies arrive as plain text messages on their phone.',
+  '- Write short plain sentences and simple lists that start with "- ". No markdown: no **bold**, headings, tables, code blocks, details blocks, images, HTML or links.',
+  '- Tools that build wallet transactions are not available here, and nothing can be signed in Telegram. When the user asks to buy or sell, call getSwapQuote, give the main numbers, and say in one sentence that they can place it in the Oren app, where they review and sign it. Never say a trade was placed, sent or filled.',
+  '- Limit orders, baskets, copy portfolios and vault locks are only in the Oren app. Say so in one sentence when asked.',
+  '- The user can send /agents to list their agents, /pause or /resume with an agent name, and /new to start a fresh conversation.',
 ].join('\n');
 
 function walletSection(walletAddress: string): string {

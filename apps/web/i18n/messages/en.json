@@ -2545,5 +2545,16 @@
     "clientsText": "Use Oren from Claude, Cursor, Codex or Grok Bot.",
     "open": "Open",
     "androidAppFooter": "Android app"
+  },
+  "telegram": {
+    "title": "Telegram",
+    "detail": "Chat with Oren and run your agents from Telegram.",
+    "waiting": "Press Start in Telegram to finish connecting.",
+    "expired": "That link expired. Connect again for a new one.",
+    "linked": "Connected",
+    "linkedAs": "Connected as @{username}",
+    "connect": "Connect Telegram",
+    "disconnect": "Disconnect",
+    "error": "Something went wrong. Try again."
   }
 }

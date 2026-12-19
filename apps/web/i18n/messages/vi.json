@@ -2545,5 +2545,16 @@
     "clientsText": "Dùng Oren từ Claude, Cursor, Codex hoặc Grok Bot.",
     "open": "Mở",
     "androidAppFooter": "Ứng dụng Android"
+  },
+  "telegram": {
+    "title": "Telegram",
+    "detail": "Trò chuyện với Oren và điều hành các agent của bạn trên Telegram.",
+    "waiting": "Nhấn Bắt đầu trong Telegram để hoàn tất kết nối.",
+    "expired": "Liên kết đó đã hết hạn. Kết nối lại để nhận liên kết mới.",
+    "linked": "Đã kết nối",
+    "linkedAs": "Đã kết nối với @{username}",
+    "connect": "Kết nối Telegram",
+    "disconnect": "Ngắt kết nối",
+    "error": "Đã xảy ra lỗi. Hãy thử lại."
   }
 }

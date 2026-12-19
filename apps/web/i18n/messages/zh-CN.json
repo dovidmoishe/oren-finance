@@ -2545,5 +2545,16 @@
     "clientsText": "在 Claude、Cursor、Codex 或 Grok Bot 中使用 Oren。",
     "open": "打开",
     "androidAppFooter": "Android 应用"
+  },
+  "telegram": {
+    "title": "Telegram",
+    "detail": "在 Telegram 中与 Oren 聊天并管理你的智能体。",
+    "waiting": "在 Telegram 中点按“开始”即可完成连接。",
+    "expired": "该链接已过期。请重新连接以获取新链接。",
+    "linked": "已连接",
+    "linkedAs": "已连接为 @{username}",
+    "connect": "连接 Telegram",
+    "disconnect": "断开连接",
+    "error": "出了点问题，请重试。"
   }
 }

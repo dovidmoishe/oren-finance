@@ -49,6 +49,10 @@ describe('scrubEvent', () => {
           message:
             'rpc https://solana-mainnet.g.alchemy.com/v2/alchemyKey1234567890abcd and https://mainnet.helius-rpc.com/?api-key=heliusSecret&x=1',
         },
+        {
+          message:
+            'fetch failed: https://api.telegram.org/bot123456789:AAH-telegramSecret_xyz/sendMessage',
+        },
       ],
       extra: {
         privateKey: 'raw-key',
@@ -76,6 +80,7 @@ describe('scrubEvent', () => {
       '1.2.3.4',
       'alchemyKey1234567890abcd',
       'heliusSecret',
+      'telegramSecret',
     ])
       expect(sent).not.toContain(secret);
 

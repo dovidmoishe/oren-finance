@@ -2545,5 +2545,16 @@
     "clientsText": "Використовуйте Oren з Claude, Cursor, Codex або Grok Bot.",
     "open": "Відкрити",
     "androidAppFooter": "Застосунок для Android"
+  },
+  "telegram": {
+    "title": "Telegram",
+    "detail": "Спілкуйтеся з Oren і керуйте своїми агентами в Telegram.",
+    "waiting": "Натисніть «Почати» в Telegram, щоб завершити підключення.",
+    "expired": "Термін дії посилання минув. Підключіться ще раз, щоб отримати нове.",
+    "linked": "Підключено",
+    "linkedAs": "Підключено як @{username}",
+    "connect": "Підключити Telegram",
+    "disconnect": "Відключити",
+    "error": "Щось пішло не так. Спробуйте ще раз."
   }
 }

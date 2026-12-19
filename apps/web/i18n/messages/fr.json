@@ -2545,5 +2545,16 @@
     "clientsText": "Utilisez Oren depuis Claude, Cursor, Codex ou Grok Bot.",
     "open": "Ouvrir",
     "androidAppFooter": "App Android"
+  },
+  "telegram": {
+    "title": "Telegram",
+    "detail": "Discutez avec Oren et pilotez vos agents depuis Telegram.",
+    "waiting": "Appuyez sur Démarrer dans Telegram pour terminer la connexion.",
+    "expired": "Ce lien a expiré. Connectez-vous à nouveau pour en obtenir un nouveau.",
+    "linked": "Connecté",
+    "linkedAs": "Connecté en tant que @{username}",
+    "connect": "Connecter Telegram",
+    "disconnect": "Déconnecter",
+    "error": "Une erreur s’est produite. Réessayez."
   }
 }

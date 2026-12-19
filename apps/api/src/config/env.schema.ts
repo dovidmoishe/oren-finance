@@ -52,6 +52,7 @@ import {
   strategySecretsFields,
   type StrategySecretsEnv,
 } from './env/strategy-secrets.env';
+import { telegramFields, type TelegramEnv } from './env/telegram.env';
 import { xCardFields, type XCardEnv } from './env/x-card.env';
 
 export type { LogLevel } from './env/server.env';
@@ -76,6 +77,7 @@ export interface AppEnv
     GrowthEnv,
     PaperEnv,
     XCardEnv,
+    TelegramEnv,
     AbuseEnv,
     StrategySecretsEnv,
     ObservabilityEnv {}
@@ -97,6 +99,7 @@ const appEnvFields = z.object({
   ...growthFields,
   ...paperFields,
   ...xCardFields,
+  ...telegramFields,
   ...abuseFields,
   ...strategySecretsFields,
   ...observabilityFields,
