@@ -8,7 +8,7 @@ import {
 } from "@tanstack/react-router";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { AudiencePanels } from "../src/reports";
+import { AudiencePanels } from "../src/breakdowns";
 import type { Breakdowns } from "../src/types";
 
 const report: Breakdowns = {

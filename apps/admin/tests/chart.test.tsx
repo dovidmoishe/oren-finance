@@ -1,33 +1,30 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { TrafficChart } from "../src/reports";
+import { TrafficChart } from "../src/traffic-chart";
 import type { Day } from "../src/types";
 
-const day = (date: string, value: number | null): Day =>
+const day = (date: string, value: number | null, partial = false): Day =>
   value == null
     ? { day: date, status: "unavailable", value: null }
-    : { day: date, status: "exact", value };
+    : { day: date, status: partial ? "partial" : "exact", value };
 
 describe("daily pageviews chart", () => {
-  it("keeps a dot on days whose neighbours have no data", () => {
+  it("draws a column only for days with data, and marks partial days", () => {
     const html = renderToStaticMarkup(
       <TrafficChart
         days={[
           day("2026-11-01", 5),
           day("2026-11-02", null),
-          day("2026-11-03", 7),
-          day("2026-11-04", null),
-          day("2026-11-05", 9),
-          day("2026-11-06", 4),
+          day("2026-11-03", 7, true),
         ]}
+        uniques={[{ day: "2026-11-01", value: 3 }]}
       />,
     );
-    // 1 and 3 Nov stand alone and 6 Nov is the latest. 5 Nov is on a line.
-    // Data dots carry a title; the halo behind the latest day does not.
-    expect(html.match(/<circle[^>]*><title>/g)).toHaveLength(3);
+    // A missing day must not draw as a zero-height column with a reading.
+    expect(html.match(/<title>/g)).toHaveLength(2);
     expect(html).toContain("2026-11-01: 5 pageviews (exact)");
-    expect(html).toContain("2026-11-03: 7 pageviews (exact)");
-    expect(html).not.toContain("2026-11-05: 9 pageviews");
+    expect(html).not.toContain("2026-11-02:");
+    expect(html.match(/data-partial="true"/g)).toHaveLength(1);
     // Pageviews are counts, so the axis has no fractional ticks.
     expect(html).not.toMatch(/>\d+\.\d+</);
   });

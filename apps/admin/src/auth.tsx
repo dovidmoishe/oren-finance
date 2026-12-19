@@ -3,8 +3,8 @@ import { useState, type FormEvent } from "react";
 import { post, setCsrfToken } from "./api";
 import { useAuth } from "./state";
 import { ThemeControl } from "./theme-control";
-import { Icon, IconChip } from "./ui";
-import { ArrowRight, KeyRound, LockKeyhole } from "lucide-react";
+import { Icon } from "./ui";
+import { ArrowRight } from "lucide-react";
 
 export function AuthScreen({ changing = false }: { changing?: boolean }) {
   const { refresh, clear, error: sessionError } = useAuth();
@@ -51,17 +51,14 @@ export function AuthScreen({ changing = false }: { changing?: boolean }) {
       </div>
       <a
         href="https://oren.finance"
-        className="absolute top-5 left-6 flex items-center gap-2.5 text-[17px] font-semibold tracking-tight [&_img]:size-7"
+        className="absolute top-5 left-6 flex items-center gap-2.5 text-[17px] font-semibold tracking-[-0.02em] [&_img]:size-7"
       >
         <img src="/oren-mark.svg" alt="" />
         Oren
-        <span className="rounded-md bg-surface px-1.5 py-0.5 text-[11px] font-medium text-muted ring-1 ring-border ring-inset">
-          Admin
-        </span>
+        <span className="font-normal text-muted">Admin</span>
       </a>
-      <main className="w-full max-w-[400px] rounded-2xl border border-border bg-surface p-8 shadow-card mobile:p-6">
-        <div className="[&_h2]:mt-5 [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:tracking-tight [&>p]:mt-2 [&>p]:text-[13px] [&>p]:leading-relaxed [&>p]:text-muted [&_form]:mt-6 [&_form]:grid [&_form]:gap-4 [&_form>button]:w-full">
-          <IconChip icon={changing ? KeyRound : LockKeyhole} />
+      <main className="w-full max-w-[400px] rounded-3xl bg-surface p-8 shadow-soft mobile:p-6">
+        <div className="[&_h2]:text-[28px] [&_h2]:font-medium [&_h2]:tracking-[-0.04em] [&>p]:mt-2 [&>p]:text-[15px] [&>p]:leading-relaxed [&>p]:text-muted [&_form]:mt-6 [&_form]:grid [&_form]:gap-4 [&_form>button]:w-full">
           <h2>{changing ? "Set your password" : "Sign in"}</h2>
           <p>
             {changing
@@ -70,7 +67,7 @@ export function AuthScreen({ changing = false }: { changing?: boolean }) {
           </p>
           <form onSubmit={submit}>
             {!changing && (
-              <label className="grid gap-1.5 text-xs font-medium">
+              <label className="grid gap-1.5 text-[13px] font-medium">
                 Email address
                 <input
                   className={field}
@@ -83,7 +80,7 @@ export function AuthScreen({ changing = false }: { changing?: boolean }) {
                 />
               </label>
             )}
-            <label className="grid gap-1.5 text-xs font-medium">
+            <label className="grid gap-1.5 text-[13px] font-medium">
               {changing ? "Temporary password" : "Password"}
               <input
                 className={field}
@@ -97,7 +94,7 @@ export function AuthScreen({ changing = false }: { changing?: boolean }) {
             </label>
             {changing && (
               <>
-                <label className="grid gap-1.5 text-xs font-medium">
+                <label className="grid gap-1.5 text-[13px] font-medium">
                   New password
                   <input
                     className={field}
@@ -109,7 +106,7 @@ export function AuthScreen({ changing = false }: { changing?: boolean }) {
                     maxLength={200}
                   />
                 </label>
-                <label className="grid gap-1.5 text-xs font-medium">
+                <label className="grid gap-1.5 text-[13px] font-medium">
                   Confirm new password
                   <input
                     className={field}
@@ -121,7 +118,7 @@ export function AuthScreen({ changing = false }: { changing?: boolean }) {
                     maxLength={200}
                   />
                 </label>
-                <p className="text-xs leading-relaxed text-pretty text-muted">
+                <p className="text-[13px] leading-relaxed text-pretty text-muted">
                   Use 12–200 characters. You’ll sign in again after saving.
                 </p>
               </>
@@ -141,7 +138,7 @@ export function AuthScreen({ changing = false }: { changing?: boolean }) {
               <Icon icon={ArrowRight} size={18} />
             </button>
           </form>
-          <p className="mt-5! text-xs! text-pretty">
+          <p className="mt-5! text-[13px]! text-pretty">
             {changing
               ? "Your temporary password is single-use. If this session expires, ask your master admin for a replacement."
               : "Access is invitation only. Contact your master admin if you need an account or password recovery."}
