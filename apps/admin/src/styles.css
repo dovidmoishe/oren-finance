@@ -12,75 +12,86 @@
   font-display: swap;
 }
 
+/* The product palette from apps/web/app/styles/theme.css ([data-oren-product]):
+   warm paper and ink in light, neutral black in dark, lilac as the one accent. */
 @theme static {
-  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-sans: "Onest Variable", system-ui, sans-serif;
+  --font-money: "Geist Variable", "Onest Variable", system-ui, sans-serif;
   --font-flag:
     "Twemoji Country Flags", "Apple Color Emoji", "Segoe UI Emoji",
     "Noto Color Emoji", sans-serif;
-  /* Oren product colors from apps/web/app/styles/theme.css. */
-  --color-canvas: #f5f5f8;
-  --color-background: #ffffff;
-  --color-surface: #ffffff;
-  --color-foreground: #24242b;
-  --color-muted: #62626f;
-  --color-border: #e6e6ec;
-  --color-border-strong: #cdcdd7;
-  --color-panel: #f6f6f8;
-  --color-grid: #ececf1;
-  --color-brand: #6652b3;
-  --color-nav-active: #efedf6;
-  --color-primary: #171717;
+  --color-canvas: #efebe4;
+  --color-sidebar: #f6f3ee;
+  --color-surface: #fffefc;
+  --color-foreground: #1c1813;
+  --color-muted: #6f685e;
+  --color-border: #ebe6dd;
+  --color-border-strong: #d6cfc3;
+  --color-panel: #f6f3ee;
+  --color-grid: #efebe4;
+  --color-nav-pill: #fffefc;
+  --color-brand: #6e5ba1;
+  --color-brand-soft: #f7f5ff;
+  --color-brand-line: #ded6fb;
+  --color-chart-line: #353531;
+  --color-chart-area: #5c596c;
+  --color-bar: #efebe4;
+  /* Chart columns, from the web app's bar lavender (--bar-lavender). */
+  --color-chart-bar: #dcd6ec;
+  --color-chart-bar-strong: #8f84b5;
+  --color-primary: #120f0b;
   --color-primary-foreground: #ffffff;
-  --color-primary-hover: #393939;
-  --color-focus: #2563eb;
-  --color-success: #166534;
-  --color-success-surface: #f0fdf4;
+  --color-primary-hover: #2e2923;
+  --color-focus: #6e5ba1;
+  --color-success: #197744;
   --color-error: #b42318;
   --color-error-surface: #fef2f2;
-  --color-warning: #854d0e;
-  --color-warning-surface: #fffbeb;
+  --color-warning: #8a5a0b;
   --color-danger: #b42318;
   --color-danger-foreground: #ffffff;
   --color-danger-hover: #912018;
-  /* Icon accents for stat tiles. Decoration only: never data or status. */
-  --color-accent-blue: #2563eb;
-  --color-accent-green: #16a34a;
-  --color-accent-orange: #ea580c;
-  --color-accent-pink: #db2777;
-  --shadow-card: 0 1px 2px 0 rgb(24 24 32 / 0.04), 0 1px 3px 0 rgb(24 24 32 / 0.03);
-  --shadow-pop: 0 12px 32px -10px rgb(24 24 32 / 0.22), 0 2px 6px rgb(24 24 32 / 0.06);
+  --shadow-ring: 0 0 0 1px rgb(40 30 60 / 0.07);
+  --shadow-soft:
+    0 0 0 1px rgb(40 30 60 / 0.07), 0 10px 26px -16px rgb(70 50 90 / 0.45);
+  --shadow-pop:
+    0 0 0 1px rgb(40 30 60 / 0.08), 0 18px 40px -20px rgb(70 50 90 / 0.5);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-canvas: #0f0f0e;
-  --color-background: #0f0f0e;
-  --color-surface: #171716;
-  --color-foreground: #ededea;
-  --color-muted: #a3a39c;
-  --color-border: #2a2a27;
-  --color-border-strong: #3b3b37;
-  --color-panel: #20201e;
-  --color-grid: #262624;
-  --color-brand: #b8a5f0;
-  --color-nav-active: #27232f;
-  --color-primary: #ededea;
-  --color-primary-foreground: #0f0f0e;
-  --color-primary-hover: #cacac5;
-  --color-focus: #82aaff;
-  --color-success: #bbf7d0;
-  --color-success-surface: #10241a;
-  --color-error: #fecaca;
+  --color-canvas: #090909;
+  --color-sidebar: #141414;
+  --color-surface: #141414;
+  --color-foreground: #ededed;
+  --color-muted: #a3a3a3;
+  --color-border: #262626;
+  --color-border-strong: #363636;
+  --color-panel: #1b1b1b;
+  --color-grid: #222222;
+  --color-nav-pill: #242424;
+  --color-brand: #b5a8dc;
+  --color-brand-soft: #282238;
+  --color-brand-line: #453c5f;
+  --color-chart-line: #e6e6e6;
+  --color-chart-area: #b5a8dc;
+  --color-bar: #242424;
+  --color-chart-bar: #39334b;
+  --color-chart-bar-strong: #9a8dc7;
+  --color-primary: #f2f2f2;
+  --color-primary-foreground: #0d0d0d;
+  --color-primary-hover: #d4d4d4;
+  --color-focus: #b5a8dc;
+  --color-success: #3ecf7e;
+  --color-error: #fca5a5;
   --color-error-surface: #2b1515;
   --color-warning: #fde68a;
-  --color-warning-surface: #2a200d;
   --color-danger: #f87171;
   --color-danger-foreground: #220b0b;
   --color-danger-hover: #fca5a5;
-  --color-accent-blue: #60a5fa;
-  --color-accent-green: #4ade80;
-  --color-accent-orange: #fb923c;
-  --color-accent-pink: #f472b6;
+  --shadow-ring: 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-soft: 0 0 0 1px rgb(255 255 255 / 0.07);
+  --shadow-pop:
+    0 0 0 1px rgb(255 255 255 / 0.08), 0 18px 40px -20px rgb(0 0 0 / 0.8);
 }
 
-@custom-variant mobile (@media (max-width: 700px));
+@custom-variant mobile (@media (max-width: 860px));

@@ -205,13 +205,6 @@ export function referrerBrand(host: string): BrandIcon | undefined {
 export function isOrenHost(host: string) {
   return /(^|\.)oren\.finance$/.test(host.toLowerCase());
 }
-export const badgeTones = ["violet", "blue", "green", "orange", "pink"] as const;
-/** A stable tint for a referrer without a logo, so neighbouring sites look different. */
-export function referrerTone(host: string) {
-  let hash = 0;
-  for (const letter of host) hash = (hash * 31 + letter.charCodeAt(0)) >>> 0;
-  return badgeTones[hash % badgeTones.length];
-}
 /** "13 Nov – 26 Nov 2026", with both years when the range crosses one. */
 export function rangeLabel(from: string, to: string) {
   if (!validRange(from, to)) return "Choose dates";
@@ -237,4 +230,40 @@ export function shortId(value?: string | null) {
       ? `${value.slice(0, 8)}…${value.slice(-6)}`
       : value
     : missingValue;
+}
+
+/** Days in an inclusive report range. */
+export function rangeDays(from: string, to: string) {
+  return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
+}
+/** The range of the same length that ends the day before `from`. */
+export function previousRange(from: string, to: string) {
+  const days = rangeDays(from, to);
+  const shift = (day: string, by: number) => {
+    const date = new Date(`${day}T12:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + by);
+    return date.toISOString().slice(0, 10);
+  };
+  return { from: shift(from, -days), to: shift(from, -1) };
+}
+/**
+ * The relative change from the previous period, or null when it can't be
+ * measured: either value unknown, or nothing to compare against.
+ */
+export function change(
+  current: number | null | undefined,
+  previous: number | null | undefined,
+) {
+  if (current == null || previous == null || previous <= 0) return null;
+  return (current - previous) / previous;
+}
+/** "12%" for a change, rounded to a whole percent, with "<1%" for tiny moves. */
+export function changeLabel(ratio: number) {
+  const size = Math.abs(ratio) * 100;
+  if (size > 0 && size < 1) return "<1%";
+  return `${Math.round(size).toLocaleString("en-US")}%`;
+}
+/** A share of a whole, or null when the whole is empty. */
+export function share(part: number, whole: number) {
+  return whole > 0 ? part / whole : null;
 }

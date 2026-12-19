@@ -1,118 +1,84 @@
-import {
-  alertNotice,
-  card,
-  dateField,
-  iconButton,
-  notice,
-  button,
-  primaryButton,
-  selectButton,
-} from "./control-styles";
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from "react";
+import { button, card, inlineNotice } from "./control-styles";
+import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
+  ArrowDownRight,
+  ArrowLeft,
   ArrowRight,
-  CalendarDays,
-  Check,
-  ChevronDown,
+  ArrowUpRight,
   CircleAlert,
-  Download,
-  Globe,
-  Inbox,
-  LockKeyhole,
-  RefreshCw,
 } from "lucide-react";
-import { useQueryClient } from "@tanstack/react-query";
-import { useReport } from "./state";
-import {
-  activePreset,
-  initialRange,
-  missingValue,
-  rangeLabel,
-  rangePresets,
-  readable,
-  validRange,
-} from "./model";
+import { changeLabel, missingValue, readable } from "./model";
 
 export function Icon({
   icon: Glyph,
-  size = 19,
+  size = 18,
 }: {
   icon: LucideIcon;
   size?: number;
 }) {
-  return <Glyph size={size} strokeWidth={1.65} aria-hidden="true" />;
+  return <Glyph size={size} strokeWidth={1.6} aria-hidden="true" />;
 }
-export const icons = {
-  refresh: RefreshCw,
-  arrow: ArrowRight,
-  download: Download,
-};
 
-export type Tone = "violet" | "blue" | "green" | "orange" | "pink";
-export const toneClasses: Record<Tone, string> = {
-  violet: "bg-brand/10 text-brand",
-  blue: "bg-accent-blue/10 text-accent-blue",
-  green: "bg-accent-green/10 text-accent-green",
-  orange: "bg-accent-orange/10 text-accent-orange",
-  pink: "bg-accent-pink/10 text-accent-pink",
-};
-/** A tinted square behind an icon. Decoration only: it never encodes data or status. */
-export function IconChip({
-  icon,
-  tone = "violet",
-  small = false,
+/** A page's headline, one sentence under it, and its controls on the right. */
+export function PageHeader({
+  title,
+  description,
+  actions,
 }: {
-  icon: LucideIcon;
-  tone?: Tone;
-  small?: boolean;
+  title: string;
+  description?: ReactNode;
+  actions?: ReactNode;
 }) {
   return (
-    <span
-      className={`grid shrink-0 place-items-center ${small ? "size-8 rounded-lg" : "size-10 rounded-xl"} ${toneClasses[tone]}`}
-    >
-      <Icon icon={icon} size={small ? 16 : 19} />
-    </span>
+    <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 pb-2">
+      <div className="min-w-0 max-w-2xl">
+        <h1 className="text-[28px] leading-tight font-medium tracking-[-0.04em] text-balance mobile:text-2xl">
+          {title}
+        </h1>
+        {description && (
+          <p className="mt-1.5 text-[15px] leading-relaxed text-pretty text-muted">
+            {description}
+          </p>
+        )}
+      </div>
+      {actions && (
+        <div className="flex max-w-full flex-wrap items-center gap-2">
+          {actions}
+        </div>
+      )}
+    </header>
   );
 }
 
+/** A card with a title row. The second and last surface level on a page. */
 export function Panel({
   title,
-  subtitle,
-  icon,
+  description,
   action,
   children,
   className = "",
+  dimmed = false,
 }: {
   title: string;
-  subtitle?: string;
-  icon?: LucideIcon;
+  description?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
+  dimmed?: boolean;
 }) {
   return (
-    <section className={`${card} flex flex-col ${className}`}>
+    <section
+      className={`${card} flex flex-col transition-opacity ${dimmed ? "opacity-60" : ""} ${className}`}
+    >
       <div className="flex items-start justify-between gap-3 px-5 pt-4.5 pb-3.5">
-        <div className="flex min-w-0 flex-1 items-start gap-2.5">
-          {icon && (
-            <span className="mt-px text-muted">
-              <Icon icon={icon} size={17} />
-            </span>
+        <div className="min-w-0">
+          <h2 className="text-[15px] leading-6 font-medium tracking-[-0.01em]">
+            {title}
+          </h2>
+          {description && (
+            <p className="text-[13px] leading-5 text-muted">{description}</p>
           )}
-          <div className="min-w-0">
-            <h2 className="text-[15px] leading-5 font-semibold tracking-tight">
-              {title}
-            </h2>
-            {subtitle && <p className="mt-1 text-xs text-muted">{subtitle}</p>}
-          </div>
         </div>
         {action && <div className="shrink-0">{action}</div>}
       </div>
@@ -121,101 +87,140 @@ export function Panel({
   );
 }
 
-/** A stat tile. Values use proportional figures; only aligned columns use tabular ones. */
-export function Metric({
-  label,
-  value,
-  note,
-  icon,
-  tone = "violet",
-  loading = false,
+/** A row of figures in one card, split by hairlines. A stat is a number and a label. */
+export function StatStrip({
+  children,
   dimmed = false,
-  title,
-  className = "",
 }: {
-  label: string;
-  value: ReactNode;
-  note?: ReactNode;
-  icon?: LucideIcon;
-  tone?: Tone;
-  loading?: boolean;
+  children: ReactNode;
   dimmed?: boolean;
-  title?: string;
-  className?: string;
 }) {
   return (
     <section
-      className={`${card} flex min-w-0 items-start gap-4 p-5 transition-opacity mobile:flex-col mobile:gap-3 mobile:p-4 ${dimmed ? "opacity-60" : ""} ${className}`}
-      aria-busy={loading || undefined}
+      className={`${card} grid grid-cols-2 transition-opacity min-[1101px]:auto-cols-fr min-[1101px]:grid-flow-col min-[1101px]:grid-cols-none [&>*]:border-border max-[1100px]:[&>*:nth-child(2n)]:border-l max-[1100px]:[&>*:nth-child(n+3)]:border-t min-[1101px]:[&>*+*]:border-l ${dimmed ? "opacity-60" : ""}`}
     >
-      {icon && <IconChip icon={icon} tone={tone} />}
-      <div className="min-w-0">
-        <span className="block text-[13px] leading-5 font-medium text-muted">
-          {label}
-        </span>
-        {loading ? (
-          <span
-            className="mt-1.5 block h-8 w-24 rounded-lg bg-panel motion-safe:animate-pulse"
-            aria-hidden="true"
-          />
-        ) : (
-          <strong
-            className={`mt-1 block leading-tight font-semibold tracking-tight ${value === missingValue ? "text-2xl text-muted" : "text-[26px] mobile:text-[22px]"}`}
-            title={title}
-          >
-            {value}
-          </strong>
-        )}
-        {note && <p className="mt-1 text-xs text-muted">{note}</p>}
-      </div>
+      {children}
     </section>
   );
 }
 
-const badgeTones: Record<string, string> = {
-  green: "bg-success-surface text-success",
-  red: "bg-error-surface text-error",
-  amber: "bg-warning-surface text-warning",
-  brand: "bg-brand/10 text-brand",
-  "": "bg-panel text-muted ring-1 ring-border ring-inset",
-};
-export function Badge({
-  children,
-  tone = "",
-  dot = false,
+export function Stat({
+  label,
+  value,
+  detail,
+  loading = false,
+  title,
 }: {
-  children: ReactNode;
-  tone?: string;
-  dot?: boolean;
+  label: string;
+  value: ReactNode;
+  detail?: ReactNode;
+  loading?: boolean;
+  title?: string;
 }) {
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] leading-5 font-medium whitespace-nowrap ${badgeTones[tone] ?? badgeTones[""]}`}
-    >
-      {dot && (
-        <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+    <div className="min-w-0 px-5 py-4.5 mobile:px-4" aria-busy={loading || undefined}>
+      <p className="truncate text-[13px] text-muted">{label}</p>
+      {loading ? (
+        <span
+          className="mt-2 block h-8 w-24 rounded-lg bg-panel motion-safe:animate-pulse"
+          aria-hidden="true"
+        />
+      ) : (
+        <p
+          className={`mt-1 truncate font-money text-[30px] leading-tight font-medium tracking-[-0.03em] tabular-nums mobile:text-2xl ${value === missingValue ? "text-muted" : ""}`}
+          title={title}
+        >
+          {value}
+        </p>
       )}
+      <div className="mt-1 min-h-5 text-[13px] leading-5 text-muted">
+        {loading ? null : detail}
+      </div>
+    </div>
+  );
+}
+
+/** A change from the previous period of the same length. Ink, not green or red. */
+export function Delta({
+  ratio,
+  days,
+}: {
+  ratio: number | null;
+  days: number;
+}) {
+  if (ratio == null) return <span>Nothing to compare before</span>;
+  if (Math.round(ratio * 100) === 0)
+    return <span>Same as the {days} days before</span>;
+  const Arrow = ratio >= 0 ? ArrowUpRight : ArrowDownRight;
+  return (
+    <span className="inline-flex items-center gap-1">
+      <span className="inline-flex items-center gap-0.5 font-medium text-foreground">
+        <Arrow size={14} strokeWidth={2} aria-hidden="true" />
+        <span className="sr-only">{ratio >= 0 ? "Up" : "Down"}</span>
+        {changeLabel(ratio)}
+      </span>
+      vs the {days} days before
+    </span>
+  );
+}
+
+type Tone = "good" | "bad" | "wait" | "neutral";
+const dotTones: Record<Tone, string> = {
+  good: "bg-success",
+  bad: "bg-error",
+  wait: "bg-warning",
+  neutral: "bg-border-strong",
+};
+/** A state as a dot and its name. */
+export function StatusDot({
+  tone,
+  children,
+}: {
+  tone: Tone;
+  children: ReactNode;
+}) {
+  return (
+    <span className="inline-flex items-center gap-2 whitespace-nowrap first-letter:uppercase">
+      <span
+        className={`size-1.5 shrink-0 rounded-full ${dotTones[tone]}`}
+        aria-hidden="true"
+      />
+      <span className="first-letter:uppercase">{children}</span>
+    </span>
+  );
+}
+export function Status({ value }: { value: string }) {
+  const tone: Tone = ["confirmed", "active", "exact"].includes(value)
+    ? "good"
+    : ["failed", "revoked"].includes(value)
+      ? "bad"
+      : ["no data"].includes(value)
+        ? "neutral"
+        : "wait";
+  return <StatusDot tone={tone}>{readable(value)}</StatusDot>;
+}
+
+/** A quiet label for an identifier-like value: a scope, a permission, a gateway. */
+export function Tag({ children }: { children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center rounded-md bg-panel px-1.5 py-0.5 text-[13px] leading-5 whitespace-nowrap text-muted">
       {children}
     </span>
   );
 }
+
 export function Empty({
-  title = "No activity in this period",
-  icon = Inbox,
+  title = "Nothing in these dates",
   children,
 }: {
   title?: string;
-  icon?: LucideIcon;
   children?: ReactNode;
 }) {
   return (
-    <div className="grid flex-1 content-center justify-items-center gap-1.5 px-5 py-12 text-center">
-      <div className="mb-2 grid size-11 place-items-center rounded-xl bg-panel text-muted">
-        <Icon icon={icon} size={20} />
-      </div>
-      <h3 className="text-[13px] font-semibold">{title}</h3>
-      <p className="max-w-sm text-xs leading-relaxed text-muted">
-        {children || "Try another date range."}
+    <div className="grid flex-1 content-center justify-items-center gap-1 px-5 py-12 text-center">
+      <p className="text-[15px] font-medium">{title}</p>
+      <p className="max-w-sm text-[13px] leading-relaxed text-muted">
+        {children || "Try a longer date range."}
       </p>
     </div>
   );
@@ -230,10 +235,15 @@ export function ErrorState({
   className?: string;
 }) {
   return (
-    <div className={`${alertNotice} ${className}`} role="alert">
+    <div
+      className={`${inlineNotice} items-center! border border-border bg-surface ${className}`}
+      role="alert"
+    >
       <Icon icon={CircleAlert} />
       <div className="min-w-0 flex-1">
-        <strong className="font-semibold">We couldn’t load this view</strong>
+        <p className="font-medium text-foreground!">
+          We couldn’t load this view
+        </p>
         <p>{error.message}</p>
       </div>
       {retry && (
@@ -247,253 +257,71 @@ export function ErrorState({
 export function Loading({ label = "Loading…" }: { label?: string }) {
   return (
     <div
-      className="flex flex-1 items-center justify-center gap-2 p-10 text-xs text-muted"
+      className="grid flex-1 content-center gap-3 px-5 py-8"
       role="status"
+      aria-label={label}
     >
-      <span className="size-2 rounded-full bg-brand motion-safe:animate-pulse" />
-      {label}
+      {[0.9, 0.7, 0.8].map((width) => (
+        <span
+          key={width}
+          className="block h-3 rounded-full bg-panel motion-safe:animate-pulse"
+          style={{ width: `${width * 100}%` }}
+          aria-hidden="true"
+        />
+      ))}
     </div>
   );
 }
 export function PermissionDenied({ permission }: { permission: string }) {
   return (
-    <Panel title="Access required" icon={LockKeyhole}>
-      <Empty title="This section isn’t included in your access" icon={LockKeyhole}>
+    <section className={card}>
+      <Empty title="This section isn’t part of your access">
         Ask your master admin for {permission}. Your other sections are still
         available.
       </Empty>
-    </Panel>
+    </section>
   );
 }
 
-/** One row of report filters above everything it scopes: presets first, then a custom range. */
-const zones = [
-  { value: "Africa/Lagos", label: "WAT", title: "Lagos days (WAT)" },
-  { value: "UTC", label: "UTC", title: "UTC days" },
-];
-
-/**
- * The date range as one button. Its panel lists presets as rows, with a check
- * on the selected one, and keeps the custom range below a hairline.
- */
-function DateRangePicker({ timezone }: { timezone: string }) {
-  const state = useReport();
-  const [open, setOpen] = useState(false);
-  const [from, setFrom] = useState(state.from);
-  const [to, setTo] = useState(state.to);
-  const [error, setError] = useState("");
-  const root = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const panel = useId();
-  const preset = activePreset(state.from, state.to, timezone);
-  const close = () => {
-    setOpen(false);
-    trigger.current?.focus();
-  };
-  useEffect(() => {
-    if (!open) return;
-    const outside = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setOpen(false);
-      trigger.current?.focus();
-    };
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("keydown", escape);
-    // The selected preset, or the first when the range is custom.
-    const presets = root.current?.querySelectorAll<HTMLButtonElement>(
-      "[data-preset]",
-    );
-    (
-      [...(presets ?? [])].find(
-        (item) => item.getAttribute("aria-pressed") === "true",
-      ) ?? presets?.[0]
-    )?.focus();
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [open]);
-  function toggle() {
-    if (!open) {
-      setFrom(state.from);
-      setTo(state.to);
-      setError("");
-    }
-    setOpen((value) => !value);
-  }
-  function apply(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!validRange(from, to)) {
-      setError("End on or after the start, at most 366 days later.");
-      return;
-    }
-    state.update({ from, to });
-    close();
-  }
+/** Previous and next for a paginated list. */
+export function Pager({
+  page,
+  hasNext,
+  busy,
+  onPage,
+  children,
+}: {
+  page: number;
+  hasNext: boolean;
+  busy: boolean;
+  onPage: (page: number) => void;
+  children?: ReactNode;
+}) {
   return (
-    <div className="relative max-w-full" ref={root}>
-      <button
-        ref={trigger}
-        type="button"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls={open ? panel : undefined}
-        className={selectButton}
-        onClick={toggle}
-      >
-        <span className="text-muted">
-          <Icon icon={CalendarDays} size={16} />
-        </span>
-        <span className="truncate">{rangeLabel(state.from, state.to)}</span>
-        {preset && (
-          <span className="font-normal text-muted mobile:hidden">
-            · Last {preset} days
-          </span>
-        )}
-        <span
-          className={`text-muted transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
-        >
-          <Icon icon={ChevronDown} size={14} />
-        </span>
-      </button>
-      {open && (
-        <div
-          id={panel}
-          role="dialog"
-          aria-label="Choose dates"
-          className="absolute top-full left-0 z-30 mt-2 w-[19rem] max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-surface p-1.5 shadow-pop"
-        >
-          <div className="grid gap-0.5">
-            {rangePresets.map((days) => {
-              const range = initialRange(timezone, new Date(), days);
-              return (
-                <button
-                  key={days}
-                  type="button"
-                  data-preset
-                  aria-pressed={preset === days}
-                  className="flex h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] transition-colors hover:bg-panel focus-visible:bg-panel pointer-coarse:h-11"
-                  onClick={() => {
-                    state.update(range);
-                    close();
-                  }}
-                >
-                  <span className="grid size-4 shrink-0 place-items-center">
-                    {preset === days && (
-                      <Check size={16} strokeWidth={2.5} aria-hidden="true" />
-                    )}
-                  </span>
-                  <span className="flex-1 font-medium">Last {days} days</span>
-                  <span className="text-xs text-muted">
-                    {rangeLabel(range.from, range.to)}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <form
-            className="mt-1.5 grid gap-2.5 border-t border-border px-2.5 pt-3 pb-1.5"
-            onSubmit={apply}
-          >
-            <span className="text-xs font-medium text-muted">Custom range</span>
-            <div className="grid grid-cols-2 gap-2">
-              <label className="grid gap-1 text-[11px] font-medium text-muted">
-                From
-                <input
-                  className={dateField}
-                  type="date"
-                  value={from}
-                  onChange={(event) => setFrom(event.target.value)}
-                />
-              </label>
-              <label className="grid gap-1 text-[11px] font-medium text-muted">
-                To
-                <input
-                  className={dateField}
-                  type="date"
-                  value={to}
-                  onChange={(event) => setTo(event.target.value)}
-                />
-              </label>
-            </div>
-            {error && (
-              <p className="text-xs text-error" role="alert">
-                {error}
-              </p>
-            )}
-            <button className={`${primaryButton} w-full`} type="submit">
-              Apply dates
-            </button>
-          </form>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** One row of report filters above everything it scopes: the date range, then the timezone. */
-export function DateFilters({ utcOnly = false }: { utcOnly?: boolean }) {
-  const state = useReport();
-  const client = useQueryClient();
-  const timezone = utcOnly ? "UTC" : state.timezone;
-  return (
-    <div className="grid gap-3">
-      <div className="flex flex-wrap items-center gap-2.5">
-        <DateRangePicker timezone={timezone} />
-        {utcOnly ? (
-          <span
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border bg-surface px-3 text-xs font-medium text-muted shadow-xs pointer-coarse:h-11"
-            title="This report counts UTC days"
-          >
-            <Icon icon={Globe} size={14} />
-            UTC days
-          </span>
-        ) : (
-          <div
-            className="inline-flex rounded-xl border border-border bg-surface p-1 shadow-xs"
-            role="group"
-            aria-label="Report timezone"
-          >
-            {zones.map((zone) => (
-              <button
-                key={zone.value}
-                type="button"
-                aria-pressed={state.timezone === zone.value}
-                title={zone.title}
-                className={`h-7 min-w-12 cursor-pointer rounded-lg px-2.5 text-xs font-medium transition-colors pointer-coarse:h-9 ${state.timezone === zone.value ? "bg-primary text-primary-foreground shadow-xs" : "text-muted hover:bg-panel hover:text-foreground"}`}
-                onClick={() => state.update({ timezone: zone.value })}
-              >
-                {zone.label}
-              </button>
-            ))}
-          </div>
-        )}
+    <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 text-[13px] text-muted">
+      <span className="min-w-0 flex-1">{children ?? `Page ${page}`}</span>
+      <div className="flex gap-2">
         <button
-          className={`${iconButton} ml-auto border border-border bg-surface shadow-xs`}
-          aria-label="Refresh reports"
-          title="Refresh reports"
-          onClick={() =>
-            void client.invalidateQueries({ queryKey: ["report"] })
-          }
+          className={button}
+          disabled={page === 1 || busy}
+          onClick={() => onPage(page - 1)}
+          aria-label="Previous page"
         >
-          <Icon icon={icons.refresh} size={17} />
+          <Icon icon={ArrowLeft} size={15} />
+        </button>
+        <button
+          className={button}
+          disabled={!hasNext || busy}
+          onClick={() => onPage(page + 1)}
+          aria-label="Next page"
+        >
+          <Icon icon={ArrowRight} size={15} />
         </button>
       </div>
-      {!state.valid && (
-        <div className={notice} role="alert">
-          <Icon icon={CircleAlert} />
-          <p className="text-foreground!">
-            Choose valid dates, with the end after the start, spanning at most
-            366 days.
-          </p>
-        </div>
-      )}
     </div>
   );
 }
+
 export function DateTime({ value }: { value: string | null }) {
   if (!value) return <span className="text-muted">{missingValue}</span>;
   const date = new Date(value);
@@ -513,15 +341,73 @@ export function DateTime({ value }: { value: string | null }) {
     </time>
   );
 }
-export function Status({ value }: { value: string }) {
-  const tone = ["confirmed", "active", "exact"].includes(value)
-    ? "green"
-    : ["failed", "revoked"].includes(value)
-      ? "red"
-      : "amber";
+
+/** A monospace identifier, shortened, with the whole value on hover. */
+export function Identifier({
+  value,
+  short,
+}: {
+  value: string | null;
+  short: string;
+}) {
   return (
-    <Badge tone={tone} dot>
-      {readable(value)}
-    </Badge>
+    <span
+      className="inline-block max-w-56 truncate align-middle font-mono text-[13px] text-muted"
+      title={value ?? undefined}
+    >
+      {short}
+    </span>
+  );
+}
+
+export interface RankedRow {
+  key: string;
+  label: ReactNode;
+  value: number;
+  /** The share shown on the right, already worked out against its whole. */
+  share: number | null;
+  muted?: boolean;
+}
+/**
+ * Ranked rows, largest first, each with a bar behind it sized against the
+ * largest row: name on the left, the count and its share on the right.
+ */
+export function RankedList({
+  rows,
+  unit,
+  label,
+}: {
+  rows: RankedRow[];
+  unit: string;
+  label: string;
+}) {
+  const largest = Math.max(1, ...rows.map((row) => row.value));
+  return (
+    <ol className="grid gap-1 px-3 pb-3" aria-label={label}>
+      {rows.map((row) => (
+        <li
+          key={row.key}
+          className={`relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto_3.5rem] items-center gap-3 overflow-hidden rounded-lg px-2.5 py-2 text-[13px] ${row.muted ? "text-muted" : ""}`}
+        >
+          <span
+            className={`absolute inset-y-0 left-0 rounded-lg ${row.muted ? "bg-panel" : "bg-bar"}`}
+            style={{ width: `${Math.max(1, (row.value / largest) * 100)}%` }}
+            aria-hidden="true"
+          />
+          <span className="relative flex min-w-0 items-center gap-2.5">
+            {row.label}
+          </span>
+          <span className="relative font-money tabular-nums">
+            {row.value.toLocaleString("en-US")}
+            <span className="sr-only"> {unit}</span>
+          </span>
+          <span className="relative text-right font-money text-muted tabular-nums">
+            {row.share == null
+              ? missingValue
+              : `${(row.share * 100).toFixed(1)}%`}
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }

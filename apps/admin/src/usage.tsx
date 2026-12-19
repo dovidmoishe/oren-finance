@@ -1,10 +1,9 @@
-import { button, metricGrid, panelNote, tableScroll } from "./control-styles";
+import { panelNote, tableScroll } from "./control-styles";
 import { useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Coins, Cpu } from "lucide-react";
-import { api } from "./api";
-import { formatMetric, hasPermission, missingValue } from "./model";
-import { useAuth, useReport } from "./state";
+import { DateFilters, InvalidRange } from "./date-filters";
+import { formatMetric, missingValue, share } from "./model";
+import { DashboardGate } from "./pages/gate";
+import { useRangeParams, useRangeQuery } from "./state";
 import {
   accountLabel,
   formatCost,
@@ -15,39 +14,46 @@ import {
   type UsageReport,
 } from "./usage-model";
 import {
-  Badge,
-  DateFilters,
   DateTime,
   Empty,
   ErrorState,
-  Icon,
   Loading,
-  Metric,
+  PageHeader,
+  Pager,
   Panel,
-  PermissionDenied,
+  Stat,
+  StatStrip,
+  Tag,
 } from "./ui";
 
 const tokens = (value: number) => value.toLocaleString("en-US");
 
 export function UsagePage() {
-  const { session } = useAuth();
-  const allowed = !!session && hasPermission(session, "dashboard.access");
-  const { params, valid } = useReport();
+  return (
+    <DashboardGate>
+      <PageHeader
+        title="AI usage"
+        description="Model tokens and what they cost, for chats with Oren and playbook runs."
+        actions={<DateFilters />}
+      />
+      <UsageReportView />
+    </DashboardGate>
+  );
+}
+
+function UsageReportView() {
+  const { params, valid } = useRangeParams();
   const range = params.toString();
   // The page belongs to one date range; a new range starts on page 1.
   const [paging, setPaging] = useState({ range, page: 1 });
   const page = paging.range === range ? paging.page : 1;
-  const query = useQuery({
-    queryKey: ["usage", range, page],
-    queryFn: async () =>
-      parseUsageReport(await api<unknown>(`dashboard/usage?${range}&page=${page}`)),
-    enabled: allowed && valid,
-    placeholderData: keepPreviousData,
+  const query = useRangeQuery("dashboard/usage", {
+    extra: `&page=${page}`,
+    parse: parseUsageReport,
   });
-  if (!allowed) return <PermissionDenied permission="dashboard.access" />;
+  if (!valid) return <InvalidRange />;
   return (
     <>
-      <DateFilters />
       <UsageMetrics
         report={query.data}
         loading={query.isPending}
@@ -57,56 +63,37 @@ export function UsagePage() {
         <ErrorState error={query.error} retry={() => void query.refetch()} />
       ) : (
         <>
+          {query.data && query.data.models.length > 0 && (
+            <Panel title="By model" description="Where the tokens went" dimmed={query.isPlaceholderData}>
+              <ModelTable rows={query.data.models} />
+            </Panel>
+          )}
           <Panel
-            title="Tokens by account"
-            subtitle="Most tokens first · chat and strategy runs"
-            icon={Coins}
+            title="By account"
+            description="Most tokens first"
+            dimmed={query.isPlaceholderData}
           >
             {query.isPending ? (
               <Loading />
             ) : !query.data || query.data.rows.length === 0 ? (
-              <Empty title="No usage in these dates" icon={Coins}>
-                Chat messages and strategy runs will appear here.
+              <Empty title="No usage in these dates">
+                Chats and playbook runs will appear here.
               </Empty>
             ) : (
               <AccountTable rows={query.data.rows} />
             )}
             {query.data && (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3 text-xs text-muted">
-                  <span>Page {page}</span>
-                  <div className="flex gap-2">
-                    <button
-                      className={button}
-                      disabled={page === 1 || query.isFetching}
-                      onClick={() => setPaging({ range, page: page - 1 })}
-                    >
-                      <Icon icon={ArrowLeft} size={15} />
-                      Previous
-                    </button>
-                    <button
-                      className={button}
-                      disabled={!query.data.hasNext || query.isFetching}
-                      onClick={() => setPaging({ range, page: page + 1 })}
-                    >
-                      Next
-                      <Icon icon={ArrowRight} size={15} />
-                    </button>
-                  </div>
-                </div>
+                <Pager
+                  page={page}
+                  hasNext={query.data.hasNext}
+                  busy={query.isFetching}
+                  onPage={(next) => setPaging({ range, page: next })}
+                />
                 <p className={panelNote}>{query.data.note}</p>
               </>
             )}
           </Panel>
-          {query.data && query.data.models.length > 0 && (
-            <Panel
-              title="Tokens by model"
-              subtitle="Where each model's tokens went"
-              icon={Cpu}
-            >
-              <ModelTable rows={query.data.models} />
-            </Panel>
-          )}
         </>
       )}
     </>
@@ -124,51 +111,51 @@ export function UsageMetrics({
 }) {
   const totals = report?.totals;
   return (
-    <div className={metricGrid}>
-      <Metric
+    <StatStrip dimmed={dimmed}>
+      <Stat
+        label="Cost"
+        loading={loading}
+        value={totals ? formatCost(totals.costUsd) : missingValue}
+        detail={
+          totals?.costUsd === null
+            ? "Some runs had no price"
+            : "At list prices, not the bill"
+        }
+      />
+      <Stat
         label="Tokens"
+        loading={loading}
         value={
           totals
             ? formatMetric(totals.inputTokens + totals.outputTokens)
             : missingValue
         }
-        note={
+        detail={
           totals &&
-          `${formatMetric(totals.inputTokens)} in · ${formatMetric(totals.outputTokens)} out`
+          `${formatMetric(totals.inputTokens)} in, ${formatMetric(totals.outputTokens)} out`
         }
-        loading={loading}
-        dimmed={dimmed}
       />
-      <Metric
-        label="Cost"
-        value={totals ? formatCost(totals.costUsd) : missingValue}
-        note={
-          totals?.costUsd === null
-            ? "Some runs had no price"
-            : "At list prices, not the bill"
-        }
-        loading={loading}
-        dimmed={dimmed}
-      />
-      <Metric
-        label="Accounts"
-        value={totals ? formatMetric(totals.accounts) : missingValue}
-        note="Spent any tokens"
-        loading={loading}
-        dimmed={dimmed}
-      />
-      <Metric
+      <Stat
         label="Runs"
+        loading={loading}
         value={totals ? formatMetric(totals.runs) : missingValue}
-        note={
+        detail={
           totals && totals.unattributedRuns > 0
             ? `${formatMetric(totals.unattributedRuns)} not tied to an account`
-            : "Chat messages and strategy runs"
+            : "Chats and playbook runs"
         }
-        loading={loading}
-        dimmed={dimmed}
       />
-    </div>
+      <Stat
+        label="Accounts"
+        loading={loading}
+        value={totals ? formatMetric(totals.accounts) : missingValue}
+        detail={
+          totals?.costUsd != null && totals.accounts > 0
+            ? `${formatCost(totals.costUsd / totals.accounts)} each on average`
+            : "Spent any tokens"
+        }
+      />
+    </StatStrip>
   );
 }
 
@@ -179,11 +166,11 @@ export function AccountTable({ rows }: { rows: UsageAccountRow[] }) {
         <thead>
           <tr>
             <th>Account</th>
-            <th>Chats</th>
-            <th>Runs</th>
-            <th>Input</th>
-            <th>Output</th>
-            <th>Cost</th>
+            <th className="text-right">Chats</th>
+            <th className="text-right">Runs</th>
+            <th className="text-right">Input</th>
+            <th className="text-right">Output</th>
+            <th className="text-right">Cost</th>
             <th>Last run</th>
           </tr>
         </thead>
@@ -192,35 +179,35 @@ export function AccountTable({ rows }: { rows: UsageAccountRow[] }) {
             <tr key={row.userId ?? row.wallet}>
               <td>
                 <span
-                  className="inline-block max-w-56 truncate rounded-md bg-panel px-1.5 py-0.5 align-middle font-mono text-[11px] text-muted"
+                  className="inline-block max-w-56 truncate align-middle font-mono text-[13px]"
                   title={row.userId ?? row.wallet ?? undefined}
                 >
                   {accountLabel(row)}
                 </span>
                 {row.userId && row.wallet && (
                   <span
-                    className="mt-1 block max-w-60 truncate text-[11px] text-muted"
+                    className="block max-w-60 truncate text-[13px] text-muted"
                     title={row.wallet}
                   >
                     Wallet {row.wallet}
                   </span>
                 )}
               </td>
-              <td className="tabular-nums">{tokens(row.chatRuns)}</td>
-              <td className="tabular-nums">{tokens(row.runs)}</td>
+              <td className="text-right font-money tabular-nums">{tokens(row.chatRuns)}</td>
+              <td className="text-right font-money tabular-nums">{tokens(row.runs)}</td>
               <td
-                className="tabular-nums"
+                className="text-right font-money tabular-nums"
                 title={`${tokens(row.cachedInputTokens)} cached`}
               >
                 {tokens(row.inputTokens)}
               </td>
               <td
-                className="tabular-nums"
+                className="text-right font-money tabular-nums"
                 title={`${tokens(row.reasoningTokens)} reasoning`}
               >
                 {tokens(row.outputTokens)}
               </td>
-              <td className="tabular-nums">{formatCost(row.costUsd)}</td>
+              <td className="text-right font-money tabular-nums">{formatCost(row.costUsd)}</td>
               <td>
                 <DateTime value={row.lastRunAt} />
               </td>
@@ -233,6 +220,7 @@ export function AccountTable({ rows }: { rows: UsageAccountRow[] }) {
 }
 
 export function ModelTable({ rows }: { rows: UsageModelRow[] }) {
+  const total = rows.reduce((sum, row) => sum + row.inputTokens + row.outputTokens, 0);
   return (
     <div className={tableScroll}>
       <table>
@@ -240,23 +228,41 @@ export function ModelTable({ rows }: { rows: UsageModelRow[] }) {
           <tr>
             <th>Model</th>
             <th>Gateway</th>
-            <th>Runs</th>
-            <th>Input</th>
-            <th>Output</th>
-            <th>Cost</th>
+            <th className="w-1/4">Share of tokens</th>
+            <th className="text-right">Runs</th>
+            <th className="text-right">Tokens</th>
+            <th className="text-right">Cost</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => {
             const { gateway, name } = modelParts(row.model);
+            const part = share(row.inputTokens + row.outputTokens, total) ?? 0;
             return (
               <tr key={row.model}>
-                <td className="font-medium text-foreground">{name}</td>
-                <td>{gateway ? <Badge>{gateway}</Badge> : missingValue}</td>
-                <td className="tabular-nums">{tokens(row.runs)}</td>
-                <td className="tabular-nums">{tokens(row.inputTokens)}</td>
-                <td className="tabular-nums">{tokens(row.outputTokens)}</td>
-                <td className="tabular-nums">{formatCost(row.costUsd)}</td>
+                <td className="font-medium">{name}</td>
+                <td>{gateway ? <Tag>{gateway}</Tag> : missingValue}</td>
+                <td>
+                  <span className="flex items-center gap-3">
+                    <span className="h-2.5 flex-1 overflow-hidden rounded-[4px] bg-chart-bar/45" aria-hidden="true">
+                      <span
+                        className="block h-full rounded-[4px] bg-chart-bar-strong"
+                        style={{ width: `${Math.max(1, part * 100)}%` }}
+                      />
+                    </span>
+                    <span className="w-12 text-right font-money text-muted tabular-nums">
+                      {(part * 100).toFixed(0)}%
+                    </span>
+                  </span>
+                </td>
+                <td className="text-right font-money tabular-nums">{tokens(row.runs)}</td>
+                <td
+                  className="text-right font-money tabular-nums"
+                  title={`${tokens(row.inputTokens)} in, ${tokens(row.outputTokens)} out`}
+                >
+                  {formatMetric(row.inputTokens + row.outputTokens)}
+                </td>
+                <td className="text-right font-money tabular-nums">{formatCost(row.costUsd)}</td>
               </tr>
             );
           })}

@@ -126,7 +126,11 @@ const server = http.createServer(async (request, response) => {
     distinctDurableVisitorsFirstSeenInRange: count(1024),
   };
   if (path === "dashboard/activity")
-    return send({ volumeUsd: 10842.50, trades: 81, chats: 47, messages: 119 });
+    return send(
+      from < "2026-12-06"
+        ? { volumeUsd: 8410.25, trades: 66, chats: 52, messages: 131 }
+        : { volumeUsd: 10842.5, trades: 81, chats: 47, messages: 119 },
+    );
   if (path === "reports/traffic") return send(traffic);
   if (path === "reports/breakdowns") {
     const rows = (entries) =>
@@ -300,6 +304,46 @@ const server = http.createServer(async (request, response) => {
       page: index,
       hasNext: index === 1,
       note: "Disposable local fixture data. No production users or model calls are affected.",
+    });
+  }
+  if (path === "reports/x-cards")
+    return send({
+      days: Number(url.searchParams.get("days") || "30"),
+      cards: 312, fromPosts: 241, fromInterests: 71, referred: 58, sharedCards: 133,
+      postClicks: 96, shareClicks: 41, downloads: 27, linkCopies: 18,
+      byDay: [],
+      topReferrers: [
+        { id: "a", username: "sample_trader", cards: 14 },
+        { id: "b", username: "sample_builder", cards: 9 },
+        { id: "c", username: "sample_reader", cards: 4 },
+      ],
+      optOuts: { total: 3, inPeriod: 1 },
+      baskets: { created: 22, fromOwnCard: 15, fromOthersCards: 7, requestedUsd: 550 },
+      xCredits: { spentUsd: 41.2, loadedUsd: 100 },
+    });
+  if (path === "dashboard/waitlist") {
+    const index = Number(url.searchParams.get("page") || "1");
+    return send({
+      rows: Array.from({ length: index === 1 ? 8 : 3 }, (_, i) => ({
+        id: `sample-signup-${index}-${i}`,
+        email: `person${index}${i}@example.test`,
+        status: ["confirmed", "pending", "confirmed", "unsubscribed"][i % 4],
+        source: ["agents_page", "landing", "x_card"][i % 3],
+        createdAt: stamp,
+        confirmedAt: i % 4 === 1 ? null : stamp,
+        unsubscribedAt: null,
+      })),
+      page: index,
+      hasNext: index === 1,
+      note: "Disposable local fixture data.",
+      summary: {
+        total: 418, pending: 96, confirmed: 309, unsubscribed: 13,
+        sources: [
+          { source: "agents_page", count: 221 },
+          { source: "landing", count: 142 },
+          { source: "x_card", count: 55 },
+        ],
+      },
     });
   }
   if (path.startsWith("dashboard/")) {
