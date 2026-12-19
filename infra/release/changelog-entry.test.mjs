@@ -39,9 +39,9 @@ test('a release published late on a UTC evening is dated by the Lagos calendar d
   assert.equal(lagosDate('2026-12-18T23:30:00Z'), '2026-12-19');
 });
 
-test('the entry sits above entries published the same day and links the release', () => {
+test('the entry sits above entries published the same day and never links the source repository', () => {
   const entry = releaseEntry({
-    version: '0.2.0', publishedAt: '2026-12-18T10:00:00Z', url: 'https://github.com/o/r/releases/tag/v0.2.0',
+    version: '0.2.0', publishedAt: '2026-12-18T10:00:00Z',
     body: renderBody({notes, pulls: [], previousTag: 'v0.1.0'}),
     entries: [{date: '2026-12-18', sequence: 1}, {date: '2026-12-18'}, {date: '2026-12-17', sequence: 9}],
   });
@@ -50,5 +50,5 @@ test('the entry sits above entries published the same day and links the release'
     {slug: 'oren-0-2-0', date: '2026-12-18', sequence: 2, release: '0.2.0', status: 'published', title: 'Agents get portraits'},
   );
   assert.equal(validateEntries([entry]).length, 1, 'the web app accepts the entry');
-  assert.deepEqual(entry.links, [{label: 'Oren 0.2.0 on GitHub', href: 'https://github.com/o/r/releases/tag/v0.2.0'}]);
+  assert.equal(entry.links, undefined);
 });

@@ -37,7 +37,10 @@ test('a published release opens one pull request adding its entry on a fresh bra
   const write = f.calls.find(([name]) => name === 'write')[1];
   assert.equal(write.path, `${CHANGELOG_DIR}/oren-0-2-0.json`);
   assert.equal(write.branch, 'changelog/oren-0-2-0');
-  assert.equal(JSON.parse(Buffer.from(write.content, 'base64').toString()).title, 'Agents get portraits');
+  const entry = JSON.parse(Buffer.from(write.content, 'base64').toString());
+  assert.equal(entry.title, 'Agents get portraits');
+  // The site treats the source repository as private, so readers never get a GitHub link.
+  assert.doesNotMatch(JSON.stringify(entry), /https:\/\/x\/v0\.2\.0/);
   assert.equal(f.calls.filter(([name]) => name === 'create').length, 1);
   assert.equal(result.url, 'https://x/pull/9');
 });

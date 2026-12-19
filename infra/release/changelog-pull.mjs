@@ -32,7 +32,7 @@ export async function openChangelogPull({github, context, core, tag, root}) {
     core.notice(`Oren ${version} is already in the changelog.`);
     return null;
   }
-  const entry = releaseEntry({version, publishedAt: release.published_at, body: release.body, url: release.html_url, entries});
+  const entry = releaseEntry({version, publishedAt: release.published_at, body: release.body, entries});
   const path = `${CHANGELOG_DIR}/${slug}.json`;
   const branch = `changelog/${slug}`;
 

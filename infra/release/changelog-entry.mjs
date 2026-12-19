@@ -63,8 +63,11 @@ export function nextSequence(entries, date) {
   return sameDay.length ? Math.max(...sameDay) + 1 : 0;
 }
 
-/** The changelog entry for one release, ready to write as JSON. */
-export function releaseEntry({version, publishedAt, body, url, entries}) {
+/**
+ * The changelog entry for one release, ready to write as JSON. It never links
+ * the GitHub release: the site treats the source repository as private.
+ */
+export function releaseEntry({version, publishedAt, body, entries}) {
   const notes = parseReleaseBody(body);
   const date = lagosDate(publishedAt);
   const entry = {
@@ -77,6 +80,5 @@ export function releaseEntry({version, publishedAt, body, url, entries}) {
     summary: notes.summary,
   };
   if (notes.sections.length) entry.sections = notes.sections;
-  if (url) entry.links = [{label: `Oren ${version} on GitHub`, href: url}];
   return entry;
 }
