@@ -12,7 +12,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { api, ApiError, setCsrfToken } from "./api";
-import { initialRange, validRange } from "./model";
+import { initialRange, previousRange, validRange } from "./model";
 import type { Session } from "./types";
 
 export const queryClient = new QueryClient({
@@ -118,29 +118,50 @@ export function ReportProvider({ children }: { children: ReactNode }) {
   );
 }
 export const useReport = () => useContext(ReportContext);
-/** A report whose response is checked by `parse` before the page sees it. */
-export function useParsedReportQuery<T>(
-  endpoint: string,
-  extra: string,
-  parse: (value: unknown) => T,
+/** The selected range, or the one of the same length just before it. */
+export function useRangeParams(previous = false) {
+  const { from, to, timezone, valid } = useReport();
+  const range = previous && valid ? previousRange(from, to) : { from, to };
+  return { params: new URLSearchParams({ ...range, timezone }), valid };
+}
+
+/**
+ * A dated admin API read for the selected range, or with `previous` the range
+ * just before it, checked by `parse` when given. A new range keeps the last
+ * result on screen, dimmed, until it loads.
+ */
+export function useRangeQuery<T>(
+  path: string,
+  {
+    extra = "",
+    previous = false,
+    enabled = true,
+    parse,
+  }: {
+    extra?: string;
+    previous?: boolean;
+    enabled?: boolean;
+    parse?: (value: unknown) => T;
+  } = {},
 ) {
-  const { params, valid } = useReport();
+  const { params, valid } = useRangeParams(previous);
   return useQuery<T>({
-    queryKey: ["report", endpoint, params.toString(), extra],
-    queryFn: async () =>
-      parse(await api<unknown>(`reports/${endpoint}?${params}${extra}`)),
-    enabled: valid,
+    queryKey: ["report", path, params.toString(), extra],
+    queryFn: async () => {
+      const value = await api<unknown>(`${path}?${params}${extra}`);
+      // Without a parser the endpoint's documented shape is trusted as before.
+      return parse ? parse(value) : (value as T);
+    },
+    enabled: valid && enabled,
     placeholderData: keepPreviousData,
   });
 }
 
-export function useReportQuery<T>(endpoint: string, extra = "") {
-  const { params, valid } = useReport();
-  return useQuery<T>({
-    queryKey: ["report", endpoint, params.toString(), extra],
-    queryFn: () => api<T>(`reports/${endpoint}?${params}${extra}`),
-    enabled: valid,
-    // A new date range keeps the last report on screen, dimmed, until it loads.
-    placeholderData: keepPreviousData,
-  });
+/** A growth report from /api/admin/reports. */
+export function useReportQuery<T>(
+  endpoint: string,
+  extra = "",
+  options: { previous?: boolean; parse?: (value: unknown) => T } = {},
+) {
+  return useRangeQuery<T>(`reports/${endpoint}`, { extra, ...options });
 }

@@ -39,7 +39,7 @@ export function ThemeControl({ compact = false }: { compact?: boolean }) {
 
   return (
     <div
-      className={`grid grid-cols-3 gap-0.5 rounded-xl border border-border bg-panel p-0.5 ${compact ? "w-fit" : ""}`}
+      className={`grid grid-cols-3 gap-0.5 rounded-full bg-canvas/70 p-0.5 ${compact ? "w-fit" : ""}`}
       role="group"
       aria-label="Appearance"
     >
@@ -49,7 +49,7 @@ export function ThemeControl({ compact = false }: { compact?: boolean }) {
           type="button"
           aria-pressed={choice === value}
           title={label}
-          className={`flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] text-xs font-medium transition-colors pointer-coarse:h-9 ${compact ? "w-8" : "px-2"} ${choice === value ? "bg-surface text-foreground shadow-xs" : "text-muted hover:text-foreground"}`}
+          className={`flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-full text-[13px] transition-colors pointer-coarse:h-9 ${compact ? "w-8" : "px-2"} ${choice === value ? "bg-surface text-foreground shadow-ring" : "text-muted hover:text-foreground"}`}
           onClick={() => change(value)}
         >
           <Icon icon={glyph} size={14} />
