@@ -1,3 +1,5 @@
+import type { AgentDebrief } from '../../types/agent-debrief';
+import { briefAgentEntries, briefAgentsText } from './brief-agents';
 import type {
   MarketEventDateBasis,
   MarketEventStatus,
@@ -56,6 +58,8 @@ export type BriefEmailFacts = {
     ticker?: string;
   }[];
   events?: BriefMarketEvent[];
+  /** What the user's agents did in the window; absent for users without agents. */
+  agents?: AgentDebrief;
 };
 
 const currency = new Intl.NumberFormat('en-US', {
@@ -120,6 +124,7 @@ export function renderBriefEmail(
     return url ? [{ ...story, url }] : [];
   });
   const leadStory = stories[0];
+  const agentEntries = briefAgentEntries(facts.agents, settings);
   const clock = eventClock(facts.zone);
   const events = (facts.events ?? []).flatMap((event) => {
     const url = storyLink(event.sourceUrl);
@@ -179,7 +184,10 @@ export function renderBriefEmail(
   const note =
     (newsFirst ? [marketRead, portfolioRead] : [portfolioRead, marketRead])
       .filter(Boolean)
-      .join(' ') || 'Here’s your Oren wallet snapshot for this morning.';
+      .join(' ') ||
+    (agentEntries.length && value == null
+      ? 'Here’s what your agents did since the last brief.'
+      : 'Here’s your Oren wallet snapshot for this morning.');
   const subject =
     pnl != null && pnl !== 0
       ? `Morning Brief · Portfolio ${pnl > 0 ? 'up' : 'down'} ${money(Math.abs(pnl))}`
@@ -245,6 +253,7 @@ export function renderBriefEmail(
           .filter(Boolean)
           .join('\n')
       : '',
+    briefAgentsText(agentEntries),
     facts.moves.length
       ? [
           'What moved your portfolio',
@@ -305,6 +314,9 @@ export function renderBriefEmail(
         })),
       ),
       snapshotDetail ? fine(snapshotDetail) : '',
+      agentEntries.length
+        ? sectionTitle('What your agents did') + entries(agentEntries)
+        : '',
       facts.moves.length
         ? sectionTitle('What moved your portfolio') +
           rows(

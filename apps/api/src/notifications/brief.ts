@@ -27,9 +27,12 @@ import type { BriefEmailFacts, BriefMarketEvent } from './brief-email';
 import { BRIEF_GRACE_MS } from './schedule';
 import { briefCashFlows } from './brief-cash-flows';
 import { NotificationConfig } from './settings';
+import { AgentDebriefService } from './agent-debrief.service';
 
 const BRIEF_EVENT_HOURS = 48;
 const BRIEF_EVENT_LIMIT = 6;
+/** The agent section covers the day before each brief's slot. */
+const BRIEF_AGENT_WINDOW_MS = 24 * 3_600_000;
 
 @Injectable()
 export class MorningBrief {
@@ -48,6 +51,8 @@ export class MorningBrief {
     private readonly config: NotificationConfig,
     private readonly repository: BriefRepository,
     @Optional() private readonly marketEvents?: MarketEventsRepository,
+    // Optional so the brief still sends where the strategy tables aren't wired.
+    @Optional() private readonly debrief?: AgentDebriefService,
   ) {}
 
   async build(job: Job) {
@@ -270,7 +275,13 @@ export class MorningBrief {
     const hasHoldings = Object.values(holdings?.lots ?? {}).some(
       (lot) => lot.assetId !== 'usdc',
     );
-    if (!hasHoldings && !holdings?.value && !stories.length) {
+    const agents = await this.agentDebrief(job.user_id, scheduled);
+    if (
+      !hasHoldings &&
+      !holdings?.value &&
+      !stories.length &&
+      !agents?.agents.length
+    ) {
       return this.jobs.update(job, 'canceled');
     }
     const events = await this.officialEvents(date, zone).catch(
@@ -286,6 +297,7 @@ export class MorningBrief {
       stories,
       hasHoldings,
       events,
+      agents,
     };
     const narrative = await this.narrate(facts);
     return this.jobs.queueBriefEmail(job, {
@@ -297,6 +309,24 @@ export class MorningBrief {
       scheduled,
       wallet: wallet ?? null,
     });
+  }
+
+  /**
+   * What the user's agents did in the 24 hours before this brief's slot. The
+   * brief still sends without it, so a failed read is logged and left out.
+   */
+  private async agentDebrief(userId: string, scheduled: string) {
+    if (!this.debrief) return undefined;
+    const until = new Date(scheduled);
+    const since = new Date(until.getTime() - BRIEF_AGENT_WINDOW_MS);
+    try {
+      return await this.debrief.forOwner(userId, since, until);
+    } catch (error) {
+      this.logger.warn(
+        `Brief agent debrief failed: userId=${userId} error=${error instanceof Error ? error.name : 'Error'}`,
+      );
+      return undefined;
+    }
   }
 
   private async narrate(facts: {

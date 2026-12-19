@@ -8,6 +8,7 @@ import type { GateReport } from '../../types/strategies';
 import { AgentRepository } from '../agent/agent.repository';
 import * as schema from '../database/schema';
 import { StrategySandbox } from './sandbox';
+import { StrategyDebriefRepository } from './debrief.repository';
 import { StrategyRunStore } from './strategy-runs.store';
 import { StrategyVersionStore } from './strategy-versions.store';
 import { testStrategySecrets } from '../test/strategy-secrets';
@@ -43,6 +44,7 @@ const CHAT_TABLES = `
   let runs: StrategyRunStore;
   let versions: StrategyVersionStore;
   let chat: AgentRepository;
+  let debrief: StrategyDebriefRepository;
   const namespace = 'agents_test_' + randomUUID().replaceAll('-', '');
 
   beforeAll(async () => {
@@ -76,6 +78,7 @@ const CHAT_TABLES = `
     );
     runs = new StrategyRunStore(db, versions);
     chat = new AgentRepository(db);
+    debrief = new StrategyDebriefRepository(db);
   });
 
   afterAll(async () => {
@@ -171,6 +174,29 @@ const CHAT_TABLES = `
       'Owl',
       'Owl',
       null,
+    ]);
+  });
+
+  // Catches a debrief query that leaks another owner's agents into an email,
+  // or reports events from outside the brief's window.
+  it("debriefs only the owner's agents, with events inside the window", async () => {
+    const mine = await startRun('erin', 'Dip buyer');
+    const theirs = await startRun('frank', 'Not yours');
+    const since = new Date('2026-12-18T12:00:00Z');
+    const until = new Date('2026-12-19T12:00:00Z');
+    await client`update strategy_runs set created_at = ${'2026-12-01T00:00:00Z'}::timestamptz where id in (${mine}, ${theirs})`;
+    await client`
+      insert into strategy_events (run_id, at, type, payload, explanation) values
+        (${mine}, ${'2026-12-18T11:59:59Z'}::timestamptz, 'fill', '{}'::jsonb, 'Bought before the window.'),
+        (${mine}, ${'2026-12-18T15:00:00Z'}::timestamptz, 'skip', '{}'::jsonb, 'Skipped QQQ: the spread was above the cap.'),
+        (${mine}, ${'2026-12-18T16:00:00Z'}::timestamptz, 'summary', '{}'::jsonb, 'Not a debrief line.'),
+        (${mine}, ${until.toISOString()}::timestamptz, 'fill', '{}'::jsonb, 'Bought at the next brief.'),
+        (${theirs}, ${'2026-12-18T15:00:00Z'}::timestamptz, 'fill', '{}'::jsonb, 'Frank bought QQQ.')`;
+
+    const result = await debrief.forOwner('erin', since, until);
+    expect(result.agents.map((a) => a.name)).toEqual(['Dip buyer']);
+    expect(result.agents[0].actions.map((a) => a.text)).toEqual([
+      'Skipped QQQ: the spread was above the cap.',
     ]);
   });
 });

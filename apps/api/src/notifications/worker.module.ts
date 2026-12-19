@@ -1,3 +1,6 @@
+import { AgentDebriefService } from './agent-debrief.service';
+import { AgentNoteWriter } from './agent-notes';
+import { StrategyDebriefModule } from '../strategies/debrief.module';
 import { Module } from '@nestjs/common';
 import { openAiClientProvider } from '../agent/openai.provider';
 import { AlchemyModule } from '../alchemy/alchemy.module';
@@ -25,6 +28,7 @@ import { NotificationWorker } from './worker';
     NewsModule,
     TokensModule,
     PreferencesModule,
+    StrategyDebriefModule,
   ],
   providers: [
     openAiClientProvider,
@@ -32,6 +36,8 @@ import { NotificationWorker } from './worker';
     MarketEventsRepository,
     BriefRepository,
     MorningBrief,
+    AgentNoteWriter,
+    AgentDebriefService,
     PricePolling,
     ReleaseReminderScan,
     NotificationWorker,

@@ -85,15 +85,26 @@ export function rows(items: { label: string; value: string; tone?: Tone }[]) {
     .join('')}</table>`;
 }
 
-/** Linked headlines with a small context line above and an optional summary. */
+/**
+ * Linked headlines with a small context line above, then an optional summary
+ * or several summary lines, each its own paragraph.
+ */
 export function entries(
-  items: { context?: string; title: string; href: string; summary?: string }[],
+  items: {
+    context?: string;
+    title: string;
+    href: string;
+    summary?: string;
+    lines?: string[];
+  }[],
 ) {
   const last = items.length - 1;
+  const line = (text: string) =>
+    `<p style="margin:6px 0 0;font:400 14px/1.55 ${SANS};color:${C.body};overflow-wrap:anywhere">${escapeHtml(text)}</p>`;
   return items
     .map(
-      ({ context, title, href, summary }, index) =>
-        `<div style="padding:16px 0;${index < last ? `border-bottom:1px solid ${C.line}` : ''}">${context ? `<p style="margin:0 0 6px;font:500 12px/1.4 ${SANS};color:${C.muted}">${escapeHtml(context)}</p>` : ''}<a href="${escapeHtml(href)}" style="font:600 16px/1.4 ${SANS};color:${C.ink};text-decoration:none;overflow-wrap:anywhere">${escapeHtml(title)}</a>${summary ? `<p style="margin:6px 0 0;font:400 14px/1.55 ${SANS};color:${C.body};overflow-wrap:anywhere">${escapeHtml(summary)}</p>` : ''}</div>`,
+      ({ context, title, href, summary, lines = [] }, index) =>
+        `<div style="padding:16px 0;${index < last ? `border-bottom:1px solid ${C.line}` : ''}">${context ? `<p style="margin:0 0 6px;font:500 12px/1.4 ${SANS};color:${C.muted}">${escapeHtml(context)}</p>` : ''}<a href="${escapeHtml(href)}" style="font:600 16px/1.4 ${SANS};color:${C.ink};text-decoration:none;overflow-wrap:anywhere">${escapeHtml(title)}</a>${[summary ?? '', ...lines].filter(Boolean).map(line).join('')}</div>`,
     )
     .join('');
 }
