@@ -22,6 +22,8 @@ const TEXT_RULES: ReadonlyArray<[RegExp, (match: string) => string]> = [
     /(https?:\/\/[^\s?#"'`]+)\?[^\s#"'`]*/gi,
     (match) => `${match.split('?')[0]}?[query]`,
   ],
+  // A Telegram bot token, which the Bot API puts in the path (/bot<id>:<secret>/).
+  [/\bbot\d+:[\w-]+/gi, () => 'bot[token]'],
   // Keys in the path, such as an Alchemy RPC URL (/v2/<key>).
   [
     /(\/v\d+\/)[\w-]{20,}/g,

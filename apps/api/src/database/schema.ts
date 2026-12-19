@@ -1767,3 +1767,4 @@ export * from './strategy-secrets.schema';
 export * from './strategy-jobs.schema';
 export * from '../strategies/mandates/mandates.schema';
 export * from '../strategies/arena/arena.schema';
+export * from '../telegram/telegram.schema';

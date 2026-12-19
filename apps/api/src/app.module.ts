@@ -36,6 +36,7 @@ import { VaultModule } from './vault/vault.module';
 import { WaitlistModule } from './waitlist/waitlist.module';
 import { CommunityModule } from './community/community.module';
 import { WrappedModule } from './wrapped/wrapped.module';
+import { TelegramModule } from './telegram/telegram.module';
 import { XCardModule } from './x-card/x-card.module';
 import { ClientLimitModule } from './abuse/client-limit.module';
 
@@ -60,6 +61,7 @@ import { ClientLimitModule } from './abuse/client-limit.module';
     PortfolioModule,
     PaperModule,
     StrategiesModule,
+    TelegramModule,
     MandatesModule,
     ResearchModule,
     PreferencesModule,
