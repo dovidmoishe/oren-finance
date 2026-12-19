@@ -77,6 +77,26 @@ export function explainChange(
 }
 
 /**
+ * Where a run stands after its latest decision, changed or not: what it
+ * targets and which of its checks are met, such as "Holding QQQ 100%. Met:
+ * QQQ above its 200-day average (650.99 vs 612.40)." For days when nothing
+ * moved, where `explainChange` records nothing.
+ */
+export function explainStanding(
+  decision: Pick<Decision, 'targets' | 'checks'>,
+): string {
+  const met = decision.checks.filter((c) => c.pass);
+  const unmet = decision.checks.filter((c) => !c.pass);
+  return [
+    `Holding ${describeTargets(decision.targets)}.`,
+    met.length ? `Met: ${list(met.map(checkLine))}.` : '',
+    unmet.length ? `Not met: ${list(unmet.map(checkLine))}.` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+/**
  * What would change an asset's position next, from the checks behind the
  * decision: when it is held, the met conditions it depends on; when it is
  * not, the unmet ones.

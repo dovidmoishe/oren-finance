@@ -193,6 +193,18 @@ const CHAT_TABLES = `
         (${mine}, ${until.toISOString()}::timestamptz, 'fill', '{}'::jsonb, 'Bought at the next brief.'),
         (${theirs}, ${'2026-12-18T15:00:00Z'}::timestamptz, 'fill', '{}'::jsonb, 'Frank bought QQQ.')`;
 
+    // Gina's agent held all day: no event, only an unchanged decision row.
+    const steady = await startRun('gina', 'Steady');
+    await client`
+      insert into strategy_decisions (run_id, at, version_id, params_revision, context_digest, targets, checks)
+      select id, ${'2026-12-18T21:00:00Z'}::timestamptz, version_id, 1, 'digest', '{"QQQ":1}'::jsonb,
+        '[{"id":"above","label":"QQQ above its 200-day average","value":650.99,"threshold":612.4,"pass":true}]'::jsonb
+      from strategy_runs where id = ${steady}`;
+    const held = await debrief.forOwner('gina', since, new Date());
+    expect(held.agents[0].quiet).toBe(
+      'Holding QQQ 100%. Met: QQQ above its 200-day average (650.99 vs 612.4).',
+    );
+
     const result = await debrief.forOwner('erin', since, until);
     expect(result.agents.map((a) => a.name)).toEqual(['Dip buyer']);
     expect(result.agents[0].actions.map((a) => a.text)).toEqual([

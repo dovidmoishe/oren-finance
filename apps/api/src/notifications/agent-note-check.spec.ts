@@ -33,6 +33,17 @@ describe('agentNoteProblem', () => {
     ).toBeNull();
   });
 
+  // Catches the no-returns rule switching off because the facts happen to
+  // contain the word, here in the agent's own name.
+  it('refuses a return claim even when the agent is named for returns', () => {
+    expect(
+      agentNoteProblem('I sold QQQ on paper and locked in a profit.', {
+        ...agent,
+        name: 'Steady Returns and Profit',
+      }),
+    ).toBe('forbidden claim');
+  });
+
   // Each case is a way a model could mislead someone about their money.
   it.each([
     ['an invented price', 'I sold QQQ on paper at 640.10 as it slid.'],

@@ -5,7 +5,8 @@ import {
   type DebriefActionKind,
   type DebriefAgent,
 } from '../../types/agent-debrief';
-import type { RunHold } from '../../types/strategies';
+import type { Decision, RunHold } from '../../types/strategies';
+import { explainStanding } from './explain';
 import { explainHolds, runStatus } from './holds';
 import { TEMPLATE_MODEL } from './strategy-test-summary';
 
@@ -18,6 +19,8 @@ export type DebriefRunRow = {
   endedAt: Date | null;
   createdAt: Date;
   openFindings: number;
+  /** The run's latest decision inside the window, changed or not. */
+  latestDecision: Pick<Decision, 'targets' | 'checks'> | null;
 };
 
 /** One recorded event inside the window. */
@@ -66,7 +69,6 @@ export function buildAgentDebrief(
       const actions = recorded.flatMap((e) =>
         isAction(e.type) ? [{ ...e, kind: e.type }] : [],
       );
-      const lastDecision = recorded.find((e) => e.type === 'decision');
       const status = runStatus(run.holds, run.endedAt);
       return {
         runId: run.id,
@@ -80,8 +82,12 @@ export function buildAgentDebrief(
           text: e.explanation,
         })),
         omitted: Math.max(0, actions.length - DEBRIEF_ACTIONS_PER_AGENT),
+        // Most days nothing changes and no decision event is written, so a
+        // quiet agent speaks from its latest decision row instead.
         quiet:
-          actions.length === 0 ? (lastDecision?.explanation ?? null) : null,
+          actions.length === 0 && run.latestDecision
+            ? explainStanding(run.latestDecision)
+            : null,
         openFindings: run.openFindings,
         // The notification worker may add the agent's own note later.
         note: null,

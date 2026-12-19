@@ -17,17 +17,16 @@ export function agentNoteFacts(agent: DebriefAgent) {
   };
 }
 
-/** Claims an agent's note may never make, whatever the facts say. */
+/** Claims, links and markup an agent's note may never contain, whatever the facts say. */
 const FORBIDDEN = [
   /\bguarantee/i,
   /\b(?:will|should|is going to|are going to)\s+(?:rise|fall|go up|go down|rally|recover|bounce|pay off|outperform)/i,
   /\b(?:profit|profitable|returns?|gains?|outperform\w*|beat(?:ing)? the market)\b/i,
   /\byou should\b/i,
   /\b(?:recommend|advice)\b/i,
+  /https?:\/\//i,
+  /[*_`#>[\]]/,
 ];
-
-/** Links and markup never belong in a note; the facts are JSON, so no exemption. */
-const NEVER = [/https?:\/\//i, /[*_`#>[\]]/];
 
 /** Words in capitals that are plain English, not tickers. */
 const PLAIN_CAPS = new Set(['I', 'OK', 'US', 'USD', 'AM', 'PM', 'ET']);
@@ -56,11 +55,9 @@ export function agentNoteProblem(
     .map((m) => m[0].replace(/\.$/, ''))
     .filter((word) => !PLAIN_CAPS.has(word) && !factText.includes(word));
   if (tickers.length) return `unknown tickers: ${tickers.join(', ')}`;
-  const claim = FORBIDDEN.find(
-    (pattern) => pattern.test(text) && !pattern.test(factText),
-  );
-  if (claim) return 'forbidden claim';
-  if (NEVER.some((pattern) => pattern.test(text))) return 'markup or link';
+  // Applied whatever the facts say: an agent named "Steady Returns" still
+  // may not claim returns.
+  if (FORBIDDEN.some((pattern) => pattern.test(text))) return 'forbidden claim';
   if (
     agent.mode === 'paper' &&
     TRADE_WORDS.test(text) &&

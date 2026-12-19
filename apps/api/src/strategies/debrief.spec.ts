@@ -17,6 +17,7 @@ const run = (over: Partial<DebriefRunRow> = {}): DebriefRunRow => ({
   endedAt: null,
   createdAt: new Date('2026-12-01T00:00:00Z'),
   openFindings: 0,
+  latestDecision: null,
   ...over,
 });
 
@@ -61,28 +62,34 @@ describe('buildAgentDebrief', () => {
     expect(agent.omitted).toBe(3);
   });
 
-  // Catches a quiet agent showing as silent, or a stale decision shown
-  // beside real trades.
-  it('gives a quiet agent its latest decision, and an active one none', () => {
-    const quietRun = run({ id: 'quiet', name: 'Steady' });
-    const { agents } = buildAgentDebrief(
-      [run(), quietRun],
-      [
-        event(
-          'decision',
-          hour(1),
-          'Held QQQ: above its 200-day average.',
-          'quiet',
-        ),
-        event('decision', hour(5), 'Held QQQ: still above it.', 'quiet'),
-        event('decision', hour(1), 'Bought QQQ: crossed above the average.'),
-        event('fill', hour(2), 'Bought $250 of QQQ.'),
+  // Catches an agent that held all day, with no change recorded, showing as
+  // "no decisions" instead of why it held; and a quiet line shown beside trades.
+  it('gives a quiet agent where it stands, and an active one no quiet line', () => {
+    const standing = {
+      targets: { QQQ: 1 },
+      checks: [
+        {
+          id: 'above',
+          label: 'QQQ above its 200-day average',
+          value: 650.99,
+          threshold: 612.4,
+          pass: true,
+        },
       ],
+    };
+    const { agents } = buildAgentDebrief(
+      [
+        run({ latestDecision: standing }),
+        run({ id: 'quiet', name: 'Steady', latestDecision: standing }),
+      ],
+      [event('fill', hour(2), 'Bought $250 of QQQ.')],
       since,
       until,
     );
     const byName = Object.fromEntries(agents.map((a) => [a.name, a]));
-    expect(byName.Steady.quiet).toBe('Held QQQ: still above it.');
+    expect(byName.Steady.quiet).toBe(
+      'Holding QQQ 100%. Met: QQQ above its 200-day average (650.99 vs 612.4).',
+    );
     expect(byName['Dip buyer'].quiet).toBeNull();
     // The agent that traded comes first.
     expect(agents[0].name).toBe('Dip buyer');
