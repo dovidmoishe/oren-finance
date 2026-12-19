@@ -134,6 +134,48 @@ Write code a reviewer can trust without working it out again. These rules came o
 - **Notes stay local.** Rollout plans, runbooks, research and verification logs, benchmark evidence and image prompts go in the untracked root `docs/` folder, not the repo. A README in the repo only explains how to use the code next to it. CI rejects any other document, and any non-asset file in a public web folder (`infra/ci/repo-hygiene.json` lists what is allowed).
 - **Operational state lives in the repo.** Feature switches and service lists are declared in versioned config. A workflow that changes production must also update that config.
 
+## House rules that live in the code
+
+These decisions were only written in comments, tests and workflows, and agents have broken them without noticing. Before changing an area, search its comments and tests for "never", "only" and "on purpose". When you find a rule like these, add it here.
+
+### Public links and copy
+
+- **Treat the source repository as private.** No page, blog post, changelog entry or release note links to GitHub (`apps/web/lib/seo.ts` and the source-links test in `apps/web/tests/unit/`). It doesn't matter what GitHub shows the repository as. The one exception is the APK: pages link to `/android`, which redirects to the release download (`apps/web/next.config.ts`).
+- **Search and marketing copy avoids:** em dashes, "live", "real-time", "free" or "for free", "no SOL", "trading platform", "guarantee", "seamless", "unlock", and data provider names (Jupiter, Birdeye, CoinGecko, Tokens). Titles are at most 60 characters; descriptions are 120–155 (`apps/web/tests/unit/marketing-metadata.test.tsx`, `seo.test.ts`).
+- **Agent trading is "rolling out", with a waitlist.** Public and manifest copy never implies a connected agent trades for you today (`apps/web/tests/unit/manifest.test.ts`).
+- **Stock titles name the company and ticker, never the issuer** ("Backpack Securities", "Ondo Tokenized"). A `pre-*` listing is never called a stock, ETF or share (`apps/web/tests/unit/seo.test.ts`).
+- **Fees:** mention the platform fee only when it isn't zero, and say Oren covers the Solana network fee. Never say "free", "no SOL needed" or "needs some SOL".
+- **$OREN:** show the full mint address, never shortened. Holder access is planned ("before activation"). Never mention buybacks, burns or fee allocation.
+- **Fun cards say nothing about results.** X card copy comes from a model reading untrusted posts. It never tells anyone to trade, never mentions prices, returns or Oren, and drops any line with digits, `$`, `%`, links or emoji (`apps/api/src/x-card/x-card.scoring.ts`). Card rarity and Wrapped personas describe style only, never how trades went. Never show real people's faces on the landing page.
+- **Agent replies** drop "not financial advice" boilerplate and closing "want me to…" menus, never render raw HTML, and only link http(s) (`apps/web/components/agent/agent-markdown.ts`).
+
+### Words, language and dates
+
+- A run is an **agent**, a strategy version is a **playbook**, and the chat is **Oren**. Old `/app/strategies/*` URLs keep their 308 redirects.
+- Marketing pages, the blog, Wrapped, the changelog and `components/seo` are English-only and keep their copy inline. This is the exception to "strings go through `t()`" (`apps/web/eslint.config.mjs`). Public pages never read cookies or headers, because that makes every page dynamic.
+- Changelog and release dates use the **Africa/Lagos** calendar day. Admin reports default to Lagos days too.
+
+### Indexing and caching
+
+- Personal and shared pages use `PRIVATE_ROBOTS`: `/app/*`, `/card/*`, `/wrapped/[id]`, settings and connect. Previews disallow everything. Drafts are noindex and never leak their title.
+- Each ticker has one indexed page, and the deepest market wins. Internal links never point at a redirect or a noindex page (`apps/web/lib/seo.ts`, `apps/web/lib/seo-related-links.ts`).
+- Share-image routes never 404 during `next build`, because the build collects them with ids it doesn't know.
+- Card and Wrapped image, scene and video routes accept only their canonical query and redirect anything else, so the CDN copy isn't missed. Private Wrapped scenes (profit, amounts) render only for the signed-in owner and are never cached.
+
+### Privacy
+
+- Nothing analytics-related is stored or sent before consent. Global Privacy Control and Do Not Track count as a refusal. Performance telemetry is an allowlist that never forwards URLs or ids.
+- Raw IPs, device ids and fingerprints are HMAC'd for abuse limits only. They are never stored, logged or used for analytics. Paid public routes also keep a provider spend cap (`apps/api/src/abuse/README.md`).
+- Model and gateway providers get a stable pseudonymous user id, never an email or name (`apps/api/src/agent-loop/types.ts`). A shared strategy never publishes its owner's authoring transcript.
+- Token logos go through Oren's proxy, so viewers never contact a host the token's creator chose (`apps/web/app/wrapped/logo/route.ts`).
+
+### Previews, gating and deploys
+
+- Previews never send real email unless it goes to the fixture recipient, and never fetch SEC EDGAR, because they share the production IP. Bump `WAITLIST_CONSENT_VERSION` whenever the sign-up consent wording changes.
+- `/bench` stays hidden unless publication is explicitly on; an error counts as hidden. Mandates are never live. The CLI gets read, prepare and agent access, never execute, and never signs.
+- Merges deploy; releases are cut on purpose, and a person edits the draft before publishing it. Every `NEXT_PUBLIC_` build argument in `apps/web/Dockerfile` is also set in `deploy-production.yml` (`infra/ci/routing.test.mjs`). Admin deploys only after the production deploy of the same commit succeeds.
+- Preview and deploy decisions run default-branch code, never a PR checkout, and the preview setup token is never exposed to PR builds. The owner-buy kill switch has its own concurrency group and never waits behind a deploy.
+
 ## Current focus (update as you go)
 
 See **Active phase** at the top of [`docs/api-build-board.md`](docs/api-build-board.md). As of the last sync: **Phase 16 — Vault UI** is active. **Phase 18 — Agent Technical Analysis** and **Phase 19 — Jupiter Limit Orders** are completed (Trigger V1 propose/sign flow; market quotes auto-refresh on expiry). Root `docs/` stays untracked.
