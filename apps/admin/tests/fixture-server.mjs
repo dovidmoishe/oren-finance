@@ -272,6 +272,36 @@ const server = http.createServer(async (request, response) => {
           "Successful in-app getStockResearch only. MCP stock context is counted separately.",
       },
     });
+  if (path === "dashboard/usage") {
+    const index = Number(url.searchParams.get("page") || "1");
+    const usage = (input, output, costUsd, runs) => ({
+      runs,
+      inputTokens: input,
+      outputTokens: output,
+      cachedInputTokens: Math.floor(input * 0.3),
+      reasoningTokens: Math.floor(output * 0.2),
+      costUsd,
+    });
+    return send({
+      totals: { ...usage(4_812_400, 391_200, null, 412), accounts: 37, unattributedRuns: 3 },
+      models: [
+        { model: "cencori/gpt-5.5", ...usage(2_904_100, 210_400, 17.68, 120) },
+        { model: "cencori/claude-opus-5-5", ...usage(1_120_900, 98_300, 8.06, 41) },
+        { model: "cencori/gemini-4-hydrogen", ...usage(402_300, 51_900, null, 38) },
+        { model: "openai/gpt-5.4-mini", ...usage(385_100, 30_600, 0.08, 213) },
+      ],
+      rows: Array.from({ length: index === 1 ? 8 : 3 }, (_, i) => ({
+        userId: i === 2 ? null : `did:privy:sample-account-${index}-${i}`,
+        wallet: i % 3 === 1 ? null : "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+        chatRuns: 30 - i * 3,
+        lastRunAt: stamp,
+        ...usage(900_000 - i * 90_000, 70_000 - i * 7_000, i === 3 ? null : 6 - i * 0.7, 34 - i * 3),
+      })),
+      page: index,
+      hasNext: index === 1,
+      note: "Disposable local fixture data. No production users or model calls are affected.",
+    });
+  }
   if (path.startsWith("dashboard/")) {
     const view = path.split("/")[1];
     const index = Number(url.searchParams.get("page") || "1");

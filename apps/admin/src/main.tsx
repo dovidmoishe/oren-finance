@@ -13,6 +13,7 @@ import { Workspace } from "./workspace";
 import { ReportPage } from "./reports";
 import { OperationsPage } from "./operations";
 import { AccountsPage, SecurityPage } from "./accounts";
+import { UsagePage } from "./usage";
 import { Empty } from "./ui";
 // Inter with optical sizes, so large figures use its display cut.
 import "@fontsource-variable/inter/opsz.css";
@@ -55,6 +56,11 @@ const routeTree = root.addChildren([
       component: () => <OperationsPage view={view} />,
     }),
   ),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/usage",
+    component: UsagePage,
+  }),
   createRoute({
     getParentRoute: () => root,
     path: "/accounts",

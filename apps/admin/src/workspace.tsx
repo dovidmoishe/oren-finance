@@ -87,6 +87,11 @@ const sections: { label: string; entries: (NavItem | NavGroup)[] }[] = [
             permission: "dashboard.access",
           },
           {
+            to: "/usage",
+            label: "Token usage",
+            permission: "dashboard.access",
+          },
+          {
             to: "/waitlist",
             label: "Waitlist",
             permission: "dashboard.access",
@@ -128,6 +133,7 @@ const pageTitles: Record<string, string> = {
   "/users": "Connected accounts",
   "/connections": "Agent connections",
   "/trades": "Trade activity",
+  "/usage": "Token usage",
   "/waitlist": "Waitlist",
   "/coverage": "Data coverage",
   "/accounts": "Team & access",
