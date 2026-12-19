@@ -1,5 +1,6 @@
 import type { Metadata, MetadataRoute } from "next";
-import { usdcOrSolFaq } from "./seo-stock-facts";
+import { joinList, usdcOrSolFaq } from "./seo-stock-facts";
+import { stockResearchAnswer, type SeoStockAnalysis } from "./seo-stock-research";
 import { isNonEquityListing, isRawCode, publicStockSlug } from "./seo-slug";
 import { isPreListing, stockDescription, stockDisplayName, stockLabel, stockTitle } from "./seo-stock";
 
@@ -297,6 +298,9 @@ export type StockFacts = {
   platformFeeBps?: number;
   /** Issuer names of the tokenized versions, deduplicated by the caller. */
   issuers: string[];
+  tokenSymbols?: string[];
+  logoUrl?: string;
+  analysis?: SeoStockAnalysis;
 };
 
 /** The issuer behind a tokenized version, from the catalog field or the token's name. */
@@ -314,11 +318,6 @@ export function variantIssuer(variant: { name?: string; symbol?: string; issuer?
 const usd = (value: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: value >= 1 ? 2 : 6 }).format(value);
 
-function listOf(items: string[]) {
-  if (items.length <= 2) return items.join(" and ");
-  return `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
-}
-
 /**
  * Questions answered on every stock page, built only from catalog facts. The same list
  * renders on the page and in its FAQPage structured data.
@@ -326,9 +325,9 @@ function listOf(items: string[]) {
 export function stockFaq(stock: StockFacts): { question: string; answer: string }[] {
   const name = stockDisplayName(stock.name);
   const label = stockLabel(stock.name, stock.ticker);
-  const pre = Boolean(stock.id && isPreListing(stock.id));
+  const pre = Boolean(stock.id && isPreListing(stock.id, stock.logoUrl));
   const shares = stock.category === "etf" || /\bETF\b/i.test(stock.name) ? "ETF shares" : stock.category === "index" ? "index" : "shares";
-  const issuers = stock.issuers.length ? ` Oren lists ${stock.issuers.length === 1 ? "a version" : "versions"} from ${listOf(stock.issuers)}.` : "";
+  const issuers = stock.issuers.length ? ` Oren lists ${stock.issuers.length === 1 ? "a version" : "versions"} from ${joinList(stock.issuers)}.` : "";
   const faq = pre
     ? [
         {
@@ -348,7 +347,7 @@ export function stockFaq(stock: StockFacts): { question: string; answer: string 
         },
         {
           question: `How do I buy ${stock.ticker} on Solana?`,
-          answer: `Sign in to Oren with a Solana wallet, open ${name} and choose an amount in USDC. Review the route and fees, then sign the swap in your wallet. You can also ask Oren's agent to prepare the order for you to review.`,
+          answer: `Sign in to Oren with a Solana wallet, open ${name} and choose an amount in USDC. Review the route and fees, then sign the swap in your wallet.`,
         },
         usdcOrSolFaq(name, stock.platformFeeBps),
       ];
@@ -366,6 +365,15 @@ export function stockFaq(stock: StockFacts): { question: string; answer: string 
       answer: `${priced} Prices on this page refresh regularly and can differ from the price you get at signing.`,
     });
   }
+  if (stock.tokenSymbols?.length) {
+    const issuerList = stock.issuers.length ? ` The listings identify ${joinList(stock.issuers)} as ${stock.issuers.length === 1 ? "an issuer" : "issuers"}.` : "";
+    faq.push({
+      question: `Which token symbols does Oren list for ${name} on Solana?`,
+      answer: `Oren lists ${joinList(stock.tokenSymbols)} for ${label}.${issuerList} Check the mint address to identify a specific version.`,
+    });
+  }
+  const research = stock.analysis && stockResearchAnswer(stock.ticker, stock.analysis);
+  if (research) faq.push({ question: `What does Oren's research show about ${stock.ticker}?`, answer: research });
   return faq;
 }
 

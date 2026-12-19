@@ -22,8 +22,8 @@ export const QUESTIONS = [
   { question: "What is an AI trading agent?", answer: "An AI agent that can research and place trades for you. On Oren it works with tokenized stocks on Solana, and it can only trade inside the limits on the grant you approve." },
   { question: "Can I use Claude as a trading agent?", answer: "Yes. Connect Claude, Cursor, Codex or Grok Bot on the Agents page. It can read Oren's stock research, and once you approve a trading grant it can place trades you ask for within those limits." },
   { question: "Does it work with crypto or only stocks?", answer: "Oren is built for tokenized stocks on Solana. These are tokens that track shares of a company. Trades settle on Solana in your wallet." },
-  { question: "Can I trade with an agent today?", answer: "Yes. Connect an agent and approve a trading grant, and it can place trades you ask for within your limits." },
-  { question: "Can the agent trade without limits?", answer: "No. It acts only when your rules match, within the per-trade and 24-hour limits you approve, and you can revoke access anytime." },
+  { question: "Can I trade with an agent today?", answer: "Yes. Connect an AI app such as Claude, Cursor, Codex or Grok Bot to Oren via MCP to research stocks and place trades you ask for within limits you approve. Autonomous agent trading on rules is rolling out with a waitlist." },
+  { question: "Can the agent trade without limits?", answer: "No. A connected agent can place trades you ask for only within the limits you approve. As autonomous trading on rules rolls out, it will also require your approved rules to match before it trades. You can revoke access anytime." },
   { question: "When does it launch?", answer: "When it is ready. We are still testing it, so there is no date yet. People on the waitlist get invites first, in batches, in the order they joined." },
   { question: "What will you email me?", answer: "A link to confirm your spot, your invite when it is ready, and occasional updates about autonomous trading. Every email has a link to leave the list." },
 ];

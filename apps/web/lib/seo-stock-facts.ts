@@ -1,5 +1,8 @@
-import { stockDisplayName, stockLabel } from "./seo-stock";
+import { isRawCode, readableSlug } from "./seo-slug";
+import { isPreListing, stockDisplayName, stockKind } from "./seo-stock";
 
+const MINT_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const ISSUER_LABEL = /^(?:ondo|xstocks?|prestocks|backpack securities)$/i;
 const TOKEN_SYMBOL = /^[A-Za-z][A-Za-z0-9.]{0,20}$/;
 /** The catalog logo for an xStock is named with that token's symbol. */
 const XSTOCK_LOGO = /\/logos\/xstocks\/([A-Za-z][A-Za-z0-9.]{0,20})\.(?:png|webp|jpe?g)(?:$|[?#])/i;
@@ -12,9 +15,9 @@ export function joinList(items: string[]) {
   return `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 }
 
-function cleanSymbol(value: string | undefined) {
+export function cleanSymbol(value: string | undefined) {
   const symbol = value?.trim();
-  return symbol && TOKEN_SYMBOL.test(symbol) ? symbol : undefined;
+  return symbol && !ISSUER_LABEL.test(symbol) && TOKEN_SYMBOL.test(symbol) ? symbol : undefined;
 }
 
 function unique(values: Array<string | undefined>, key: (value: string) => string) {
@@ -94,48 +97,62 @@ function sentenceEnd(text: string, index: number) {
  * The first catalog sentence. Initials such as "U.S." are not the end.
  * Nothing is returned when the text has no sentence end within 280 characters.
  */
+export function seoStockText(value: string) {
+  const text = value.replace(/\s+/g, " ").replace(/\s*\u2014\s*/g, ". ").trim();
+  return text && !/<|\btokens\.xyz\b|\blive\b|\breal[\s\u2010-\u2015-]?time\b/i.test(text) ? text : undefined;
+}
+
 export function descriptionSentence(description?: string) {
-  if (!description) return undefined;
-  const text = description.replace(/\s+/g, " ").trim();
-  if (!text || text.includes("<") || /\btokens\.xyz\b/i.test(text) || /\blive\b/i.test(text)) return undefined;
+  const text = description && seoStockText(description);
+  if (!text) return undefined;
   for (let index = 0; index < text.length && index < 280; index += 1) {
-    if (sentenceEnd(text, index)) return text.slice(0, index + 1);
+    if (!sentenceEnd(text, index)) continue;
+    const sentence = text.slice(0, index + 1);
+    return /\bxStock(?:\s+\([^)]*\))?\s+is a tracker certificate\b/i.test(sentence) ? undefined : sentence;
   }
   return undefined;
 }
 
 /** Names the catalog lists that are not already the title, the ticker, or a token symbol. */
-export function alternateNames(name: string, ticker: string, symbols: string[], aliases: string[], legalName: string) {
+export function alternateNames(stock: { id: string; name: string; ticker: string; aliases?: string[] }, symbols: string[], legalName: string) {
+  const { id, name, ticker, aliases = [] } = stock;
   const skip = new Set(
-    [name, stockDisplayName(name), ticker, legalName, ...symbols].map((item) => item.trim().toLowerCase()),
+    [id, readableSlug(name) ?? "", name, stockDisplayName(name), ticker, legalName, ...symbols].map((item) => item.trim().toLowerCase()),
   );
   return unique(
-    aliases.map((alias) => alias.trim()).filter((alias) => alias && !skip.has(alias.toLowerCase())),
+    aliases.map((alias) => alias.trim()).filter((alias) => alias
+      && !isRawCode(alias)
+      && !/^pre-/i.test(alias)
+      && !/^[a-z0-9]+(?:[-_][a-z0-9]+)+$/.test(alias)
+      && !MINT_ADDRESS.test(alias)
+      && !ISSUER_LABEL.test(alias)
+      && !/\sPreStocks$/i.test(alias)
+      && !skip.has(alias.toLowerCase())
+      && seoStockText(alias)),
     (alias) => alias.toLowerCase(),
   );
 }
 
-export function stockAboutParagraphs(input: {
+export function stockAtAGlance(input: {
+  id: string;
   name: string;
-  ticker: string;
-  symbols?: string[];
-  aliases?: string[];
-  description?: string;
+  category?: string;
+  sector?: string;
+  sectorId?: string;
   logoUrl?: string;
   variantCount: number;
   issuers: string[];
+  tokenSymbols: string[];
 }) {
-  const legal = legalDisplayName(input.name, input.aliases);
-  const symbols = listedTokenSymbols(input);
-  const symbolLine = tokenSymbolLine({ ...input, symbols });
-  const aliases = alternateNames(input.name, input.ticker, symbols, input.aliases ?? [], legal);
-  const versions = input.variantCount === 1 ? "a tokenized version" : `${input.variantCount} tokenized versions`;
-  const from = input.issuers.length ? ` from ${joinList(input.issuers)}` : "";
-  const symbolSentence = symbolLine ? ` ${symbolLine}.` : "";
-  const also = aliases.length ? ` Also called ${joinList(aliases)}.` : "";
-  const lead = `${stockLabel(legal, input.ticker)} trades on Solana as ${versions}${from}.${symbolSentence}${also} Oren shows its price, chart, liquidity and research, and compares swap routes from Jupiter and Titan for you to review and sign in your wallet.`;
-  const about = descriptionSentence(input.description);
-  return about ? [lead, about] : [lead];
+  const sector = input.sector ?? input.sectorId?.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+  const facts = [
+    { label: "Asset type", value: isPreListing(input.id, input.logoUrl) ? "Pre-listing" : stockKind(input) },
+    { label: "Sector", value: sector && seoStockText(sector) },
+    { label: "Token symbols", value: joinList(input.tokenSymbols) },
+    { label: input.issuers.length === 1 ? "Issuer" : "Issuers", value: joinList(input.issuers) },
+    { label: "Tokenized versions", value: input.variantCount > 0 ? String(input.variantCount) : undefined },
+  ];
+  return facts.filter((fact): fact is { label: string; value: string } => Boolean(fact.value));
 }
 
 /** Percent text for a server fee in basis points. Absent unless the fee is on. */

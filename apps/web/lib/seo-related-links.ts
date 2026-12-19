@@ -13,12 +13,19 @@ type RelatedPage = CatalogStock & { issuers?: string[] };
  */
 export function relatedStockLinks(page: RelatedPage, catalog: CatalogStock[], count = 8): RelatedStockLink[] {
   const own = stockIndexing(page, catalog).canonicalId;
-  const ticker = page.ticker.trim().toUpperCase();
+  const row = catalog.find((stock) => stock.id === page.id);
+  const ticker = (row?.ticker ?? page.ticker).trim().toUpperCase();
   const listed = listedStocks(catalog, () => undefined).filter(
-    (entry) => entry.slug !== own && entry.stock.id !== page.id && entry.stock.ticker.trim().toUpperCase() !== ticker,
+    (entry) => entry.stock.id === page.id || (entry.slug !== own && entry.stock.ticker.trim().toUpperCase() !== ticker),
   );
   const slugs = new Map(listed.map((entry) => [entry.stock.id, entry.slug]));
-  return relatedStocks(page, listed.map((entry) => entry.stock), count).flatMap((other) => {
+  const context = {
+    ...page,
+    logo: page.logo ?? row?.logo,
+    category: page.category ?? row?.category,
+    sectorId: page.sectorId ?? row?.sectorId,
+  };
+  return relatedStocks(context, listed.map((entry) => entry.stock), count).flatMap((other) => {
     const slug = slugs.get(other.id);
     return slug ? [{ id: other.id, href: `/app/stocks/${encodeURIComponent(slug)}`, label: stockLabel(other.name, other.ticker) }] : [];
   });

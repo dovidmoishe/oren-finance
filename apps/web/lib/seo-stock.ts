@@ -8,8 +8,8 @@ export const STOCK_DESCRIPTION_LIMIT = 160;
 const TITLE_BODY_LIMIT = STOCK_TITLE_LIMIT - STOCK_TITLE_SUFFIX.length;
 
 /** Pre-listings (pre-*) are not labeled as stocks. Kalshi and Polymarket are not equities. */
-export function isPreListing(id: string) {
-  return id.startsWith("pre-");
+export function isPreListing(id: string, logoUrl?: string) {
+  return id.startsWith("pre-") || Boolean(logoUrl?.includes("/logos/prestocks/"));
 }
 
 /** Drop a trailing issuer parenthesis such as "(Ondo Tokenized)" or "(Backpack Securities)". */
