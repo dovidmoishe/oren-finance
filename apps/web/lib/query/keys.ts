@@ -54,6 +54,7 @@ export const queryKeys = {
     all: ["account"] as const,
     priceAlerts: (userId: string, assetId: string) => ["account", userId, "price-alerts", assetId] as const,
     preferences: (userId: string) => ["account", userId, "preferences"] as const,
+    telegram: (userId: string) => ["account", userId, "telegram"] as const,
     strategies: (userId: string) => ["account", userId, "strategies"] as const,
     strategyAccess: (userId: string) => ["account", userId, "strategy-access"] as const,
     strategyVersion: (userId: string, versionId: string) => ["account", userId, "strategy-version", versionId] as const,

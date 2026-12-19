@@ -2545,5 +2545,15 @@
     "clientsText": "Nutze Oren aus Claude, Cursor, Codex oder Grok Bot.",
     "open": "Öffnen",
     "androidAppFooter": "Android-App"
+  },
+  "telegram": {
+    "title": "Telegram",
+    "detail": "Liste, pausiere und starte deine Agenten in einem Telegram-Chat.",
+    "waiting": "Drücke in Telegram auf Start, um die Verbindung abzuschließen.",
+    "linked": "Verbunden",
+    "linkedAs": "Verbunden als @{username}",
+    "connect": "Telegram verbinden",
+    "disconnect": "Trennen",
+    "error": "Etwas ist schiefgelaufen. Versuche es erneut."
   }
 }

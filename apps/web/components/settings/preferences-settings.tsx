@@ -8,6 +8,7 @@ import { useT } from "@/i18n/i18n";
 import { usePreferencesQuery, useSavePreferences } from "@/hooks/queries/preferences";
 import { defaultPreferences, sectorIds, type InterestId, type Preferences } from "@/services/preferences-service";
 import { EmailChoices, SectorChoices } from "./preference-fields";
+import { TelegramSettings } from "./telegram-settings";
 
 export function PreferencesSettings() {
   const auth = useOrenAuth();
@@ -24,6 +25,7 @@ export function PreferencesSettings() {
           <Button type="button" variant="primary" disabled={!auth.configured} onClick={auth.open}>{t("account.signIn")}</Button>
         )}
       </div>
+      {auth.authenticated && auth.userId && <TelegramSettings userId={auth.userId} getAccessToken={auth.getAccessToken} />}
     </section>
   );
 }
