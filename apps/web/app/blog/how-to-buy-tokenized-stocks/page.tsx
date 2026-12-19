@@ -59,7 +59,7 @@ export default function HowToBuyTokenizedStocks() {
 
       <h2 id="what-you-buy">What you are buying</h2>
       <p>A tokenized stock is a token on Solana meant to track a share of a company or a fund. An issuer creates the token and sets the terms: how it is backed, what rights it carries, and who may buy it. You hold the token in a wallet, not a share at a broker. <Link href="/blog/what-are-tokenized-stocks">What are tokenized stocks?</Link> covers how backing and redemption work.</p>
-      <p>On Oren you pick a company, like <Link href="/app/stocks/nvidia">Nvidia</Link>, <Link href="/app/stocks/tesla">Tesla</Link>, or <Link href="/app/stocks/apple">Apple</Link>, and Oren finds the token behind the name. Some companies have more than one token from different issuers. The stock page shows the token symbols, so you can see which one you would get.</p>
+      <p>On Oren you pick a company, like <Link href="/app/stocks/nvidia">Nvidia</Link>, <Link href="/app/stocks/tesla">Tesla</Link>, or <Link href="/app/stocks/apple">Apple</Link>, and Oren finds the token behind the name. Some companies have more than one token from different issuers. The stock page shows the token symbols, so you can see which one you would get. See how to <Link href="/blog/buy-tokenized-nvidia-tesla-stock-solana">buy tokenized Nvidia and Tesla stock</Link> for a closer look at those two names.</p>
 
       <h2 id="before">Before you start</h2>
       <ul className="list-disc space-y-2 pl-5">
@@ -117,7 +117,7 @@ export default function HowToBuyTokenizedStocks() {
       <h2 id="private">Can you buy OpenAI stock? Private companies on Oren</h2>
       <p>Many people search for how to buy OpenAI stock, or shares of other private companies. OpenAI is private, so its shares do not trade on a stock exchange. What Oren lists is a pre-IPO token from an outside issuer. At the time of writing, the Pre-IPO group on Markets includes <Link href="/app/stocks/openai">OpenAI</Link>, Anthropic and <Link href="/app/stocks/spacex">SpaceX</Link>.</p>
       <p>These tokens are not shares issued by the company, and the company does not issue them. For OpenAI, the token Oren shows is T-OpenAI from Tessera, and Oren’s data marks it as not redeemable. The issuer sets what the token tracks and what it gives you, so read its terms first. Pre-IPO tokens can trade with less liquidity than large listed stocks, and there is no exchange price for the company to compare them with.</p>
-      <p>If a private company is not on Markets, you cannot buy it on Oren. Oren does not create tokens. It only lists tokens that issuers already offer on Solana.</p>
+      <p>If a private company is not on Markets, you cannot buy it on Oren. Oren does not create tokens. It only lists tokens that issuers already offer on Solana. See the <Link href="/blog/pre-ipo-tokenized-stocks-solana">pre-IPO tokens guide</Link> for the company list and how to read the terms.</p>
 
       <h2 id="questions">Questions</h2>
       {faq.map((item) => (

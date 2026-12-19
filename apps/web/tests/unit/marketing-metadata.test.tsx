@@ -115,13 +115,14 @@ it("the home FAQ answer does not call Oren a trading platform, and the FAQ struc
 });
 
 it("the token page shows the official mint and what holding $OREN does", async () => {
-  const { TOKEN_UTILITY, default: TokenPage } = await import("@/app/token/page");
+  const { default: TokenPage } = await import("@/app/token/page");
   render(<TokenAddress />);
   expect(screen.getByText(OREN_MINT)).toBeInTheDocument();
   expect(document.body.textContent).not.toContain("57vAaMsn…1okNpump");
 
   render(<TokenPage />);
   expect(screen.getAllByText(OREN_MINT).length).toBeGreaterThan(0);
-  expect(screen.getByText(TOKEN_UTILITY)).toBeInTheDocument();
-  expect(TOKEN_UTILITY).not.toMatch(/—|trading platform|\blive prices/i);
+  const utility = screen.getByText(/^Holding \$OREN will determine access/);
+  expect(utility).toHaveTextContent("those benefits are not available yet");
+  expect(utility.textContent).not.toMatch(/—|trading platform|\blive prices/i);
 });

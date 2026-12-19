@@ -14,7 +14,7 @@ import { TokenArt } from "./token-art";
 import { TokenAddress } from "./token-address";
 
 /** What $OREN does, from the membership copy already on this page. Benefits are not available yet. */
-export const TOKEN_UTILITY =
+const TOKEN_UTILITY =
   "Holding $OREN will determine access to platform features and usage allowances, and those benefits are not available yet.";
 
 export const metadata: Metadata = pageMetadata({
