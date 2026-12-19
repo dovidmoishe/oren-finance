@@ -2,7 +2,7 @@
 # Production runtime for a web build made on the release runner by
 # infra/ci/build-app-release.sh, which stages this context. Previews and
 # local builds use ./Dockerfile. Keep the runtime settings in step with it.
-FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+FROM node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070
 # ffmpeg encodes the Wrapped video (lib/wrapped-video.ts).
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg \
