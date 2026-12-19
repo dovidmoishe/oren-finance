@@ -11,7 +11,7 @@ export function TelegramSettings({ userId, getAccessToken }: {
   getAccessToken: () => Promise<string | null>;
 }) {
   const t = useT();
-  const { link, connect, disconnect, waiting } = useTelegramLink(userId, getAccessToken);
+  const { link, connect, disconnect, waiting, expired } = useTelegramLink(userId, getAccessToken);
   if (!link.data?.enabled) return null;
   const { linked, username } = link.data;
   const failed = connect.isError || disconnect.isError;
@@ -23,7 +23,7 @@ export function TelegramSettings({ userId, getAccessToken }: {
         <p className="mt-0.5 text-sm text-muted" role="status">
           {linked
             ? username ? t("telegram.linkedAs", { username }) : t("telegram.linked")
-            : t(waiting ? "telegram.waiting" : "telegram.detail")}
+            : t(waiting ? "telegram.waiting" : expired ? "telegram.expired" : "telegram.detail")}
         </p>
         {failed && <p className="mt-1 text-sm text-negative" role="alert">{t("telegram.error")}</p>}
       </div>

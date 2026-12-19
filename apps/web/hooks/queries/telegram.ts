@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { queryKeys } from "@/lib/query/keys";
 import { createTelegramLinkCode, deleteTelegramLink, getTelegramLink } from "@/services/telegram-service";
 
@@ -19,6 +19,16 @@ export function useTelegramLink(userId: string, getAccessToken: TokenProvider) {
   const client = useQueryClient();
   const key = queryKeys.account.telegram(userId);
   const [waitUntil, setWaitUntil] = useState<number | null>(null);
+  const [expired, setExpired] = useState(false);
+  // The code stops working at its expiry; stop waiting then and ask for a new one.
+  useEffect(() => {
+    if (waitUntil === null) return;
+    const timer = setTimeout(() => {
+      setWaitUntil(null);
+      setExpired(true);
+    }, Math.max(0, waitUntil - Date.now()));
+    return () => clearTimeout(timer);
+  }, [waitUntil]);
   const link = useQuery({
     queryKey: key,
     queryFn: ({ signal }) => getTelegramLink(getAccessToken, signal),
@@ -41,15 +51,20 @@ export function useTelegramLink(userId: string, getAccessToken: TokenProvider) {
       }
     },
     retry: false,
-    onSuccess: (code) => setWaitUntil(Date.parse(code.expiresAt)),
+    onSuccess: (code) => {
+      setExpired(false);
+      setWaitUntil(Date.parse(code.expiresAt));
+    },
   });
   const disconnect = useMutation({
     mutationFn: () => deleteTelegramLink(getAccessToken),
     retry: false,
     onSuccess: () => {
       setWaitUntil(null);
+      setExpired(false);
       client.setQueryData(key, { enabled: true, linked: false });
     },
   });
-  return { link, connect, disconnect, waiting: waitUntil !== null && !link.data?.linked };
+  const linked = !!link.data?.linked;
+  return { link, connect, disconnect, waiting: waitUntil !== null && !linked, expired: expired && !linked };
 }

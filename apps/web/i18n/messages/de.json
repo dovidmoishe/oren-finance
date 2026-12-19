@@ -2550,6 +2550,7 @@
     "title": "Telegram",
     "detail": "Liste, pausiere und starte deine Agenten in einem Telegram-Chat.",
     "waiting": "Drücke in Telegram auf Start, um die Verbindung abzuschließen.",
+    "expired": "Der Link ist abgelaufen. Verbinde dich erneut, um einen neuen zu erhalten.",
     "linked": "Verbunden",
     "linkedAs": "Verbunden als @{username}",
     "connect": "Telegram verbinden",

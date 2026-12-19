@@ -2550,6 +2550,7 @@
     "title": "Telegram",
     "detail": "在 Telegram 聊天中查看、暂停和恢复你的智能体。",
     "waiting": "在 Telegram 中点按“开始”即可完成连接。",
+    "expired": "该链接已过期。请重新连接以获取新链接。",
     "linked": "已连接",
     "linkedAs": "已连接为 @{username}",
     "connect": "连接 Telegram",

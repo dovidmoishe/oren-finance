@@ -2550,6 +2550,7 @@
     "title": "Telegram",
     "detail": "Lihat, jeda, dan lanjutkan agen Anda dari obrolan Telegram.",
     "waiting": "Tekan Mulai di Telegram untuk menyelesaikan koneksi.",
+    "expired": "Tautan itu sudah kedaluwarsa. Hubungkan lagi untuk mendapatkan yang baru.",
     "linked": "Terhubung",
     "linkedAs": "Terhubung sebagai @{username}",
     "connect": "Hubungkan Telegram",

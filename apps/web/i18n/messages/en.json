@@ -2550,6 +2550,7 @@
     "title": "Telegram",
     "detail": "List, pause and resume your agents from a Telegram chat.",
     "waiting": "Press Start in Telegram to finish connecting.",
+    "expired": "That link expired. Connect again for a new one.",
     "linked": "Connected",
     "linkedAs": "Connected as @{username}",
     "connect": "Connect Telegram",

@@ -43,6 +43,16 @@ describe("TelegramSettings", () => {
     expect(screen.queryByRole("button", { name: "Disconnect" })).not.toBeInTheDocument();
   });
 
+  // Catches Settings still saying "Press Start" after the code stopped working.
+  it("stops waiting and asks for a new link once the code expires", async () => {
+    mocks.status.mockResolvedValue({ enabled: true, linked: false });
+    mocks.code.mockResolvedValue({ url: "https://t.me/OrenBot?start=abc", expiresAt: new Date(Date.now() + 50).toISOString() });
+    vi.spyOn(window, "open").mockReturnValue({ opener: {}, location: { href: "" }, close: vi.fn() } as unknown as Window);
+    render();
+    fireEvent.click(await screen.findByRole("button", { name: "Connect Telegram" }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("That link expired. Connect again for a new one."));
+  });
+
   it("shows the username for a linked account and disconnects it", async () => {
     mocks.status.mockResolvedValue({ enabled: true, linked: true, username: "ada" });
     mocks.unlink.mockResolvedValue({ linked: false });
