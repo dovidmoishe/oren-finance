@@ -4,6 +4,7 @@ import { mapStockDetail } from "@/services/market-service";
 import { cache } from "react";
 import { popularStocks } from "./seo-directory";
 import { fetchSeoCatalog, serverApiBase, toSeoStock } from "./seo-catalog";
+import { parseSeoStockAnalysis, parseSeoStockNews } from "./seo-stock-research";
 import { catalogIdForSlug } from "./seo-slug";
 import { indexedStocks, listedStocks, type CatalogStock, type ListedStock, type SeoStock } from "./seo";
 
@@ -29,6 +30,27 @@ export const getSeoStock = cache(async (assetId: string): Promise<(SeoStock & { 
   } catch {
     return undefined;
   }
+});
+
+async function fetchStockResearch(base: string, id: string, endpoint: "analysis" | "news"): Promise<unknown> {
+  try {
+    const response = await fetch(`${base}/stocks/${encodeURIComponent(id)}/${endpoint}`, {
+      next: { revalidate: STOCK_REVALIDATE_SECONDS },
+      signal: AbortSignal.timeout(1_500),
+    });
+    return response.ok ? await response.json() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export const getSeoStockResearch = cache(async (id: string) => {
+  const base = serverApiBase();
+  const [analysis, news] = base ? await Promise.all([
+    fetchStockResearch(base, id, "analysis"),
+    fetchStockResearch(base, id, "news"),
+  ]) : [];
+  return { analysis: parseSeoStockAnalysis(analysis, id), news: parseSeoStockNews(news, id) };
 });
 
 /** Every catalog stock, or the pages that answered. Empty when the API is unreachable. */

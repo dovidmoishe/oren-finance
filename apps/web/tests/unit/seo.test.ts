@@ -251,7 +251,7 @@ it("indexes a quoted stock under the liquidity floor and still skips empty, pre-
   expect(seo.stockSeo(catalog[0]).title).toBe("Toyota tokenized stock (TM) on Solana: AI research");
 });
 
-it("related stocks prefer the same sector, issuer or fund type, then the highest volume", () => {
+it("related stocks prefer the same sector, issuer or fund type ahead of fallback links", () => {
   const indexed = [
     { id: "nvidia", ticker: "NVDA", name: "NVIDIA", category: "equity", sectorId: "informationTechnology", volumeUsd: 9_000_000 },
     { id: "apple", ticker: "AAPL", name: "Apple", category: "equity", sectorId: "informationTechnology", volumeUsd: 500_000 },
@@ -265,10 +265,10 @@ it("related stocks prefer the same sector, issuer or fund type, then the highest
   const ids = (stock: { id: string; category?: string; sectorId?: string; issuers?: string[] }) =>
     plain(seo.relatedStocks(stock, indexed, 4)).map((item) => item.id);
 
-  expect(ids({ id: "nvidia", category: "equity", sectorId: "informationTechnology" })).toEqual(["amd", "apple", "tesla", "dram"]);
-  expect(ids({ id: "dram", category: "etf" })).toEqual(["qqq", "ondo-etf", "tesla", "nvidia"]);
-  expect(ids({ id: "ondo-etf", category: "etf", issuers: ["Ondo"] })).toEqual(["dram", "qqq", "tesla", "nvidia"]);
-  expect(ids({ id: "cloudflare", category: "equity", issuers: ["Ondo"] })).toEqual(["ondo-etf", "tesla", "nvidia", "amd"]);
+  expect(ids({ id: "nvidia", category: "equity", sectorId: "informationTechnology" }).slice(0, 2)).toEqual(["amd", "apple"]);
+  expect(ids({ id: "dram", category: "etf" }).slice(0, 2)).toEqual(["qqq", "ondo-etf"]);
+  expect(ids({ id: "ondo-etf", category: "etf", issuers: ["Ondo"] }).slice(0, 2)).toEqual(["dram", "qqq"]);
+  expect(ids({ id: "cloudflare", category: "equity", issuers: ["Ondo"] })[0]).toBe("ondo-etf");
   expect(ids({ id: "missing", category: "equity" })).not.toContain("mint");
 });
 

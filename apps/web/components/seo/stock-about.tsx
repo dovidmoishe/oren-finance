@@ -1,9 +1,10 @@
 import { JsonLd } from "@/components/seo/json-ld";
 import { StockRelatedNav } from "@/components/seo/stock-related-nav";
 import { formatCompactCurrency, formatCurrency, formatPercent } from "@/components/ui/utils";
-import { stockFaq, stockJsonLd, stockSeo, variantIssuer, type CatalogStock, type SeoStock } from "@/lib/seo";
+import { stockFaq, stockJsonLd, stockSeo, variantIssuer, type CatalogStock } from "@/lib/seo";
 import { relatedStockLinks } from "@/lib/seo-related-links";
-import { stockAboutParagraphs } from "@/lib/seo-stock-facts";
+import { alternateNames, cleanSymbol, descriptionSentence, joinList, legalDisplayName, listedTokenSymbols, stockAtAGlance } from "@/lib/seo-stock-facts";
+import { stockResearchDate, type SeoStockAnalysis, type SeoStockNews } from "@/lib/seo-stock-research";
 import { isPreListing, stockDisplayName, stockLabel } from "@/lib/seo-stock";
 import type { StockDetail } from "@/types";
 
@@ -16,25 +17,31 @@ function issuersOf(detail: StockDetail) {
   return [...new Set(detail.variants.map(variantIssuer).filter((issuer): issuer is string => Boolean(issuer)))];
 }
 
-/** Rendered on the server so search engines can read it; the stock page shows it under "About". */
-export function StockAbout({ stock }: { stock: SeoStock & { detail: StockDetail } }) {
+/** Rendered on the server so search engines can read it; the stock page shows it below the tabs. */
+export function StockAbout({ stock, analysis, news = [] }: {
+  stock: CatalogStock & { detail: StockDetail };
+  analysis?: SeoStockAnalysis;
+  news?: SeoStockNews;
+}) {
   const { detail } = stock;
   const issuers = issuersOf(detail);
   const name = stockDisplayName(detail.name);
-  const label = stockLabel(detail.name, detail.ticker);
-  const pre = isPreListing(stock.id);
-  const about = pre
-    ? [`${label} is listed on Oren. Oren shows its price, chart, liquidity and research, and you review any trade in your Solana wallet.`]
-    : stockAboutParagraphs({
-        name: detail.name,
-        ticker: detail.ticker,
-        symbols: detail.symbols,
-        aliases: detail.aliases,
-        description: detail.description,
-        logoUrl: detail.logoUrl,
-        variantCount: detail.variants.length,
-        issuers,
-      });
+  const logoUrl = detail.logoUrl ?? stock.logo;
+  const pre = isPreListing(stock.id, logoUrl);
+  const legalName = legalDisplayName(detail.name, detail.aliases);
+  const label = stockLabel(legalName, detail.ticker);
+  const tokenSymbols = listedTokenSymbols({ ...detail, logoUrl });
+  const aliases = alternateNames({ ...detail, id: stock.id }, tokenSymbols, legalName);
+  const description = descriptionSentence(detail.description);
+  const facts = stockAtAGlance({
+    ...stock,
+    ...detail,
+    sectorId: detail.sectorId ?? stock.sectorId,
+    logoUrl,
+    variantCount: detail.variants.length,
+    issuers,
+    tokenSymbols,
+  });
   const faq = stockFaq({
     id: stock.id,
     name: detail.name,
@@ -45,6 +52,9 @@ export function StockAbout({ stock }: { stock: SeoStock & { detail: StockDetail 
     retrievedAt: detail.marketData?.retrievedAt,
     platformFeeBps: detail.platformFeeBps,
     issuers,
+    tokenSymbols,
+    logoUrl,
+    analysis,
   });
   const stats = [
     { label: "Price", value: typeof detail.priceUsd === "number" && detail.priceUsd > 0 ? usd(detail.priceUsd) : undefined },
@@ -56,7 +66,14 @@ export function StockAbout({ stock }: { stock: SeoStock & { detail: StockDetail 
   return <>
     {faq.length > 0 && <JsonLd data={stockJsonLd({ path: stockSeo(stock).path, name, faq })} />}
     <h2 className="font-display text-lg font-medium">{pre ? `About ${name}` : `About tokenized ${name}`}</h2>
-    {about.map((paragraph) => <p key={paragraph} className="text-sm leading-6 text-muted">{paragraph}</p>)}
+    {(description || legalName !== name) && <p className="text-sm leading-6 text-muted">{[legalName !== name ? `${label}.` : undefined, description].filter(Boolean).join(" ")}</p>}
+    {aliases.length > 0 && <p className="text-sm leading-6 text-muted">Also called {joinList(aliases)}.</p>}
+    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      {facts.map(({ label, value }) => <div key={label} className="border-t border-border pt-2">
+        <dt className="text-sm text-muted">{label}</dt>
+        <dd className="font-medium">{value}</dd>
+      </div>)}
+    </dl>
     {stats.length > 0 && <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {stats.map(stat => <div key={stat.label} className="border-t border-border pt-2">
         <dt className="text-xs text-muted">{stat.label}</dt>
@@ -67,12 +84,25 @@ export function StockAbout({ stock }: { stock: SeoStock & { detail: StockDetail 
       <p className="text-xs text-muted">Market data retrieved <time dateTime={detail.marketData.retrievedAt}>{new Date(detail.marketData.retrievedAt).toUTCString()}</time></p>}
 
     {detail.variants.length > 0 && <h3 className="pt-2 font-display text-base font-medium">{name} tokens on Solana</h3>}
-    {detail.variants.map(variant => <div key={variant.mint} className="border-t border-border pt-3">
-      <p className="font-medium">{variant.name} ({variant.symbol})</p>
-      {variantIssuer(variant) && <p className="text-sm text-muted">Issuer: {variantIssuer(variant)}</p>}
-      {variant.name?.endsWith(" - Backpack Securities") && <a className="text-sm text-brand-text underline" href="https://support.backpack.exchange/backpack-securities/stock-trading-hours-and-fees">Backpack Securities trading hours and fees</a>}
-      <p className="mt-1 break-all text-sm">Solana mint: <a className="font-mono text-brand-text underline" href={`https://explorer.solana.com/address/${encodeURIComponent(variant.mint)}`}>{variant.mint}</a></p>
-    </div>)}
+    {detail.variants.map(variant => {
+      const symbol = cleanSymbol(variant.symbol);
+      return <div key={variant.mint} className="border-t border-border pt-3">
+        <p className="font-medium">{variant.name}{symbol ? ` (${symbol})` : ""}</p>
+        {variantIssuer(variant) && <p className="text-sm text-muted">Issuer: {variantIssuer(variant)}</p>}
+        {variant.name?.endsWith(" - Backpack Securities") && <a className="text-sm text-brand-text underline" href="https://support.backpack.exchange/backpack-securities/stock-trading-hours-and-fees">Backpack Securities trading hours and fees</a>}
+        <p className="mt-1 break-all text-sm">Solana mint: <a className="font-mono text-brand-text underline" href={`https://explorer.solana.com/address/${encodeURIComponent(variant.mint)}`}>{variant.mint}</a></p>
+      </div>;
+    })}
+
+    {news.length > 0 && <>
+      <h3 className="pt-2 font-display text-base font-medium">Recent news about {name}</h3>
+      <ul className="space-y-2">
+        {news.map(({ title, url, publishedAt }) => <li key={url} className="text-sm">
+          <a className="text-brand-text underline underline-offset-4" href={url}>{title}</a>
+          {" "}<time className="text-muted" dateTime={publishedAt}>{stockResearchDate(publishedAt)}</time>
+        </li>)}
+      </ul>
+    </>}
 
     {faq.length > 0 && <>
       <h3 className="pt-2 font-display text-base font-medium">Questions about {detail.ticker}</h3>
@@ -85,12 +115,12 @@ export function StockAbout({ stock }: { stock: SeoStock & { detail: StockDetail 
 }
 
 /** Server-rendered links to related stock pages and the markets list. */
-export function StockRelated({ stock, catalog }: { stock: SeoStock & { detail: StockDetail }; catalog: CatalogStock[] }) {
+export function StockRelated({ stock, catalog }: { stock: CatalogStock & { detail: StockDetail }; catalog: CatalogStock[] }) {
   const { detail } = stock;
   const links = relatedStockLinks(
-    { id: stock.id, ticker: stock.ticker, name: stock.name, category: detail.category, sectorId: detail.sectorId ?? undefined, liquidityUsd: detail.liquidityUsd, issuers: issuersOf(detail) },
+    { id: stock.id, ticker: stock.ticker, name: stock.name, logo: detail.logoUrl ?? stock.logo, category: detail.category, sectorId: detail.sectorId ?? undefined, liquidityUsd: detail.liquidityUsd, issuers: issuersOf(detail) },
     catalog,
   );
   if (links.length === 0) return null;
-  return <StockRelatedNav pre={isPreListing(stock.id)} links={links} />;
+  return <StockRelatedNav pre={isPreListing(stock.id, detail.logoUrl ?? stock.logo)} links={links} />;
 }

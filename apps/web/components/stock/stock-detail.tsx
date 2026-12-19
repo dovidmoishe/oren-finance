@@ -56,7 +56,7 @@ const rangeWords: Record<MarketChartRange, MessageKey> = {
 
 const EMPTY_CANDLES: MarketCandle[] = [];
 const EMPTY_NEWS: NewsItem[] = [];
-type Section = "outlook" | "research" | "alerts" | "about";
+type Section = "outlook" | "research" | "alerts";
 
 /** The live price: large, tabular, and rolling between refreshes rather than up from zero. */
 function LivePrice({ value }: { value: number }) {
@@ -150,7 +150,6 @@ export function StockDetail({ assetId, viewId = assetId, initialStock, initialTi
     { id: "outlook", label: t("stock.tabOutlook") },
     { id: "research", label: t("stock.tabResearch") },
     { id: "alerts", label: t("stock.tabAlerts") },
-    ...(about ? [{ id: "about", label: t("stock.tabAbout") }] : []),
   ] as { id: Section; label: string }[];
 
   return (
@@ -265,20 +264,16 @@ export function StockDetail({ assetId, viewId = assetId, initialStock, initialTi
         <div className="min-w-0 @4xl:col-start-1 @4xl:row-start-2">
           <section aria-label={t("stock.sections")} className={cn("space-y-3", rise[3])}>
             <PillSwitch id="stock-section" label={t("stock.sections")} onChange={setSection} options={sections} value={section} />
-            {/* Every panel stays mounted so loaded research and alert drafts survive switching, and the server-rendered details stay in the page. */}
+            {/* Every panel stays mounted so loaded research and alert drafts survive switching. */}
             <div hidden={section !== "outlook"}>
               <StockMarketOutlook analysis={analysis} analysisLoading={analysisQuery.isPending} news={news} newsLoading={newsQuery.isPending} stock={stock} />
               <StockHolders assetId={stock.assetId} />
             </div>
             <div hidden={section !== "research"}><StockResearchPanel assetId={stock.assetId} /></div>
             <div hidden={section !== "alerts"}><StockPriceAlerts stock={stock} /></div>
-            {about ? (
-              <div className={cn(dashboardCard, "space-y-3 p-5 @lg:p-6")} hidden={section !== "about"}>
-                {about}
-              </div>
-            ) : null}
             {!about && stock.marketData ? <p className="text-xs leading-5 text-muted">{t("stock.sourceRetrieved", { time: formatRelativeTime(stock.marketData.retrievedAt, locale, { justNow: t("common.justNow"), unknown: t("common.unknown") }) })}</p> : null}
           </section>
+          {about ? <section className={cn(dashboardCard, "mt-3 space-y-3 p-5 @lg:p-6")}>{about}</section> : null}
         </div>
       </div>
       {related ? <section className={cn(dashboardCard, "p-5 @lg:p-6")}>{related}</section> : null}

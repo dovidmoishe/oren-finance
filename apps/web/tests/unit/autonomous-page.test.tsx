@@ -13,6 +13,9 @@ it("publishes the same questions it shows, plus the page and its breadcrumbs", (
     expect(screen.getByText(item.answer)).toBeInTheDocument();
   }
 
+  const currentTrading = screen.getByText(/^Yes\. Connect an AI app/);
+  expect(currentTrading).toHaveTextContent(/via MCP.*trades you ask for.*rolling out with a waitlist/);
+
   const { page, breadcrumbs, faq } = autonomousJsonLd();
   expect(page).toMatchObject({ "@type": "WebPage", url: "https://oren.finance/autonomous" });
   expect(breadcrumbs.itemListElement.map((item) => item.item)).toEqual(["https://oren.finance/", "https://oren.finance/autonomous"]);

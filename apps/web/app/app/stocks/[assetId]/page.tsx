@@ -3,7 +3,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { StockAbout, StockRelated } from "@/components/seo/stock-about";
 import { StockDetail } from "@/components/stock";
 import { PRIVATE_ROBOTS, pageMetadata, stockIndexing, stockSeo } from "@/lib/seo";
-import { getSeoStockPage } from "@/lib/seo-data";
+import { getSeoStockPage, getSeoStockResearch } from "@/lib/seo-data";
 import { redirectStockSlug } from "@/lib/seo-slug";
 import { STOCK_FALLBACK_DESCRIPTION, stockDisplayName } from "@/lib/seo-stock";
 
@@ -31,7 +31,8 @@ export default async function StockPage({ params }: PageProps<"/app/stocks/[asse
     if (target) permanentRedirect(`/app/stocks/${encodeURIComponent(target)}`);
   }
   const detail = stock?.detail;
-  const about = stock && detail ? <StockAbout stock={stock} /> : undefined;
+  const research = stock ? await getSeoStockResearch(stock.id) : undefined;
+  const about = stock ? <StockAbout stock={stock} {...research} /> : undefined;
   const related = stock && detail ? <StockRelated stock={stock} catalog={catalog} /> : undefined;
   // Quotes, charts and portfolio matching use the catalog id. The route keeps the public slug.
   const catalogId = stock?.id ?? assetId;

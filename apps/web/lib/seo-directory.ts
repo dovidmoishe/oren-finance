@@ -1,7 +1,7 @@
 import { absoluteUrl, type CatalogStock, type ListedStock } from "./seo";
 import { isPreListing, stockKind, stockLabel } from "./seo-stock";
 
-export const MARKETS_TITLE = "Tokenized stocks on Solana: list, prices, research";
+export const MARKETS_TITLE = "Tokenized stock markets on Solana: browse and research";
 
 export const MARKETS_DESCRIPTION =
   "Browse tokenized stocks and ETFs on Solana by issuer, volume and liquidity. Open any one to read AI research before you review a trade in your wallet.";
