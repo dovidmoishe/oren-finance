@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   status: vi.fn(),
   code: vi.fn(),
   unlink: vi.fn(),
+  trading: vi.fn(),
   token: vi.fn(async () => "jwt"),
 }));
 
@@ -16,6 +17,7 @@ vi.mock("@/services/telegram-service", () => ({
   getTelegramLink: mocks.status,
   createTelegramLinkCode: mocks.code,
   deleteTelegramLink: mocks.unlink,
+  setTelegramTrading: mocks.trading,
 }));
 
 const render = () => renderWithProviders(<TelegramSettings userId="user-1" getAccessToken={mocks.token} />);
@@ -26,6 +28,7 @@ describe("TelegramSettings", () => {
     mocks.status.mockReset();
     mocks.code.mockReset();
     mocks.unlink.mockReset();
+    mocks.trading.mockReset();
   });
 
   it("connects an unlinked account by opening the bot with a fresh code", async () => {
@@ -70,5 +73,30 @@ describe("TelegramSettings", () => {
     // Wait for the answer itself: the row is also empty while it loads.
     await waitFor(() => expect(client.getQueryData(queryKeys.account.telegram("user-1"))).toEqual({ enabled: false, linked: false }));
     expect(container).toBeEmptyDOMElement();
+  });
+
+  // Catches the switch acting on stale state, a refusal without a way to set
+  // up the grant, and signing in chat shown as on after it was turned off.
+  it("turns trading in chat on until its expiry, and points to grant setup when refused", async () => {
+    const linked = { enabled: true, linked: true, username: "ada" };
+    mocks.status.mockResolvedValue({ ...linked, trading: { enabled: false } });
+    const { ApiError } = await import("@/services/api-client");
+    mocks.trading.mockRejectedValueOnce(new ApiError("Set up a grant", 409, {}));
+    render();
+    expect(await screen.findByText(/approved in Oren, one at a time/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Trade in chat" }));
+    expect(await screen.findByRole("link", { name: "Set it up" })).toHaveAttribute("href", "/settings/mcp#chat-trading");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    mocks.trading.mockResolvedValueOnce({ ...linked, trading: { enabled: true, until: "2026-12-26T12:00:00.000Z" } });
+    fireEvent.click(screen.getByRole("button", { name: "Trade in chat" }));
+    expect(await screen.findByText(/within your signing limits, until Dec 26, 2026/)).toBeInTheDocument();
+    expect(mocks.trading).toHaveBeenLastCalledWith(mocks.token, true);
+
+    mocks.trading.mockResolvedValueOnce({ ...linked, trading: { enabled: false } });
+    fireEvent.click(screen.getByRole("button", { name: "Turn off" }));
+    expect(await screen.findByText(/approved in Oren, one at a time/)).toBeInTheDocument();
+    expect(mocks.trading).toHaveBeenLastCalledWith(mocks.token, false);
   });
 });

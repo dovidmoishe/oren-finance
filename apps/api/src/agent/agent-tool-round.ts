@@ -24,6 +24,8 @@ import type {
   AgentToolRegistry,
   AgentToolResult,
 } from './tools/agent-tool.registry';
+import type { AgentTool } from './tools/agent-tool';
+import { asRecord } from './tools/tool-input';
 
 /** What a turn collects from its tool calls, shared across rounds. */
 export interface TurnToolState {
@@ -35,6 +37,8 @@ export interface TurnToolState {
 
 export interface ToolRoundDeps {
   tools: AgentToolRegistry;
+  /** The caller's own tools; they are always allowed and run before the registry is asked. */
+  extraTools?: ReadonlyMap<string, AgentTool>;
   repository: AgentRepository;
   growth?: GrowthRecorder;
   /** False for tools a surface (the terminal) may not run. */
@@ -61,7 +65,9 @@ export async function* runToolCalls(
     throwIfAborted(signal);
     const { name: toolName, id: callId } = call;
     const started = Date.now();
-    const running = deps.tools.activityLabel(toolName, 'running');
+    const own = deps.extraTools?.get(toolName);
+    const running =
+      own?.activity.running ?? deps.tools.activityLabel(toolName, 'running');
     const activity: AgentToolActivity = {
       callId,
       toolName,
@@ -79,12 +85,14 @@ export async function* runToolCalls(
     let args: unknown = {};
     let output: string;
     try {
-      if (!deps.allows(toolName))
+      if (!own && !deps.allows(toolName))
         throw new BadRequestException(
           `${toolName} is only available in the Oren app`,
         );
       args = parseArguments(call.arguments);
-      const result = await deps.tools.dispatch(toolName, args, caller);
+      const result = own
+        ? await own.execute(asRecord(args), caller)
+        : await deps.tools.dispatch(toolName, args, caller);
       recordResearch(deps, toolName, caller, callId);
       await deps.repository.insertMessage({
         threadId,
@@ -97,7 +105,8 @@ export async function* runToolCalls(
       if (result.companySources)
         state.companySources.push(...result.companySources);
       activity.status = 'completed';
-      activity.label = deps.tools.activityLabel(toolName, 'completed');
+      activity.label =
+        own?.activity.done ?? deps.tools.activityLabel(toolName, 'completed');
       yield events.next({
         type: 'tool_completed',
         callId,

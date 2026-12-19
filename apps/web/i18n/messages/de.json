@@ -2555,6 +2555,14 @@
     "linkedAs": "Verbunden als @{username}",
     "connect": "Telegram verbinden",
     "disconnect": "Trennen",
-    "error": "Etwas ist schiefgelaufen. Versuche es erneut."
+    "error": "Etwas ist schiefgelaufen. Versuche es erneut.",
+    "trading": {
+      "off": "Trades, die du hier anfragst, bestätigst du einzeln in Oren.",
+      "on": "Oren führt Trades, die du hier bestätigst, bis {date} innerhalb deiner Signaturlimits aus.",
+      "enable": "Im Chat handeln",
+      "disable": "Ausschalten",
+      "needsGrant": "Für den Handel im Chat brauchst du zuerst eine Signaturfreigabe.",
+      "setUpGrant": "Einrichten"
+    }
   }
 }

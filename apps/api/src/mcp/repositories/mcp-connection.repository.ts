@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, isNull, ne } from 'drizzle-orm';
 import { DRIZZLE } from '../../config/constants';
 import type { Database } from '../../database/database.provider';
 import { mcpConnections } from '../../database/schema';
@@ -13,6 +13,13 @@ export interface McpOwner {
   walletId: string;
   wallet: string;
 }
+
+/**
+ * The client id of the connection a linked Telegram chat trades under. It is
+ * not an OAuth client: no token is ever issued for it, so only the Telegram
+ * bot, which looks the row up by the linked user, can act under it.
+ */
+export const TELEGRAM_CLIENT_ID = 'oren-telegram';
 
 /** OAuth connections: one row per consented grant, bound to one wallet. */
 @Injectable()
@@ -68,6 +75,54 @@ export class McpConnectionRepository {
     await this.db.insert(mcpConnections).values(connection);
   }
 
+  /** The user's newest live connection of this client. */
+  async findActiveForClient(
+    userId: string,
+    clientId: string,
+  ): Promise<McpConnectionRow | undefined> {
+    const [connection] = await this.db
+      .select()
+      .from(mcpConnections)
+      .where(
+        and(
+          eq(mcpConnections.userId, userId),
+          eq(mcpConnections.clientId, clientId),
+          isNull(mcpConnections.revokedAt),
+        ),
+      )
+      .orderBy(desc(mcpConnections.createdAt))
+      .limit(1);
+    return connection;
+  }
+
+  /**
+   * Revokes the user's live connections of this client and, when given,
+   * creates the one that replaces them, in one transaction: at most one
+   * stays live.
+   */
+  async replaceForClient(
+    userId: string,
+    clientId: string,
+    next?: NewMcpConnection,
+  ): Promise<McpConnectionRow | undefined> {
+    return this.db.transaction(async (tx) => {
+      await tx
+        .update(mcpConnections)
+        .set({ revokedAt: new Date() })
+        .where(
+          and(
+            eq(mcpConnections.userId, userId),
+            eq(mcpConnections.clientId, clientId),
+            isNull(mcpConnections.revokedAt),
+          ),
+        );
+      if (!next) return undefined;
+      const [row] = await tx.insert(mcpConnections).values(next).returning();
+      return row;
+    });
+  }
+
+  /** OAuth connections for Settings; Telegram's is managed on its own row. */
   listActiveForUser(userId: string) {
     return this.db
       .select({
@@ -81,6 +136,7 @@ export class McpConnectionRepository {
       .where(
         and(
           eq(mcpConnections.userId, userId),
+          ne(mcpConnections.clientId, TELEGRAM_CLIENT_ID),
           isNull(mcpConnections.revokedAt),
         ),
       );

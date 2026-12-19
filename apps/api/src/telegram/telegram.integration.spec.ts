@@ -36,6 +36,13 @@ import { TelegramChat } from './telegram-chat.service';
 import { TelegramModule } from './telegram.module';
 import { TelegramLinkRepository } from './telegram-link.repository';
 import { hashLinkCode } from './telegram-link.service';
+import { McpModule } from '../mcp/mcp.module';
+import {
+  McpConnectionRepository,
+  TELEGRAM_CLIENT_ID,
+} from '../mcp/repositories/mcp-connection.repository';
+import type { McpDelegationRow } from '../mcp/repositories/mcp-grant.repository';
+import { MCP_RESOURCE_DEPS } from '../mcp/resource/mcp-resource-deps.provider';
 
 // The Privy SDK is ESM-only; the wallet lookup is faked where a test needs it.
 jest.mock('@privy-io/node', () => ({ PrivyClient: jest.fn() }));
@@ -64,6 +71,9 @@ const REFS = { QQQ: { assetId: 'invesco-qqq', mint: 'QQQx', decimals: 8 } };
     body: AgentChatRequest,
     caller: VerifiedAgentCaller,
   ) => Promise<{ threadId: string; message: { content: string } }>;
+  let connections: McpConnectionRepository;
+  /** The user's newest signing grant, as the MCP grant table would return it. */
+  let grant: Partial<McpDelegationRow> | undefined;
   /** Telegram's HTTP answer, the only edge faked here. */
   let telegramAnswer: () => Response;
   const namespace = 'telegram_test_' + randomUUID().replaceAll('-', '');
@@ -83,6 +93,8 @@ const REFS = { QQQ: { assetId: 'invesco-qqq', mint: 'QQQx', decimals: 8 } };
       '0057_agent_names.sql',
       '0068_telegram_links.sql',
       '0069_telegram_chat_thread.sql',
+      '0007_mcp_connections.sql',
+      '0008_mcp_trade_intents.sql',
     ])
       await client.unsafe(
         readFileSync(
@@ -147,6 +159,24 @@ const REFS = { QQQ: { assetId: 'invesco-qqq', mint: 'QQQx', decimals: 8 } };
     })
     class AgentEdgeModule {}
 
+    // MCP's quotes, intents and signer gate are its own specs' subject; here
+    // only the grant lookup is faked. Connections are the real repository.
+    @Module({
+      providers: [
+        McpConnectionRepository,
+        {
+          provide: MCP_RESOURCE_DEPS,
+          useValue: {
+            gate: {},
+            delegatedSides: { buy: true, sell: true },
+            grants: { latestDelegation: () => Promise.resolve(grant) },
+          },
+        },
+      ],
+      exports: [McpConnectionRepository, MCP_RESOURCE_DEPS],
+    })
+    class McpEdgeModule {}
+
     const module = await Test.createTestingModule({
       imports: [FixtureModule, TelegramModule],
     })
@@ -154,6 +184,8 @@ const REFS = { QQQ: { assetId: 'invesco-qqq', mint: 'QQQx', decimals: 8 } };
       .useModule(RunStoreModule)
       .overrideModule(AgentModule)
       .useModule(AgentEdgeModule)
+      .overrideModule(McpModule)
+      .useModule(McpEdgeModule)
       .overrideProvider(PrivyWalletAuth)
       .useValue({
         requireEmbeddedWallet: (userId: string) =>
@@ -177,9 +209,11 @@ const REFS = { QQQ: { assetId: 'invesco-qqq', mint: 'QQQx', decimals: 8 } };
     links = module.get(TelegramLinkRepository);
     telegram = module.get(TelegramClient);
     chat = module.get(TelegramChat);
+    connections = module.get(McpConnectionRepository);
   });
 
   beforeEach(() => {
+    grant = undefined;
     sent = [];
     asked = [];
     agentAnswer = (body, caller) => {
@@ -291,6 +325,7 @@ const REFS = { QQQ: { assetId: 'invesco-qqq', mint: 'QQQx', decimals: 8 } };
       enabled: true,
       linked: true,
       username: 'user600',
+      trading: { enabled: false },
     });
 
     await say(600, '/unlink').expect(200);
@@ -385,14 +420,20 @@ const REFS = { QQQ: { assetId: 'invesco-qqq', mint: 'QQQx', decimals: 8 } };
     await say(1201, 'what is QQQ doing?').expect(200);
     await say(1201, 'and my agents?').expect(200);
     await chat.drain();
-    expect(asked.map(({ body, caller }) => [body, caller])).toEqual([
+    const called = asked.map(({ body, caller }) => [
+      body,
+      { ...caller, extraTools: caller.extraTools?.map((tool) => tool.name) },
+    ]);
+    // Without consent in Settings, trades are prepared for approval in Oren.
+    const tradeTools = ['prepareTrade', 'getTradeStatus'];
+    expect(called).toEqual([
       [
         {
           walletAddress: 'wallet-ivy',
           message: 'what is QQQ doing?',
           model: 'test',
         },
-        { userId: 'ivy', surface: 'telegram' },
+        { userId: 'ivy', surface: 'telegram', extraTools: tradeTools },
       ],
       [
         {
@@ -401,7 +442,7 @@ const REFS = { QQQ: { assetId: 'invesco-qqq', mint: 'QQQx', decimals: 8 } };
           model: 'test',
           threadId: 'thread-1',
         },
-        { userId: 'ivy', surface: 'telegram' },
+        { userId: 'ivy', surface: 'telegram', extraTools: tradeTools },
       ],
     ]);
     expect(sent.at(-2)?.text).toBe('Answer 1 chart (https://app.test/app/x)');
@@ -411,6 +452,69 @@ const REFS = { QQQ: { assetId: 'invesco-qqq', mint: 'QQQx', decimals: 8 } };
     await chat.drain();
     expect(asked.at(-1)?.body.threadId).toBeUndefined();
     expect((await links.findByChat(1201))?.threadId).toBe('thread-3');
+  });
+
+  // Catches signing in chat without the user's consent in Settings, consent
+  // that outlives a renewed grant or the link, and the chat's connection
+  // showing up among the user's OAuth apps.
+  it('signs trades in chat only while turned on in Settings under the active grant', async () => {
+    await say(1401, `/start ${await linkCode('kai')}`).expect(200);
+    const api = () => request(app.getHttpServer());
+    const status = async () =>
+      (
+        await api()
+          .get('/telegram/link')
+          .set('Authorization', 'Bearer kai')
+          .expect(200)
+      ).body as { trading?: { enabled: boolean; until?: string } };
+    const toolsOfNextReply = async () => {
+      await say(1401, 'buy $5 of QQQ').expect(200);
+      await chat.drain();
+      return asked.at(-1)?.caller.extraTools?.map((tool) => tool.name);
+    };
+    expect((await status()).trading).toEqual({ enabled: false });
+
+    await api()
+      .post('/telegram/trading')
+      .set('Authorization', 'Bearer kai')
+      .expect(409);
+    grant = {
+      status: 'active',
+      activatedAt: new Date(Date.now() - 60_000),
+      expiresAt: null,
+    };
+    const on = await api()
+      .post('/telegram/trading')
+      .set('Authorization', 'Bearer kai')
+      .expect(200);
+    const { trading } = on.body as { trading: { until: string } };
+    expect(trading).toMatchObject({ enabled: true });
+    const days = (Date.parse(trading.until) - Date.now()) / 86_400_000;
+    expect(days).toBeGreaterThan(6.9);
+    expect(days).toBeLessThanOrEqual(7);
+    expect(await toolsOfNextReply()).toEqual([
+      'prepareTrade',
+      'executeTrade',
+      'getTradeStatus',
+    ]);
+    expect(await connections.listActiveForUser('kai')).toEqual([]);
+
+    // A grant renewed after the consent needs the consent again, as the gate does.
+    grant = { ...grant, activatedAt: new Date(Date.now() + 1000) };
+    expect((await status()).trading).toEqual({ enabled: false });
+    grant = { ...grant, activatedAt: new Date(Date.now() - 60_000) };
+    expect((await status()).trading?.enabled).toBe(true);
+
+    await say(1401, '/unlink').expect(200);
+    expect(
+      await connections.findActiveForClient('kai', TELEGRAM_CLIENT_ID),
+    ).toBeUndefined();
+    await say(1401, `/start ${await linkCode('kai')}`).expect(200);
+    expect((await status()).trading).toEqual({ enabled: false });
+    expect(await toolsOfNextReply()).toEqual([
+      'prepareTrade',
+      'getTradeStatus',
+    ]);
   });
 
   // Catches every message failing for good once the saved thread stops being usable.

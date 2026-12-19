@@ -6,7 +6,9 @@ import type {
 } from '@oren/contracts/telegram';
 import { APP_ENV } from '../config/constants';
 import type { AppEnv } from '../config/env.schema';
+import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
 import { telegramConfig, type TelegramConfig } from './telegram.config';
+import { TelegramTrading } from './telegram-trading.service';
 import {
   TelegramLinkRepository,
   type ClaimResult,
@@ -29,6 +31,8 @@ export class TelegramLinkService {
   constructor(
     @Inject(APP_ENV) env: AppEnv,
     private readonly links: TelegramLinkRepository,
+    private readonly trading: TelegramTrading,
+    private readonly auth: PrivyWalletAuth,
   ) {
     this.config = telegramConfig(env);
   }
@@ -46,11 +50,30 @@ export class TelegramLinkService {
   async status(userId: string): Promise<TelegramLinkStatus> {
     if (!this.config) return { enabled: false, linked: false };
     const link = await this.links.findByUser(userId);
+    const trading = link ? await this.trading.status(userId) : undefined;
     return {
       enabled: true,
       linked: Boolean(link),
       ...(link?.username ? { username: link.username } : {}),
+      ...(trading ? { trading } : {}),
     };
+  }
+
+  /**
+   * Turns signing in the linked chat on (for 7 days, under the active
+   * signing grant) or off. A 404 without a link or while signing in chat
+   * is off on this server.
+   */
+  async setTrading(userId: string, on: boolean): Promise<TelegramLinkStatus> {
+    this.requireConfig();
+    if (!(await this.links.findByUser(userId))) throw new NotFoundException();
+    if (on) {
+      const owner = await this.auth.requireEmbeddedWallet(userId);
+      if (!(await this.trading.enable(owner))) throw new NotFoundException();
+    } else {
+      await this.trading.disable(userId);
+    }
+    return this.status(userId);
   }
 
   /** A fresh single-use code, as a t.me link that opens the bot with it. */
@@ -69,10 +92,16 @@ export class TelegramLinkService {
   async unlink(userId: string): Promise<void> {
     this.requireConfig();
     await this.links.unlinkUser(userId);
+    await this.trading.disable(userId);
   }
 
-  /** Binds the chat to the code's account if the code is still good. */
-  claim(code: string, owner: TelegramChatOwner): Promise<ClaimResult> {
-    return this.links.claimAndLink(hashLinkCode(code), owner);
+  /**
+   * Binds the chat to the code's account if the code is still good. A new
+   * link starts without permission to sign trades in chat.
+   */
+  async claim(code: string, owner: TelegramChatOwner): Promise<ClaimResult> {
+    const result = await this.links.claimAndLink(hashLinkCode(code), owner);
+    if (result.kind === 'linked') await this.trading.disable(result.userId);
+    return result;
   }
 }

@@ -34,6 +34,20 @@ export class TelegramLinkController {
     return this.linking.createLinkCode(userId);
   }
 
+  /** Lets Oren sign trades in the linked chat under the active signing grant. */
+  @Post('trading')
+  @HttpCode(200)
+  @Header('Cache-Control', 'private, no-store')
+  enableTrading(@CurrentUserId() userId: string): Promise<TelegramLinkStatus> {
+    return this.linking.setTrading(userId, true);
+  }
+
+  @Delete('trading')
+  @Header('Cache-Control', 'private, no-store')
+  disableTrading(@CurrentUserId() userId: string): Promise<TelegramLinkStatus> {
+    return this.linking.setTrading(userId, false);
+  }
+
   @Delete('link')
   async unlink(
     @CurrentUserId() userId: string,
