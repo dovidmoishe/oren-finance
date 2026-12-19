@@ -284,6 +284,21 @@ export class PrivyWalletAuth {
   /** Browser OTP session identity for OAuth consent; never returns the token. */
   async requireMcpIdentity(authorization: AuthCredentials) {
     const { userId, user } = await this.verifiedUser(authorization);
+    return this.embeddedWalletOf(userId, user);
+  }
+
+  /**
+   * The account's embedded Solana wallet, checked against Privy's wallet
+   * record, with the account's email. For callers that know only the user id,
+   * such as a linked Telegram chat.
+   */
+  async requireEmbeddedWallet(userId: string) {
+    const user = await this.loadUser(userId);
+    const owned = await this.embeddedWalletOf(userId, user);
+    return { ...owned, email: emailFromPrivyUser(user) };
+  }
+
+  private async embeddedWalletOf(userId: string, user: PrivyUser) {
     const account = user.linked_accounts.find(
       (item) =>
         item.type === 'wallet' &&

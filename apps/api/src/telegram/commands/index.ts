@@ -1,6 +1,7 @@
 import type { Provider } from '@nestjs/common';
 import { AgentsCommand } from './agents.command';
 import { HelpCommand } from './help.command';
+import { NewCommand } from './new.command';
 import { PauseCommand } from './pause.command';
 import { ResumeCommand } from './resume.command';
 import { StartCommand } from './start.command';
@@ -12,6 +13,7 @@ const COMMAND_TYPES = [
   AgentsCommand,
   PauseCommand,
   ResumeCommand,
+  NewCommand,
   UnlinkCommand,
   HelpCommand,
   StartCommand,

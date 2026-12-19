@@ -104,6 +104,7 @@ export class TelegramLinkRepository {
           username: owner.username ?? null,
           linkedAt: new Date(),
           active: true,
+          threadId: null,
         };
         await tx
           .insert(telegramLinks)
@@ -135,6 +136,14 @@ export class TelegramLinkRepository {
       .where(eq(telegramLinks.chatId, chatId))
       .returning({ userId: telegramLinks.userId });
     return rows.length > 0;
+  }
+
+  /** The Oren thread the chat continues from now on; null starts a fresh one. */
+  async setThread(chatId: number, threadId: string | null) {
+    await this.db
+      .update(telegramLinks)
+      .set({ threadId })
+      .where(eq(telegramLinks.chatId, chatId));
   }
 
   /** Telegram refused the chat (403): stop sending until the user writes again. */

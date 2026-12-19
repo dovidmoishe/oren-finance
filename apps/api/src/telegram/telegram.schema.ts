@@ -1,5 +1,5 @@
 // Telegram chats linked to Oren accounts, and the single-use codes that link
-// them (migration 0068). Only TelegramLinkRepository queries these tables.
+// them (migrations 0068, 0069). Only TelegramLinkRepository queries these tables.
 import {
   bigint,
   boolean,
@@ -19,6 +19,8 @@ export const telegramLinks = pgTable('telegram_links', {
     .defaultNow()
     .notNull(),
   active: boolean('active').notNull().default(true),
+  /** The Oren chat thread this chat continues; null starts a new one. */
+  threadId: text('thread_id'),
 });
 
 export const telegramLinkCodes = pgTable(

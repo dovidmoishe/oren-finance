@@ -2,12 +2,23 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { Server } from 'node:http';
 import { resolve } from 'node:path';
-import { Global, type INestApplication, Module } from '@nestjs/common';
+import {
+  BadRequestException,
+  Global,
+  type INestApplication,
+  Module,
+} from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import request from 'supertest';
+import type { AgentChatRequest } from '../../types/agent';
 import type { GateReport } from '../../types/strategies';
+import { AgentModule } from '../agent/agent.module';
+import { AgentService, type VerifiedAgentCaller } from '../agent/agent.service';
+import { AgentModelService } from '../agent/models/agent-models.service';
+import { PrivyWalletAuth } from '../auth/privy-wallet-auth';
+import { AgentUsageLimit } from '../common/rate-limit';
 import type { SessionRequest } from '../auth/current-session.decorator';
 import { APP_ENV, DRIZZLE } from '../config/constants';
 import * as schema from '../database/schema';
@@ -21,9 +32,13 @@ import {
   TelegramChatBlockedError,
   TelegramRateLimitedError,
 } from './telegram.errors';
+import { TelegramChat } from './telegram-chat.service';
 import { TelegramModule } from './telegram.module';
 import { TelegramLinkRepository } from './telegram-link.repository';
 import { hashLinkCode } from './telegram-link.service';
+
+// The Privy SDK is ESM-only; the wallet lookup is faked where a test needs it.
+jest.mock('@privy-io/node', () => ({ PrivyClient: jest.fn() }));
 
 jest.setTimeout(30000);
 const url = process.env.PAPER_TEST_DATABASE_URL;
@@ -42,6 +57,13 @@ const REFS = { QQQ: { assetId: 'invesco-qqq', mint: 'QQQx', decimals: 8 } };
   let app: INestApplication<Server>;
   /** Each sendMessage body Telegram would have received. */
   let sent: { chat_id: number; text: string }[];
+  let chat: TelegramChat;
+  /** What the Oren agent was asked, and the caller it ran as. */
+  let asked: { body: AgentChatRequest; caller: VerifiedAgentCaller }[];
+  let agentAnswer: (
+    body: AgentChatRequest,
+    caller: VerifiedAgentCaller,
+  ) => Promise<{ threadId: string; message: { content: string } }>;
   /** Telegram's HTTP answer, the only edge faked here. */
   let telegramAnswer: () => Response;
   const namespace = 'telegram_test_' + randomUUID().replaceAll('-', '');
@@ -60,6 +82,7 @@ const REFS = { QQQ: { assetId: 'invesco-qqq', mint: 'QQQx', decimals: 8 } };
       '0055_strategy_watch.sql',
       '0057_agent_names.sql',
       '0068_telegram_links.sql',
+      '0069_telegram_chat_thread.sql',
     ])
       await client.unsafe(
         readFileSync(
@@ -87,6 +110,7 @@ const REFS = { QQQ: { assetId: 'invesco-qqq', mint: 'QQQx', decimals: 8 } };
             TELEGRAM_WEBHOOK_SECRET: SECRET,
             TELEGRAM_BOT_USERNAME: 'OrenTestBot',
             STRATEGY_USERS: ['alice', 'bob'],
+            MCP_APP_ORIGIN: 'https://app.test',
           },
         },
       ],
@@ -100,11 +124,45 @@ const REFS = { QQQ: { assetId: 'invesco-qqq', mint: 'QQQx', decimals: 8 } };
     })
     class RunStoreModule {}
 
+    // The Oren agent and Privy are the edges here: the model and the wallet
+    // lookup. The usage limit is the real one.
+    @Module({
+      providers: [
+        {
+          provide: AgentService,
+          useValue: {
+            message: (body: AgentChatRequest, caller: VerifiedAgentCaller) =>
+              agentAnswer(body, caller),
+          },
+        },
+        {
+          provide: AgentModelService,
+          useValue: {
+            resolve: () => Promise.resolve({ id: 'test', weight: 1 }),
+          },
+        },
+        AgentUsageLimit,
+      ],
+      exports: [AgentService, AgentModelService, AgentUsageLimit],
+    })
+    class AgentEdgeModule {}
+
     const module = await Test.createTestingModule({
       imports: [FixtureModule, TelegramModule],
     })
       .overrideModule(StrategiesModule)
       .useModule(RunStoreModule)
+      .overrideModule(AgentModule)
+      .useModule(AgentEdgeModule)
+      .overrideProvider(PrivyWalletAuth)
+      .useValue({
+        requireEmbeddedWallet: (userId: string) =>
+          Promise.resolve({
+            userId,
+            walletId: 'w',
+            wallet: `wallet-${userId}`,
+          }),
+      })
       .compile();
     app = module.createNestApplication();
     app.useGlobalGuards({
@@ -118,12 +176,26 @@ const REFS = { QQQ: { assetId: 'invesco-qqq', mint: 'QQQx', decimals: 8 } };
     await app.init();
     links = module.get(TelegramLinkRepository);
     telegram = module.get(TelegramClient);
+    chat = module.get(TelegramChat);
   });
 
   beforeEach(() => {
     sent = [];
+    asked = [];
+    agentAnswer = (body, caller) => {
+      asked.push({ body, caller });
+      return Promise.resolve({
+        threadId: body.threadId ?? `thread-${asked.length}`,
+        message: { content: `**Answer ${asked.length}** [chart](/app/x)` },
+      });
+    };
     telegramAnswer = () => Response.json({ ok: true, result: {} });
-    jest.spyOn(global, 'fetch').mockImplementation((_url, init) => {
+    jest.spyOn(global, 'fetch').mockImplementation((url, init) => {
+      // "typing…" is not an answer.
+      const href =
+        typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
+      if (href.endsWith('/sendChatAction'))
+        return Promise.resolve(telegramAnswer());
       // TelegramClient always sends a JSON string body.
       sent.push(JSON.parse(init?.body as string) as (typeof sent)[number]);
       return Promise.resolve(telegramAnswer());
@@ -300,6 +372,61 @@ const REFS = { QQQ: { assetId: 'invesco-qqq', mint: 'QQQx', decimals: 8 } };
     await say(1001, '/resume Steady QQQ').expect(200);
     expect(lastReply()).toMatch(/^Resumed Steady QQQ/);
     expect(await holdsOf('alice', mine)).toEqual([]);
+  });
+
+  // Catches a chat acting for an account other than its link's, a lost
+  // conversation between messages, and /new not starting a fresh one.
+  it('sends plain messages to Oren as the linked account and keeps one conversation per chat', async () => {
+    await say(1201, 'what is QQQ doing?').expect(200);
+    expect(lastReply()).toMatch(/isn’t linked to Oren/);
+    expect(asked).toEqual([]);
+
+    await say(1201, `/start ${await linkCode('ivy')}`).expect(200);
+    await say(1201, 'what is QQQ doing?').expect(200);
+    await say(1201, 'and my agents?').expect(200);
+    await chat.drain();
+    expect(asked.map(({ body, caller }) => [body, caller])).toEqual([
+      [
+        {
+          walletAddress: 'wallet-ivy',
+          message: 'what is QQQ doing?',
+          model: 'test',
+        },
+        { userId: 'ivy', surface: 'telegram' },
+      ],
+      [
+        {
+          walletAddress: 'wallet-ivy',
+          message: 'and my agents?',
+          model: 'test',
+          threadId: 'thread-1',
+        },
+        { userId: 'ivy', surface: 'telegram' },
+      ],
+    ]);
+    expect(sent.at(-2)?.text).toBe('Answer 1 chart (https://app.test/app/x)');
+
+    await say(1201, '/new').expect(200);
+    await say(1201, 'start over').expect(200);
+    await chat.drain();
+    expect(asked.at(-1)?.body.threadId).toBeUndefined();
+    expect((await links.findByChat(1201))?.threadId).toBe('thread-3');
+  });
+
+  // Catches every message failing for good once the saved thread stops being usable.
+  it('starts a new conversation when the saved one is refused', async () => {
+    await say(1301, `/start ${await linkCode('jay')}`).expect(200);
+    await links.setThread(1301, 'gone');
+    const answer = agentAnswer;
+    agentAnswer = (body, caller) =>
+      body.threadId === 'gone'
+        ? Promise.reject(new BadRequestException('threadId not found'))
+        : answer(body, caller);
+    await say(1301, 'hello').expect(200);
+    await chat.drain();
+    expect(asked.map(({ body }) => body.threadId)).toEqual([undefined]);
+    expect((await links.findByChat(1301))?.threadId).toBe('thread-1');
+    expect(lastReply()).toMatch(/^Answer 1/);
   });
 
   it('turns a 429 into a retryable error with retry_after, and a 403 into an inactive link', async () => {

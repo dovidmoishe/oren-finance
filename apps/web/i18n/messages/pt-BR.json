@@ -2548,7 +2548,7 @@
   },
   "telegram": {
     "title": "Telegram",
-    "detail": "Liste, pause e retome seus agentes em uma conversa no Telegram.",
+    "detail": "Converse com o Oren e controle seus agentes pelo Telegram.",
     "waiting": "Toque em Iniciar no Telegram para concluir a conexão.",
     "expired": "Esse link expirou. Conecte de novo para receber um novo.",
     "linked": "Conectado",

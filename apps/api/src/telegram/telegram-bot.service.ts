@@ -6,6 +6,7 @@ import {
 } from './commands/telegram-command';
 import { COPY } from './commands/telegram-copy';
 import { TelegramClient } from './telegram.client';
+import { TelegramChat } from './telegram-chat.service';
 import { TelegramLinkRepository } from './telegram-link.repository';
 
 /**
@@ -37,7 +38,10 @@ export function parseCommand(
   return { name: match[1].toLowerCase(), args: (match[2] ?? '').trim() };
 }
 
-/** Answers text messages in private chats by running the matching command. */
+/**
+ * Answers text messages in private chats: a command runs its handler, and any
+ * other text in a linked chat goes to the Oren agent.
+ */
 @Injectable()
 export class TelegramBot {
   private readonly logger = new Logger(TelegramBot.name);
@@ -48,6 +52,7 @@ export class TelegramBot {
     private readonly commands: readonly TelegramCommand[],
     private readonly links: TelegramLinkRepository,
     private readonly client: TelegramClient,
+    private readonly chat: TelegramChat,
   ) {
     for (const command of commands) {
       if (this.byName.has(command.name))
@@ -56,7 +61,10 @@ export class TelegramBot {
     }
   }
 
-  /** The reply for one update, or null when the bot stays quiet. */
+  /**
+   * The reply for one update, or null when the bot stays quiet or a plain
+   * message went to the agent, which answers on its own.
+   */
   async reply(update: TelegramUpdate): Promise<string | null> {
     const message = update.message;
     if (!message?.text || !message.from || message.chat.type !== 'private')
@@ -66,7 +74,12 @@ export class TelegramBot {
     // Writing to the bot again undoes a block (403) seen earlier.
     if (link && !link.active) await this.links.setActive(chatId, true);
     const parsed = parseCommand(message.text);
-    const command = parsed && this.byName.get(parsed.name);
+    if (!parsed) {
+      if (!link) return COPY.linkFirst;
+      void this.chat.enqueue(link, message.text);
+      return null;
+    }
+    const command = this.byName.get(parsed.name);
     if (!command) return link ? COPY.unknown : COPY.linkFirst;
     if (command.needsLink && !link) return COPY.linkFirst;
     return command.run({

@@ -2548,7 +2548,7 @@
   },
   "telegram": {
     "title": "Telegram",
-    "detail": "Affichez, mettez en pause et relancez vos agents depuis une discussion Telegram.",
+    "detail": "Discutez avec Oren et pilotez vos agents depuis Telegram.",
     "waiting": "Appuyez sur Démarrer dans Telegram pour terminer la connexion.",
     "expired": "Ce lien a expiré. Connectez-vous à nouveau pour en obtenir un nouveau.",
     "linked": "Connecté",

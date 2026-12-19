@@ -2548,7 +2548,7 @@
   },
   "telegram": {
     "title": "Telegram",
-    "detail": "Xem, tạm dừng và tiếp tục các agent của bạn từ một cuộc trò chuyện Telegram.",
+    "detail": "Trò chuyện với Oren và điều hành các agent của bạn trên Telegram.",
     "waiting": "Nhấn Bắt đầu trong Telegram để hoàn tất kết nối.",
     "expired": "Liên kết đó đã hết hạn. Kết nối lại để nhận liên kết mới.",
     "linked": "Đã kết nối",

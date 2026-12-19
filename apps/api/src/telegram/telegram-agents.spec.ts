@@ -1,6 +1,9 @@
 import { matchAgents } from './telegram-agents';
 import { parseCommand } from './telegram-bot.service';
 
+// The Privy SDK is ESM-only; the wallet lookup is faked where a test needs it.
+jest.mock('@privy-io/node', () => ({ PrivyClient: jest.fn() }));
+
 describe('matchAgents', () => {
   const agents = [
     { id: 'a', name: 'Steady QQQ' },

@@ -38,6 +38,6 @@ export class StartCommand implements TelegramCommand {
     if (result.kind === 'refused') return COPY.codeRefused;
     if (result.kind === 'chat_taken')
       return 'This chat is linked to another Oren account. Send /unlink first, then open your new link again.';
-    return 'Linked. This chat can now list, pause and resume your Oren agents. Send /agents to see them.';
+    return 'Linked. Write to me here like you would in Oren: ask about a stock, your portfolio or your agents. Send /help for commands.';
   }
 }

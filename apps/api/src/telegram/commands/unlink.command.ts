@@ -16,6 +16,6 @@ export class UnlinkCommand implements TelegramCommand {
 
   async run({ chatId }: TelegramCommandContext) {
     await this.links.unlinkChat(chatId);
-    return 'Unlinked. This chat no longer controls your Oren agents.';
+    return 'Unlinked. This chat is no longer connected to your Oren account.';
   }
 }

@@ -10,11 +10,10 @@ import {
   TelegramUnavailableError,
 } from './telegram.errors';
 import { TelegramLinkRepository } from './telegram-link.repository';
+import { TELEGRAM_MAX_TEXT } from './telegram-text';
 
 const API_ORIGIN = 'https://api.telegram.org';
 const TIMEOUT_MS = 8_000;
-/** Telegram's limit for one message. */
-const MAX_TEXT = 4096;
 /** Used when a 429 comes without `retry_after`. */
 const DEFAULT_RETRY_AFTER_S = 5;
 
@@ -41,18 +40,30 @@ export class TelegramClient {
     this.token = telegramConfig(env)?.token;
   }
 
-  async sendMessage(chatId: number, text: string): Promise<void> {
+  sendMessage(chatId: number, text: string): Promise<void> {
+    return this.call('sendMessage', chatId, {
+      text: text.slice(0, TELEGRAM_MAX_TEXT),
+      link_preview_options: { is_disabled: true },
+    });
+  }
+
+  /** Shows "typing…" in the chat for a few seconds. */
+  sendChatAction(chatId: number, action: 'typing'): Promise<void> {
+    return this.call('sendChatAction', chatId, { action });
+  }
+
+  private async call(
+    method: 'sendMessage' | 'sendChatAction',
+    chatId: number,
+    fields: Record<string, unknown>,
+  ): Promise<void> {
     if (!this.token) throw new TelegramDisabledError();
     let response: Response;
     try {
-      response = await fetch(`${API_ORIGIN}/bot${this.token}/sendMessage`, {
+      response = await fetch(`${API_ORIGIN}/bot${this.token}/${method}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          chat_id: chatId,
-          text: text.slice(0, MAX_TEXT),
-          link_preview_options: { is_disabled: true },
-        }),
+        body: JSON.stringify({ chat_id: chatId, ...fields }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch {

@@ -104,12 +104,17 @@ export const TERMINAL_TOOLS = new Set([
   'getStockResearch',
 ]);
 
-/** A caller already verified by an Oren MCP sign-in, such as the terminal. */
+/**
+ * Where a turn comes from. The app gets every tool; the terminal and Telegram
+ * get the read-and-quote allowlist, since neither can show a transaction to sign.
+ */
+export type AgentSurface = 'app' | 'terminal' | 'telegram';
+
 /** A caller whose session and wallet were already verified upstream. */
 export interface VerifiedAgentCaller {
   userId: string;
   email?: string;
-  surface: 'terminal' | 'app';
+  surface: AgentSurface;
 }
 
 /** A turn after its checks: who asks, with which model, in which thread, about which agent. */
@@ -311,17 +316,14 @@ export class AgentService {
     caller.chatModel = turn.entry.id;
     const toolSpecs = this.tools
       .getSchemas(caller)
-      .filter(
-        (schema) => surface !== 'terminal' || this.terminalAllows(schema.name),
-      )
+      .filter((schema) => surface === 'app' || this.terminalAllows(schema.name))
       .map(toToolSpec);
     let instructions = buildInstructions(
       turn.walletAddress,
       body.context,
       portfolio,
       {
-        includeDrip:
-          surface !== 'terminal' && this.tools.dripEnabledFor(caller),
+        includeDrip: surface === 'app' && this.tools.dripEnabledFor(caller),
         surface,
       },
     );
@@ -593,11 +595,11 @@ export class AgentService {
       tools: this.tools,
       repository: this.repository,
       growth: this.growth,
-      allows: (name) => surface !== 'terminal' || this.terminalAllows(name),
+      allows: (name) => surface === 'app' || this.terminalAllows(name),
     };
   }
 
-  /** Terminal tools: the fixed allowlist plus registry tools marked terminal-safe. */
+  /** Terminal and Telegram tools: the fixed allowlist plus registry tools marked terminal-safe. */
   private terminalAllows(name: string): boolean {
     return TERMINAL_TOOLS.has(name) || this.tools.terminalSafe(name);
   }
