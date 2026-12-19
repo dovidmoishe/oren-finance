@@ -1,8 +1,14 @@
 import { useId, useState } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
-import type { LucideIcon } from "lucide-react";
-import { FileText, LogIn } from "lucide-react";
-import { field, panelNote, quietButton, tableScroll } from "./control-styles";
+import {
+  field,
+  panelNote,
+  quietButton,
+  segment,
+  segmentGroup,
+  tableScroll,
+  twoUp,
+} from "./control-styles";
 import { dayLabel } from "./model";
 import {
   channelLabels,
@@ -14,7 +20,7 @@ import {
   type PageList,
   type PageReport,
 } from "./pages-model";
-import { useParsedReportQuery } from "./state";
+import { useReportQuery } from "./state";
 import { Empty, ErrorState, Loading, Panel } from "./ui";
 
 const DEFAULT_ROWS = 10;
@@ -26,13 +32,12 @@ export function PagesSection() {
     group: "path",
     match: "",
   });
-  const query = useParsedReportQuery(
-    "pages",
-    pageFilterParams(filters),
-    parsePageReport,
-  );
+  const query = useReportQuery("pages", pageFilterParams(filters), {
+    parse: parsePageReport,
+  });
   return (
     <section className="grid gap-3" aria-label="Pages">
+      <h2 className="pt-4 text-xl font-medium tracking-[-0.03em]">Pages</h2>
       <PageFilterBar
         filters={filters}
         report={query.data}
@@ -51,11 +56,6 @@ export function PageResults({ query }: { query: UseQueryResult<PageReport> }) {
     );
   return <PageTables report={query.data} dimmed={query.isPlaceholderData} />;
 }
-
-const segment = (active: boolean) =>
-  `h-7 cursor-pointer rounded-lg px-2.5 text-xs font-medium whitespace-nowrap transition-colors pointer-coarse:h-9 ${active ? "bg-primary text-primary-foreground shadow-xs" : "text-muted hover:bg-panel hover:text-foreground"}`;
-const segmentGroup =
-  "inline-flex max-w-full flex-wrap rounded-xl border border-border bg-surface p-1 shadow-xs";
 
 export function PageFilterBar({
   filters,
@@ -157,7 +157,7 @@ export function PageTables({
         : ` Routes count each visit once from ${dayLabel(report.splitFrom)}. Before that, one visit to two of a route's pages counts twice.`;
   return (
     <div
-      className={`grid items-stretch gap-5 mobile:gap-4 min-[1101px]:grid-cols-2 [&>*]:min-w-0 transition-opacity ${dimmed ? "opacity-60" : ""}`}
+      className={`${twoUp} transition-opacity ${dimmed ? "opacity-60" : ""}`}
     >
       <PageTable
         title="Top pages"
@@ -166,7 +166,6 @@ export function PageTables({
             ? `Pages seen in visits from ${source}`
             : "Pages by pageviews"
         }
-        icon={FileText}
         list={report.pages}
         columns={["pageviews", "visitors", "visits"]}
         empty={
@@ -187,7 +186,6 @@ export function PageTables({
             ? `First page of visits from ${source}`
             : "First page of each visit"
         }
-        icon={LogIn}
         list={report.landings}
         columns={["visits", "visitors"]}
         empty={
@@ -211,7 +209,6 @@ const columnLabels: Record<Column, string> = {
 function PageTable({
   title,
   subtitle,
-  icon,
   list,
   columns,
   empty,
@@ -219,7 +216,6 @@ function PageTable({
 }: {
   title: string;
   subtitle: string;
-  icon: LucideIcon;
   list: PageList;
   columns: Column[];
   empty: string;
@@ -228,7 +224,7 @@ function PageTable({
   const [expanded, setExpanded] = useState(false);
   const visible = expanded ? list.rows : list.rows.slice(0, DEFAULT_ROWS);
   return (
-    <Panel title={title} subtitle={subtitle} icon={icon}>
+    <Panel title={title} description={subtitle}>
       {visible.length ? (
         <>
           <div className={tableScroll}>
@@ -248,7 +244,7 @@ function PageTable({
                   <tr key={row.key}>
                     <td className="max-w-0 w-full">
                       <span
-                        className="block truncate font-mono text-xs"
+                        className="block truncate font-mono text-[13px]"
                         title={row.key}
                       >
                         {row.key}
@@ -257,7 +253,7 @@ function PageTable({
                     {columns.map((column) => (
                       <td
                         key={column}
-                        className="text-right font-medium tabular-nums"
+                        className="text-right font-money tabular-nums"
                       >
                         {row[column].toLocaleString("en-US")}
                       </td>
@@ -279,7 +275,7 @@ function PageTable({
           )}
         </>
       ) : (
-        <Empty title={empty} icon={icon} />
+        <Empty title={empty} />
       )}
       <p className={panelNote}>
         {list.otherPages > 0 &&

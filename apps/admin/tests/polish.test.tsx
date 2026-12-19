@@ -1,16 +1,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { monotonePath } from "../src/chart-path";
 import {
   isOrenHost,
   rangeLabel,
   referrerBrand,
-  referrerTone,
 } from "../src/model";
-import { ReferrerIcon } from "../src/reports";
+import { ReferrerIcon } from "../src/breakdowns";
 import { ReportProvider } from "../src/state";
-import { DateFilters } from "../src/ui";
+import { DateFilters } from "../src/date-filters";
 
 describe("date range", () => {
   it("labels ranges compactly, with both years only when they differ", () => {
@@ -30,7 +28,7 @@ describe("date range", () => {
       </QueryClientProvider>,
     );
     expect(html).toContain('aria-haspopup="dialog"');
-    expect(html).toContain("· Last 14 days");
+    expect(html).toContain(">Last 14 days<");
     expect(html).not.toContain('type="date"');
     expect(html).toMatch(/aria-pressed="true"[^>]*>WAT</);
   });
@@ -58,11 +56,10 @@ describe("referrer icons", () => {
     expect(referrerBrand("notgithub.com")).toBeUndefined();
     expect(referrerBrand("example.com")).toBeUndefined();
   });
-  it("uses Oren's mark for its own sites and a stable tint for the rest", () => {
+  it("uses Oren's mark for its own sites and an initial for the rest", () => {
     expect(isOrenHost("docs.oren.finance")).toBe(true);
     expect(isOrenHost("oren.finance")).toBe(true);
     expect(isOrenHost("notoren.finance")).toBe(false);
-    expect(referrerTone("example.com")).toBe(referrerTone("example.com"));
     expect(renderToStaticMarkup(<ReferrerIcon host="t.co" />)).toContain(
       'data-brand="X"',
     );
@@ -72,36 +69,5 @@ describe("referrer icons", () => {
     expect(renderToStaticMarkup(<ReferrerIcon host="example.com" />)).toContain(
       ">E</span>",
     );
-  });
-});
-
-describe("chart curve", () => {
-  it("never bends past the values it joins", () => {
-    const points: [number, number][] = [
-      [0, 80],
-      [10, 20],
-      [20, 25],
-      [30, 90],
-      [40, 90],
-      [50, 10],
-    ];
-    const path = monotonePath(points);
-    const controls = [...path.matchAll(/C([\d.,\s-]+)/g)].map((match) =>
-      match[1]
-        .trim()
-        .split(/\s+/)
-        .map((pair) => pair.split(",").map(Number)),
-    );
-    expect(controls).toHaveLength(points.length - 1);
-    controls.forEach(([first, second], index) => {
-      const low = Math.min(points[index][1], points[index + 1][1]);
-      const high = Math.max(points[index][1], points[index + 1][1]);
-      for (const [, y] of [first, second]) {
-        expect(y).toBeGreaterThanOrEqual(low - 0.01);
-        expect(y).toBeLessThanOrEqual(high + 0.01);
-      }
-    });
-    expect(monotonePath([[0, 5]])).toBe("M0,5");
-    expect(monotonePath([[0, 5], [10, 7]])).toBe("M0,5L10,7");
   });
 });

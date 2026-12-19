@@ -6,71 +6,58 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  redirect,
   RouterProvider,
 } from "@tanstack/react-router";
 import { AuthProvider, queryClient, ReportProvider } from "./state";
 import { Workspace } from "./workspace";
-import { ReportPage } from "./reports";
-import { OperationsPage } from "./operations";
 import { AccountsPage, SecurityPage } from "./accounts";
 import { UsagePage } from "./usage";
+import { movedPages } from "./navigation";
+import { OverviewPage } from "./pages/overview";
+import { TrafficPage } from "./pages/traffic";
+import { GrowthPage } from "./pages/growth";
+import { TradingPage } from "./pages/trading";
+import { AgentsPage } from "./pages/agents";
+import { WaitlistPage } from "./pages/waitlist";
+import { AuditPage } from "./pages/audit";
+import { DataPage } from "./pages/data";
 import { Empty } from "./ui";
-// Inter with optical sizes, so large figures use its display cut.
-import "@fontsource-variable/inter/opsz.css";
+import "@fontsource-variable/onest/index.css";
+import "@fontsource-variable/geist/index.css";
 import "./styles.css";
 
 const root = createRootRoute({
   component: Workspace,
   notFoundComponent: () => (
-    <Empty title="Page not found">
-      Choose a section from the workspace navigation.
-    </Empty>
+    <Empty title="Page not found">Choose a section from the sidebar.</Empty>
   ),
 });
-const overview = createRoute({
-  getParentRoute: () => root,
-  path: "/",
-  component: () => <ReportPage view="overview" />,
-});
-const reports = [
-  "traffic",
-  "funnel",
-  "retention",
-  "campaigns",
-  "coverage",
-] as const;
-const operations = ["users", "connections", "trades", "waitlist", "audit"] as const;
+function page<Path extends string>(path: Path, component: () => React.ReactNode) {
+  return createRoute({ getParentRoute: () => root, path, component });
+}
 const routeTree = root.addChildren([
-  overview,
-  ...reports.map((view) =>
+  page("/", OverviewPage),
+  page("/traffic", TrafficPage),
+  page("/growth", GrowthPage),
+  page("/trading", TradingPage),
+  page("/agents", AgentsPage),
+  page("/usage", UsagePage),
+  page("/waitlist", WaitlistPage),
+  page("/team", AccountsPage),
+  page("/audit", AuditPage),
+  page("/data", DataPage),
+  page("/security", SecurityPage),
+  // Old addresses, kept working after pages were merged.
+  ...Object.entries(movedPages).map(([path, to]) =>
     createRoute({
       getParentRoute: () => root,
-      path: `/${view}`,
-      component: () => <ReportPage view={view} />,
+      path,
+      beforeLoad: () => {
+        throw redirect({ href: to, replace: true });
+      },
     }),
   ),
-  ...operations.map((view) =>
-    createRoute({
-      getParentRoute: () => root,
-      path: `/${view}`,
-      component: () => <OperationsPage view={view} />,
-    }),
-  ),
-  createRoute({
-    getParentRoute: () => root,
-    path: "/usage",
-    component: UsagePage,
-  }),
-  createRoute({
-    getParentRoute: () => root,
-    path: "/accounts",
-    component: AccountsPage,
-  }),
-  createRoute({
-    getParentRoute: () => root,
-    path: "/security",
-    component: SecurityPage,
-  }),
 ]);
 const router = createRouter({
   routeTree,
@@ -93,7 +80,7 @@ class Boundary extends React.Component<
   }
   render() {
     return this.state.failed ? (
-      <main className="mx-auto grid min-h-dvh max-w-md content-center justify-items-start gap-3 px-6 [&>h1]:text-xl [&>h1]:font-semibold [&>p]:text-muted">
+      <main className="mx-auto grid min-h-dvh max-w-md content-center justify-items-start gap-3 px-6 [&>h1]:text-2xl [&>h1]:font-medium [&>h1]:tracking-[-0.03em] [&>p]:text-muted">
         <h1>This workspace needs a refresh</h1>
         <p>Reload to restore your session and try again.</p>
         <button className={button} onClick={() => window.location.reload()}>
