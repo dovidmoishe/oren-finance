@@ -3,7 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { queryKeys } from "@/lib/query/keys";
-import { createTelegramLinkCode, deleteTelegramLink, getTelegramLink } from "@/services/telegram-service";
+import { ApiError } from "@/services/api-client";
+import { createTelegramLinkCode, deleteTelegramLink, getTelegramLink, setTelegramTrading } from "@/services/telegram-service";
 
 type TokenProvider = () => Promise<string | null>;
 
@@ -65,6 +66,20 @@ export function useTelegramLink(userId: string, getAccessToken: TokenProvider) {
       client.setQueryData(key, { enabled: true, linked: false });
     },
   });
+  const trading = useMutation({
+    mutationFn: (on: boolean) => setTelegramTrading(getAccessToken, on),
+    retry: false,
+    onSuccess: (status) => client.setQueryData(key, status),
+  });
   const linked = !!link.data?.linked;
-  return { link, connect, disconnect, waiting: waitUntil !== null && !linked, expired: expired && !linked };
+  return {
+    link,
+    connect,
+    disconnect,
+    trading,
+    /** Turning on signing in chat was refused: there is no active signing grant yet. */
+    needsGrant: trading.error instanceof ApiError && trading.error.status === 409,
+    waiting: waitUntil !== null && !linked,
+    expired: expired && !linked,
+  };
 }

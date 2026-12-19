@@ -2555,6 +2555,14 @@
     "linkedAs": "Connected as @{username}",
     "connect": "Connect Telegram",
     "disconnect": "Disconnect",
-    "error": "Something went wrong. Try again."
+    "error": "Something went wrong. Try again.",
+    "trading": {
+      "off": "Trades you ask for here are approved in Oren, one at a time.",
+      "on": "Oren places trades you confirm here, within your signing limits, until {date}.",
+      "enable": "Trade in chat",
+      "disable": "Turn off",
+      "needsGrant": "Trading in chat needs a signing grant first.",
+      "setUpGrant": "Set it up"
+    }
   }
 }

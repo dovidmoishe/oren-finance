@@ -2555,6 +2555,14 @@
     "linkedAs": "Đã kết nối với @{username}",
     "connect": "Kết nối Telegram",
     "disconnect": "Ngắt kết nối",
-    "error": "Đã xảy ra lỗi. Hãy thử lại."
+    "error": "Đã xảy ra lỗi. Hãy thử lại.",
+    "trading": {
+      "off": "Các giao dịch bạn yêu cầu ở đây được duyệt trong Oren, từng giao dịch một.",
+      "on": "Oren thực hiện các giao dịch bạn xác nhận ở đây, trong giới hạn ký của bạn, đến {date}.",
+      "enable": "Giao dịch trong chat",
+      "disable": "Tắt",
+      "needsGrant": "Giao dịch trong chat cần quyền ký trước.",
+      "setUpGrant": "Thiết lập"
+    }
   }
 }

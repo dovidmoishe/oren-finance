@@ -20,6 +20,7 @@ import {
   type TelegramLink,
 } from './telegram-link.repository';
 import { splitTelegramText, toTelegramText } from './telegram-text';
+import { TelegramTrading } from './telegram-trading.service';
 
 /** Telegram shows "typing…" for about 5 seconds per chat action. */
 const TYPING_EVERY_MS = 4_000;
@@ -27,8 +28,8 @@ const TYPING_EVERY_MS = 4_000;
 /**
  * Plain messages in a linked chat: a conversation with the Oren agent, as in
  * the app's chat. It runs as the linked account and its embedded wallet, both
- * looked up on the server; nothing in the message picks the account. Telegram
- * is a read-and-quote surface: trades are quoted here and placed in the app.
+ * looked up on the server; nothing in the message picks the account. Trades
+ * go through the MCP server's trade tools (see TelegramTrading).
  * A reply still being written when the API restarts is lost; the user asks again.
  */
 @Injectable()
@@ -46,6 +47,7 @@ export class TelegramChat {
     private readonly auth: PrivyWalletAuth,
     private readonly links: TelegramLinkRepository,
     private readonly client: TelegramClient,
+    private readonly trading: TelegramTrading,
   ) {
     this.appOrigin = env.MCP_APP_ORIGIN?.trim() || undefined;
   }
@@ -119,6 +121,7 @@ export class TelegramChat {
       userId: link.userId,
       ...(owner.email ? { email: owner.email } : {}),
       surface: 'telegram' as const,
+      extraTools: await this.trading.toolsFor(owner),
     };
     const ask = (threadId?: string) =>
       this.agent.message(

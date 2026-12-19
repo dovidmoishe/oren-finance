@@ -2555,6 +2555,14 @@
     "linkedAs": "已连接为 @{username}",
     "connect": "连接 Telegram",
     "disconnect": "断开连接",
-    "error": "出了点问题，请重试。"
+    "error": "出了点问题，请重试。",
+    "trading": {
+      "off": "你在这里发起的交易需在 Oren 中逐笔批准。",
+      "on": "在 {date} 之前，Oren 会在你的签名限额内执行你在这里确认的交易。",
+      "enable": "在聊天中交易",
+      "disable": "关闭",
+      "needsGrant": "在聊天中交易需要先设置签名授权。",
+      "setUpGrant": "去设置"
+    }
   }
 }

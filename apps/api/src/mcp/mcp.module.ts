@@ -41,7 +41,10 @@ import {
 import { McpConnectionRepository } from './repositories/mcp-connection.repository';
 import { McpGrantRepository } from './repositories/mcp-grant.repository';
 import { McpIntentRepository } from './repositories/mcp-intent.repository';
-import { mcpResourceDepsProvider } from './resource/mcp-resource-deps.provider';
+import {
+  MCP_RESOURCE_DEPS,
+  mcpResourceDepsProvider,
+} from './resource/mcp-resource-deps.provider';
 import { McpResourceController } from './resource/mcp-resource.controller';
 import { McpResourceService } from './resource/mcp-resource.service';
 
@@ -93,6 +96,8 @@ function withSubpaths(path: string) {
     OAuthInteractionService,
     OAuthConnectionsService,
   ],
+  // Telegram trades through the same tools, under its own connection row.
+  exports: [MCP_RESOURCE_DEPS, McpConnectionRepository],
 })
 export class McpModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {

@@ -2555,6 +2555,14 @@
     "linkedAs": "Conectado como @{username}",
     "connect": "Conectar Telegram",
     "disconnect": "Desconectar",
-    "error": "Algo deu errado. Tente novamente."
+    "error": "Algo deu errado. Tente novamente.",
+    "trading": {
+      "off": "As operações que você pedir aqui são aprovadas no Oren, uma de cada vez.",
+      "on": "O Oren executa as operações que você confirmar aqui, dentro dos seus limites de assinatura, até {date}.",
+      "enable": "Operar no chat",
+      "disable": "Desativar",
+      "needsGrant": "Operar no chat requer primeiro uma autorização de assinatura.",
+      "setUpGrant": "Configurar"
+    }
   }
 }

@@ -2555,6 +2555,14 @@
     "linkedAs": "Terhubung sebagai @{username}",
     "connect": "Hubungkan Telegram",
     "disconnect": "Putuskan",
-    "error": "Terjadi kesalahan. Coba lagi."
+    "error": "Terjadi kesalahan. Coba lagi.",
+    "trading": {
+      "off": "Trade yang kamu minta di sini disetujui di Oren, satu per satu.",
+      "on": "Oren menjalankan trade yang kamu konfirmasi di sini, dalam batas tanda tanganmu, hingga {date}.",
+      "enable": "Trade di chat",
+      "disable": "Matikan",
+      "needsGrant": "Trade di chat memerlukan izin tanda tangan terlebih dahulu.",
+      "setUpGrant": "Atur sekarang"
+    }
   }
 }

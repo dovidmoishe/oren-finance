@@ -9,6 +9,7 @@ const statusSchema = z.object({
   enabled: z.boolean(),
   linked: z.boolean(),
   username: z.string().optional(),
+  trading: z.object({ enabled: z.boolean(), until: z.string().optional() }).optional(),
 }) satisfies z.ZodType<TelegramLinkStatus>;
 
 const codeSchema = z.object({
@@ -49,4 +50,13 @@ export function createTelegramLinkCode(getAccessToken: AccessToken) {
 
 export function deleteTelegramLink(getAccessToken: AccessToken) {
   return authenticated(getAccessToken, unlinkSchema, "link", { method: "DELETE" });
+}
+
+/**
+ * Lets Oren sign trades in the linked chat under the signing grant, for 7
+ * days, or goes back to approving each one in Oren. Turning it on answers 409
+ * without an active signing grant.
+ */
+export function setTelegramTrading(getAccessToken: AccessToken, on: boolean) {
+  return authenticated(getAccessToken, statusSchema, "trading", { method: on ? "POST" : "DELETE" });
 }

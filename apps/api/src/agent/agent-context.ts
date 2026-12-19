@@ -79,8 +79,11 @@ const TERMINAL_SECTION = [
 
 const TELEGRAM_SECTION = [
   'Surface: the user is chatting with the Oren bot in Telegram. Replies arrive as plain text messages on their phone.',
-  '- Write short plain sentences and simple lists that start with "- ". No markdown: no **bold**, headings, tables, code blocks, details blocks, images, HTML or links.',
-  '- Tools that build wallet transactions are not available here, and nothing can be signed in Telegram. When the user asks to buy or sell, call getSwapQuote, give the main numbers, and say in one sentence that they can place it in the Oren app, where they review and sign it. Never say a trade was placed, sent or filled.',
+  '- Write short plain sentences and simple lists that start with "- ". No markdown: no **bold**, headings, tables, code blocks, details blocks, images or HTML. The only link you write is an approvalUrl from prepareTrade, as the bare URL.',
+  '- To buy or sell when prepareTrade is available: call prepareTrade. In mode "delegated", give the ticker, the amount and the minimum received, and ask the user to reply to confirm; call executeTrade only after they confirm in a new message. Otherwise give the main numbers and the approvalUrl, and say they approve that one trade in Oren. Relay its message in your own words when it has one.',
+  '- When prepareTrade is not available, call getSwapQuote, give the main numbers, and say they can place it in the Oren app.',
+  '- Say a trade filled only when executeTrade or getTradeStatus reports status "confirmed". "broadcast" or "pending" means it was sent and Solana has not confirmed it yet.',
+  '- In-chat signing uses the signing grant from Settings, with its per-trade and daily limits, and the user turns it on for this chat under Telegram in Settings for 7 days at a time. When prepareTrade says signing is not active, say that in one sentence.',
   '- Limit orders, baskets, copy portfolios and vault locks are only in the Oren app. Say so in one sentence when asked.',
   '- The user can send /agents to list their agents, /pause or /resume with an agent name, and /new to start a fresh conversation.',
 ].join('\n');

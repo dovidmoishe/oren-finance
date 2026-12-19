@@ -12,6 +12,7 @@ import type {
 } from '../agent-loop/types';
 import { tooManyRequests } from '../common/rate-limit';
 import type { AgentModelEntry } from './models/catalog';
+import type { AgentTool } from './tools/agent-tool';
 import { AgentService } from './agent.service';
 import { CompanyBriefService } from './company-brief.service';
 import { agentToolRegistryForTest } from './tools/agent-tool.registry.testing';
@@ -968,6 +969,61 @@ describe('AgentService', () => {
     expect(tools.getSchemas).toHaveBeenCalledWith(
       expect.objectContaining({ walletAddress: 'wallet-1', userId: 'user-1' }),
     );
+  });
+
+  // Catches a caller's own tools (Telegram's trade tools) being refused as
+  // app-only, sent to the registry, or opening up the registry's app tools.
+  it("offers and runs a caller's own tools without widening the registry", async () => {
+    tools.getSchemas.mockReturnValue([
+      { type: 'function', name: 'getSwapQuote' },
+      { type: 'function', name: 'prepareSwap' },
+    ]);
+    const execute = jest
+      .fn()
+      .mockResolvedValue({ output: { intentId: 'i-1' } });
+    const prepareTrade = {
+      name: 'prepareTrade',
+      definition: { type: 'function', name: 'prepareTrade' },
+      activity: { running: 'Preparing the trade', done: 'Prepared the trade' },
+      execute,
+    } as unknown as AgentTool;
+    model.turn
+      .mockImplementationOnce(
+        toolTurn([
+          { id: 'call-1', name: 'prepareTrade', arguments: '{"side":"buy"}' },
+          { id: 'call-2', name: 'prepareSwap', arguments: '{}' },
+        ]),
+      )
+      .mockImplementationOnce(textTurn('Confirm to buy.'));
+
+    const streamed: AgentStreamEvent[] = [];
+    for await (const event of service.streamMessage(
+      { walletAddress: 'wallet-1', message: 'Buy $5 of NVDA' },
+      undefined,
+      { userId: 'user-1', surface: 'telegram', extraTools: [prepareTrade] },
+    ))
+      streamed.push(event);
+
+    const [[request]] = model.turn.mock.calls;
+    expect(request.tools.map((tool) => tool.name)).toEqual([
+      'getSwapQuote',
+      'prepareTrade',
+    ]);
+    expect(execute).toHaveBeenCalledWith(
+      { side: 'buy' },
+      expect.objectContaining({ walletAddress: 'wallet-1', userId: 'user-1' }),
+    );
+    expect(tools.dispatch).not.toHaveBeenCalled();
+    expect(
+      streamed.flatMap((event) =>
+        event.type === 'tool_completed' || event.type === 'tool_failed'
+          ? [[event.type, event.toolName, event.label]]
+          : [],
+      ),
+    ).toEqual([
+      ['tool_completed', 'prepareTrade', 'Prepared the trade'],
+      ['tool_failed', 'prepareSwap', 'Doing prepareSwap'],
+    ]);
   });
 
   it('runs the resolved catalog model for the verified user', async () => {

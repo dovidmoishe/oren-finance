@@ -64,6 +64,7 @@ import {
   AgentToolRegistry,
   type AgentToolContext,
 } from './tools/agent-tool.registry';
+import type { AgentTool } from './tools/agent-tool';
 import { GrowthRecorder } from '../admin/reporting/growth-recorder.service';
 import { loadTaggedAgent, type TaggedAgent } from './tagged-agent';
 
@@ -106,7 +107,7 @@ export const TERMINAL_TOOLS = new Set([
 
 /**
  * Where a turn comes from. The app gets every tool; the terminal and Telegram
- * get the read-and-quote allowlist, since neither can show a transaction to sign.
+ * get the read-and-quote allowlist, plus any tools the caller brings (Telegram's trade tools).
  */
 export type AgentSurface = 'app' | 'terminal' | 'telegram';
 
@@ -115,12 +116,18 @@ export interface VerifiedAgentCaller {
   userId: string;
   email?: string;
   surface: AgentSurface;
+  /**
+   * Tools only this caller gets, bound to it on the server (Telegram's trade
+   * tools carry the chat's connection). Offered and run on this turn only.
+   */
+  extraTools?: readonly AgentTool[];
 }
 
 /** A turn after its checks: who asks, with which model, in which thread, about which agent. */
 interface OpenTurn {
   walletAddress: string;
   surface: VerifiedAgentCaller['surface'];
+  extraTools: ReadonlyMap<string, AgentTool>;
   entry: AgentModelEntry;
   caller: AgentToolContext;
   tagged?: TaggedAgent;
@@ -291,6 +298,9 @@ export class AgentService {
     return {
       walletAddress,
       surface: verified?.surface ?? 'app',
+      extraTools: new Map(
+        (verified?.extraTools ?? []).map((tool) => [tool.name, tool]),
+      ),
       entry,
       caller,
       tagged,
@@ -314,10 +324,16 @@ export class AgentService {
     if (signal) caller.signal = signal;
     caller.threadId = turn.thread.id;
     caller.chatModel = turn.entry.id;
-    const toolSpecs = this.tools
-      .getSchemas(caller)
-      .filter((schema) => surface === 'app' || this.terminalAllows(schema.name))
-      .map(toToolSpec);
+    const toolSpecs = [
+      ...this.tools
+        .getSchemas(caller)
+        .filter(
+          (schema) => surface === 'app' || this.terminalAllows(schema.name),
+        ),
+      ...[...turn.extraTools.values()].flatMap((tool) =>
+        tool.definition ? [tool.definition] : [],
+      ),
+    ].map(toToolSpec);
     let instructions = buildInstructions(
       turn.walletAddress,
       body.context,
@@ -386,7 +402,7 @@ export class AgentService {
       state.tools.messages = [...state.tools.messages, response.message];
       state.toolsRan = true;
       const records = yield* runToolCalls(
-        this.toolRoundDeps(turn.surface),
+        this.toolRoundDeps(turn),
         calls,
         turn.caller,
         turn.thread.id,
@@ -590,9 +606,10 @@ export class AgentService {
     return thread;
   }
 
-  private toolRoundDeps(surface: OpenTurn['surface']): ToolRoundDeps {
+  private toolRoundDeps({ surface, extraTools }: OpenTurn): ToolRoundDeps {
     return {
       tools: this.tools,
+      extraTools,
       repository: this.repository,
       growth: this.growth,
       allows: (name) => surface === 'app' || this.terminalAllows(name),

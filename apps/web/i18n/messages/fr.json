@@ -2555,6 +2555,14 @@
     "linkedAs": "Connecté en tant que @{username}",
     "connect": "Connecter Telegram",
     "disconnect": "Déconnecter",
-    "error": "Une erreur s’est produite. Réessayez."
+    "error": "Une erreur s’est produite. Réessayez.",
+    "trading": {
+      "off": "Les ordres demandés ici sont approuvés dans Oren, un par un.",
+      "on": "Oren passe les ordres que vous confirmez ici, dans vos limites de signature, jusqu’au {date}.",
+      "enable": "Trader dans le chat",
+      "disable": "Désactiver",
+      "needsGrant": "Le trading dans le chat nécessite d’abord une autorisation de signature.",
+      "setUpGrant": "La configurer"
+    }
   }
 }

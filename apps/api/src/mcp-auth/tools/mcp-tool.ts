@@ -106,6 +106,15 @@ export interface McpTool {
     deps: McpResourceDeps,
     context: McpToolContext,
   ): void;
+  /**
+   * Runs the tool outside an MCP server (Telegram's chat), with the same
+   * input schema and handler. The caller checks `available` first.
+   */
+  call(
+    deps: McpResourceDeps,
+    input: unknown,
+    context: McpToolContext,
+  ): Promise<CallToolResult>;
 }
 
 export function defineMcpTool<Input extends z.ZodObject>(
@@ -129,6 +138,16 @@ export function defineMcpTool<Input extends z.ZodObject>(
         (input: unknown) =>
           tool.handler(deps, input as z.infer<Input>, context),
       );
+    },
+    async call(deps, input, context) {
+      const parsed = await tool.inputSchema.safeParseAsync(input);
+      if (!parsed.success)
+        return textError(
+          parsed.error.issues
+            .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
+            .join('; '),
+        );
+      return tool.handler(deps, parsed.data, context);
     },
   };
 }
