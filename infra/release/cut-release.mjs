@@ -23,7 +23,8 @@ function publishedEntries(git, ref) {
   for (const path of paths) {
     if (!path.endsWith('.json')) continue;
     const entry = JSON.parse(git(['show', `${ref}:${CHANGELOG}/${path}`]));
-    if (entry.status === 'published') entries.set(entry.slug ?? path, entry);
+    // A release's own entry rolls up earlier ones, so it never feeds the next release.
+    if (entry.status === 'published' && !entry.release) entries.set(entry.slug ?? path, entry);
   }
   return entries;
 }

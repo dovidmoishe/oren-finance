@@ -16,14 +16,16 @@ function fixture({tags = ['v0.1.0'], releases = [], ancestor = true, statuses = 
     ].join('\n');
     if (args[0] === 'ls-tree') {
       if (args[2].startsWith('v0.1.0:')) return 'released.json\nlate.json';
-      return 'released.json\nlate.json\nportraits.json\nunpublished.json';
+      return 'released.json\nlate.json\nportraits.json\nunpublished.json\noren-0-1-0.json';
     }
     if (args[0] === 'show') {
       const [ref, path] = args[1].split(':');
       const name = path.split('/').pop().replace('.json', '');
       // late.json was a draft at v0.1.0 and published afterwards with an older date.
       const status = name === 'unpublished' || (name === 'late' && ref === 'v0.1.0') ? 'draft' : 'published';
-      return JSON.stringify({slug: name, date: name === 'late' ? '2026-12-01' : '2026-12-10', status, title: name, summary: name});
+      // oren-0-1-0.json is the last release's own entry, added after its tag.
+      const release = name === 'oren-0-1-0' ? {release: '0.1.0'} : {};
+      return JSON.stringify({slug: name, date: name === 'late' ? '2026-12-01' : '2026-12-10', status, title: name, summary: name, ...release});
     }
     throw Error(`unexpected git ${args.join(' ')}`);
   };
@@ -60,7 +62,8 @@ test('drafts the next version at the commit running in production, not master', 
   assert.deepEqual({tag: release.tag_name, target: release.target_commitish, name: release.name, draft: release.draft},
     {tag: 'v0.1.1', target: production, name: 'Oren 0.1.1', draft: true});
   assert.ok(f.gitCalls.includes(`log --first-parent --reverse --format=%s v0.1.0..${production}`));
-  // Entries published since the last release, whatever their date; pull request bodies are capped.
+  // Entries published since the last release, whatever their date, without the last release's own
+  // roll-up entry; pull request bodies are capped.
   assert.deepEqual(seen.changelog.map(entry => entry.title), ['late', 'portraits']);
   assert.equal(seen.pulls[0].body.length, 1500);
   assert.match(release.body, /## Agents get portraits/);

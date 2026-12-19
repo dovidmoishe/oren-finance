@@ -1,0 +1,46 @@
+name: Release changelog
+
+# Publishing a release opens a pull request that adds it to /changelog.
+# Run it by hand with a tag to add an earlier release.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to add, such as v0.1.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-changelog-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  pull-request:
+    name: Open changelog pull request
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: master
+          persist-credentials: false
+      - uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        with:
+          # A pull request opened with GITHUB_TOKEN runs no CI, so this uses
+          # RELEASE_TOKEN, which also needs Pull requests write.
+          github-token: ${{ secrets.RELEASE_TOKEN || github.token }}
+          script: |
+            const root = process.env.GITHUB_WORKSPACE;
+            const {openChangelogPull} = await import(root + '/infra/release/changelog-pull.mjs');
+            const result = await openChangelogPull({github, context, core, tag: process.env.TAG, root});
+            if (result) core.notice(`Changelog pull request: ${result.url}`);

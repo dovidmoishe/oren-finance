@@ -19,6 +19,7 @@ describe("changelog model", () => {
       { links: [{ label: "Unsafe", href: "javascript:alert(1)" }] },
       { video: { src: "/videos/a.mp4" } }, { screenshots: [{ src: "/image.png", alt: "", width: 10, height: 10 }] },
       { screenshots: [{ src: "/image.png", alt: "Screen", width: -1, height: 10 }] },
+      { release: "v0.1.0" }, { release: "0.1" },
     ]) expect(() => validateEntries([entry(override)]), JSON.stringify(override)).toThrow();
     expect(() => validateEntries([entry(), entry()])).toThrow();
     expect(validateEntries([entry({ date: "2024-02-29" })])).toHaveLength(1);
