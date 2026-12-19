@@ -88,12 +88,12 @@ describe("changelog permalink route", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Secret announcement" })).toBeInTheDocument();
   });
 
-  it("loads the permalink film's poster eagerly and uses it for social metadata", async () => {
+  it("loads the permalink film's poster eagerly and shares the drawn title card", async () => {
     const route = await loadRoute("production", { "permalink.json": film("permalink") });
     render(await route.default(props("permalink")));
     expect(screen.getByLabelText("permalink film")).toHaveAttribute("poster", "/videos/permalink.png");
     const { openGraph } = await route.generateMetadata(props("permalink"));
-    expect(JSON.stringify(openGraph?.images)).toContain("/videos/permalink.png");
+    expect(openGraph?.images).toEqual([expect.objectContaining({ url: "/og/changelog/permalink", width: 1200, height: 630 })]);
   });
 });
 

@@ -26,7 +26,7 @@ export function ChangelogEntry({ entry, detail = false, deferPoster = false }: {
       </figure>)}
     </div>}
 
-    {detail && <time className="mb-3 block text-sm text-paper-600" dateTime={entry.date}>{formatReleaseDate(entry.date)}</time>}
+    {detail && <time className="mb-3 block text-sm text-paper-600" dateTime={entry.date}>{formatReleaseDate(entry.date)}{entry.release && ` · Oren ${entry.release}`}</time>}
     {entry.status === 'draft' && <p className="mb-2 text-sm text-warning">Draft preview</p>}
     <Heading className={detail ? 'text-4xl font-medium tracking-[-.04em]' : 'text-xl font-medium leading-snug tracking-[-.025em]'} id={`${entry.slug}-title`}>
       {detail ? entry.title : <Link className="hover:underline underline-offset-4 focus-visible:outline-focus" href={`/changelog/${entry.slug}`}>{entry.title}</Link>}

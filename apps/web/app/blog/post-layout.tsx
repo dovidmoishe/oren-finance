@@ -2,7 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { JsonLd } from "@/components/seo/json-ld";
 import { formatDate } from "@/components/ui/utils";
-import { SITE_NAME, blogPostingJsonLd, breadcrumbJsonLd, faqJsonLd, pageMetadata } from "@/lib/seo";
+import { SITE_NAME, articleCardImage, blogPostingJsonLd, breadcrumbJsonLd, faqJsonLd, pageMetadata } from "@/lib/seo";
 import { postDate, type Post } from "./posts";
 
 export function publishedOn(post: Post) {
@@ -14,6 +14,7 @@ export function postMetadata(post: Post) {
     title: post.metaTitle,
     description: post.summary,
     path: `/blog/${post.slug}`,
+    image: articleCardImage("blog", post.slug, post.title),
     article: { publishedTime: publishedOn(post) },
   });
 }
@@ -72,7 +73,7 @@ export function PostLayout({ post, sections, faq, children }: {
   const path = `/blog/${post.slug}`;
   return (
     <article>
-      <JsonLd data={blogPostingJsonLd(path, { title: post.title, summary: post.summary, date: published })} />
+      <JsonLd data={blogPostingJsonLd(path, { title: post.title, summary: post.summary, date: published, image: articleCardImage("blog", post.slug, post.title).url })} />
       <JsonLd data={breadcrumbJsonLd([{ name: SITE_NAME, path: "/" }, { name: "Blog", path: "/blog" }, { name: post.title, path }])} />
       {faq && faq.length > 0 ? <JsonLd data={faqJsonLd(faq)} /> : null}
       <Link href="/blog" className="inline-flex items-center gap-2 text-sm underline-offset-4 hover:underline"><ArrowLeft size={15} aria-hidden /> Oren Blog</Link>
