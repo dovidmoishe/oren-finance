@@ -12,6 +12,7 @@ import { AdminNoStoreInterceptor } from '../auth/admin-no-store.interceptor';
 import { assertTimezone, dayBounds, eachDay } from '../reporting/growth-time';
 import { requiredDay } from '../reporting/reporting-auth.guard';
 import { DashboardRepository } from './dashboard.repository';
+import { TokenUsageRepository } from './token-usage.repository';
 import { Public } from '../../auth/public.decorator';
 
 // Public to the user session guard: admin cookie session and header marker are
@@ -24,6 +25,7 @@ export class DashboardController {
   constructor(
     private readonly auth: AdminAuthService,
     private readonly repository: DashboardRepository,
+    private readonly tokenUsage: TokenUsageRepository,
   ) {}
 
   @Get('activity')
@@ -68,6 +70,21 @@ export class DashboardController {
   ) {
     await this.requireDashboard(cookie, marker);
     return this.repository.trades(pageNumber(page));
+  }
+
+  /** Model tokens and cost per account for runs started in the range. */
+  @Get('usage')
+  async usage(
+    @Headers('cookie') cookie: string | undefined,
+    @Headers(ADMIN_HEADER) marker: string | undefined,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('timezone') timezone?: string,
+    @Query('page') page?: string,
+  ) {
+    await this.requireDashboard(cookie, marker);
+    const { start, end } = activityRange(from, to, timezone);
+    return this.tokenUsage.report(start, end, pageNumber(page));
   }
 
   @Get('waitlist')

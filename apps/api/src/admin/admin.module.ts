@@ -14,6 +14,7 @@ import { ReportingAuthGuard } from './reporting/reporting-auth.guard';
 import { ReportingController } from './reporting/reporting.controller';
 import { DashboardController } from './dashboard/dashboard.controller';
 import { DashboardRepository } from './dashboard/dashboard.repository';
+import { TokenUsageRepository } from './dashboard/token-usage.repository';
 import { XCardModule } from '../x-card/x-card.module';
 import { XCardReportController } from './reporting/x-card-report.controller';
 
@@ -39,6 +40,7 @@ import { XCardReportController } from './reporting/x-card-report.controller';
     AdminAuthRepository,
     AdminAuthService,
     DashboardRepository,
+    TokenUsageRepository,
   ],
   exports: [GrowthRecorder],
 })

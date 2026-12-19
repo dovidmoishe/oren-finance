@@ -51,6 +51,7 @@ Fixture sign-in: `admin@example.test` / `local-preview-only`. Both servers bind 
 - `GET /api/admin/dashboard/users?page=1`
 - `GET /api/admin/dashboard/connections?page=1`
 - `GET /api/admin/dashboard/trades?page=1`
+- `GET /api/admin/dashboard/usage?from=YYYY-MM-DD&to=YYYY-MM-DD&timezone=Africa/Lagos&page=1` requires `dashboard.access`. Model tokens and cost per account, then per model, for agent runs (chat and strategies) started in those days. Cost is priced from list prices; a run with no known cost makes its group's cost unknown, never zero.
 - `GET /api/admin/dashboard/audit?page=1` (master only)
 
 These routes require the admin marker header and a live admin cookie. Machine reporting credentials do not authorize operational routes. All admin auth/operational responses use `Cache-Control: no-store`. The operational repository explicitly selects safe fields; it does not return OAuth payloads, signing material or transaction bodies. Existing report authorization remains unchanged.

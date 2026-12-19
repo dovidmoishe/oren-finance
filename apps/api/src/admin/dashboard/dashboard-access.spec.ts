@@ -13,6 +13,7 @@ import { secretHash } from '../auth/admin-cookie';
 import { hashPassword } from '../auth/admin-password';
 import { DashboardController } from './dashboard.controller';
 import { DashboardRepository } from './dashboard.repository';
+import { TokenUsageRepository } from './token-usage.repository';
 
 describe('admin dashboard HTTP authorization', () => {
   let app: INestApplication<Server>;
@@ -69,6 +70,8 @@ describe('admin dashboard HTTP authorization', () => {
     waitlist: jest.fn(() => ({ rows: [], hasNext: false, page: 1 })),
   };
 
+  const tokenUsage = { report: jest.fn(() => ({ rows: [], page: 1 })) };
+
   beforeAll(async () => {
     const module = await Test.createTestingModule({
       controllers: [AdminAuthController, DashboardController],
@@ -76,6 +79,7 @@ describe('admin dashboard HTTP authorization', () => {
         AdminAuthService,
         { provide: AdminAuthRepository, useValue: repository },
         { provide: DashboardRepository, useValue: dashboard },
+        { provide: TokenUsageRepository, useValue: tokenUsage },
         { provide: APP_ENV, useValue: { DEPLOYMENT_ENV: 'development' } },
       ],
     }).compile();
@@ -364,6 +368,36 @@ describe('admin dashboard HTTP authorization', () => {
     expect(dashboard.activity).toHaveBeenCalledTimes(1);
   });
 
+  it('shows per-account token usage only with dashboard access, for the chosen days', async () => {
+    const path =
+      '/api/admin/dashboard/usage?from=2026-12-01&to=2026-12-02&timezone=Africa%2FLagos&page=2';
+    account.permissions = ['reports.read'];
+    await request(app.getHttpServer())
+      .get(path)
+      .set('Cookie', cookie)
+      .set('X-Oren-Admin', '1')
+      .expect(403);
+    expect(tokenUsage.report).not.toHaveBeenCalled();
+    account.permissions = ['dashboard.access'];
+    const response = await request(app.getHttpServer())
+      .get(path)
+      .set('Cookie', cookie)
+      .set('X-Oren-Admin', '1')
+      .expect(200);
+    expect(response.headers['cache-control']).toBe('no-store');
+    // Lagos is UTC+1: its two days start and end an hour before UTC's.
+    expect(tokenUsage.report).toHaveBeenCalledWith(
+      new Date('2026-11-30T23:00:00.000Z'),
+      new Date('2026-12-02T23:00:00.000Z'),
+      2,
+    );
+    await request(app.getHttpServer())
+      .get('/api/admin/dashboard/usage?from=2026-12-02&to=2026-12-01')
+      .set('Cookie', cookie)
+      .set('X-Oren-Admin', '1')
+      .expect(400);
+    expect(tokenUsage.report).toHaveBeenCalledTimes(1);
+  });
   it('restricts audit history to master admins', async () => {
     await request(app.getHttpServer())
       .get('/api/admin/dashboard/audit')
