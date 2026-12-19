@@ -2,6 +2,48 @@ export const postDate = "2026-11-30";
 
 export const posts = [
   {
+    slug: "buy-tokenized-nvidia-tesla-stock-solana",
+    title: "How to buy tokenized Nvidia and Tesla stock on Solana",
+    metaTitle: "Buy tokenized Nvidia and Tesla stock on Solana",
+    summary:
+      "Learn how to buy tokenized Nvidia and Tesla stock on Solana. Use AI to research NVDA and TSLA, check token symbols and fees, and trade inside limits you set.",
+    date: "2026-12-19",
+    stocks: [
+      { slug: "nvidia", label: "Nvidia" },
+      { slug: "tesla", label: "Tesla" },
+      { slug: "apple", label: "Apple" },
+      { slug: "microsoft", label: "Microsoft" },
+    ],
+  },
+  {
+    slug: "pre-ipo-tokenized-stocks-solana",
+    title: "Pre-IPO tokenized stocks on Solana: Anduril, Figure AI and more",
+    metaTitle: "Pre-IPO tokens on Solana: Anduril, Figure AI and Anthropic",
+    summary:
+      "Looking for Anduril, Figure AI or Anthropic stock? Research pre-IPO tokens on Solana with Oren and check what OpenAI and SpaceX tokens track before you trade.",
+    date: "2026-12-19",
+    stocks: [
+      { slug: "anduril", label: "Anduril" },
+      { slug: "anthropic", label: "Anthropic" },
+      { slug: "figure-ai", label: "Figure AI" },
+      { slug: "openai", label: "OpenAI" },
+      { slug: "spacex", label: "SpaceX" },
+    ],
+  },
+  {
+    slug: "ai-trading-agent-tokenized-stocks-solana",
+    title: "How to set up an AI trading agent for tokenized stocks on Solana",
+    metaTitle: "AI trading agent setup for tokenized stocks on Solana",
+    summary:
+      "Set up an AI trading agent for tokenized stocks on Solana. Connect it to Oren, research stocks, and sign the limits for the trades you ask your agent to place.",
+    date: "2026-12-19",
+    stocks: [
+      { slug: "nvidia", label: "Nvidia" },
+      { slug: "tesla", label: "Tesla" },
+      { slug: "apple", label: "Apple" },
+    ],
+  },
+  {
     slug: "claude-stock-research-oren",
     title: "Claude for stock research and trading inside your limits",
     metaTitle: "Claude stock research and MCP trading with Oren",
