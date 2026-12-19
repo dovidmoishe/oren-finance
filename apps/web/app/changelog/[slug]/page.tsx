@@ -8,19 +8,15 @@ import { ChangelogEntry } from '@/components/changelog/changelog-entry';
 import { getChangelog, getChangelogEntry, getChangelogNeighbours } from '@/content/changelog';
 import { formatReleaseDate } from '@/content/changelog/model.mjs';
 import { JsonLd } from '@/components/seo/json-ld';
-import { DEFAULT_OG_IMAGE, changelogJsonLd, pageMetadata } from '@/lib/seo';
+import { articleCardImage, changelogJsonLd, pageMetadata } from '@/lib/seo';
 
 type Props = { params: Promise<{ slug: string }> };
 type Entry = NonNullable<ReturnType<typeof getChangelogEntry>>;
 
 export function generateStaticParams() { return getChangelog().map(entry => ({ slug: entry.slug })); }
 
-/** The film poster or first screenshot. Entries without media use the site image. */
-function socialImage(entry: Entry) {
-  const screenshot = entry.screenshots?.[0];
-  if (entry.video) return { url: entry.video.poster, alt: entry.title };
-  return screenshot ? { url: screenshot.src, width: screenshot.width, height: screenshot.height, alt: entry.title } : undefined;
-}
+/** The drawn card with the entry's title. Films and screenshots stay on the page. */
+const socialImage = (entry: Entry) => articleCardImage('changelog', entry.slug, entry.title);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const entry = getChangelogEntry((await params).slug);
@@ -30,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: entry.title,
     description: entry.summary,
     path: `/changelog/${entry.slug}`,
-    image: socialImage(entry) ?? DEFAULT_OG_IMAGE,
+    image: socialImage(entry),
     socialTitle: entry.title,
     article: { publishedTime: `${entry.date}T12:00:00Z` },
   });
@@ -41,7 +37,7 @@ export default async function EntryPage({ params }: Props) {
   if (!entry) notFound();
   const { newer, older } = getChangelogNeighbours(entry.slug);
   return <>
-    {entry.status === 'published' && <JsonLd data={changelogJsonLd({ ...entry, image: socialImage(entry)?.url })} />}
+    {entry.status === 'published' && <JsonLd data={changelogJsonLd({ ...entry, image: socialImage(entry).url })} />}
     <div className="mx-auto max-w-[880px] pt-[24px]">
       <Link className="mb-[20px] inline-flex min-h-[40px] items-center gap-[8px] text-[13.5px] font-medium text-paper-600 underline-offset-4 hover:text-valley-ink hover:underline focus-visible:rounded-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" href="/changelog"><ArrowLeftIcon aria-hidden size={15} />All updates</Link>
       <ChangelogEntry detail entry={entry} />

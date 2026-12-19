@@ -56,6 +56,11 @@ export const DEFAULT_OG_IMAGE: SocialImage = {
   alt: "Oren: a sunlit river valley with terraced hills and distant mountains.",
 };
 
+/** The drawn share card for a blog post or changelog entry, served under /og. */
+export function articleCardImage(kind: "blog" | "changelog", slug: string, alt: string): SocialImage {
+  return { url: `/og/${kind}/${slug}`, width: 1200, height: 630, alt };
+}
+
 /** Organization logo and manifest icon, rendered from app/icon.svg. */
 export const LOGO = { url: "/icon-512.png", width: 512, height: 512 };
 

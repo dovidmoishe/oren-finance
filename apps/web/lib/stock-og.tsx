@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
+import { loadOnest } from "@/lib/og-fonts";
 
 // Satori draws this card and only understands inline styles. The painting is the same
 // valley as the site image, faded so the name can sit on the left. No price on the card.
@@ -9,22 +10,9 @@ import sharp from "sharp";
 export const STOCK_OG_SIZE = { width: 1200, height: 630 };
 export const STOCK_OG_LINE = "Research on Oren";
 
-type Font = { name: string; data: Buffer; weight: 500 | 600; style: "normal" };
 type Art = { background: string; mark: string };
 
-let fonts: Promise<Font[]> | undefined;
 let art: Promise<Art> | undefined;
-
-function loadFonts() {
-  const file = (subset: string, weight: number) =>
-    readFile(join(process.cwd(), `node_modules/@fontsource/onest/files/onest-${subset}-${weight}-normal.woff`));
-  fonts ??= Promise.all(
-    ([500, 600] as const).flatMap((weight) =>
-      ["latin", "latin-ext"].map(async (subset) => ({ name: "Onest", data: await file(subset, weight), weight, style: "normal" as const })),
-    ),
-  );
-  return fonts;
-}
 
 /** The valley painting, cropped to the land and faded to paper on the left. */
 async function loadArt(): Promise<Art> {
@@ -82,6 +70,6 @@ export function stockCard({ name, ticker, background, mark }: { name: string; ti
 
 /** PNG card for one stock. The route returns this response. */
 export async function renderStockCard(input: { name: string; ticker?: string }) {
-  const [loaded, loadedFonts] = await Promise.all([loadArt(), loadFonts()]);
+  const [loaded, loadedFonts] = await Promise.all([loadArt(), loadOnest()]);
   return new ImageResponse(stockCard({ name: input.name, ticker: input.ticker ?? "", ...loaded }), { ...STOCK_OG_SIZE, fonts: loadedFonts });
 }
