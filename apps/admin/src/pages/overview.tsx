@@ -4,8 +4,8 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { AudiencePanels } from "../breakdowns";
 import { DateFilters, InvalidRange } from "../date-filters";
-import { FunnelChart } from "../funnel-chart";
-import { funnelStages } from "../growth-model";
+import { ActivityBars } from "../activity-bars";
+import { agentActivity } from "../growth-model";
 import {
   change,
   exactUsd,
@@ -120,8 +120,8 @@ function AgentFunnel() {
   const slice = query.data && totalSlice(query.data.slices);
   return (
     <Panel
-      title="Agent setup"
-      description="Accounts at each step, UTC days"
+      title="Agent activity"
+      description="Setups, connections and use in these UTC days"
       dimmed={query.isPlaceholderData}
       action={
         <Link className={headerLink} to="/growth">
@@ -137,7 +137,7 @@ function AgentFunnel() {
         <Empty />
       ) : (
         <div className="px-5 pt-1 pb-5">
-          <FunnelChart stages={funnelStages(slice)} compact />
+          <ActivityBars stages={agentActivity(slice)} compact />
         </div>
       )}
     </Panel>

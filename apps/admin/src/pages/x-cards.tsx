@@ -1,14 +1,14 @@
 import { panelNote } from "../control-styles";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { api } from "../api";
-import { dateInZone, dayLabel, exactUsd } from "../model";
+import { dateInZone, exactUsd } from "../model";
 import { useReport } from "../state";
 import { daysSince, parseXCardReport } from "../x-cards-model";
 import { Empty, ErrorState, Loading, Panel } from "../ui";
 
 /** The X stock card campaign: cards made, shared and who they brought in. */
 export function XCardsPanel() {
-  const { from, to } = useReport();
+  const { from } = useReport();
   const today = dateInZone(new Date(), "UTC");
   const days = daysSince(from, today);
   const query = useQuery({
@@ -28,7 +28,9 @@ export function XCardsPanel() {
   return (
     <Panel
       title="X cards"
-      description={`Since ${dayLabel(from)}${to < today ? ", through today" : ""}`}
+      // The report counts whole 24-hour periods back from now, not from a
+      // calendar day, so the panel names that window rather than a start date.
+      description={`Past ${days} ${days === 1 ? "day" : "days"}, counted back from now`}
       dimmed={query.isPlaceholderData}
     >
       {query.isPending ? (

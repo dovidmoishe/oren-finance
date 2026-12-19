@@ -1,31 +1,21 @@
-import { ArrowDown } from "lucide-react";
 import type { Stage } from "./growth-model";
-import { percent } from "./model";
 
 /**
- * Funnel steps as bars sized against the first step, with the share that made
- * it from one step to the next between them.
+ * Agent activity counts as bars sized against the largest. Each count is
+ * measured on its own, so no bar is a share of another.
  */
-export function FunnelChart({
+export function ActivityBars({
   stages,
   compact = false,
 }: {
   stages: Stage[];
   compact?: boolean;
 }) {
-  const first = Math.max(1, stages[0]?.value ?? 0);
+  const largest = Math.max(1, ...stages.map((stage) => stage.value));
   return (
-    <ol className="grid">
+    <ol className={`grid ${compact ? "gap-3.5" : "gap-5"}`}>
       {stages.map((stage) => (
         <li key={stage.label} className="grid">
-          {stage.fromPrevious != null && (
-            <span
-              className={`flex items-center gap-1.5 pl-1 text-[13px] text-muted ${compact ? "py-1.5" : "py-2"}`}
-            >
-              <ArrowDown size={13} strokeWidth={2} aria-hidden="true" />
-              {percent(stage.fromPrevious)} made it
-            </span>
-          )}
           <div className="flex items-baseline justify-between gap-3">
             <span className={`min-w-0 truncate ${compact ? "text-[13px]" : "text-[15px]"}`}>
               {stage.label}
@@ -43,7 +33,7 @@ export function FunnelChart({
             <span
               className="block h-full rounded-md bg-chart-bar-strong"
               style={{
-                width: `${Math.max(stage.value ? 1 : 0, (stage.value / first) * 100)}%`,
+                width: `${Math.max(stage.value ? 1 : 0, (stage.value / largest) * 100)}%`,
               }}
             />
           </span>

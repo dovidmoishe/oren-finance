@@ -1,8 +1,8 @@
 import { field, panelNote, tableScroll, twoUp } from "../control-styles";
 import { useState } from "react";
 import { DateFilters, InvalidRange } from "../date-filters";
-import { FunnelChart } from "../funnel-chart";
-import { funnelStages, lostConnections, returnRate } from "../growth-model";
+import { ActivityBars } from "../activity-bars";
+import { agentActivity, lostConnections, returnRate } from "../growth-model";
 import { missingValue, percent, readable, totalSlice } from "../model";
 import { useReport, useReportQuery } from "../state";
 import type { Comparison, Funnel, Retention, Slice } from "../types";
@@ -97,12 +97,12 @@ function FunnelPanel() {
   const query = useReportQuery<Funnel>("funnel", `&groupBy=${grouping}`);
   return (
     <Panel
-      title="Agent setup"
-      description="Accounts at each step, and how many made it to the next"
+      title="Agent activity"
+      description="Each count stands on its own: an account can research without setting up in these dates"
       dimmed={query.isPlaceholderData}
       action={
         <label>
-          <span className="sr-only">Group the funnel</span>
+          <span className="sr-only">Group agent activity</span>
           <select
             className={`${field} cursor-pointer`}
             value={grouping}
@@ -142,7 +142,7 @@ function FunnelSlice({ slice, heading }: { slice: Slice; heading: boolean }) {
   return (
     <div>
       {heading && <h3 className="mb-2 text-[13px] font-medium">{slice.key}</h3>}
-      <FunnelChart stages={funnelStages(slice)} />
+      <ActivityBars stages={agentActivity(slice)} />
       {lost.length > 0 && (
         <p className="mt-4 text-[13px] text-muted">
           Connections lost:{" "}

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { funnelStages, lostConnections, returnRate, tradeTotals } from "../src/growth-model";
+import { lostConnections, returnRate, tradeTotals } from "../src/growth-model";
 import { change, changeLabel, previousRange } from "../src/model";
 import { daysSince, parseXCardReport, XCardReportShapeError } from "../src/x-cards-model";
 import type { Slice } from "../src/types";
+
 
 describe("period comparison", () => {
   it("compares against the same number of days ending the day before", () => {
@@ -47,13 +48,6 @@ const slice: Slice = {
 };
 
 describe("growth", () => {
-  it("measures each funnel step against the step before it", () => {
-    const stages = funnelStages(slice);
-    expect(stages.map((stage) => stage.value)).toEqual([100, 40, 30, 0]);
-    expect(stages.map((stage) => stage.fromPrevious)).toEqual([null, 0.4, 0.75, 0]);
-    // A step after an empty one has no rate, rather than a division by zero.
-    expect(funnelStages({ ...slice, setupSessions: 0 })[1].fromPrevious).toBeNull();
-  });
   it("lists only the ways connections were lost, largest first", () => {
     expect(lostConnections(slice)).toEqual([
       ["refused", 9],

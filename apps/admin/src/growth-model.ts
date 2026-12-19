@@ -5,40 +5,39 @@ export interface Stage {
   label: string;
   value: number;
   detail: string;
-  /** Share of the step before it, or null for the first step or an empty one. */
-  fromPrevious: number | null;
 }
 
 const count = (value: number) => value.toLocaleString("en-US");
 
-/** The agent funnel in order, each step measured against the one before it. */
-export function funnelStages(slice: Slice): Stage[] {
-  const steps = [
+/**
+ * Agent activity in these dates, from setup to research. The API counts each
+ * one on its own rather than following one group of accounts through, so an
+ * account can research without setting up in the same dates: these are not
+ * conversion rates and must not be divided into one.
+ */
+export function agentActivity(slice: Slice): Stage[] {
+  return [
     {
-      label: "Started agent setup",
+      label: "Agent setups started",
       value: slice.setupSessions,
       detail: `${count(slice.setupEvents)} setup events`,
     },
     {
-      label: "Connected an agent",
+      label: "Accounts connected",
       value: slice.connectedAccounts,
       detail: `${count(slice.connections)} connections`,
     },
     {
-      label: "Asked their agent about a stock",
+      label: "Accounts asking about stocks",
       value: slice.mcpStockContext.accounts,
       detail: `${count(slice.mcpStockContext.calls)} stock lookups`,
     },
     {
-      label: "Researched from their agent",
+      label: "Accounts researching",
       value: slice.mcpResearchActivation.accounts,
       detail: `${count(slice.mcpResearchActivation.calls)} research calls`,
     },
   ];
-  return steps.map((step, index) => ({
-    ...step,
-    fromPrevious: index === 0 ? null : share(step.value, steps[index - 1].value),
-  }));
 }
 
 /** Setups that ended without a working connection, largest first, zeros left out. */

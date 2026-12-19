@@ -1,7 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { ActivityBars } from "../src/activity-bars";
+import { agentActivity } from "../src/growth-model";
 import { TrafficChart } from "../src/traffic-chart";
-import type { Day } from "../src/types";
+import type { Day, Slice } from "../src/types";
 
 const day = (date: string, value: number | null, partial = false): Day =>
   value == null
@@ -27,5 +29,40 @@ describe("daily pageviews chart", () => {
     expect(html.match(/data-partial="true"/g)).toHaveLength(1);
     // Pageviews are counts, so the axis has no fractional ticks.
     expect(html).not.toMatch(/>\d+\.\d+</);
+  });
+});
+
+const slice: Slice = {
+  key: "all",
+  setupEvents: 120,
+  setupSessions: 50,
+  connections: 45,
+  connectedAccounts: 40,
+  activeConnections: 40,
+  revokedGrants: 0,
+  oauthRefused: 0,
+  oauthFailed: 0,
+  oauthExpired: 0,
+  researchCalls: 0,
+  researchAccounts: 0,
+  repeatResearchAccounts: 0,
+  mcpResearchActivation: { calls: 9, accounts: 6 },
+  mcpStockContext: { calls: 400, accounts: 60 },
+};
+
+describe("agent activity", () => {
+  it("shows each count on its own, never as a rate from the step before", () => {
+    // The API counts each stage separately, so a later stage can outnumber an
+    // earlier one. A "made it" rate would invent a conversion above 100%.
+    const html = renderToStaticMarkup(
+      <ActivityBars
+        stages={agentActivity(slice)}
+      />,
+    );
+    expect(html).not.toContain("made it");
+    expect(html).not.toMatch(/\d%</);
+    // Bars are sized against the largest count: 60 fills its bar, 50 doesn't.
+    expect(html).toContain("width:100%");
+    expect(html).toMatch(/width:83\.3\d*%/);
   });
 });

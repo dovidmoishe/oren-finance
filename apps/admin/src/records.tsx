@@ -1,9 +1,10 @@
-import { tableScroll } from "./control-styles";
+import { iconButton, tableScroll } from "./control-styles";
 import { useState, type ReactNode } from "react";
 import { keepPreviousData, useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { RefreshCw } from "lucide-react";
 import { api } from "./api";
 import type { Page } from "./types";
-import { Empty, ErrorState, Loading, Pager, Panel } from "./ui";
+import { Empty, ErrorState, Icon, Loading, Pager, Panel } from "./ui";
 
 /** One page of a read-only operational list, newest first, 25 to a page. */
 export function useRecords<Row, Extra = object>(
@@ -57,7 +58,21 @@ export function RecordsPanel<Row>({
     <Panel
       title={title}
       description={description}
-      action={action}
+      action={
+        <div className="flex items-center gap-1">
+          {action}
+          {/* Lists don't refetch on focus, so new records need a way in. */}
+          <button
+            className={`${iconButton} -my-1 ${query.isFetching ? "[&_svg]:motion-safe:animate-spin" : ""}`}
+            aria-label={`Refresh ${title.toLowerCase()}`}
+            title="Refresh"
+            disabled={query.isFetching}
+            onClick={() => void query.refetch()}
+          >
+            <Icon icon={RefreshCw} size={16} />
+          </button>
+        </div>
+      }
       dimmed={query.isPlaceholderData}
     >
       {query.isPending ? (
