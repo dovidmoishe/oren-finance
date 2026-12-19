@@ -455,8 +455,9 @@ const REFS = { QQQ: { assetId: 'invesco-qqq', mint: 'QQQx', decimals: 8 } };
   });
 
   // Catches signing in chat without the user's consent in Settings, consent
-  // that outlives a renewed grant or the link, and the chat's connection
-  // showing up among the user's OAuth apps.
+  // that outlives a renewed grant, the link or its 7 days (the chat would
+  // still prepare trades to sign in chat that the signer gate then refuses),
+  // and the chat's connection showing up among the user's OAuth apps.
   it('signs trades in chat only while turned on in Settings under the active grant', async () => {
     await say(1401, `/start ${await linkCode('kai')}`).expect(200);
     const api = () => request(app.getHttpServer());
@@ -504,6 +505,21 @@ const REFS = { QQQ: { assetId: 'invesco-qqq', mint: 'QQQx', decimals: 8 } };
     expect((await status()).trading).toEqual({ enabled: false });
     grant = { ...grant, activatedAt: new Date(Date.now() - 60_000) };
     expect((await status()).trading?.enabled).toBe(true);
+
+    // Consent given 8 days ago has run out: the chat goes back to approval links.
+    await client`update mcp_connections
+      set created_at = now() - interval '8 days'
+      where user_id = 'kai' and revoked_at is null`;
+    grant = { ...grant, activatedAt: new Date(Date.now() - 9 * 86_400_000) };
+    expect((await status()).trading).toEqual({ enabled: false });
+    expect(await toolsOfNextReply()).toEqual([
+      'prepareTrade',
+      'getTradeStatus',
+    ]);
+    expect(
+      (await connections.findActiveForClient('kai', TELEGRAM_CLIENT_ID))
+        ?.scopes,
+    ).toBe('oren.read oren.trade.prepare');
 
     await say(1401, '/unlink').expect(200);
     expect(

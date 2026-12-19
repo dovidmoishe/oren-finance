@@ -31,10 +31,28 @@ export class TelegramTradingNeedsGrant extends ConflictException {
   }
 }
 
+function hasExecuteScope(row: McpConnectionRow): boolean {
+  return row.scopes.split(/\s+/).includes('oren.trade.execute');
+}
+
 function signsInChat(row: McpConnectionRow, now = Date.now()): boolean {
   return (
-    row.scopes.split(/\s+/).includes('oren.trade.execute') &&
+    hasExecuteScope(row) &&
     row.createdAt.getTime() + TRADE_CONNECTION_TTL_MS > now
+  );
+}
+
+/**
+ * Whether a reply may keep using the chat's connection: it must be bound to
+ * the owner's wallet, and consent to sign in chat must not have run out. An
+ * expired consent would still prepare trades in chat mode that the signer
+ * gate then refuses, so it is replaced with approval in Oren instead.
+ */
+function reusable(row: McpConnectionRow, owner: McpOwner): boolean {
+  return (
+    row.wallet === owner.wallet &&
+    row.walletId === owner.walletId &&
+    (!hasExecuteScope(row) || signsInChat(row))
   );
 }
 
@@ -123,11 +141,8 @@ export class TelegramTrading {
       owner.userId,
       TELEGRAM_CLIENT_ID,
     );
-    // A connection for another wallet is replaced, never reused.
     const row =
-      current &&
-      current.wallet === owner.wallet &&
-      current.walletId === owner.walletId
+      current && reusable(current, owner)
         ? current
         : await this.replace(owner, PREPARE_SCOPES);
     return telegramTradeTools(this.deps, asConnection(row));

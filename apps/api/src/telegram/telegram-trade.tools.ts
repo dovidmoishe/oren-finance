@@ -10,12 +10,14 @@ import {
   type ToolInput,
 } from '../agent/tools/agent-tool';
 import { MCP_TOOLS } from '../mcp-auth/tools';
+import { MAX_TRADE_SLIPPAGE_BPS } from '../mcp-auth/tools/prepare-trade.tool';
 import type {
   McpConnection,
   McpResourceDeps,
   McpTool,
   McpToolContext,
 } from '../mcp-auth/tools/mcp-tool';
+import type { McpDelegationRow } from '../mcp/repositories/mcp-grant.repository';
 
 /** Shown to the model when it tries to place a trade it prepared in the same reply. */
 export const CONFIRM_FIRST =
@@ -45,12 +47,31 @@ function withoutNulls(input: ToolInput): Record<string, unknown> {
   );
 }
 
+/**
+ * The slippage a chat trade is prepared with: the most MCP allows, capped by
+ * the active signing grant's limit so the trade can still be signed in chat.
+ * Undefined leaves MCP's default. The model never chooses it.
+ */
+function chatSlippageBps(
+  delegation: Pick<McpDelegationRow, 'status' | 'maxSlippageBps'> | undefined,
+): number | undefined {
+  if (delegation?.status !== 'active') return undefined;
+  if (delegation.maxSlippageBps >= MAX_TRADE_SLIPPAGE_BPS) return undefined;
+  // MCP needs at least 1 bp; a lower grant falls back to approval in Oren.
+  return Math.max(1, delegation.maxSlippageBps);
+}
+
 interface TradeToolSpec {
   mcpName: string;
   definition: ToolDefinition;
   activity: ToolActivityText;
   /** The MCP input built from the model's arguments; a string refuses the call with that text. */
-  input(args: Record<string, unknown>): Record<string, unknown> | string;
+  input(
+    args: Record<string, unknown>,
+  ):
+    | Promise<Record<string, unknown> | string>
+    | Record<string, unknown>
+    | string;
   /** Runs after a successful call, with its output. */
   after?(output: unknown): void;
 }
@@ -91,7 +112,21 @@ export function telegramTradeTools(
         },
       ),
       activity: { running: 'Preparing the trade', done: 'Prepared the trade' },
-      input: (args) => args,
+      input: async ({ assetId, side, amountUsd, amountShares }) => {
+        // Only a connection that can sign in chat needs the grant's limit.
+        const slippageBps = connection.tokenScopes.has('oren.trade.execute')
+          ? chatSlippageBps(await deps.grants.latestDelegation(connection))
+          : undefined;
+        return Object.fromEntries(
+          Object.entries({
+            assetId,
+            side,
+            amountUsd,
+            amountShares,
+            slippageBps,
+          }).filter(([, value]) => value !== undefined),
+        );
+      },
       after: (output) => {
         const intentId = (output as { intentId?: unknown } | null)?.intentId;
         if (typeof intentId === 'string') preparedNow.add(intentId);
@@ -133,7 +168,7 @@ export function telegramTradeTools(
       definition: spec.definition,
       activity: spec.activity,
       async execute(input) {
-        const request = spec.input(withoutNulls(input));
+        const request = await spec.input(withoutNulls(input));
         if (typeof request === 'string')
           return { output: { error: true, message: request } };
         const output = mcpToolOutput(

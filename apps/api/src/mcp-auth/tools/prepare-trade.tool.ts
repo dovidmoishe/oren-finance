@@ -23,6 +23,9 @@ import type { McpDelegationRow } from '../../mcp/repositories/mcp-grant.reposito
 
 const logger = new Logger('McpPrepareTrade');
 
+/** The most slippage a prepared trade may allow, and the default. */
+export const MAX_TRADE_SLIPPAGE_BPS = 50;
+
 interface QuoteRequest {
   assetId: string;
   ticker: string;
@@ -243,7 +246,12 @@ export const prepareTradeTool = defineMcpTool({
     side: z.enum(['buy', 'sell']),
     amountUsd: z.number().finite().min(0.01).max(MAX_MCP_TRADE_USD).optional(),
     amountShares: z.number().finite().positive().max(1_000_000_000).optional(),
-    slippageBps: z.number().int().min(1).max(50).default(50),
+    slippageBps: z
+      .number()
+      .int()
+      .min(1)
+      .max(MAX_TRADE_SLIPPAGE_BPS)
+      .default(MAX_TRADE_SLIPPAGE_BPS),
   }),
   annotations: { destructiveHint: false },
   available: hasScope('oren.trade.prepare'),

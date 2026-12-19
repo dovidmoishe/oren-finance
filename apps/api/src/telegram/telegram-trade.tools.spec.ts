@@ -29,6 +29,7 @@ const EXECUTE = 'oren.read oren.trade.prepare oren.trade.execute';
 const deps = {
   gate: {},
   delegatedSides: { buy: true, sell: true },
+  grants: { latestDelegation: () => Promise.resolve(undefined) },
 } as unknown as McpResourceDeps;
 
 /** MCP tools that answer from `answers` and record what they were called with. */
@@ -110,6 +111,46 @@ describe('telegramTradeTools', () => {
         },
       ],
     ]);
+  });
+
+  // Catches chat trades always asking MCP's 50 bp default, which sends every
+  // trade to approval in Oren when the signing grant caps slippage lower, and
+  // the model raising the slippage itself.
+  it("prepares within the active grant's slippage, never the model's", async () => {
+    const prepared = async (
+      grant: { status: string; maxSlippageBps: number } | undefined,
+      scopes = EXECUTE,
+    ) => {
+      const { tools, calls } = fakeMcpTools({
+        prepare_trade: jsonResult({ intentId: 'i-1', mode: 'delegated' }),
+      });
+      const [prepare] = telegramTradeTools(
+        {
+          ...deps,
+          grants: { latestDelegation: () => Promise.resolve(grant) },
+        } as unknown as McpResourceDeps,
+        connection(scopes),
+        tools,
+      );
+      await prepare.execute(
+        { assetId: 'qqq', side: 'buy', amountUsd: 5, slippageBps: 50 },
+        {},
+      );
+      return (calls[0][1] as { slippageBps?: number }).slippageBps;
+    };
+    expect(await prepared({ status: 'active', maxSlippageBps: 30 })).toBe(30);
+    expect(
+      await prepared({ status: 'active', maxSlippageBps: 100 }),
+    ).toBeUndefined();
+    expect(
+      await prepared({ status: 'revoked', maxSlippageBps: 30 }),
+    ).toBeUndefined();
+    expect(
+      await prepared(
+        { status: 'active', maxSlippageBps: 30 },
+        'oren.read oren.trade.prepare',
+      ),
+    ).toBeUndefined();
   });
 
   // Catches an MCP refusal reaching the model as if the trade went through.
